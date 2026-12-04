@@ -142,8 +142,8 @@ async function submit(event) {
       return;
     }
     if (mode === "recovery") {
-      if (password !== confirmPasswordInput.value) throw new Error("The passwords do not match.");
-      if (password.length < 8) throw new Error("Use a password with at least 8 characters.");
+      if (password !== confirmPasswordInput.value) throw new Error("Konfirmasi password belum sama.");
+      if (password.length < 8) throw new Error("Gunakan password minimal 8 karakter.");
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
       await supabase.auth.signOut();
@@ -161,7 +161,7 @@ form.addEventListener("submit", submit);
 togglePasswordButton.addEventListener("click", () => {
   const reveal = passwordInput.type === "password";
   passwordInput.type = reveal ? "text" : "password";
-  togglePasswordButton.textContent = reveal ? "Hide" : "Show";
+  togglePasswordButton.textContent = reveal ? "Sembunyikan" : "Tampilkan";
   togglePasswordButton.setAttribute("aria-label", reveal ? "Sembunyikan password" : "Tampilkan password");
   togglePasswordButton.setAttribute("aria-pressed", String(reveal));
 });
