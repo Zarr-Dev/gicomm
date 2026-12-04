@@ -17,9 +17,17 @@ const togglePasswordButton = document.querySelector("#togglePassword");
 
 const params = new URLSearchParams(window.location.search);
 const nextPath = params.get("next");
-const safeNext = nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
-  ? nextPath
-  : "dashboard.html";
+// Only allow same-origin destinations; reject malformed and external redirects.
+const safeNext = (() => {
+  if (!nextPath) return "dashboard.html";
+  try {
+    const destination = new URL(nextPath, window.location.origin);
+    if (destination.origin !== window.location.origin) return "dashboard.html";
+    return destination.pathname + destination.search + destination.hash;
+  } catch {
+    return "dashboard.html";
+  }
+})();
 let mode = params.get("mode") === "recovery" ? "recovery" : "signin";
 
 function showMessage(text, kind = "info") {
@@ -28,30 +36,45 @@ function showMessage(text, kind = "info") {
   message.dataset.kind = kind;
 }
 
+function readableAuthError(error) {
+  const raw = String(error?.message || "").trim();
+  const message = raw.toLowerCase();
+  if (message.includes("invalid login credentials")) return "Email atau password tidak cocok.";
+  if (message.includes("user already registered")) return "Email ini sudah terdaftar. Silakan masuk.";
+  if (message.includes("email not confirmed")) return "Konfirmasi email terlebih dahulu sebelum masuk.";
+  if (message.includes("weak password") || message.includes("password should be")) {
+    return "Password belum memenuhi persyaratan keamanan.";
+  }
+  if (message.includes("failed to fetch") || message.includes("network")) {
+    return "Layanan akun belum dapat dijangkau. Periksa koneksi dan status backend Gicomm.";
+  }
+  return raw || "Autentikasi gagal. Silakan coba lagi.";
+}
+
 function setMode(nextMode) {
   mode = nextMode;
   const isSignup = mode === "signup";
   const isRecovery = mode === "recovery";
   const isResetRequest = mode === "reset-request";
   document.querySelector(".auth-card .eyebrow").textContent =
-    isSignup ? "CREATE YOUR ACCOUNT" : isRecovery ? "CHOOSE A NEW PASSWORD" :
-    isResetRequest ? "PASSWORD RECOVERY" : "WELCOME BACK";
+    isSignup ? "BUAT AKUN GICOMM" : isRecovery ? "BUAT PASSWORD BARU" :
+    isResetRequest ? "PEMULIHAN PASSWORD" : "SELAMAT DATANG KEMBALI";
   document.querySelector(".auth-card h1").textContent =
-    isSignup ? "Join Gicomm." : isRecovery ? "Set a new password." :
-    isResetRequest ? "Reset your password." : "Sign in to Gicomm.";
+    isSignup ? "Bergabung dengan Gicomm." : isRecovery ? "Atur password baru." :
+    isResetRequest ? "Pulihkan password." : "Masuk ke Gicomm.";
   document.querySelector(".auth-heading > .muted").textContent =
-    isSignup ? "Create an account to discover and manage digital products." :
-    isRecovery ? "Choose a new password for your Gicomm account." :
-    isResetRequest ? "Enter your account email and we will send a recovery link." :
-    "Access your library, saved products, and dashboard.";
+    isSignup ? "Buat akun untuk menemukan dan menyimpan produk digital." :
+    isRecovery ? "Gunakan password baru untuk akun Gicomm." :
+    isResetRequest ? "Masukkan email akunmu untuk menerima tautan pemulihan." :
+    "Akses library, wishlist, dan dashboard akunmu.";
   document.querySelector("#displayNameField").hidden = !isSignup;
   document.querySelector("#emailField").hidden = isRecovery;
   document.querySelector("#passwordField").hidden = isResetRequest;
   document.querySelector("#confirmPasswordField").hidden = !(isSignup || isRecovery);
   document.querySelector("#confirmPasswordLabel").textContent =
-    isRecovery ? "Confirm new password" : "Confirm password";
+    isRecovery ? "Konfirmasi password baru" : "Konfirmasi password";
   document.querySelector("#passwordLabel").textContent =
-    isRecovery ? "New password" : "Password";
+    isRecovery ? "Password baru" : "Password";
   document.querySelector("#passwordHint").hidden = !isSignup && !isRecovery;
   togglePasswordButton.hidden = isResetRequest;
   passwordInput.autocomplete = isRecovery || isSignup ? "new-password" : "current-password";
@@ -65,16 +88,16 @@ function setMode(nextMode) {
   signupLink.parentElement.hidden = isRecovery;
   signupLink.textContent = isSignup ? "Masuk di sini" : isResetRequest ? "Kembali masuk" : "Buat akun";
   bottomLabel.textContent = isSignup ? "Sudah punya akun?" : isResetRequest ? "" : "Belum punya akun?";
-  submitButton.textContent = isSignup ? "Create account" : isRecovery ? "Update password" :
-    isResetRequest ? "Send recovery link" : "Continue";
+  submitButton.textContent = isSignup ? "Buat akun" : isRecovery ? "Perbarui password" :
+    isResetRequest ? "Kirim tautan pemulihan" : "Masuk";
   showMessage("");
 }
 
 function setBusy(busy) {
   submitButton.disabled = busy;
-  submitButton.textContent = busy ? "Please wait…" :
-    mode === "signup" ? "Create account" : mode === "recovery" ? "Update password" :
-    mode === "reset-request" ? "Send recovery link" : "Continue";
+  submitButton.textContent = busy ? "Memproses…" :
+    mode === "signup" ? "Buat akun" : mode === "recovery" ? "Perbarui password" :
+    mode === "reset-request" ? "Kirim tautan pemulihan" : "Masuk";
 }
 
 async function submit(event) {
@@ -96,7 +119,7 @@ async function submit(event) {
       if (data.session) window.location.assign(safeNext);
       else {
         setMode("signin");
-        showMessage("Account created. Check your email to confirm the address, then sign in.", "success");
+        showMessage("Akun berhasil dibuat. Periksa email untuk konfirmasi, lalu masuk ke Gicomm.", "success");
       }
       return;
     }
@@ -115,7 +138,7 @@ async function submit(event) {
         redirectTo: `${window.location.origin}/login.html?mode=recovery`,
       });
       if (error) throw error;
-      showMessage("If an account exists for that email, a password recovery link has been sent.", "success");
+      showMessage("Jika email tersebut terdaftar, tautan pemulihan password telah dikirim.", "success");
       return;
     }
     if (mode === "recovery") {
@@ -125,10 +148,10 @@ async function submit(event) {
       if (error) throw error;
       await supabase.auth.signOut();
       setMode("signin");
-      showMessage("Password updated. You can now sign in with your new password.", "success");
+      showMessage("Password berhasil diperbarui. Silakan masuk menggunakan password baru.", "success");
     }
   } catch (error) {
-    showMessage(error?.message || "Authentication failed. Please try again.", "error");
+    showMessage(readableAuthError(error), "error");
   } finally {
     setBusy(false);
   }
