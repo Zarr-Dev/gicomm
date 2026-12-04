@@ -95,19 +95,23 @@ Only the Supabase publishable key is used in browser code. Secret/service-role c
 
 | Capability | Status |
 |---|---|
-| Supabase email/password Auth | Implemented; live browser E2E pending |
-| Authenticated dashboard guard | Implemented |
-| Full product detail page | Implemented in feature branch |
-| Marketplace-first storefront | Implemented in feature branch |
-| Live published product catalog | Implemented in feature branch; currently empty |
-| Persistent wishlist | Implemented in feature branch |
-| Admin Control Center | Implemented in feature branch |
-| Admin user-role Edge Function | Deployed v2; single-Admin guard active; first Admin bootstrap pending |
+| Supabase email/password Auth | Frontend implemented; live verification blocked while the linked Supabase project is INACTIVE |
+| Authenticated dashboard guard | Implemented; live session verification pending backend reactivation |
+| Full product detail page | Implemented on main |
+| Marketplace-first storefront | Implemented on main |
+| Live published product catalog | Implemented on main; catalog was empty at the last recorded data audit |
+| Persistent wishlist | Implemented on main; connected to storefront and account dashboard |
+| Admin Control Center | Implemented on main; live operations pending backend reactivation |
+| Admin user-role Edge Function | Source and deployment recorded; live verification pending backend reactivation; first Admin bootstrap pending |
 | Product image/file upload | Implemented in Admin UI; end-to-end tests pending |
 | Product revision moderation | Implemented in Admin UI; end-to-end tests pending |
 | Orders, checkout, payments | Deferred |
 | Malware/file-signature scanning | Not implemented; required before accepting untrusted public seller uploads |
 | Production E2E and security tests | Pending |
+
+### Runtime dependency status — 2026-12-04
+
+The linked Supabase project **Gicomm Butterfly** currently reports `INACTIVE`. Frontend features and database policies are present in the repository, but live Auth, catalog, Storage, Admin, and end-to-end behavior must not be described as operational until the project is active again and the test suite is rerun.
 
 ## Migration integrity
 

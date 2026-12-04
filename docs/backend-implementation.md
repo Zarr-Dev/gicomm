@@ -19,7 +19,7 @@ The Supabase JS dependency is pinned to 2.118.0. The frontend uses the active pu
 - Repository: `Zarr-Dev/gicomm`, default branch `main`.
 - Frontend is native ES modules; there was no package.json or build pipeline.
 - Before this phase, login was demo-only and product data came from `js/data/products.js`.
-- Supabase project: `Gicomm Butterfly`, PostgreSQL 17.11, `ACTIVE_HEALTHY`.
+- Supabase project: `Gicomm Butterfly`, PostgreSQL 17.11. `ACTIVE_HEALTHY` was the status recorded during the historical baseline audit; it is not the current runtime status.
 - Nine applied migration records exist, representing migrations 001–008 (including the historical 004.1 migration).
 - All application tables have RLS enabled.
 - Security Advisor returned zero lints at the time of the baseline audit.
@@ -134,3 +134,10 @@ The project has no automatically assigned first Admin. After the intended accoun
 - Admin Edge Function user list, refusal of second Admin promotion, self-change denial, and last-Admin protection.
 - Confirm Supabase Auth Site URL/Redirect URLs for preview and production origins.
 - Production file-signature validation and malware scanning before seller uploads are enabled.
+
+
+## Operational status snapshot — 2026-12-04
+
+The linked Supabase account currently reports the Gicomm Butterfly project as INACTIVE. This prevents reliable live sign-in, database, Storage, and Admin end-to-end verification until the project is reactivated. The GitHub implementation remains available, but static code presence does not prove runtime availability. Do not apply, replay, or alter historical migrations merely to work around an inactive project.
+
+Account dashboard follow-up: the saved-products tab reads the existing saved_products table and published product rows. Orders, checkout, entitlements, seller product submission, and profile editing remain explicitly unavailable until their backend workflows are implemented and tested.
