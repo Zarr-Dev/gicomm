@@ -76,5 +76,5 @@ The repository contains historical migrations 001–008 (including 004.1). Treat
 - [ ] Admin UI requires the demo Admin identity and is clearly marked non-production.
 - [ ] Admin can manage products and taxonomy in the demo adapter.
 - [ ] Admin cannot promote a second Admin or change its own role.
-- [ ] No active page imports or initializes the Supabase SDK.
+- [ ] No active page imports or initializes the Supabase SDK; the dormant client file is absent from this branch.
 - [ ] No checkout, payment, download, or file-upload workflow is advertised as active.

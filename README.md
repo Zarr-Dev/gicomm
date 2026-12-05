@@ -12,7 +12,7 @@ This branch focuses on the P0 marketplace foundation while keeping the applicati
 - Provider selection is centralized in \`js/core/platform.js\`.
 - The active development adapter is \`js/adapters/local-demo.js\`.
 - Demo data and demo accounts are held in \`sessionStorage\` for the current browser tab.
-- No Supabase SDK is loaded by active page modules.
+- No Supabase SDK file is included in the active P0 branch, and no Supabase network calls are made.
 - Product checkout, payments, downloads, and persistent file storage are not enabled.
 
 ### Important security notice
