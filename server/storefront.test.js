@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const script = await readFile(new URL("../js/pages/marketplace.js", import.meta.url), "utf8");
+const css = await readFile(new URL("../css/style.css", import.meta.url), "utf8");
 
 test("storefront module script has a complete closing tag before the document closes", () => {
   assert.match(html, /<script type="module" src="js\/pages\/marketplace\.js"><\/script>/);
@@ -37,4 +38,25 @@ test("marketplace retains the required discovery and creator sections", () => {
   for (const category of ["all", "fallback-applications", "fallback-ebooks", "fallback-games", "fallback-films-media"]) {
     assert.match(html, new RegExp(`data-category="${category}"`), `Missing category shortcut: ${category}`);
   }
+});
+
+test("storefront CSS protects hero contrast and illustration positioning", () => {
+  assert.match(css, /\.market-hero\s*\{[^}]*color:\s*#fff/s);
+  assert.match(css, /\.market-hero-art\s*\{[^}]*position:\s*relative/s);
+  assert.match(css, /\.market-hero-art\s+\.hero-tile\s*\{[^}]*position:\s*absolute/s);
+  assert.match(css, /\.market-hero h1\s*\{[^}]*color:\s*#fff/s);
+});
+
+test("storefront has responsive breakpoints and horizontal overflow protection", () => {
+  assert.match(css, /body\.storefront\s*\{[^}]*overflow-x:\s*clip/s);
+  assert.match(css, /@media\s*\(max-width:\s*1120px\)/);
+  assert.match(css, /@media\s*\(max-width:\s*760px\)/);
+  assert.match(css, /@media\s*\(max-width:\s*520px\)/);
+});
+
+test("category cards, grid/list catalog and footer layouts have explicit styling", () => {
+  assert.match(css, /\.market-category-grid\s*\{[^}]*grid-template-columns/s);
+  assert.match(css, /\.market-product-grid\[data-view="list"\]/);
+  assert.match(css, /\.market-footer-main\s*\{[^}]*display:\s*grid/s);
+  assert.match(html, /class="market-footer-bottom"/);
 });
