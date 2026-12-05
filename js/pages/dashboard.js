@@ -13,7 +13,7 @@ const displayName =
   authContext.profile?.display_name ||
   user.user_metadata?.display_name ||
   user.email?.split("@")[0] || "Gicomm user";
-const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2)
+const initials = displayName.split(/\s+/).filter(Boolean).slice(0,2)
   .map((part) => part[0].toUpperCase()).join("") || "G";
 
 document.querySelector("#accountWelcome").textContent = ", " + displayName + ".";
@@ -22,232 +22,319 @@ document.querySelector("#profileAvatar").textContent = initials;
 document.querySelector("#profileDisplayName").textContent = displayName;
 document.querySelector("#profileEmail").textContent = user.email || "";
 
-const sections = {
-  Overview: {
-    title: "Account overview",
-    subtitle: "Your Gicomm identity is running in local demo mode.",
-    content: "<div><b>Local demo session</b><p>Your session is limited to this browser tab. This is not production authentication.</p></div>",
-  },
-  "My Library": {
-    title: "My Library",
-    subtitle: "The digital library is reserved for a future purchase-entitlement phase.",
-    content: "<p>Purchased digital products will appear here after trusted order and entitlement workflows are implemented.</p>",
-  },
-  Saved: {
-    title: "Saved products",
-    subtitle: "Wishlist data is kept temporarily in this local demo session.",
-    content: "<p>Use the bookmark action on a product to add or remove it from your saved list.</p>",
-  },
-  Orders: {
-    title: "Orders",
-    subtitle: "Checkout and payment processing are not enabled.",
-    content: "<p>No payment is being requested or processed in this development preview.</p>",
-  },
-  Selling: {
-    title: "Seller workspace",
-    subtitle: "Create a draft listing and submit it for Admin review.",
-    content: "",
-  },
-  Settings: {
-    title: "Account settings",
-    subtitle: "Profile editing is not enabled in the P0 demo.",
-    content: "<p>Your current demo identity is active in this tab. Profile management will be implemented behind the trusted backend adapter.</p>",
-  },
-};
-
-const tabTitle = document.querySelector("#tabTitle");
-const tabSubtitle = document.querySelector("#tabSub");
-const activitiesContainer = document.querySelector(".activities");
+const $ = (selector) => document.querySelector(selector);
+const activities = $(".activities");
+const tabTitle = $("#tabTitle");
+const tabSubtitle = $("#tabSub");
+let sellerListings = [];
+let editingProductId = null;
 
 function escapeHTML(value = "") {
-  return String(value).replace(/[&<>"']/g, (c) => ({
+  return String(value).replace(/[&<>"']/g, (character) => ({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  }[c]));
+  }[character]));
 }
 
 function money(value) {
   return new Intl.NumberFormat("id-ID", {
-    style: "currency", currency: "IDR", maximumFractionDigits: 0,
+    style:"currency",currency:"IDR",maximumFractionDigits:0,
   }).format(Number(value || 0));
 }
 
-function setTab(button) {
-  document.querySelectorAll("[data-tab]").forEach((item) => item.classList.remove("active"));
-  button.classList.add("active");
-  const tabData = sections[button.dataset.tab];
-  if (!tabData) return;
-  tabTitle.textContent = tabData.title;
-  tabSubtitle.textContent = tabData.subtitle;
-  if (button.dataset.tab === "Selling") {
-    void renderSellerWorkspace();
-  } else {
-    activitiesContainer.innerHTML = tabData.content;
-  }
+function showContent(title, subtitle, content) {
+  tabTitle.textContent = title;
+  tabSubtitle.textContent = subtitle;
+  activities.innerHTML = content;
 }
 
-document.querySelectorAll("[data-tab]").forEach((button) => {
-  button.addEventListener("click", () => setTab(button));
-});
+function setStat(index, label, value, note) {
+  const card = document.querySelectorAll(".stats>div")[index];
+  if (!card) return;
+  card.querySelector("small").textContent = label;
+  card.querySelector("strong").textContent = value;
+  card.querySelector("span").textContent = note;
+}
+
+setStat(0,"Library","—","Belum ada transaksi");
+setStat(1,"Saved","—","Memuat wishlist");
+setStat(2,"Orders","—","Belum diaktifkan");
+setStat(3,role === "seller" ? "Listings" : "Workspace","—",role === "seller" ? "Produk kreator" : "Akses sesuai role");
+
+const sections = {
+  Overview:{
+    title:"Ringkasan akun",
+    subtitle:"Identitas Gicomm dan aktivitas lokapasar digital.",
+    content:"<div><b>Akun Gicomm aktif</b><p>Jelajahi produk digital, simpan karya favorit, atau kelola listing sesuai peran akunmu.</p></div>",
+  },
+  "My Library":{
+    title:"Library saya",
+    subtitle:"Koleksi produk yang kamu peroleh akan muncul di sini.",
+    content:"<div class='seller-empty'><b>Library belum tersedia</b><p>Riwayat pembelian dan hak akses unduhan akan diaktifkan setelah sistem transaksi selesai dibangun.</p><a href='index.html#catalog'>Jelajahi produk ↗</a></div>",
+  },
+  Saved:{
+    title:"Produk tersimpan",
+    subtitle:"Wishlist produk digital yang ingin kamu kunjungi lagi.",
+    content:"<p class='muted'>Memuat wishlist...</p>",
+  },
+  Orders:{
+    title:"Pesanan",
+    subtitle:"Sistem checkout dan pembayaran belum diaktifkan.",
+    content:"<div class='seller-empty'><b>Belum ada sistem pesanan</b><p>Gicomm belum meminta atau memproses pembayaran pada tahap P0.</p></div>",
+  },
+  Selling:{
+    title:"Seller Studio",
+    subtitle:"Kelola listing produk digital dan ajukan untuk moderasi.",
+    content:"",
+  },
+  Settings:{
+    title:"Pengaturan akun",
+    subtitle:"Informasi identitas akun Gicomm.",
+    content:"<div class='seller-empty'><b>Profil akun</b><p>Nama: "+escapeHTML(displayName)+"</p><p>Email: "+escapeHTML(user.email || "—")+"</p><p>Role: "+escapeHTML(role)+"</p></div>",
+  },
+};
+
+async function renderSavedProducts() {
+  showContent("Produk tersimpan","Wishlist produk digital yang ingin kamu kunjungi lagi.","<p class='muted'>Memuat wishlist...</p>");
+  const savedResult = await platform.from("saved_products")
+    .select("product_id,created_at").order("created_at",{ascending:false});
+  if (savedResult.error) {
+    activities.innerHTML = "<div class='seller-empty'><b>Wishlist belum dapat dimuat</b><p>"+escapeHTML(savedResult.error.message)+"</p></div>";
+    return;
+  }
+  const ids = (savedResult.data || []).map((row) => row.product_id);
+  setStat(1,"Saved",String(ids.length),"Produk dalam wishlist");
+  if (!ids.length) {
+    activities.innerHTML = "<div class='seller-empty'><b>Wishlist masih kosong</b><p>Simpan produk dari etalase untuk menemukannya kembali di sini.</p><a href='index.html#catalog'>Jelajahi produk ↗</a></div>";
+    return;
+  }
+  const productsResult = await platform.from("products")
+    .select("id,title,slug,description,price,currency,category_id,product_type_id")
+    .in("id",ids).eq("status","published");
+  if (productsResult.error) {
+    activities.innerHTML = "<div class='seller-empty'><b>Produk belum dapat dimuat</b><p>"+escapeHTML(productsResult.error.message)+"</p></div>";
+    return;
+  }
+  const products = productsResult.data || [];
+  const namesResult = await platform.from("categories").select("id,name");
+  const categories = new Map((namesResult.data || []).map((row) => [row.id,row.name]));
+  activities.innerHTML = products.length
+    ? "<div class='saved-product-list'>"+products.map((product) =>
+        "<a class='saved-product-row' href='product.html?id="+encodeURIComponent(product.id)+"'>"+
+          "<span class='saved-product-mark'>G</span>"+
+          "<span class='saved-product-copy'><b>"+escapeHTML(product.title)+"</b><small>"+escapeHTML(categories.get(product.category_id) || "Produk digital")+" · "+money(product.price)+"</small></span>"+
+          "<span class='saved-product-open'>Lihat ↗</span>"+
+        "</a>"
+      ).join("")+"</div>"
+    : "<div class='seller-empty'><b>Produk tidak lagi tersedia</b><p>Produk yang ditarik dari etalase tidak ditampilkan dalam wishlist publik.</p></div>";
+}
 
 async function renderSellerWorkspace() {
   if (role !== "seller") {
-    activitiesContainer.innerHTML =
-      '<div class="seller-empty"><b>Ruang kreator belum aktif</b><p>Akun ini terdaftar sebagai Buyer. Untuk menguji Seller Studio, keluar terlebih dahulu lalu buat akun demo Seller menggunakan email berbeda.</p><button type="button" data-create-seller-account>Keluar dan buat akun Seller ↗</button></div>';
+    showContent("Seller Studio","Ruang kreator tersedia untuk akun Seller.",
+      "<div class='seller-empty'><b>Mulai sebagai kreator</b><p>Akun ini terdaftar sebagai Buyer. Keluar lalu buat akun Seller dengan alamat email berbeda untuk mengelola produk digital.</p><button type='button' data-create-seller-account>Keluar dan buat akun Seller ↗</button></div>");
     return;
   }
 
-  activitiesContainer.innerHTML = '<p class="muted">Memuat ruang kreator...</p>';
-  const [typesResult, categoriesResult, mappingsResult, productsResult] = await Promise.all([
-    platform.from("product_types").select("id,name").eq("is_active", true).order("name"),
-    platform.from("categories").select("id,name").eq("is_active", true).order("name"),
+  activities.innerHTML = "<p class='muted'>Memuat ruang kreator...</p>";
+  const [typesResult,categoriesResult,mappingsResult,productsResult] = await Promise.all([
+    platform.from("product_types").select("id,name").eq("is_active",true).order("name"),
+    platform.from("categories").select("id,name").eq("is_active",true).order("name"),
     platform.from("product_type_categories").select("product_type_id,category_id"),
     platform.from("products").select("id,title,slug,description,price,status,created_at,product_type_id,category_id")
-      .eq("seller_id", user.id).order("created_at", { ascending: false }),
+      .eq("seller_id",user.id).order("created_at",{ascending:false}),
   ]);
-
   const failure = typesResult.error || categoriesResult.error || mappingsResult.error || productsResult.error;
   if (failure) {
-    activitiesContainer.innerHTML = '<p class="muted">Ruang kreator belum dapat dimuat: ' + escapeHTML(failure.message) + '</p>';
+    activities.innerHTML = "<div class='seller-empty'><b>Seller Studio belum dapat dimuat</b><p>"+escapeHTML(failure.message)+"</p></div>";
     return;
   }
 
-  const types = typesResult.data || [];
-  const categories = categoriesResult.data || [];
-  const mappings = mappingsResult.data || [];
-  const products = productsResult.data || [];
+  const types=typesResult.data||[];
+  const categories=categoriesResult.data||[];
+  const mappings=mappingsResult.data||[];
+  sellerListings=productsResult.data||[];
+  setStat(3,"Listings",String(sellerListings.length),"Listing milik kreator");
 
-  const typeOptions = types.map((type) =>
-    '<option value="' + escapeHTML(type.id) + '">' + escapeHTML(type.name) + '</option>'
-  ).join("");
-  const categoryOptions = categories.map((category) =>
-    '<option value="' + escapeHTML(category.id) + '">' + escapeHTML(category.name) + '</option>'
-  ).join("");
+  const typeOptions=types.map((type)=>"<option value='"+escapeHTML(type.id)+"'>"+escapeHTML(type.name)+"</option>").join("");
+  const categoryOptions=categories.map((category)=>"<option value='"+escapeHTML(category.id)+"'>"+escapeHTML(category.name)+"</option>").join("");
+  const statusLabel=(status)=>({
+    draft:"Draft",pending_review:"Menunggu review",published:"Terbit",archived:"Diarsipkan",
+  }[status]||status);
 
-  const statusLabel = (status) => ({
-    draft: "Draft",
-    pending_review: "Menunggu review",
-    published: "Terbit",
-    archived: "Diarsipkan",
-  }[status] || status);
+  activities.innerHTML =
+    "<form id='sellerProductForm' class='seller-workspace-form'>"+
+      "<div class='seller-form-heading'><div><span class='eyebrow'>SELLER STUDIO</span><h3 id='sellerFormTitle'>Buat listing produk</h3><p>Lengkapi informasi produk digital. Listing baru akan disimpan sebagai draft.</p></div></div>"+
+      "<label>Nama produk<input id='sellerTitle' name='title' maxlength='120' required placeholder='Contoh: Template desain digital'></label>"+
+      "<div class='seller-form-row'><label>Jenis produk<select id='sellerType' name='type' required>"+typeOptions+"</select></label>"+
+      "<label>Kategori<select id='sellerCategory' name='category' required>"+categoryOptions+"</select></label></div>"+
+      "<label>Deskripsi<textarea id='sellerDescription' name='description' maxlength='3000' rows='3' placeholder='Jelaskan isi, format, dan manfaat produk'></textarea></label>"+
+      "<label>Harga (IDR)<input id='sellerPrice' name='price' type='number' min='0' step='1000' required value='0'></label>"+
+      "<div class='seller-form-actions'><button type='submit' class='primary' id='sellerSaveButton'>Simpan sebagai draft</button><button type='button' class='secondary' id='sellerCancelEdit' hidden>Batal edit</button><small>Upload file dan pembayaran belum diaktifkan.</small></div>"+
+    "</form>"+
+    "<div class='seller-list-heading'><h3>Produk saya</h3><span>"+sellerListings.length+" listing</span></div>"+
+    "<div class='seller-product-list'>"+
+      (sellerListings.length?sellerListings.map((product)=>{
+        const canEdit=product.status==="draft";
+        const canSubmit=product.status==="draft";
+        return "<article class='seller-product-row'><div><b>"+escapeHTML(product.title)+"</b><small>"+escapeHTML(product.slug||"")+" · "+money(product.price)+"</small></div>"+
+          "<span class='seller-status seller-status-"+escapeHTML(product.status)+"'>"+escapeHTML(statusLabel(product.status))+"</span>"+
+          (canEdit?"<button type='button' class='seller-secondary-action' data-edit-product='"+escapeHTML(product.id)+"'>Edit draft</button>":"")+
+          (canSubmit?"<button type='button' data-submit-product='"+escapeHTML(product.id)+"'>Ajukan review</button>":"<small class='seller-no-action'>Menunggu proses moderasi atau telah diterbitkan</small>")+
+        "</article>";
+      }).join(""):"<div class='seller-empty'><b>Belum ada produk</b><p>Buat listing pertama untuk memulai etalase kreatormu.</p></div>")+
+    "</div>";
 
-  activitiesContainer.innerHTML =
-    '<form id="sellerProductForm" class="seller-workspace-form">' +
-      '<div class="seller-form-heading"><div><span class="eyebrow">SELLER STUDIO</span><h3>Buat listing produk</h3><p>Produk baru disimpan sebagai draft. Kirim ke antrean review sebelum tampil di etalase.</p></div></div>' +
-      '<label>Nama produk<input id="sellerTitle" name="title" maxlength="120" required placeholder="Contoh: Template desain digital"></label>' +
-      '<div class="seller-form-row"><label>Jenis produk<select id="sellerType" name="type" required>' + typeOptions + '</select></label>' +
-      '<label>Kategori<select id="sellerCategory" name="category" required>' + categoryOptions + '</select></label></div>' +
-      '<label>Deskripsi<textarea id="sellerDescription" name="description" maxlength="3000" rows="3" placeholder="Jelaskan isi dan manfaat produk"></textarea></label>' +
-      '<label>Harga (IDR)<input id="sellerPrice" name="price" type="number" min="0" step="1000" required value="0"></label>' +
-      '<div class="seller-form-actions"><button type="submit" class="primary">Simpan sebagai draft</button><small>Upload file dan pembayaran belum diaktifkan.</small></div>' +
-    '</form>' +
-    '<div class="seller-list-heading"><h3>Produk saya</h3><span>' + products.length + ' listing</span></div>' +
-    '<div class="seller-product-list">' +
-      (products.length ? products.map((product) => {
-        const canSubmit = product.status === "draft";
-        return '<article class="seller-product-row"><div><b>' + escapeHTML(product.title) + '</b><small>' + escapeHTML(product.slug || "") + ' · ' + money(product.price) + '</small></div>' +
-          '<span class="seller-status seller-status-' + escapeHTML(product.status) + '">' + escapeHTML(statusLabel(product.status)) + '</span>' +
-          (canSubmit ? '<button type="button" data-submit-product="' + escapeHTML(product.id) + '">Ajukan review</button>' : '<small class="seller-no-action">Status dikelola melalui proses moderasi</small>') +
-        '</article>';
-      }).join("") : '<div class="seller-empty"><b>Belum ada produk</b><p>Buat listing pertama untuk memulai etalase kreatormu.</p></div>') +
-    '</div>';
-
-  const typeSelect = document.querySelector("#sellerType");
-  const categorySelect = document.querySelector("#sellerCategory");
-  const syncCategories = () => {
-    const allowed = new Set(mappings.filter((m) => m.product_type_id === typeSelect.value).map((m) => m.category_id));
-    const available = categories.filter((category) => allowed.has(category.id));
-    categorySelect.innerHTML = available.map((category) =>
-      '<option value="' + escapeHTML(category.id) + '">' + escapeHTML(category.name) + '</option>'
-    ).join("") || '<option value="">Belum ada kategori untuk jenis ini</option>';
+  const typeSelect=$("#sellerType");
+  const categorySelect=$("#sellerCategory");
+  const syncCategories=()=>{
+    const allowed=new Set(mappings.filter((item)=>item.product_type_id===typeSelect.value).map((item)=>item.category_id));
+    const available=categories.filter((category)=>allowed.has(category.id));
+    const previous=categorySelect.value;
+    categorySelect.innerHTML=available.map((category)=>"<option value='"+escapeHTML(category.id)+"'>"+escapeHTML(category.name)+"</option>").join("")
+      || "<option value=''>Belum ada kategori untuk jenis ini</option>";
+    if(available.some((category)=>category.id===previous)) categorySelect.value=previous;
   };
-  typeSelect.addEventListener("change", syncCategories);
+  typeSelect.addEventListener("change",syncCategories);
   syncCategories();
+  editingProductId=null;
+  $("#sellerProductForm").addEventListener("submit",submitSellerProduct);
+  $("#sellerCancelEdit").addEventListener("click",resetSellerForm);
 }
 
-activitiesContainer.addEventListener("submit", async (event) => {
-  if (event.target.id !== "sellerProductForm") return;
+function resetSellerForm() {
+  const form=$("#sellerProductForm");
+  if(!form) return;
+  form.reset();
+  editingProductId=null;
+  $("#sellerFormTitle").textContent="Buat listing produk";
+  $("#sellerSaveButton").textContent="Simpan sebagai draft";
+  $("#sellerCancelEdit").hidden=true;
+  const typeSelect=$("#sellerType");
+  if(typeSelect) typeSelect.dispatchEvent(new Event("change"));
+}
+
+async function submitSellerProduct(event) {
   event.preventDefault();
-  const title = document.querySelector("#sellerTitle").value.trim();
-  const typeId = document.querySelector("#sellerType").value;
-  const categoryId = document.querySelector("#sellerCategory").value;
-  const price = Number(document.querySelector("#sellerPrice").value);
-  const description = document.querySelector("#sellerDescription").value.trim();
-  if (!title || !typeId || !categoryId || !Number.isFinite(price) || price < 0) {
+  const title=$("#sellerTitle").value.trim();
+  const typeId=$("#sellerType").value;
+  const categoryId=$("#sellerCategory").value;
+  const price=Number($("#sellerPrice").value);
+  const description=$("#sellerDescription").value.trim();
+  if(title.length<3||!typeId||!categoryId||!Number.isSafeInteger(price)||price<0) {
     window.alert("Lengkapi nama, jenis, kategori, dan harga produk dengan benar.");
     return;
   }
-  const mapping = await platform.from("product_type_categories").select("product_type_id")
-    .eq("product_type_id", typeId).eq("category_id", categoryId).maybeSingle();
-  if (mapping.error || !mapping.data) {
-    window.alert("Kategori belum dipetakan ke jenis produk yang dipilih.");
-    return;
-  }
-  const slug = title.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  const result = await platform.from("products").insert({
-    seller_id: user.id,
-    product_type_id: typeId,
-    category_id: categoryId,
+  const payload={
+    product_type_id:typeId,
+    category_id:categoryId,
     title,
-    slug,
+    slug:title.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""),
     description,
     price,
-    currency: "IDR",
-    status: "draft",
-  }).select("id").single();
-  if (result.error) {
-    window.alert(result.error.message || "Produk gagal disimpan.");
-    return;
+    currency:"IDR",
+  };
+  const button=$("#sellerSaveButton");
+  button.disabled=true;
+  try {
+    let result;
+    if(editingProductId) {
+      result=await platform.from("products").update(payload)
+        .eq("id",editingProductId).eq("seller_id",user.id).eq("status","draft");
+    } else {
+      result=await platform.from("products").insert({...payload,seller_id:user.id,status:"draft"})
+        .select("id").single();
+    }
+    if(result.error) throw result.error;
+    await renderSellerWorkspace();
+  } catch(error) {
+    window.alert(error.message||"Listing gagal disimpan.");
+  } finally {
+    if(button.isConnected) button.disabled=false;
   }
-  await renderSellerWorkspace();
-});
+}
 
-activitiesContainer.addEventListener("click", async (event) => {
-  const createSeller = event.target.closest("[data-create-seller-account]");
-  if (createSeller) {
-    createSeller.disabled = true;
+activities.addEventListener("click",async(event)=>{
+  const createSeller=event.target.closest("[data-create-seller-account]");
+  if(createSeller) {
+    createSeller.disabled=true;
     try {
       await signOut();
       window.location.replace("login.html?mode=creator");
-    } catch (error) {
-      createSeller.disabled = false;
-      window.alert(error.message || "Tidak dapat keluar dari akun demo.");
+    } catch(error) {
+      createSeller.disabled=false;
+      window.alert(error.message||"Tidak dapat keluar dari akun.");
     }
     return;
   }
 
-  const button = event.target.closest("[data-submit-product]");
-  if (!button) return;
-  const result = await platform.from("products")
-    .update({ status: "pending_review" })
-    .eq("id", button.dataset.submitProduct)
-    .eq("seller_id", user.id)
-    .eq("status", "draft");
-  if (result.error) {
-    window.alert(result.error.message || "Produk gagal diajukan.");
+  const edit=event.target.closest("[data-edit-product]");
+  if(edit) {
+    const product=sellerListings.find((item)=>item.id===edit.dataset.editProduct);
+    if(!product) return;
+    editingProductId=product.id;
+    $("#sellerTitle").value=product.title;
+    $("#sellerType").value=product.product_type_id;
+    $("#sellerType").dispatchEvent(new Event("change"));
+    $("#sellerCategory").value=product.category_id;
+    $("#sellerDescription").value=product.description||"";
+    $("#sellerPrice").value=product.price;
+    $("#sellerFormTitle").textContent="Edit draft produk";
+    $("#sellerSaveButton").textContent="Simpan perubahan";
+    $("#sellerCancelEdit").hidden=false;
+    $("#sellerProductForm").scrollIntoView({behavior:"smooth",block:"start"});
+    return;
+  }
+
+  const submit=event.target.closest("[data-submit-product]");
+  if(!submit) return;
+  submit.disabled=true;
+  const result=await platform.from("products").update({status:"pending_review"})
+    .eq("id",submit.dataset.submitProduct).eq("seller_id",user.id).eq("status","draft");
+  submit.disabled=false;
+  if(result.error) {
+    window.alert(result.error.message||"Produk gagal diajukan.");
     return;
   }
   await renderSellerWorkspace();
 });
 
-document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
-  button.addEventListener("click", () => {
-    const nextTheme = document.body.classList.contains("dark") ? "light" : "dark";
-    setTheme(nextTheme);
-    document.body.classList.toggle("dark", nextTheme === "dark");
+document.querySelectorAll("[data-tab]").forEach((button)=>{
+  button.addEventListener("click",()=>{
+    document.querySelectorAll("[data-tab]").forEach((item)=>item.classList.remove("active"));
+    button.classList.add("active");
+    const data=sections[button.dataset.tab];
+    if(!data) return;
+    if(button.dataset.tab==="Selling") {
+      showContent(data.title,data.subtitle,"");
+      void renderSellerWorkspace();
+    } else if(button.dataset.tab==="Saved") {
+      showContent(data.title,data.subtitle,"");
+      void renderSavedProducts();
+    } else {
+      showContent(data.title,data.subtitle,data.content);
+    }
   });
 });
 
-document.querySelector("#logout").addEventListener("click", async () => {
-  const button = document.querySelector("#logout");
-  button.disabled = true;
+document.querySelectorAll("[data-theme-toggle]").forEach((button)=>{
+  button.addEventListener("click",()=>{
+    const next=document.body.classList.contains("dark")?"light":"dark";
+    setTheme(next);
+    document.body.classList.toggle("dark",next==="dark");
+  });
+});
+
+$("#logout").addEventListener("click",async()=>{
+  const button=$("#logout");
+  button.disabled=true;
   try {
     await signOut();
     window.location.replace("index.html");
-  } catch (error) {
-    console.error("Gicomm sign-out failed:", error);
-    button.disabled = false;
-    window.alert("Could not sign out. Please try again.");
+  } catch(error) {
+    console.error("Gicomm sign-out failed:",error);
+    button.disabled=false;
+    window.alert(error.message||"Tidak dapat keluar.");
   }
 });
 
-document.body.classList.toggle("dark", getTheme() === "dark");
+document.body.classList.toggle("dark",getTheme()==="dark");

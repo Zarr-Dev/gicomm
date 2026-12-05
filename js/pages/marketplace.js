@@ -40,7 +40,7 @@ async function loadIdentity() {
   el("accountLink").textContent = user.user_metadata?.display_name || user.email?.split("@")[0] || "Akun";
   if (user.app_metadata?.role === "admin") el("adminLink").hidden = false;
 
-  const { data, error: savedError } = await supabase
+  const { data, error: savedError } = await platform
     .from("saved_products").select("product_id").eq("user_id", user.id);
   if (!savedError) state.saved = new Set((data || []).map((row) => row.product_id));
 }

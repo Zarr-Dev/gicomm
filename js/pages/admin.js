@@ -97,7 +97,7 @@ function renderProducts() {
     '<td><button data-edit-product="'+p.id+'">Edit</button>'+
     (p.status==="published"?'<button data-product-status="'+p.id+'" data-next-status="archived">Arsipkan</button>':
     p.status==="archived"?'<button data-product-status="'+p.id+'" data-next-status="draft">Pulihkan</button>':
-    p.status==="pending_review"?'<button data-product-status="'+p.id+'" data-next-status="published">Setujui & terbitkan</button><button data-product-status="'+p.id+'" data-next-status="draft">Kembalikan ke draft</button>':
+    p.status==="pending_review"?'<small>Menunggu moderasi</small>':
     '<button data-product-status="'+p.id+'" data-next-status="published">Terbitkan</button>')+
     '</td></tr>'
   ).join(""):'<tr><td colspan="5">Belum ada produk. Tambahkan produk pertama untuk mulai membangun katalog.</td></tr>';
@@ -365,7 +365,7 @@ $("adminLogout").addEventListener("click",async()=>{
 async function boot(){
   try{
     await Promise.all([loadProducts(),loadTaxonomy(),loadOverview()]);
-    notice("Mode demo lokal aktif. Data hanya tersimpan sementara pada tab ini; pemeriksaan role di browser bukan keamanan produksi. Upload file dinonaktifkan.");
+    notice("Backend Gicomm aktif. Role, kepemilikan listing, dan moderasi diperiksa di server. Upload file belum termasuk lingkup P0.");
   }catch(error){notice("Sebagian data admin gagal dimuat: "+(error.message||"Unknown error"));}
 }
 await boot();

@@ -36,7 +36,7 @@ async function loadProduct() {
     throw new Error("Tautan produk tidak valid.");
   }
 
-  const { data: product, error } = await supabase
+  const { data: product, error } = await platform
     .from("products")
     .select("id,seller_id,product_type_id,category_id,title,slug,description,price,currency,created_at")
     .eq("id", productId)
@@ -69,7 +69,7 @@ async function loadProduct() {
 
   state.product = product;
   if (state.user) {
-    const { data: saved, error: savedError } = await supabase
+    const { data: saved, error: savedError } = await platform
       .from("saved_products").select("product_id")
       .eq("user_id", state.user.id).eq("product_id", product.id).maybeSingle();
     if (savedError) throw savedError;

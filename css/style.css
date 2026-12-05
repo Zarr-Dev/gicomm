@@ -2180,3 +2180,105 @@ body.dark.account-dashboard .seller-status-pending_review {
   opacity:.6;
   cursor:wait;
 }
+
+
+/* Saved products and Seller Studio actions */
+.account-dashboard .activities>.saved-product-list {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:9px;
+  padding:0;
+  border:0;
+}
+.account-dashboard .saved-product-row {
+  display:grid;
+  grid-template-columns:40px minmax(0,1fr) auto;
+  align-items:center;
+  gap:12px;
+  min-width:0;
+  padding:12px;
+  border:1px solid var(--line);
+  border-radius:11px;
+  background:var(--surface-solid);
+  text-decoration:none;
+}
+.account-dashboard .saved-product-row:hover {
+  border-color:var(--accent);
+  transform:translateY(-1px);
+}
+.account-dashboard .saved-product-mark {
+  display:grid;
+  place-items:center;
+  width:40px;
+  height:40px;
+  border-radius:11px;
+  background:var(--band);
+  color:var(--accent);
+  font:800 16px "Plus Jakarta Sans",sans-serif;
+}
+.account-dashboard .saved-product-copy {
+  display:grid;
+  min-width:0;
+  gap:4px;
+}
+.account-dashboard .saved-product-copy b {
+  overflow-wrap:anywhere;
+  color:var(--text);
+  font-size:10px;
+}
+.account-dashboard .saved-product-copy small,
+.account-dashboard .saved-product-open {
+  color:var(--muted);
+  font-size:9px;
+}
+.account-dashboard .saved-product-open {
+  color:var(--accent);
+  font-weight:800;
+  white-space:nowrap;
+}
+.account-dashboard .seller-product-row {
+  grid-template-columns:minmax(0,1fr) auto auto auto;
+}
+.account-dashboard .seller-product-row .seller-secondary-action {
+  min-height:34px;
+  padding:8px 11px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:var(--surface-solid);
+  color:var(--text);
+  font-size:9px;
+  font-weight:800;
+  cursor:pointer;
+}
+.account-dashboard .seller-product-row .seller-secondary-action:hover {
+  border-color:var(--accent);
+  color:var(--accent);
+}
+.account-dashboard .seller-form-actions .secondary {
+  min-height:38px;
+  padding:9px 12px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:var(--surface-solid);
+  color:var(--text);
+  font-size:10px;
+  font-weight:800;
+  cursor:pointer;
+}
+@media(max-width:620px) {
+  .account-dashboard .saved-product-row {
+    grid-template-columns:36px minmax(0,1fr);
+    gap:9px;
+    padding:10px;
+  }
+  .account-dashboard .saved-product-mark { width:36px;height:36px; }
+  .account-dashboard .saved-product-open { grid-column:2; }
+  .account-dashboard .seller-product-row {
+    grid-template-columns:minmax(0,1fr) auto;
+  }
+  .account-dashboard .seller-product-row button,
+  .account-dashboard .seller-product-row .seller-no-action {
+    grid-column:1/-1;
+    justify-self:start;
+  }
+}

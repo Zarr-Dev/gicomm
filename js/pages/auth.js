@@ -64,7 +64,7 @@ function setMode(nextMode) {
   togglePasswordButton.hidden = isResetRequest;
   passwordInput.autocomplete = isRecovery || isSignup ? "new-password" : "current-password";
   passwordInput.required = !isResetRequest;
-  passwordInput.minLength = isSignup || isRecovery ? 8 : 0;
+  passwordInput.minLength = isSignup || isRecovery ? 12 : 0;
   emailInput.required = !isRecovery;
   confirmPasswordInput.required = isSignup || isRecovery;
   confirmPasswordInput.value = "";
@@ -95,7 +95,7 @@ async function submit(event) {
     if (mode === "signup") {
       const displayName = displayNameInput.value.trim();
       if (!displayName) throw new Error("Masukkan nama tampilan terlebih dahulu.");
-      if (password.length < 8) throw new Error("Password harus terdiri dari minimal 8 karakter.");
+      if (password.length < 12) throw new Error("Password harus terdiri dari minimal 12 karakter.");
       if (password !== confirmPasswordInput.value) throw new Error("Konfirmasi password belum sama.");
       const { data, error } = await platform.auth.signUp({
         email, password, options: { data: { display_name: displayName, account_type: params.get("mode") === "creator" ? "seller" : "buyer" } },
@@ -104,7 +104,7 @@ async function submit(event) {
       if (data.session) window.location.assign(safeNext);
       else {
         setMode("signin");
-        showMessage("Akun demo berhasil dibuat. Data hanya berlaku pada sesi browser ini.", "success");
+        showMessage("Akun berhasil dibuat. Selamat datang di Gicomm.", "success");
       }
       return;
     }
@@ -128,7 +128,7 @@ async function submit(event) {
     }
     if (mode === "recovery") {
       if (password !== confirmPasswordInput.value) throw new Error("The passwords do not match.");
-      if (password.length < 8) throw new Error("Use a password with at least 8 characters.");
+      if (password.length < 12) throw new Error("Use a password with at least 12 characters.");
       const { error } = await platform.auth.updateUser({ password });
       if (error) throw error;
       await platform.auth.signOut();

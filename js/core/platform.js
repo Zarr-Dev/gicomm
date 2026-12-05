@@ -1,6 +1,5 @@
-// Provider selection is centralized here. UI modules must not import vendor SDKs.
-// Replace this adapter with a trusted backend adapter when the production backend is ready.
-import { platform as localDemoPlatform } from "../adapters/local-demo.js";
+// The frontend talks only to this stable platform boundary.
+import { platform as apiPlatform } from "../adapters/api.js";
 
-export const PLATFORM_MODE = "local-demo";
-export const platform = localDemoPlatform;
+export const PLATFORM_MODE = "api";
+export const platform = apiPlatform;

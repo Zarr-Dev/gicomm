@@ -25,7 +25,7 @@
       <button class="admin-nav-item" data-panel="types"><span>▤</span> Jenis produk</button>
       <button class="admin-nav-item" data-panel="reviews"><span>✓</span> Moderasi revisi</button>
       <button class="admin-nav-item" data-panel="users"><span>◎</span> Pengguna & Admin</button>
-      <div class="admin-sidebar-bottom"><a href="index.html">← Kembali ke marketplace</a><small>Gicomm Admin · Local demo workspace</small></div>
+      <div class="admin-sidebar-bottom"><a href="index.html">← Kembali ke marketplace</a><small>Gicomm Admin · Marketplace operations</small></div>
     </aside>
 
     <main class="admin-main">
@@ -41,7 +41,7 @@
         </div>
         <div class="admin-overview-grid">
           <article class="admin-card"><div class="admin-card-heading"><div><span class="market-kicker">QUICK ACTIONS</span><h2>Kelola Gicomm</h2></div></div><div class="admin-quick-actions"><button data-go="products">＋ Tambah produk</button><button data-go="categories">＋ Tambah kategori</button><button data-go="reviews">Periksa revisi produk</button><button data-go="users">Kelola role Admin</button></div></article>
-          <article class="admin-card"><span class="market-kicker">STATUS PLATFORM</span><h2>Fondasi P0 · Mode demo</h2><p>Identitas, role, katalog, taksonomi, dan pengelolaan Admin berjalan melalui adapter lokal sementara. Tidak ada layanan backend atau penyimpanan file yang diaktifkan.</p><div class="admin-platform-status"><span><i></i> Local identity</span><span><i></i> Session data</span><span><i></i> Provider-ready</span></div></article>
+          <article class="admin-card"><span class="market-kicker">STATUS PLATFORM</span><h2>Backend marketplace aktif</h2><p>Identitas, akses berbasis role, katalog, taksonomi, dan moderasi diproses oleh layanan backend Gicomm.</p><div class="admin-platform-status"><span><i></i> Server sessions</span><span><i></i> Marketplace database</span><span><i></i> Role enforcement</span></div></article>
         </div>
       </section>
 
@@ -58,7 +58,7 @@
             <label>Harga (IDR)<input id="productPrice" type="number" min="0" step="1" value="0" required></label>
             <label>Status<select id="productStatus"><option value="draft">Draft</option><option value="published">Terbitkan</option><option value="archived">Arsipkan</option></select></label>
             <label class="admin-span-2">Deskripsi<textarea id="productDescription" rows="3" maxlength="10000" placeholder="Jelaskan isi, manfaat, dan format produk..."></textarea></label>
-            <label>Gambar sampul <small>Upload dinonaktifkan pada mode demo</small><input id="productCover" type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled></label>
+            <label>Gambar sampul <small>Upload file belum termasuk lingkup P0</small><input id="productCover" type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled></label>
             <label>File digital utama <small>Upload dinonaktifkan pada mode demo</small><input id="productFile" type="file" accept=".pdf,.epub,.zip,.7z,.mp4,.mp3,.apk,.exe" disabled></label>
           </div>
           <div class="admin-form-actions"><button class="admin-primary" type="submit" id="saveProduct">Simpan produk</button><span id="productFormHint">Mode demo lokal: metadata disimpan sementara. Upload aset dinonaktifkan sampai Storage backend diaktifkan.</span></div>
@@ -85,7 +85,7 @@
       </section>
 
       <section class="admin-panel" id="panel-users">
-        <div class="admin-section-toolbar"><div><h2>Pengguna & Admin</h2><p>Role pada mode demo hanya untuk pengujian tampilan; role produksi harus diverifikasi oleh backend tepercaya.</p></div><button class="admin-secondary" id="refreshUsers">Muat ulang</button></div>
+        <div class="admin-section-toolbar"><div><h2>Pengguna & Admin</h2><p>Role pengguna diverifikasi oleh backend. Promosi Admin tidak tersedia melalui panel publik.</p></div><button class="admin-secondary" id="refreshUsers">Muat ulang</button></div>
         <div class="admin-security-note"><strong>Kontrol keamanan:</strong> perubahan role hanya dilakukan melalui Edge Function server-side. Role tidak dapat diubah dari form profil atau user_metadata.</div>
         <div class="admin-card"><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Akun</th><th>Terdaftar</th><th>Login terakhir</th><th>Role</th><th>Aksi</th></tr></thead><tbody id="userRows"><tr><td colspan="5">Memuat pengguna...</td></tr></tbody></table></div></div>
       </section>

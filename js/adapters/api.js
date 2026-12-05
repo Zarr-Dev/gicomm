@@ -1,0 +1,218 @@
+// Same-origin API adapter. All authorization and data filtering happens in the Node backend.
+const API_ROOT = "/api";
+
+function toError(payload, fallback = "Layanan Gicomm tidak dapat dijangkau.") {
+  const detail = payload?.error || payload;
+  const error = new Error(detail?.message || fallback);
+  if (detail?.code) error.code = detail.code;
+  return error;
+}
+
+async function request(path, options = {}) {
+  try {
+    const response = await fetch(API_ROOT + path, {
+      credentials: "same-origin",
+      headers: {
+        Accept: "application/json",
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...options.headers,
+      },
+      ...options,
+    });
+    const payload = response.status === 204 ? null : await response.json().catch(() => null);
+    if (!response.ok) return { payload, error: toError(payload, "Permintaan Gicomm gagal (" + response.status + ").") };
+    return { payload, error: null };
+  } catch (cause) {
+    return { payload: null, error: new Error(cause?.message || "Backend Gicomm belum tersedia.") };
+  }
+}
+
+class ApiQuery {
+  constructor(table) {
+    this.table = table;
+    this.action = "select";
+    this.columns = "*";
+    this.filters = [];
+    this.orders = [];
+    this.payload = null;
+    this.returning = false;
+    this.singleMode = null;
+    this.options = {};
+  }
+
+  select(columns = "*", options = {}) {
+    this.columns = columns;
+    this.options = options || {};
+    if (this.action !== "select") this.returning = true;
+    return this;
+  }
+
+  eq(column, value) {
+    this.filters.push({ column, op: "eq", value });
+    return this;
+  }
+
+  in(column, values) {
+    this.filters.push({ column, op: "in", value: values });
+    return this;
+  }
+
+  order(column, options = {}) {
+    this.orders.push({ column, ascending: options.ascending !== false });
+    return this;
+  }
+
+  insert(payload) {
+    this.action = "insert";
+    this.payload = payload;
+    return this;
+  }
+
+  update(payload) {
+    this.action = "update";
+    this.payload = payload;
+    return this;
+  }
+
+  delete() {
+    this.action = "delete";
+    return this;
+  }
+
+  single() {
+    this.singleMode = "single";
+    return this;
+  }
+
+  maybeSingle() {
+    this.singleMode = "maybe";
+    return this;
+  }
+
+  async execute() {
+    const { payload, error } = await request("/data/" + encodeURIComponent(this.table), {
+      method: "POST",
+      body: JSON.stringify({
+        action: this.action,
+        columns: this.columns,
+        filters: this.filters,
+        orders: this.orders,
+        payload: this.payload,
+        returning: this.returning,
+        single: this.singleMode,
+        head: Boolean(this.options.head),
+        count: this.options.count || null,
+      }),
+    });
+    if (error) return { data: null, error, count: null };
+    return {
+      data: payload?.data ?? null,
+      error: null,
+      count: payload?.count ?? null,
+    };
+  }
+
+  then(resolve, reject) {
+    return this.execute().then(resolve, reject);
+  }
+}
+
+const auth = {
+  async getUser() {
+    const { payload, error } = await request("/auth/me");
+    if (error) return { data: { user: null }, error };
+    return { data: { user: payload?.user || null }, error: null };
+  },
+
+  async signUp({ email, password, options = {} }) {
+    const { payload, error } = await request("/auth/register", {
+      method: "POST",
+      body: JSON.stringify({
+        email,
+        password,
+        display_name: options.data?.display_name || "",
+        account_type: options.data?.account_type === "seller" ? "seller" : "buyer",
+      }),
+    });
+    if (error) return { data: null, error };
+    return { data: payload?.data || null, error: null };
+  },
+
+  async signInWithPassword({ email, password }) {
+    const { payload, error } = await request("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
+    if (error) return { data: null, error };
+    return { data: payload?.data || null, error: null };
+  },
+
+  async signOut() {
+    const { error } = await request("/auth/logout", { method: "POST", body: "{}" });
+    return { error };
+  },
+
+  async resetPasswordForEmail(email) {
+    const { error } = await request("/auth/reset-request", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+    return { error };
+  },
+
+  async updateUser({ password }) {
+    const { payload, error } = await request("/auth/password", {
+      method: "POST",
+      body: JSON.stringify({ password }),
+    });
+    return { data: payload?.data || null, error };
+  },
+};
+
+const storage = {
+  from() {
+    return {
+      async upload() {
+        return { data: null, error: new Error("Penyimpanan file digital belum diaktifkan pada fondasi P0.") };
+      },
+      async remove() {
+        return { data: null, error: new Error("Penghapusan file belum diaktifkan pada fondasi P0.") };
+      },
+      async createSignedUrl() {
+        return { data: null, error: null };
+      },
+    };
+  },
+};
+
+const functions = {
+  async invoke(name, { body = {} } = {}) {
+    if (name !== "gicomm-admin") return { data: null, error: new Error("Layanan fungsi tidak dikenal.") };
+    const { payload, error } = await request("/functions/gicomm-admin", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    return { data: payload?.data || null, error };
+  },
+};
+
+export const platform = {
+  mode: "api",
+  from(table) {
+    return new ApiQuery(table);
+  },
+  auth,
+  storage,
+  functions,
+  async getProfile(userId) {
+    const { payload, error } = await request("/profile/" + encodeURIComponent(userId));
+    if (error) throw error;
+    return payload?.data || null;
+  },
+};
+
+export async function checkBackendHealth() {
+  const { payload, error } = await request("/health");
+  if (error) throw error;
+  return payload;
+}
