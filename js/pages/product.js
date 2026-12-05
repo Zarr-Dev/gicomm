@@ -1,4 +1,4 @@
-import { supabase } from "../lib/supabase.js";
+import { platform } from "../core/platform.js";
 import { getTheme, setTheme } from "../components/storage.js";
 import { initMotion } from "../components/interactions.js";
 initMotion();
@@ -22,7 +22,7 @@ const money = (value, currency = "IDR") => {
 document.body.classList.toggle("dark", getTheme() === "dark");
 
 async function loadIdentity() {
-  const { data: { user }, error } = await supabase.auth.getUser();
+  const { data: { user }, error } = await platform.auth.getUser();
   if (error) throw error;
   state.user = user;
   if (!user) return;
@@ -36,7 +36,7 @@ async function loadProduct() {
     throw new Error("Tautan produk tidak valid.");
   }
 
-  const { data: product, error } = await supabase
+  const { data: product, error } = await platform
     .from("products")
     .select("id,seller_id,product_type_id,category_id,title,slug,description,price,currency,created_at")
     .eq("id", productId)
@@ -46,10 +46,10 @@ async function loadProduct() {
   if (!product) throw new Error("Produk tidak ditemukan atau belum dipublikasikan.");
 
   const [category, type, seller, asset] = await Promise.all([
-    supabase.from("categories").select("name").eq("id", product.category_id).maybeSingle(),
-    supabase.from("product_types").select("name").eq("id", product.product_type_id).maybeSingle(),
-    supabase.from("profiles").select("display_name").eq("id", product.seller_id).maybeSingle(),
-    supabase.from("product_assets").select("asset_path").eq("product_id", product.id).eq("asset_kind", "cover").maybeSingle(),
+    platform.from("categories").select("name").eq("id", product.category_id).maybeSingle(),
+    platform.from("product_types").select("name").eq("id", product.product_type_id).maybeSingle(),
+    platform.from("profiles").select("display_name").eq("id", product.seller_id).maybeSingle(),
+    platform.from("product_assets").select("asset_path").eq("product_id", product.id).eq("asset_kind", "cover").maybeSingle(),
   ]);
 
   $("productTitle").textContent = product.title;
@@ -60,7 +60,7 @@ async function loadProduct() {
   $("productSeller").textContent = "Dibuat oleh " + (seller.data?.display_name || "Kreator Gicomm");
 
   if (asset.data?.asset_path) {
-    const { data: signed, error: signedError } = await supabase.storage
+    const { data: signed, error: signedError } = await platform.storage
       .from("product-assets").createSignedUrl(asset.data.asset_path, 3600);
     if (!signedError && signed?.signedUrl) {
       $("productCover").innerHTML = '<img src="' + escapeHTML(signed.signedUrl) + '" alt="' + escapeHTML(product.title) + '">';
@@ -69,7 +69,7 @@ async function loadProduct() {
 
   state.product = product;
   if (state.user) {
-    const { data: saved, error: savedError } = await supabase
+    const { data: saved, error: savedError } = await platform
       .from("saved_products").select("product_id")
       .eq("user_id", state.user.id).eq("product_id", product.id).maybeSingle();
     if (savedError) throw savedError;
@@ -93,9 +93,9 @@ async function toggleSaved() {
   if (!state.product) return;
 
   const result = state.saved
-    ? await supabase.from("saved_products").delete()
+    ? await platform.from("saved_products").delete()
         .eq("user_id", state.user.id).eq("product_id", state.product.id)
-    : await supabase.from("saved_products").insert({
+    : await platform.from("saved_products").insert({
         user_id: state.user.id,
         product_id: state.product.id,
       });

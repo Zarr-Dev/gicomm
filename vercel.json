@@ -1,9 +1,76 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
+  "buildCommand": "npm run vercel:preflight",
+  "outputDirectory": ".",
+  "git": {
+    "deploymentEnabled": {
+      "work/p0-provider-neutral": false
+    }
+  },
   "routes": [
-    { "src": "/", "dest": "/index.html" },
-    { "src": "/index", "dest": "/index.html" },
-    { "src": "/login", "dest": "/login.html" },
-    { "src": "/dashboard", "dest": "/dashboard.html" }
+    {
+      "src": "/api/(.*)",
+      "dest": "${GICOMM_BACKEND_URL}/api/$1",
+      "env": [
+        "GICOMM_BACKEND_URL"
+      ],
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "set",
+          "target": {
+            "key": "x-gicomm-proxy-secret"
+          },
+          "args": "$GICOMM_PROXY_SECRET",
+          "env": [
+            "GICOMM_PROXY_SECRET"
+          ]
+        },
+        {
+          "type": "request.headers",
+          "op": "set",
+          "target": {
+            "key": "x-forwarded-host"
+          },
+          "args": "gicomm.vercel.app"
+        }
+      ]
+    },
+    {
+      "src": "/(server|docs|scripts|config|supabase)/.*",
+      "status": 404
+    },
+    {
+      "src": "/(\\.env.*|package(-lock)?\\.json|Dockerfile|\\.gitignore)",
+      "status": 404
+    },
+    {
+      "src": "/",
+      "dest": "/index.html"
+    },
+    {
+      "src": "/index",
+      "dest": "/index.html"
+    },
+    {
+      "src": "/login",
+      "dest": "/login.html"
+    },
+    {
+      "src": "/dashboard",
+      "dest": "/dashboard.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/api/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    }
   ]
 }

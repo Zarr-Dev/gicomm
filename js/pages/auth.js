@@ -1,4 +1,4 @@
-import { supabase } from "../lib/supabase.js";
+import { platform } from "../core/platform.js";
 import { initMotion } from "../components/interactions.js";
 initMotion();
 
@@ -14,13 +14,146 @@ const signupLink = document.querySelector("#signup");
 const forgotLink = document.querySelector("#forgot");
 const bottomLabel = document.querySelector("#authBottomLabel");
 const togglePasswordButton = document.querySelector("#togglePassword");
+const accountTypeInput = document.querySelector("#accountType");
+const modeSwitcher = document.querySelector("#authModeSwitcher");
+const signInModeButton = document.querySelector("#authModeSignin");
+const signUpModeButton = document.querySelector("#authModeSignup");
 
 const params = new URLSearchParams(window.location.search);
 const nextPath = params.get("next");
-const safeNext = nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
-  ? nextPath
-  : "dashboard.html";
+let safeNext = "dashboard.html";
+if (nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")) {
+  try {
+    const candidate = new URL(nextPath, window.location.origin);
+    if (candidate.origin === window.location.origin) {
+      safeNext = candidate.pathname + candidate.search + candidate.hash;
+    }
+  } catch {
+    // Keep the safe same-origin fallback.
+  }
+}
 let mode = params.get("mode") === "recovery" ? "recovery" : "signin";
+
+
+let googleAuthConfig=null;
+let googleScriptPromise=null;
+let googleBusy=false;
+
+function setGoogleHint(text) {
+  const hint=document.querySelector("#googleAuthHint");
+  if(hint) hint.textContent=text;
+}
+
+function loadGoogleIdentityScript() {
+  if(window.google?.accounts?.id) return Promise.resolve();
+  if(googleScriptPromise) return googleScriptPromise;
+  googleScriptPromise=new Promise((resolve,reject)=>{
+    const existing=document.querySelector('script[data-google-identity="true"]');
+    const script=existing||document.createElement("script");
+    script.src="https://accounts.google.com/gsi/client";
+    script.async=true;
+    script.defer=true;
+    script.dataset.googleIdentity="true";
+    script.onload=()=>resolve();
+    script.onerror=()=>reject(new Error("Google Identity Services gagal dimuat. Periksa koneksi dan CSP."));
+    if(!existing) document.head.append(script);
+  });
+  return googleScriptPromise;
+}
+
+async function handleGoogleCredential(response) {
+  if(googleBusy) return;
+  googleBusy=true;
+  const fallbackButton=document.querySelector("#googleSignInUnavailable");
+  if(fallbackButton) fallbackButton.disabled=true;
+  setGoogleHint("Memverifikasi akun Google…");
+  try {
+    if(!googleAuthConfig?.nonce||!response?.credential) throw new Error("Respons Google tidak lengkap. Silakan coba lagi.");
+    const accountType=mode==="signup"?(accountTypeInput.value==="seller"?"seller":"buyer"):(params.get("mode")==="creator"?"seller":"buyer");
+    const result=await platform.auth.signInWithGoogleCredential({
+      credential:response.credential,
+      nonce:googleAuthConfig.nonce,
+      account_type:accountType
+    });
+    if(result.error) throw result.error;
+    const user=result.data?.user;
+    const destination=nextPath?safeNext:
+      user?.app_metadata?.role==="admin"?"admin.html":safeNext;
+    window.location.assign(destination);
+  } catch(error) {
+    setGoogleHint(error?.message||"Google Sign-In gagal. Coba metode email.");
+    if(fallbackButton) fallbackButton.disabled=false;
+  } finally {
+    googleBusy=false;
+  }
+}
+
+async function initializeGoogleSignIn() {
+  const section=document.querySelector("#googleAuthSection");
+  const host=document.querySelector("#googleSignInButtonHost");
+  const fallback=document.querySelector("#googleSignInUnavailable");
+  if(!section||!host||!fallback) return;
+  try {
+    const {data,error}=await platform.auth.getGoogleSignInConfig();
+    if(error) throw error;
+    googleAuthConfig=data;
+    if(!data?.enabled||!data?.client_id||!data?.nonce) {
+      fallback.hidden=false;
+      fallback.disabled=true;
+      setGoogleHint("Google Sign-In belum diaktifkan oleh administrator (GOOGLE_CLIENT_ID belum disetel).");
+      return;
+    }
+    await loadGoogleIdentityScript();
+    window.google.accounts.id.initialize({
+      client_id:data.client_id,
+      nonce:data.nonce,
+      callback:handleGoogleCredential,
+      ux_mode:"popup",
+      auto_select:false,
+      cancel_on_tap_outside:true
+    });
+    host.hidden=false;
+    fallback.hidden=true;
+    window.google.accounts.id.renderButton(host,{
+      type:"standard",
+      theme:document.body.classList.contains("dark")?"filled_black":"outline",
+      size:"large",
+      text:"continue_with",
+      shape:"rectangular",
+      width:Math.min(360,Math.max(250,Math.round(host.getBoundingClientRect().width||320))),
+      logo_alignment:"left"
+    });
+    setGoogleHint("Gunakan akun Google terverifikasi untuk masuk atau membuat akun Gicomm.");
+  } catch(error) {
+    fallback.hidden=false;
+    fallback.disabled=true;
+    setGoogleHint(error?.message||"Google Sign-In belum tersedia. Kamu tetap dapat masuk dengan email.");
+  }
+}
+
+const authInputs = [...form.querySelectorAll(".auth-input-control input")];
+
+function syncAuthFieldState(input) {
+  const control = input.closest(".auth-input-control");
+  if (!control) return;
+  const hasValue = input.value.length > 0;
+  const valid = hasValue && input.checkValidity();
+  control.classList.toggle("has-value", hasValue);
+  control.classList.toggle("is-valid", valid);
+  control.classList.toggle("is-invalid", control.classList.contains("is-touched") && hasValue && !valid);
+}
+
+function refreshAuthFieldStates() {
+  if (confirmPasswordInput.value && (mode === "signup" || mode === "recovery")) {
+    confirmPasswordInput.setCustomValidity(
+      confirmPasswordInput.value === passwordInput.value ? "" : "Konfirmasi password belum sama."
+    );
+  } else {
+    confirmPasswordInput.setCustomValidity("");
+  }
+  authInputs.forEach(syncAuthFieldState);
+}
+
 
 function showMessage(text, kind = "info") {
   message.hidden = !text;
@@ -30,9 +163,17 @@ function showMessage(text, kind = "info") {
 
 function setMode(nextMode) {
   mode = nextMode;
+  document.body.dataset.authMode = mode;
   const isSignup = mode === "signup";
   const isRecovery = mode === "recovery";
   const isResetRequest = mode === "reset-request";
+  document.querySelector("#accountTypeField").hidden=!isSignup;
+  modeSwitcher.hidden=isRecovery||isResetRequest;
+  signInModeButton.classList.toggle("active",!isSignup);
+  signUpModeButton.classList.toggle("active",isSignup);
+  signInModeButton.setAttribute("aria-selected",String(!isSignup));
+  signUpModeButton.setAttribute("aria-selected",String(isSignup));
+  if(isSignup) accountTypeInput.value=params.get("mode")==="creator"?"seller":(accountTypeInput.value||"buyer");
   document.querySelector(".auth-card .eyebrow").textContent =
     isSignup ? "CREATE YOUR ACCOUNT" : isRecovery ? "CHOOSE A NEW PASSWORD" :
     isResetRequest ? "PASSWORD RECOVERY" : "WELCOME BACK";
@@ -56,11 +197,19 @@ function setMode(nextMode) {
   togglePasswordButton.hidden = isResetRequest;
   passwordInput.autocomplete = isRecovery || isSignup ? "new-password" : "current-password";
   passwordInput.required = !isResetRequest;
-  passwordInput.minLength = isSignup || isRecovery ? 8 : 0;
+  passwordInput.minLength = isSignup || isRecovery ? 12 : 0;
   emailInput.required = !isRecovery;
   confirmPasswordInput.required = isSignup || isRecovery;
+  confirmPasswordInput.minLength = isSignup || isRecovery ? 12 : 0;
   confirmPasswordInput.value = "";
+  confirmPasswordInput.setCustomValidity("");
+  authInputs.forEach((input) => {
+    const control = input.closest(".auth-input-control");
+    control?.classList.remove("is-touched", "is-invalid", "is-valid", "has-value");
+  });
   document.querySelector(".auth-row").hidden = isSignup || isRecovery || isResetRequest;
+  const googleSection=document.querySelector("#googleAuthSection");
+  if(googleSection) googleSection.hidden=isRecovery||isResetRequest;
   forgotLink.hidden = isSignup || isRecovery || isResetRequest;
   signupLink.parentElement.hidden = isRecovery;
   signupLink.textContent = isSignup ? "Masuk di sini" : isResetRequest ? "Kembali masuk" : "Buat akun";
@@ -68,6 +217,7 @@ function setMode(nextMode) {
   submitButton.textContent = isSignup ? "Create account" : isRecovery ? "Update password" :
     isResetRequest ? "Send recovery link" : "Continue";
   showMessage("");
+  refreshAuthFieldStates();
 }
 
 function setBusy(busy) {
@@ -87,23 +237,23 @@ async function submit(event) {
     if (mode === "signup") {
       const displayName = displayNameInput.value.trim();
       if (!displayName) throw new Error("Masukkan nama tampilan terlebih dahulu.");
-      if (password.length < 8) throw new Error("Password harus terdiri dari minimal 8 karakter.");
+      if (password.length < 12) throw new Error("Password harus terdiri dari minimal 12 karakter.");
       if (password !== confirmPasswordInput.value) throw new Error("Konfirmasi password belum sama.");
-      const { data, error } = await supabase.auth.signUp({
-        email, password, options: { data: { display_name: displayName } },
+      const { data, error } = await platform.auth.signUp({
+        email, password, options: { data: { display_name: displayName, account_type: accountTypeInput.value === "seller" ? "seller" : "buyer" } },
       });
       if (error) throw error;
       if (data.session) window.location.assign(safeNext);
       else {
         setMode("signin");
-        showMessage("Account created. Check your email to confirm the address, then sign in.", "success");
+        showMessage("Akun berhasil dibuat. Selamat datang di Gicomm.", "success");
       }
       return;
     }
     if (mode === "signin") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await platform.auth.signInWithPassword({ email, password });
       if (error) throw error;
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      const { data: { user }, error: userError } = await platform.auth.getUser();
       if (userError) throw userError;
       const destination = nextPath ? safeNext :
         user?.app_metadata?.role === "admin" ? "admin.html" : safeNext;
@@ -111,7 +261,7 @@ async function submit(event) {
       return;
     }
     if (mode === "reset-request") {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      const { error } = await platform.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/login.html?mode=recovery`,
       });
       if (error) throw error;
@@ -120,10 +270,10 @@ async function submit(event) {
     }
     if (mode === "recovery") {
       if (password !== confirmPasswordInput.value) throw new Error("The passwords do not match.");
-      if (password.length < 8) throw new Error("Use a password with at least 8 characters.");
-      const { error } = await supabase.auth.updateUser({ password });
+      if (password.length < 12) throw new Error("Use a password with at least 12 characters.");
+      const { error } = await platform.auth.updateUser({ password });
       if (error) throw error;
-      await supabase.auth.signOut();
+      await platform.auth.signOut();
       setMode("signin");
       showMessage("Password updated. You can now sign in with your new password.", "success");
     }
@@ -134,6 +284,25 @@ async function submit(event) {
   }
 }
 
+authInputs.forEach((input) => {
+  syncAuthFieldState(input);
+  input.addEventListener("input", () => {
+    if (input === passwordInput || input === confirmPasswordInput) {
+      refreshAuthFieldStates();
+    } else {
+      syncAuthFieldState(input);
+    }
+  });
+  input.addEventListener("blur", () => {
+    input.closest(".auth-input-control")?.classList.add("is-touched");
+    if (input === passwordInput || input === confirmPasswordInput) {
+      refreshAuthFieldStates();
+    } else {
+      syncAuthFieldState(input);
+    }
+  });
+});
+
 form.addEventListener("submit", submit);
 togglePasswordButton.addEventListener("click", () => {
   const reveal = passwordInput.type === "password";
@@ -141,7 +310,11 @@ togglePasswordButton.addEventListener("click", () => {
   togglePasswordButton.textContent = reveal ? "Hide" : "Show";
   togglePasswordButton.setAttribute("aria-label", reveal ? "Sembunyikan password" : "Tampilkan password");
   togglePasswordButton.setAttribute("aria-pressed", String(reveal));
+  passwordInput.closest(".auth-input-control")?.classList.add("is-touched");
+  syncAuthFieldState(passwordInput);
 });
+signInModeButton.addEventListener("click",()=>setMode("signin"));
+signUpModeButton.addEventListener("click",()=>setMode("signup"));
 signupLink.addEventListener("click", (event) => {
   event.preventDefault();
   setMode(mode === "signup" || mode === "reset-request" ? "signin" : "signup");
@@ -150,14 +323,51 @@ forgotLink.addEventListener("click", (event) => {
   event.preventDefault();
   setMode("reset-request");
 });
+const authVisual = document.querySelector(".auth-visual");
+const authArt = document.querySelector("[data-auth-art]");
+const reduceAuthMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+if (authVisual && authArt && !reduceAuthMotion.matches) {
+  let motionFrame = 0;
+
+  const resetParallax = () => {
+    if (motionFrame) cancelAnimationFrame(motionFrame);
+    motionFrame = 0;
+    authVisual.style.setProperty("--auth-parallax-x", "0");
+    authVisual.style.setProperty("--auth-parallax-y", "0");
+  };
+
+  authVisual.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "touch") return;
+    const rect = authVisual.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width) * 2 - 1));
+    const y = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height) * 2 - 1));
+
+    if (motionFrame) cancelAnimationFrame(motionFrame);
+    motionFrame = requestAnimationFrame(() => {
+      authVisual.style.setProperty("--auth-parallax-x", x.toFixed(3));
+      authVisual.style.setProperty("--auth-parallax-y", y.toFixed(3));
+      motionFrame = 0;
+    });
+  }, { passive: true });
+
+  authVisual.addEventListener("pointerleave", resetParallax);
+  authVisual.addEventListener("pointercancel", resetParallax);
+  reduceAuthMotion.addEventListener?.("change", (event) => {
+    if (event.matches) resetParallax();
+  });
+}
+
 if (mode === "recovery") setMode("recovery");
 else if (params.get("mode") === "signup" || params.get("mode") === "creator") setMode("signup");
 else setMode("signin");
+void initializeGoogleSignIn();
 
 async function redirectIfAlreadyAuthenticated() {
   if (mode === "recovery" || mode === "reset-request") return;
   try {
-    const { data: { user }, error } = await supabase.auth.getUser();
+    const { data: { user }, error } = await platform.auth.getUser();
     if (error || !user) return;
     const destination = nextPath
       ? safeNext
