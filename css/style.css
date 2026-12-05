@@ -2146,3 +2146,19 @@ body.dark.account-dashboard .seller-status-pending_review {
   .account-dashboard .seller-product-row button,
   .account-dashboard .seller-no-action { grid-column:1/-1;justify-self:start; }
 }
+
+.account-dashboard .activities>.seller-list-heading {
+  display:flex;
+  grid-template-columns:none;
+  border-bottom:0;
+}
+.account-dashboard .activities>.seller-product-list {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  border-bottom:0;
+}
+.account-dashboard .activities>.seller-empty {
+  display:block;
+  grid-template-columns:none;
+  border-bottom:0;
+}

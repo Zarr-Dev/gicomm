@@ -17,9 +17,17 @@ const togglePasswordButton = document.querySelector("#togglePassword");
 
 const params = new URLSearchParams(window.location.search);
 const nextPath = params.get("next");
-const safeNext = nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
-  ? nextPath
-  : "dashboard.html";
+let safeNext = "dashboard.html";
+if (nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")) {
+  try {
+    const candidate = new URL(nextPath, window.location.origin);
+    if (candidate.origin === window.location.origin) {
+      safeNext = candidate.pathname + candidate.search + candidate.hash;
+    }
+  } catch {
+    // Keep the safe same-origin fallback.
+  }
+}
 let mode = params.get("mode") === "recovery" ? "recovery" : "signin";
 
 function showMessage(text, kind = "info") {
