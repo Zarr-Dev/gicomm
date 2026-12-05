@@ -66,7 +66,7 @@ test("Join layout scrolls naturally and never clips signup on short or narrow sc
   assert.match(css, /\.auth-page\s*\{[^}]*max-height:\s*none;[^}]*overflow:\s*visible/s);
   assert.match(css, /\.auth-card\s*\{[^}]*padding:/s);
   assert.match(css, /@media\s*\(max-width:\s*520px\)/);
-  assert.match(script, /body\.auth\[data-auth-mode="signup"\]/);
+  assert.match(css, /body\.auth\[data-auth-mode="signup"\]/);
 });
 
 test("Google sign-in integration requests a server nonce and posts a credential", () => {
