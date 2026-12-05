@@ -44,7 +44,7 @@ Open \`http://localhost:8000\`.
 | Profiles | Display name and account profile model |
 | Product catalog | Published product reads, category filtering, search, sort |
 | Product detail | Published product detail and seller/category/type context |
-| Seller foundation | Explicit Seller registration and seller identity |
+| Seller foundation | Explicit Seller registration, seller identity, draft listing creation, and review submission |
 | Admin foundation | Product CRUD/status, category/type taxonomy, mappings, user directory |
 | Security preparation | Provider boundary, trusted-role requirements, input validation, deny-by-default production checklist |
 

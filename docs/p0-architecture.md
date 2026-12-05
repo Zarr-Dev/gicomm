@@ -16,7 +16,7 @@ Build the first marketplace foundation without activating a backend vendor. The 
 2. **Authorization:** Buyer, Seller, and Admin experiences; public registration cannot create an Admin.
 3. **Catalog:** published product list, category/type taxonomy, filters, search, sorting.
 4. **Product detail:** only published products are visible to public visitors.
-5. **Seller identity:** explicit Seller account type; seller-owned product records are modeled with a seller ID.
+5. **Seller identity:** explicit Seller account type; Seller Studio creates seller-owned draft product records and submits drafts to the review queue.
 6. **Admin foundation:** product create/edit/status, taxonomy management, user directory, role safety constraints.
 7. **Security design:** provider isolation, no secret keys in browser code, production authorization requirements and test matrix.
 
@@ -72,6 +72,7 @@ The repository contains historical migrations 001–008 (including 004.1). Treat
 - [ ] Product detail rejects missing, invalid, unpublished, and unknown IDs.
 - [ ] Wishlist requires a signed-in user.
 - [ ] Dashboard requires a session.
+- [ ] Seller can create a draft listing and submit it for Admin review.
 - [ ] Admin UI requires the demo Admin identity and is clearly marked non-production.
 - [ ] Admin can manage products and taxonomy in the demo adapter.
 - [ ] Admin cannot promote a second Admin or change its own role.

@@ -1974,3 +1974,175 @@ body.dark.account-dashboard .dash-nav { background:var(--surface); }
   .account-dashboard .actions>a { font-size:10px; }
   .account-dashboard .dash-nav button { padding:9px; }
 }
+
+
+/* =========================================================
+   SELLER STUDIO — P0 local demo workspace
+   ========================================================= */
+.account-dashboard .seller-workspace-form {
+  display:grid;
+  gap:14px;
+  padding:20px;
+  margin:18px 0 25px;
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:var(--surface-solid);
+}
+.account-dashboard .seller-form-heading h3,
+.account-dashboard .seller-list-heading h3 {
+  margin:4px 0 6px;
+  color:var(--text);
+  font:800 15px "Plus Jakarta Sans",sans-serif;
+}
+.account-dashboard .seller-form-heading p,
+.account-dashboard .seller-empty p {
+  margin:0;
+  color:var(--muted);
+  font-size:10px;
+  line-height:1.7;
+}
+.account-dashboard .seller-workspace-form label {
+  display:grid;
+  gap:7px;
+  color:var(--text);
+  font-size:10px;
+  font-weight:700;
+}
+.account-dashboard .seller-workspace-form input,
+.account-dashboard .seller-workspace-form select,
+.account-dashboard .seller-workspace-form textarea {
+  width:100%;
+  min-height:42px;
+  padding:10px 12px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  outline:0;
+  background:var(--surface-solid);
+  color:var(--text);
+  font:500 11px "DM Sans",sans-serif;
+}
+.account-dashboard .seller-workspace-form textarea {
+  min-height:86px;
+  resize:vertical;
+}
+.account-dashboard .seller-workspace-form input:focus,
+.account-dashboard .seller-workspace-form select:focus,
+.account-dashboard .seller-workspace-form textarea:focus {
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 12%,transparent);
+}
+.account-dashboard .seller-form-row {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+.account-dashboard .seller-form-actions {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.account-dashboard .seller-form-actions .primary,
+.account-dashboard .seller-product-row button {
+  min-height:38px;
+  padding:10px 14px;
+  border:0;
+  border-radius:9px;
+  background:var(--accent);
+  color:#fff;
+  font-size:10px;
+  font-weight:800;
+  cursor:pointer;
+}
+.account-dashboard .seller-form-actions small,
+.account-dashboard .seller-product-row small,
+.account-dashboard .seller-list-heading span,
+.account-dashboard .seller-no-action {
+  color:var(--muted);
+  font-size:9px;
+  line-height:1.6;
+}
+.account-dashboard .seller-list-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin:0 0 10px;
+}
+.account-dashboard .seller-product-list {
+  display:grid;
+  gap:8px;
+}
+.account-dashboard .seller-product-row {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto auto;
+  align-items:center;
+  gap:12px;
+  padding:12px;
+  border:1px solid var(--line);
+  border-radius:11px;
+  background:var(--surface-solid);
+}
+.account-dashboard .seller-product-row>div {
+  display:grid;
+  min-width:0;
+  gap:4px;
+}
+.account-dashboard .seller-product-row b {
+  overflow-wrap:anywhere;
+  color:var(--text);
+  font-size:10px;
+}
+.account-dashboard .seller-status {
+  padding:5px 8px;
+  border-radius:7px;
+  background:var(--band);
+  color:var(--accent);
+  font-size:8px;
+  font-weight:800;
+  white-space:nowrap;
+}
+.account-dashboard .seller-status-published {
+  background:#e7f7ee;
+  color:#187544;
+}
+.account-dashboard .seller-status-pending_review {
+  background:#fff4d9;
+  color:#946200;
+}
+.account-dashboard .seller-empty {
+  padding:18px;
+  border:1px dashed var(--line);
+  border-radius:11px;
+  color:var(--text);
+}
+.account-dashboard .seller-empty b {
+  display:block;
+  margin-bottom:5px;
+  font-size:11px;
+}
+.account-dashboard .seller-empty a {
+  display:inline-block;
+  margin-top:10px;
+  color:var(--accent);
+  font-size:10px;
+  font-weight:800;
+}
+body.dark.account-dashboard .seller-status-published {
+  background:#173b2b;
+  color:#8fe0b3;
+}
+body.dark.account-dashboard .seller-status-pending_review {
+  background:#41351c;
+  color:#f4ce73;
+}
+@media(max-width:620px) {
+  .account-dashboard .seller-workspace-form { padding:14px; }
+  .account-dashboard .seller-form-row { grid-template-columns:1fr; }
+  .account-dashboard .seller-product-row {
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:8px;
+  }
+  .account-dashboard .seller-product-row button,
+  .account-dashboard .seller-no-action { grid-column:1/-1;justify-self:start; }
+}
