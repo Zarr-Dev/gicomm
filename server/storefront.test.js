@@ -141,8 +141,8 @@ test("campaign carousel renders controls only for more than one slide", () => {
 });
 
 test("campaign carousel supports touch scrolling, desktop drag, arrows and keyboard", () => {
-  assert.match(css, /scroll-snap-type:\s*x mandatory/);
-  assert.match(css, /overflow-x:\s*auto/);
+  assert.match(storefrontCss, /scroll-snap-type:\s*x mandatory/);
+  assert.match(storefrontCss, /overflow-x:\s*auto/);
   assert.match(script, /addEventListener\("pointerdown"/);
   assert.match(script, /addEventListener\("pointermove"/);
   assert.match(script, /addEventListener\("keydown"/);
