@@ -4,44 +4,225 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f7f7fb">
-  <meta name="description" content="Gicomm — marketplace produk digital untuk aplikasi, e-book, game, film, dan aset kreatif.">
-  <title>Gicomm — Marketplace Produk Digital</title>
+  <meta name="description" content="Gicomm — temukan aplikasi, e-book, game, film, dan karya digital dari para kreator.">
+  <title>Gicomm — Temukan Karya Digital</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link href="css/style.css" rel="stylesheet">
 </head>
 <body class="storefront">
-  <div class="market-topline">Temukan karya digital. Dukung kreator. <span>Selamat datang di Gicomm.</span></div>
+  <div class="market-topline">
+    <span class="market-topline-mark">G</span>
+    <span>Temukan karya digital.</span>
+    <span class="market-topline-separator">·</span>
+    <span>Dukung kreator independen.</span>
+    <span class="market-topline-tail">Selamat datang di Gicomm.</span>
+  </div>
+
   <header class="market-header">
-    <a class="market-brand" href="index.html" aria-label="Gicomm beranda"><span class="market-brand-mark">G</span><span>gicomm</span></a>
-    <button class="market-menu-toggle" id="marketMenuToggle" type="button" aria-controls="marketNavigation" aria-expanded="false" aria-label="Buka navigasi"><span></span><span></span></button>
-    <label class="market-search" for="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Cari aplikasi, e-book, game, aset digital..." autocomplete="off"><button id="searchBtn" type="button">Cari</button></label>
+    <a class="market-brand" href="#home" aria-label="Gicomm beranda">
+      <span class="market-brand-mark">G</span><span>gicomm</span>
+    </a>
+
+    <button class="market-menu-toggle" id="marketMenuToggle" type="button" aria-controls="marketNavigation" aria-expanded="false" aria-label="Buka navigasi">
+      <span></span><span></span>
+    </button>
+
+    <form class="market-search" id="searchForm" role="search">
+      <span aria-hidden="true">⌕</span>
+      <label class="sr-only" for="search">Cari produk digital</label>
+      <input id="search" type="search" placeholder="Cari aplikasi, e-book, game, film..." autocomplete="off">
+      <button id="searchBtn" type="submit">Cari <span aria-hidden="true">↗</span></button>
+    </form>
+
     <div class="market-actions">
-      <button class="market-icon-button theme-toggle" data-theme-toggle="true" type="button" aria-label="Ganti tema">◐</button>
+      <button class="market-icon-button theme-toggle" data-theme-toggle="true" type="button" aria-label="Ganti tema" title="Ganti tema">◐</button>
       <a class="market-login" id="signInLink" href="login.html">Masuk</a>
       <a class="market-account" id="accountLink" href="dashboard.html" hidden>Akun</a>
       <a class="market-admin-link" id="adminLink" href="admin.html" hidden>Admin</a>
     </div>
   </header>
-  <nav class="market-nav" id="marketNavigation" aria-label="Navigasi utama"><a class="active" href="#catalog">Beranda</a><a href="#categories">Kategori</a><a href="#catalog">Produk digital</a><a href="#creator">Mulai berjualan</a></nav>
-  <main>
+
+  <nav class="market-nav" id="marketNavigation" aria-label="Navigasi utama">
+    <a class="active" href="#home">Beranda</a>
+    <a href="#categories">Kategori</a>
+    <a href="#catalog">Jelajahi karya</a>
+    <a href="#how-it-works">Cara kerja</a>
+    <a href="#creator">Untuk kreator</a>
+  </nav>
+
+  <main id="home">
     <section class="market-hero" data-reveal>
-      <div class="market-hero-copy" data-reveal><span class="market-kicker"><i></i> DIGITAL GOODS MARKETPLACE</span><h1>Semua karya digital,<br><em>satu tempat.</em></h1><p>Jelajahi aplikasi, e-book, game, film, dan aset digital dari para kreator.</p><a href="#catalog" class="market-hero-cta">Jelajahi etalase <span>↗</span></a></div>
-      <div class="market-hero-art" aria-hidden="true"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-tile tile-main"><span>G</span><b>Digital<br>discovery</b></div><div class="hero-tile tile-small tile-top">✦<small>CREATE</small></div><div class="hero-tile tile-small tile-bottom">↗<small>EXPLORE</small></div><div class="hero-spark spark-one">✳</div><div class="hero-spark spark-two">✦</div></div>
+      <div class="market-hero-copy">
+        <span class="market-kicker"><i></i> DIGITAL GOODS MARKETPLACE</span>
+        <h1>Temukan karya digital.<br><em>Dukung ide di baliknya.</em></h1>
+        <p>Jelajahi aplikasi, e-book, game, film, dan karya digital pilihan dari kreator. Temukan sesuatu yang berguna, menarik, atau menginspirasi.</p>
+        <div class="market-hero-actions">
+          <a href="#catalog" class="market-hero-cta">Jelajahi etalase <span>↗</span></a>
+          <a href="#categories" class="market-hero-secondary">Lihat kategori</a>
+        </div>
+        <div class="market-hero-note"><span class="market-hero-note-dot"></span> Ruang digital untuk karya dan kreatornya</div>
+      </div>
+      <div class="market-hero-art" aria-hidden="true">
+        <div class="hero-orbit orbit-one"></div>
+        <div class="hero-orbit orbit-two"></div>
+        <div class="hero-tile tile-main"><span>G</span><b>Digital<br>discovery</b><small>DISCOVER · SUPPORT</small></div>
+        <div class="hero-tile tile-small tile-top">✦<small>CREATE</small></div>
+        <div class="hero-tile tile-small tile-bottom">↗<small>EXPLORE</small></div>
+        <div class="hero-spark spark-one">✳</div>
+        <div class="hero-spark spark-two">✦</div>
+      </div>
+      <div class="market-hero-decoration" aria-hidden="true">G.</div>
     </section>
-    <section class="market-category-section" id="categories" data-reveal><div class="market-section-heading"><div><span class="market-kicker">PILIHANMU</span><h2>Jelajahi kategori</h2></div><span class="market-heading-note">Temukan sesuai kebutuhan</span></div><div class="market-category-list" id="categoryList"><button class="category-pill active" data-category="all">Semua kategori</button></div></section>
+
+    <section class="market-value-strip" aria-label="Keunggulan Gicomm" data-reveal>
+      <div><span class="value-icon">◇</span><span><strong>Serba digital</strong><small>Karya tanpa batas fisik</small></span></div>
+      <div><span class="value-icon">✧</span><span><strong>Dari kreator</strong><small>Temukan ide dan pembuatnya</small></span></div>
+      <div><span class="value-icon">♡</span><span><strong>Wishlist pribadi</strong><small>Simpan karya yang menarik</small></span></div>
+      <div><span class="value-icon">◎</span><span><strong>Kurasi bertahap</strong><small>Listing ditinjau sebelum terbit</small></span></div>
+    </section>
+
+    <section class="market-category-section" id="categories" data-reveal>
+      <div class="market-section-heading">
+        <div>
+          <span class="market-kicker">TEMUKAN SESUATU</span>
+          <h2>Jelajahi kategori</h2>
+          <p>Pilih ruang yang paling sesuai dengan minatmu.</p>
+        </div>
+        <a class="market-heading-link" href="#catalog">Lihat seluruh etalase <span>↗</span></a>
+      </div>
+      <div class="market-category-grid" id="categoryList" aria-label="Pilih kategori">
+        <button type="button" class="market-category-card active" data-category="all" aria-pressed="true"><span class="market-category-icon">✦</span><span class="market-category-copy"><strong>Semua karya</strong><small>Jelajahi seluruh etalase</small></span><span class="market-category-arrow">↗</span></button>
+        <button type="button" class="market-category-card" data-category="fallback-applications" aria-pressed="false"><span class="market-category-icon">⌘</span><span class="market-category-copy"><strong>Applications</strong><small>Aplikasi dan perangkat lunak</small></span><span class="market-category-arrow">↗</span></button>
+        <button type="button" class="market-category-card" data-category="fallback-ebooks" aria-pressed="false"><span class="market-category-icon">▤</span><span class="market-category-copy"><strong>E-books</strong><small>Buku dan panduan digital</small></span><span class="market-category-arrow">↗</span></button>
+        <button type="button" class="market-category-card" data-category="fallback-games" aria-pressed="false"><span class="market-category-icon">◈</span><span class="market-category-copy"><strong>Games</strong><small>Game dan konten interaktif</small></span><span class="market-category-arrow">↗</span></button>
+        <button type="button" class="market-category-card" data-category="fallback-films-media" aria-pressed="false"><span class="market-category-icon">▷</span><span class="market-category-copy"><strong>Films &amp; Media</strong><small>Film dan media digital</small></span><span class="market-category-arrow">↗</span></button>
+      </div>
+    </section>
+
     <section class="market-catalog" id="catalog" data-reveal>
-      <div class="market-section-heading catalog-heading"><div><span class="market-kicker">ETALASE GICOMM</span><h2>Produk digital</h2><p id="resultText">Memuat katalog...</p></div><div class="catalog-controls"><label class="sr-only" for="sort">Urutkan produk</label><select id="sort"><option value="newest">Terbaru</option><option value="title">Nama A–Z</option><option value="price-low">Harga terendah</option><option value="price-high">Harga tertinggi</option></select></div></div>
-      <div class="market-product-grid" id="productGrid" aria-live="polite"></div>
-      <div class="market-empty" id="emptyState" hidden><div class="empty-illustration" aria-hidden="true"><span>G</span><i>✦</i></div><span class="market-kicker">ETALASE BARU</span><h3>Ruang untuk karya digital berikutnya.</h3><p>Belum ada produk yang dipublikasikan. Produk yang lolos kurasi akan muncul di sini.</p><a href="login.html?mode=creator">Ingin menjadi kreator? Mulai di sini <span>↗</span></a></div>
-      <div class="market-empty market-search-empty" id="searchEmpty" hidden><h3>Belum ada hasil yang cocok.</h3><p>Coba kata kunci atau kategori lain.</p><button id="clearSearch" type="button">Hapus pencarian</button></div>
+      <div class="market-section-heading catalog-heading">
+        <div>
+          <span class="market-kicker">ETALASE GICOMM</span>
+          <h2>Karya untuk dijelajahi</h2>
+          <p id="resultText">Menyiapkan etalase...</p>
+        </div>
+        <div class="catalog-toolbar">
+          <label class="catalog-sort-label" for="sort">Urutkan</label>
+          <select id="sort" aria-label="Urutkan produk">
+            <option value="newest">Terbaru</option>
+            <option value="title">Nama A–Z</option>
+            <option value="price-low">Harga terendah</option>
+            <option value="price-high">Harga tertinggi</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="market-catalog-status" id="catalogStatus" role="status" aria-live="polite" hidden>
+        <span class="catalog-status-icon">↻</span>
+        <div><strong>Etalase sedang menghubungkan layanan katalog.</strong><p>Area penjelajahan sudah siap, tetapi layanan data belum tersambung pada alamat ini. Coba muat ulang atau kunjungi kembali setelah layanan aktif.</p></div>
+        <button id="retryCatalog" type="button">Coba lagi <span>↗</span></button>
+      </div>
+
+      <div class="market-product-grid" id="productGrid" aria-live="polite" aria-busy="true">
+        <div class="market-product-skeleton"></div><div class="market-product-skeleton"></div><div class="market-product-skeleton"></div><div class="market-product-skeleton"></div>
+      </div>
+
+      <div class="market-empty" id="emptyState" hidden>
+        <div class="empty-illustration" aria-hidden="true"><span>G</span><i>✦</i></div>
+        <span class="market-kicker">ETALASE BARU</span>
+        <h3>Ruang untuk karya digital berikutnya.</h3>
+        <p>Belum ada produk yang dipublikasikan. Listing yang lolos proses peninjauan akan tampil di sini.</p>
+        <a href="login.html?mode=creator">Punya karya untuk dibagikan? Mulai di sini <span>↗</span></a>
+      </div>
+
+      <div class="market-empty market-search-empty" id="searchEmpty" hidden>
+        <div class="empty-illustration" aria-hidden="true"><span>⌕</span></div>
+        <h3>Belum ada karya yang cocok.</h3>
+        <p>Ubah kata kunci atau pilih kategori yang berbeda.</p>
+        <button id="clearSearch" type="button">Hapus pencarian dan filter</button>
+      </div>
     </section>
-    <section class="market-creator" id="creator" data-reveal><div><span class="market-kicker">UNTUK KREATOR</span><h2>Punya karya digital untuk dibagikan?</h2><p>Bangun etalase, kelola produk, dan kembangkan audiensmu di Gicomm.</p></div><a href="login.html?mode=creator">Mulai berjualan <span>↗</span></a></section>
+
+    <section class="market-how-section" id="how-it-works" data-reveal>
+      <div class="market-section-heading">
+        <div><span class="market-kicker">DIBUAT UNTUK PENJELAJAH</span><h2>Temukan karya dengan caramu.</h2><p>Pengalaman sederhana untuk mengenal karya dan kreatornya.</p></div>
+      </div>
+      <div class="market-how-grid">
+        <article><span class="how-number">01</span><span class="how-icon">⌕</span><h3>Jelajahi</h3><p>Gunakan pencarian dan kategori untuk menemukan produk digital yang relevan dengan kebutuhanmu.</p></article>
+        <article><span class="how-number">02</span><span class="how-icon">◇</span><h3>Kenali karyanya</h3><p>Baca detail produk, lihat jenis karya, dan kenali kreator yang membuatnya.</p></article>
+        <article><span class="how-number">03</span><span class="how-icon">♡</span><h3>Simpan pilihan</h3><p>Masuk ke akun untuk menyimpan produk menarik di wishlist pribadimu.</p></article>
+      </div>
+    </section>
+
+    <section class="market-creator" id="creator" data-reveal>
+      <div class="creator-copy">
+        <span class="market-kicker">UNTUK KREATOR</span>
+        <h2>Punya karya digital untuk dibagikan?</h2>
+        <p>Bangun etalase, perkenalkan karya, dan kembangkan audiens bersama komunitas Gicomm.</p>
+        <div class="creator-points"><span>Kelola listing sendiri</span><span>Ajukan karya untuk ditinjau</span><span>Bangun identitas kreator</span></div>
+      </div>
+      <div class="creator-action">
+        <span class="creator-mark" aria-hidden="true">G</span>
+        <a href="login.html?mode=creator">Mulai berjualan <span>↗</span></a>
+        <small>Registrasi sebagai Seller</small>
+      </div>
+    </section>
+
+    <section class="market-faq" id="faq" data-reveal>
+      <div class="market-faq-heading"><span class="market-kicker">INFORMASI GICOMM</span><h2>Yang perlu kamu ketahui</h2></div>
+      <div class="market-faq-list">
+        <details><summary>Produk apa saja yang tersedia di Gicomm?</summary><p>Gicomm berfokus pada produk digital: aplikasi, e-book, game, serta film dan media digital.</p></details>
+        <details><summary>Bagaimana cara menyimpan produk?</summary><p>Masuk atau buat akun, lalu tekan tombol simpan pada produk yang ingin dimasukkan ke wishlist.</p></details>
+        <details><summary>Bagaimana cara menjadi kreator?</summary><p>Buka menu Mulai berjualan dan buat akun Seller. Listing yang dikirim akan melalui proses peninjauan sebelum dapat tampil di etalase.</p></details>
+        <details><summary>Apakah pembelian dan unduhan sudah tersedia?</summary><p>Fitur checkout, pembayaran, dan pengiriman file digital belum diaktifkan pada tahap saat ini.</p></details>
+      </div>
+    </section>
   </main>
-  <footer class="market-footer"><a class="market-brand" href="index.html"><span class="market-brand-mark">G</span><span>gicomm</span></a><span>© 2026 Gicomm. Marketplace produk digital.</span><div><a href="#categories">Kategori</a><a href="#creator">Untuk kreator</a><a href="login.html">Akun</a></div></footer>
+
+  <footer class="market-footer">
+    <div class="market-footer-main">
+      <div class="market-footer-brand">
+        <a class="market-brand" href="#home" aria-label="Kembali ke beranda"><span class="market-brand-mark">G</span><span>gicomm</span></a>
+        <p>Ruang untuk menemukan karya digital dan mendukung kreator di baliknya.</p>
+        <span class="market-footer-tagline">Discover. Trade. Grow.</span>
+      </div>
+      <div class="market-footer-column">
+        <strong>Jelajahi</strong>
+        <a href="#categories">Kategori</a>
+        <a href="#catalog">Semua karya</a>
+        <a href="#how-it-works">Cara kerja</a>
+      </div>
+      <div class="market-footer-column">
+        <strong>Untuk kreator</strong>
+        <a href="#creator">Tentang Seller Studio</a>
+        <a href="login.html?mode=creator">Mulai berjualan</a>
+        <a href="login.html?mode=creator">Daftar sebagai kreator</a>
+      </div>
+      <div class="market-footer-column">
+        <strong>Akun &amp; bantuan</strong>
+        <a href="login.html">Masuk / Daftar</a>
+        <a href="dashboard.html">Ruang akun</a>
+        <a href="#faq">Pertanyaan umum</a>
+      </div>
+    </div>
+    <div class="market-footer-bottom">
+      <span>© 2026 Gicomm. Semua hak cipta dilindungi.</span>
+      <span>Marketplace karya digital · Dibuat untuk kreator dan penjelajah.</span>
+      <a href="#home">Kembali ke atas ↑</a>
+    </div>
+  </footer>
+
   <div class="market-toast" id="toast" role="status" aria-live="polite"></div>
-  <div class="market-modal-wrap" id="productModal" hidden><div class="market-modal-backdrop" data-close-modal></div><section class="market-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="market-modal-close" type="button" data-close-modal aria-label="Tutup">×</button><div class="market-modal-image" id="modalImage"></div><div class="market-modal-content"><span class="market-kicker" id="modalCategory"></span><h2 id="modalTitle"></h2><p id="modalDescription"></p><strong id="modalPrice"></strong><span id="modalSeller"></span><button id="modalSave" type="button">Simpan ke wishlist</button></div></section></div>
+  <div class="market-modal-wrap" id="productModal" hidden>
+    <div class="market-modal-backdrop" data-close-modal></div>
+    <section class="market-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="market-modal-close" type="button" data-close-modal aria-label="Tutup">×</button>
+      <div class="market-modal-image" id="modalImage"></div>
+      <div class="market-modal-content"><span class="market-kicker" id="modalCategory"></span><h2 id="modalTitle"></h2><p id="modalDescription"></p><strong id="modalPrice"></strong><span id="modalSeller"></span><button id="modalSave" type="button">Simpan ke wishlist</button></div>
+    </section>
+  </div>
   <script type="module" src="js/pages/marketplace.js"></script>
 </body>
 </html>
