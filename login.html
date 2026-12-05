@@ -23,10 +23,18 @@
         <h2>Temukan karya.<br><em>Dukung kreator.</em></h2>
         <p>Satu tempat untuk menjelajahi aplikasi, e-book, game, film, dan aset digital berkualitas.</p>
       </div>
-      <div class="auth-visual-art" aria-hidden="true">
+      <div class="auth-visual-art" data-auth-art aria-hidden="true">
         <div class="auth-art-orbit auth-art-orbit-a"></div>
         <div class="auth-art-orbit auth-art-orbit-b"></div>
-        <div class="auth-art-card auth-art-card-main"><span>G</span><b>Digital<br>discovery</b><small>CREATE · EXPLORE · COLLECT</small></div>
+        <div class="auth-art-orbit auth-art-orbit-c"></div>
+        <span class="auth-art-spark auth-art-spark-one">✦</span>
+        <span class="auth-art-spark auth-art-spark-two">✧</span>
+        <span class="auth-art-spark auth-art-spark-three">✳</span>
+        <div class="auth-art-card auth-art-card-main">
+          <span>G</span>
+          <b>Digital<br>discovery</b>
+          <small>CREATE · EXPLORE · COLLECT</small>
+        </div>
         <div class="auth-art-card auth-art-card-float auth-art-card-one">✦<small>CREATORS</small></div>
         <div class="auth-art-card auth-art-card-float auth-art-card-two">↗<small>NEW IDEAS</small></div>
       </div>
@@ -49,17 +57,24 @@
         <form id="loginForm" class="auth-form">
           <label id="displayNameField" class="auth-field" hidden>
             <span>Nama tampilan</span>
-            <input id="displayName" autocomplete="name" maxlength="80" placeholder="Nama yang ingin ditampilkan" type="text">
+            <div class="auth-input-control">
+              <span class="auth-input-icon" aria-hidden="true">✧</span>
+              <input id="displayName" autocomplete="name" maxlength="80" placeholder="Nama yang ingin ditampilkan" type="text">
+            </div>
           </label>
 
           <label id="emailField" class="auth-field">
             <span>Email</span>
-            <input id="email" autocomplete="email" inputmode="email" placeholder="nama@email.com" required type="email">
+            <div class="auth-input-control">
+              <span class="auth-input-icon" aria-hidden="true">@</span>
+              <input id="email" autocomplete="email" inputmode="email" placeholder="nama@email.com" required type="email">
+            </div>
           </label>
 
           <label id="passwordField" class="auth-field">
             <span id="passwordLabel">Password</span>
-            <div class="auth-password-control">
+            <div class="auth-input-control auth-password-control">
+              <span class="auth-input-icon" aria-hidden="true">⌑</span>
               <input id="password" autocomplete="current-password" minlength="12" placeholder="Minimal 12 karakter" required type="password">
               <button id="togglePassword" class="auth-password-toggle" type="button" aria-label="Tampilkan password" aria-pressed="false">Show</button>
             </div>
@@ -68,7 +83,10 @@
 
           <label id="confirmPasswordField" class="auth-field" hidden>
             <span id="confirmPasswordLabel">Konfirmasi password</span>
-            <input id="confirmPassword" autocomplete="new-password" minlength="8" placeholder="Masukkan kembali password" type="password">
+            <div class="auth-input-control">
+              <span class="auth-input-icon" aria-hidden="true">✓</span>
+              <input id="confirmPassword" autocomplete="new-password" minlength="12" placeholder="Masukkan kembali password" type="password">
+            </div>
           </label>
 
           <div class="auth-row">

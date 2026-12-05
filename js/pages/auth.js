@@ -30,6 +30,30 @@ if (nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")) {
 }
 let mode = params.get("mode") === "recovery" ? "recovery" : "signin";
 
+const authInputs = [...form.querySelectorAll(".auth-input-control input")];
+
+function syncAuthFieldState(input) {
+  const control = input.closest(".auth-input-control");
+  if (!control) return;
+  const hasValue = input.value.length > 0;
+  const valid = hasValue && input.checkValidity();
+  control.classList.toggle("has-value", hasValue);
+  control.classList.toggle("is-valid", valid);
+  control.classList.toggle("is-invalid", control.classList.contains("is-touched") && hasValue && !valid);
+}
+
+function refreshAuthFieldStates() {
+  if (confirmPasswordInput.value && (mode === "signup" || mode === "recovery")) {
+    confirmPasswordInput.setCustomValidity(
+      confirmPasswordInput.value === passwordInput.value ? "" : "Konfirmasi password belum sama."
+    );
+  } else {
+    confirmPasswordInput.setCustomValidity("");
+  }
+  authInputs.forEach(syncAuthFieldState);
+}
+
+
 function showMessage(text, kind = "info") {
   message.hidden = !text;
   message.textContent = text;
@@ -38,6 +62,7 @@ function showMessage(text, kind = "info") {
 
 function setMode(nextMode) {
   mode = nextMode;
+  document.body.dataset.authMode = mode;
   const isSignup = mode === "signup";
   const isRecovery = mode === "recovery";
   const isResetRequest = mode === "reset-request";
@@ -67,7 +92,13 @@ function setMode(nextMode) {
   passwordInput.minLength = isSignup || isRecovery ? 12 : 0;
   emailInput.required = !isRecovery;
   confirmPasswordInput.required = isSignup || isRecovery;
+  confirmPasswordInput.minLength = isSignup || isRecovery ? 12 : 0;
   confirmPasswordInput.value = "";
+  confirmPasswordInput.setCustomValidity("");
+  authInputs.forEach((input) => {
+    const control = input.closest(".auth-input-control");
+    control?.classList.remove("is-touched", "is-invalid", "is-valid", "has-value");
+  });
   document.querySelector(".auth-row").hidden = isSignup || isRecovery || isResetRequest;
   forgotLink.hidden = isSignup || isRecovery || isResetRequest;
   signupLink.parentElement.hidden = isRecovery;
@@ -76,6 +107,7 @@ function setMode(nextMode) {
   submitButton.textContent = isSignup ? "Create account" : isRecovery ? "Update password" :
     isResetRequest ? "Send recovery link" : "Continue";
   showMessage("");
+  refreshAuthFieldStates();
 }
 
 function setBusy(busy) {
@@ -142,6 +174,25 @@ async function submit(event) {
   }
 }
 
+authInputs.forEach((input) => {
+  syncAuthFieldState(input);
+  input.addEventListener("input", () => {
+    if (input === passwordInput || input === confirmPasswordInput) {
+      refreshAuthFieldStates();
+    } else {
+      syncAuthFieldState(input);
+    }
+  });
+  input.addEventListener("blur", () => {
+    input.closest(".auth-input-control")?.classList.add("is-touched");
+    if (input === passwordInput || input === confirmPasswordInput) {
+      refreshAuthFieldStates();
+    } else {
+      syncAuthFieldState(input);
+    }
+  });
+});
+
 form.addEventListener("submit", submit);
 togglePasswordButton.addEventListener("click", () => {
   const reveal = passwordInput.type === "password";
@@ -149,6 +200,8 @@ togglePasswordButton.addEventListener("click", () => {
   togglePasswordButton.textContent = reveal ? "Hide" : "Show";
   togglePasswordButton.setAttribute("aria-label", reveal ? "Sembunyikan password" : "Tampilkan password");
   togglePasswordButton.setAttribute("aria-pressed", String(reveal));
+  passwordInput.closest(".auth-input-control")?.classList.add("is-touched");
+  syncAuthFieldState(passwordInput);
 });
 signupLink.addEventListener("click", (event) => {
   event.preventDefault();
@@ -158,6 +211,42 @@ forgotLink.addEventListener("click", (event) => {
   event.preventDefault();
   setMode("reset-request");
 });
+const authVisual = document.querySelector(".auth-visual");
+const authArt = document.querySelector("[data-auth-art]");
+const reduceAuthMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+if (authVisual && authArt && !reduceAuthMotion.matches) {
+  let motionFrame = 0;
+
+  const resetParallax = () => {
+    if (motionFrame) cancelAnimationFrame(motionFrame);
+    motionFrame = 0;
+    authVisual.style.setProperty("--auth-parallax-x", "0");
+    authVisual.style.setProperty("--auth-parallax-y", "0");
+  };
+
+  authVisual.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "touch") return;
+    const rect = authVisual.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width) * 2 - 1));
+    const y = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height) * 2 - 1));
+
+    if (motionFrame) cancelAnimationFrame(motionFrame);
+    motionFrame = requestAnimationFrame(() => {
+      authVisual.style.setProperty("--auth-parallax-x", x.toFixed(3));
+      authVisual.style.setProperty("--auth-parallax-y", y.toFixed(3));
+      motionFrame = 0;
+    });
+  }, { passive: true });
+
+  authVisual.addEventListener("pointerleave", resetParallax);
+  authVisual.addEventListener("pointercancel", resetParallax);
+  reduceAuthMotion.addEventListener?.("change", (event) => {
+    if (event.matches) resetParallax();
+  });
+}
+
 if (mode === "recovery") setMode("recovery");
 else if (params.get("mode") === "signup" || params.get("mode") === "creator") setMode("signup");
 else setMode("signin");

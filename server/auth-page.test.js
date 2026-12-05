@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const html = await readFile(new URL("../login.html", import.meta.url), "utf8");
+const css = await readFile(new URL("../css/auth-refinement.css", import.meta.url), "utf8");
+const script = await readFile(new URL("../js/pages/auth.js", import.meta.url), "utf8");
+
+test("authentication page has unique IDs and all core form controls", () => {
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(new Set(ids).size, ids.length, "Login page contains duplicate IDs");
+  for (const id of [
+    "loginForm", "displayName", "email", "password", "confirmPassword",
+    "togglePassword", "authMessage", "signup", "forgot"
+  ]) {
+    assert.ok(ids.includes(id), \`Missing authentication control: \${id}\`);
+  }
+});
+
+test("all credential fields use the refined input control", () => {
+  assert.match(html, /class="auth-input-control"[\s\S]*?id="displayName"/);
+  assert.match(html, /class="auth-input-control"[\s\S]*?id="email"/);
+  assert.match(html, /class="auth-input-control auth-password-control"[\s\S]*?id="password"/);
+  assert.match(html, /class="auth-input-control"[\s\S]*?id="confirmPassword"/);
+  assert.match(html, /class="auth-input-icon"/);
+  assert.match(html, /class="auth-password-toggle"/);
+});
+
+test("signup and recovery enforce matching twelve-character passwords", () => {
+  assert.match(script, /confirmPasswordInput\.minLength = isSignup \|\| isRecovery \? 12 : 0/);
+  assert.match(script, /setCustomValidity\(/);
+  assert.match(script, /Konfirmasi password belum sama/);
+  assert.match(script, /password\.length < 12/);
+});
+
+test("form controls expose interactive valid and invalid states", () => {
+  assert.match(script, /syncAuthFieldState/);
+  assert.match(script, /addEventListener\("input"/);
+  assert.match(script, /addEventListener\("blur"/);
+  assert.match(css, /\.auth-input-control:focus-within::before/);
+  assert.match(css, /\.auth-input-control\.is-valid/);
+  assert.match(css, /\.auth-input-control\.is-invalid/);
+});
+
+test("auth visual uses orbit, floating cards, sparkles and pointer parallax", () => {
+  assert.match(html, /data-auth-art/);
+  assert.match(html, /auth-art-orbit-c/);
+  assert.match(html, /auth-art-spark-one/);
+  assert.match(css, /@keyframes auth-orbit-spin/);
+  assert.match(css, /@keyframes auth-card-float-main/);
+  assert.match(css, /@keyframes auth-spark-pulse/);
+  assert.match(script, /addEventListener\("pointermove"/);
+  assert.match(script, /--auth-parallax-x/);
+  assert.match(script, /pointerleave/);
+});
+
+test("auth visual and field motion respect reduced-motion preference", () => {
+  assert.match(script, /matchMedia\("\(prefers-reduced-motion: reduce\)"\)/);
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.auth-art-card-main/);
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?animation:\s*none !important/);
+});
+
+test("auth page remains viewport-bound and handles signup density on short screens", () => {
+  assert.match(css, /body\.auth\s*\{[^}]*height:\s*100svh/s);
+  assert.match(css, /body\.auth\s*\{[^}]*overflow:\s*hidden/s);
+  assert.match(css, /body\.auth\[data-auth-mode="signup"\]/);
+  assert.match(css, /@media\s*\(max-height:\s*680px\)/);
+  assert.match(css, /@media\s*\(max-width:\s*520px\)/);
+});
