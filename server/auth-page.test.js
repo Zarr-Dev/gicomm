@@ -13,7 +13,7 @@ test("authentication page has unique IDs and all core form controls", () => {
     "loginForm", "displayName", "email", "password", "confirmPassword",
     "togglePassword", "authMessage", "signup", "forgot"
   ]) {
-    assert.ok(ids.includes(id), \`Missing authentication control: \${id}\`);
+    assert.ok(ids.includes(id), "Missing authentication control: " + id);
   }
 });
 
