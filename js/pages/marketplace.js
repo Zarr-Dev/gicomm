@@ -1,6 +1,7 @@
 import { platform } from "../core/platform.js";
 import { getTheme, setTheme } from "../components/storage.js";
 import { initMotion, initMarketMenu } from "../components/interactions.js";
+import { CAMPAIGN_BANNERS } from "../data/campaign-banners.js";
 
 initMotion();
 initMarketMenu();
@@ -71,6 +72,176 @@ function syncSearchControls() {
   const clear=el("clearSearchInput");
   if(clear) clear.hidden=!el("search").value;
 }
+
+function campaignArtwork(banner) {
+  const items=(banner.artItems||[]).map((item,index)=>
+    '<span class="campaign-art-chip campaign-art-chip-'+index+'">'+escapeHTML(item)+'</span>'
+  ).join("");
+  const mark=banner.type==="commercial"
+    ?'<div class="campaign-art-window campaign-art-window-commerce"><div class="campaign-art-window-top"><i></i><i></i><i></i><small>CREATOR STUDIO</small></div><div class="campaign-art-commerce-body"><div class="campaign-art-commerce-icon">✦</div><strong>YOUR<br>CREATIVE<br>SPACE</strong><span>LISTING · PORTFOLIO</span></div></div>'
+    :'<div class="campaign-art-window campaign-art-window-general"><div class="campaign-art-window-top"><i></i><i></i><i></i><small>DISCOVERY BOARD</small></div><div class="campaign-art-general-body"><div class="campaign-art-general-icon">◇</div><strong>EXPLORE<br>NEW IDEAS</strong><span>FIND YOUR NEXT FAVORITE</span></div></div>';
+  return '<div class="market-campaign-art" aria-hidden="true">'+
+    '<div class="campaign-art-orbit campaign-art-orbit-one"></div>'+
+    '<div class="campaign-art-orbit campaign-art-orbit-two"></div>'+
+    mark+items+
+    '<span class="campaign-art-star campaign-art-star-one">✦</span>'+
+    '<span class="campaign-art-star campaign-art-star-two">✧</span>'+
+    '</div>';
+}
+
+function renderCampaignCarousel() {
+  const viewport=el("campaignViewport");
+  const track=el("campaignTrack");
+  const controls=el("campaignControls");
+  if(!viewport||!track||!controls) return;
+
+  const banners=CAMPAIGN_BANNERS.filter((banner)=>
+    ["general","commercial"].includes(banner.type)
+  );
+
+  if(!banners.length) {
+    el("home").hidden=true;
+    return;
+  }
+
+  track.innerHTML=banners.map((banner,index)=>{
+    const type=banner.type==="commercial"?"commercial":"general";
+    const secondary=banner.secondaryLabel&&banner.secondaryHref
+      ?'<a class="market-campaign-secondary" href="'+escapeHTML(banner.secondaryHref)+'">'+escapeHTML(banner.secondaryLabel)+'</a>'
+      :"";
+    return '<article class="market-campaign-slide campaign-slide--'+type+'" role="group" aria-roledescription="slide" aria-label="'+(index+1)+' dari '+banners.length+': '+escapeHTML(banner.label)+'" data-campaign-slide="'+index+'">'+
+      '<div class="market-campaign-copy">'+
+        '<span class="market-campaign-eyebrow"><i></i>'+escapeHTML(banner.eyebrow)+'</span>'+
+        '<span class="market-campaign-type">'+escapeHTML(banner.label)+'</span>'+
+        '<h1>'+escapeHTML(banner.title)+'</h1>'+
+        '<p>'+escapeHTML(banner.description)+'</p>'+
+        '<div class="market-campaign-actions">'+
+          '<a class="market-campaign-primary" href="'+escapeHTML(banner.primaryHref)+'">'+escapeHTML(banner.primaryLabel)+' <span aria-hidden="true">↗</span></a>'+
+          secondary+
+        '</div>'+
+      '</div>'+
+      campaignArtwork(banner)+
+      '<span class="market-campaign-art-title" aria-hidden="true">'+escapeHTML(banner.artTitle||"GICOMM")+'</span>'+
+    '</article>';
+  }).join("");
+
+  el("campaignDots").innerHTML=banners.map((banner,index)=>
+    '<button type="button" class="market-campaign-dot'+(index===0?" active":"")+'" data-campaign-go="'+index+'" aria-label="Tampilkan banner '+(index+1)+': '+escapeHTML(banner.label)+'" aria-pressed="'+String(index===0)+'"></button>'
+  ).join("");
+
+  controls.hidden=banners.length<=1;
+  viewport.scrollLeft=0;
+  updateCampaignCarousel();
+}
+
+let campaignScrollFrame=0;
+let campaignDrag=null;
+
+function updateCampaignCarousel() {
+  const viewport=el("campaignViewport");
+  const slides=[...document.querySelectorAll("[data-campaign-slide]")];
+  if(!viewport||!slides.length) return;
+
+  const viewportCenter=viewport.getBoundingClientRect().left+viewport.clientWidth/2;
+  let activeIndex=0;
+  let shortestDistance=Infinity;
+
+  slides.forEach((slide,index)=>{
+    const rect=slide.getBoundingClientRect();
+    const distance=Math.abs(rect.left+rect.width/2-viewportCenter);
+    if(distance<shortestDistance) {
+      shortestDistance=distance;
+      activeIndex=index;
+    }
+  });
+
+  const previous=el("campaignPrev");
+  const next=el("campaignNext");
+  const controls=el("campaignControls");
+  if(controls) controls.hidden=slides.length<=1;
+  if(previous) previous.disabled=slides.length<=1||activeIndex===0;
+  if(next) next.disabled=slides.length<=1||activeIndex===slides.length-1;
+  if(el("campaignCounter")) el("campaignCounter").textContent=(activeIndex+1)+" / "+slides.length;
+
+  document.querySelectorAll("[data-campaign-go]").forEach((dot,index)=>{
+    const active=index===activeIndex;
+    dot.classList.toggle("active",active);
+    dot.setAttribute("aria-pressed",String(active));
+  });
+}
+
+function goToCampaign(index) {
+  const viewport=el("campaignViewport");
+  const slides=[...document.querySelectorAll("[data-campaign-slide]")];
+  if(!viewport||!slides.length) return;
+  const targetIndex=Math.max(0,Math.min(slides.length-1,index));
+  const target=slides[targetIndex];
+  const left=viewport.scrollLeft+
+    target.getBoundingClientRect().left-
+    viewport.getBoundingClientRect().left;
+  const reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  viewport.scrollTo({left,behavior:reduceMotion?"auto":"smooth"});
+  updateCampaignCarousel();
+}
+
+function initCampaignCarousel() {
+  const viewport=el("campaignViewport");
+  if(!viewport) return;
+
+  renderCampaignCarousel();
+
+  el("campaignPrev")?.addEventListener("click",()=>{
+    const current=[...document.querySelectorAll("[data-campaign-go]")].findIndex((dot)=>dot.classList.contains("active"));
+    goToCampaign(current-1);
+  });
+  el("campaignNext")?.addEventListener("click",()=>{
+    const current=[...document.querySelectorAll("[data-campaign-go]")].findIndex((dot)=>dot.classList.contains("active"));
+    goToCampaign(current+1);
+  });
+  el("campaignDots")?.addEventListener("click",(event)=>{
+    const dot=event.target.closest("[data-campaign-go]");
+    if(dot) goToCampaign(Number(dot.dataset.campaignGo));
+  });
+
+  viewport.addEventListener("scroll",()=>{
+    if(campaignScrollFrame) cancelAnimationFrame(campaignScrollFrame);
+    campaignScrollFrame=requestAnimationFrame(()=>{
+      updateCampaignCarousel();
+      campaignScrollFrame=0;
+    });
+  },{passive:true});
+
+  viewport.addEventListener("keydown",(event)=>{
+    if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight") return;
+    event.preventDefault();
+    const current=[...document.querySelectorAll("[data-campaign-go]")].findIndex((dot)=>dot.classList.contains("active"));
+    goToCampaign(current+(event.key==="ArrowRight"?1:-1));
+  });
+
+  viewport.addEventListener("pointerdown",(event)=>{
+    if(event.pointerType!=="mouse"||event.button!==0||event.target.closest("a,button")) return;
+    campaignDrag={pointerId:event.pointerId,startX:event.clientX,startScroll:viewport.scrollLeft,moved:false};
+    viewport.setPointerCapture?.(event.pointerId);
+  });
+  viewport.addEventListener("pointermove",(event)=>{
+    if(!campaignDrag||campaignDrag.pointerId!==event.pointerId) return;
+    const delta=event.clientX-campaignDrag.startX;
+    if(Math.abs(delta)>5) {
+      campaignDrag.moved=true;
+      viewport.classList.add("is-dragging");
+    }
+    if(campaignDrag.moved) viewport.scrollLeft=campaignDrag.startScroll-delta;
+  });
+  const finishDrag=()=>{
+    campaignDrag=null;
+    viewport.classList.remove("is-dragging");
+  };
+  viewport.addEventListener("pointerup",finishDrag);
+  viewport.addEventListener("pointercancel",finishDrag);
+  viewport.addEventListener("lostpointercapture",finishDrag);
+  window.addEventListener("resize",updateCampaignCarousel,{passive:true});
+}
+
 
 function updateViewControls() {
   el("productGrid").dataset.view=state.view;
@@ -418,6 +589,7 @@ function initSectionNavigation() {
 
 setThemeUI(getTheme());
 syncSearchControls();
+initCampaignCarousel();
 renderCategories();
 updateViewControls();
 initSectionNavigation();

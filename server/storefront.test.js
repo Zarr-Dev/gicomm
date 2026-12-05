@@ -8,6 +8,7 @@ const css = await readFile(new URL("../css/style.css", import.meta.url), "utf8")
 const storefrontCss = await readFile(new URL("../css/storefront-refinement.css", import.meta.url), "utf8");
 const loginHtml = await readFile(new URL("../login.html", import.meta.url), "utf8");
 const authCss = await readFile(new URL("../css/auth-refinement.css", import.meta.url), "utf8");
+const campaignData = await readFile(new URL("../js/data/campaign-banners.js", import.meta.url), "utf8");
 
 test("storefront module script has a complete closing tag before the document closes", () => {
   assert.match(html, /<script type="module" src="js\/pages\/marketplace\.js"><\/script>/);
@@ -113,4 +114,45 @@ test("login/signup page is viewport-locked with compact mobile layout", () => {
   assert.match(authCss, /@media\s*\(max-height:\s*680px\)/);
   assert.match(loginHtml, /id="loginForm"/);
   assert.match(loginHtml, /id="confirmPasswordField"/);
+});
+
+
+test("the permanent generic hero is replaced by the campaign carousel", () => {
+  assert.match(html, /id="home" class="market-campaigns"/);
+  assert.doesNotMatch(html, /class="market-hero"/);
+  assert.doesNotMatch(html, /Semua karya digital\.<br>/);
+  assert.match(html, /id="campaignViewport"/);
+  assert.match(html, /id="campaignTrack"/);
+});
+
+test("campaign data contains only general and commercial banner categories", () => {
+  assert.match(campaignData, /type:\s*"general"/);
+  assert.match(campaignData, /type:\s*"commercial"/);
+  assert.doesNotMatch(campaignData, /type:\s*"(?:sale|discount|flash-sale|other)"/);
+  assert.match(script, /CAMPAIGN_BANNERS\.filter/);
+  assert.match(script, /\["general","commercial"\]/);
+});
+
+test("campaign carousel renders controls only for more than one slide", () => {
+  assert.match(script, /controls\.hidden=banners\.length<=1/);
+  assert.match(script, /controls\.hidden=slides\.length<=1/);
+  assert.match(script, /market-campaign-dot/);
+  assert.match(script, /campaignCounter/);
+});
+
+test("campaign carousel supports touch scrolling, desktop drag, arrows and keyboard", () => {
+  assert.match(css, /scroll-snap-type:\s*x mandatory/);
+  assert.match(css, /overflow-x:\s*auto/);
+  assert.match(script, /addEventListener\("pointerdown"/);
+  assert.match(script, /addEventListener\("pointermove"/);
+  assert.match(script, /addEventListener\("keydown"/);
+  assert.match(script, /ArrowLeft/);
+  assert.match(script, /ArrowRight/);
+});
+
+test("campaign carousel controls and motion remain accessible", () => {
+  assert.match(html, /aria-roledescription="carousel"/);
+  assert.match(script, /aria-pressed/);
+  assert.match(css, /:focus-visible/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });
