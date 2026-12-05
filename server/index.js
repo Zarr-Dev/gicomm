@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { extname, resolve, sep } from "node:path";
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { db, hashPassword, verifyPassword, bootstrapAdminFromEnvironment, publicUser, auditAdminAction } from "./db.js";
 
@@ -48,10 +48,31 @@ function parseCookies(header="") {
 function cookie(token,maxAge) {
   return [COOKIE+"="+encodeURIComponent(token),"Path=/","HttpOnly","SameSite=Lax","Max-Age="+maxAge,...(production?["Secure"]:[])].join("; ");
 }
+function isTrustedVercelProxy(req) {
+  if(!production) return false;
+  const expectedSecret=Buffer.from(String(process.env.GICOMM_PROXY_SECRET||""));
+  const suppliedSecret=Buffer.from(String(req.headers["x-gicomm-proxy-secret"]||""));
+  const publicHost=String(process.env.GICOMM_PUBLIC_HOST||"");
+  const forwardedHost=String(req.headers["x-forwarded-host"]||"");
+  return expectedSecret.length>=32 &&
+    suppliedSecret.length===expectedSecret.length &&
+    timingSafeEqual(suppliedSecret,expectedSecret) &&
+    publicHost==="gicomm.vercel.app" &&
+    forwardedHost===publicHost;
+}
+function requireTrustedVercelProxy(req) {
+  if(production&&!isTrustedVercelProxy(req)) {
+    throw new HttpError(403,"API hanya menerima permintaan melalui gateway resmi Gicomm.","UNTRUSTED_PROXY");
+  }
+}
 function sameOrigin(req) {
   const origin=req.headers.origin;
-  if(!origin) return;
-  const expected=(production?"https":"http")+"://"+req.headers.host;
+  if(!production&&!origin) return;
+  requireTrustedVercelProxy(req);
+  if(!origin) throw new HttpError(403,"Header Origin wajib untuk permintaan yang mengubah data.","ORIGIN_REQUIRED");
+  const expected=production
+    ?"https://"+process.env.GICOMM_PUBLIC_HOST
+    :"http://"+req.headers.host;
   if(origin!==expected) throw new HttpError(403,"Permintaan lintas origin ditolak.","ORIGIN_REJECTED");
 }
 async function readBody(req) {
@@ -444,6 +465,7 @@ function adminFunction(res,user,body){
 }
 
 async function api(req,res,url){
+  requireTrustedVercelProxy(req);
   const user=currentUser(req);
   if(await authRoute(req,res,url,user)) return;
   if(req.method==="GET"&&url.pathname==="/api/health"){
@@ -486,6 +508,18 @@ function handleError(res,error){
   send(res,status,{error:{code:error.code||(constraint?"DATA_CONFLICT":"INTERNAL_ERROR"),message:status>=500?"Terjadi kesalahan pada layanan Gicomm.":(constraint?"Data bertentangan dengan aturan katalog Gicomm.":error.message)}});
 }
 
+if(production) {
+  const proxySecret=String(process.env.GICOMM_PROXY_SECRET||"");
+  if(!/^[a-f0-9]{64,}$/i.test(proxySecret)) {
+    console.error("[Gicomm] Production requires a 32-byte-or-longer hex GICOMM_PROXY_SECRET.");
+    process.exit(1);
+  }
+  if(process.env.GICOMM_PUBLIC_HOST!=="gicomm.vercel.app") {
+    console.error("[Gicomm] Production GICOMM_PUBLIC_HOST must be gicomm.vercel.app.");
+    process.exit(1);
+  }
+}
+
 try{
   const bootstrap=bootstrapAdminFromEnvironment();
   if(bootstrap.configured) console.info("[Gicomm] Admin utama telah dipastikan tersedia.");
@@ -499,6 +533,14 @@ db.prepare("DELETE FROM sessions WHERE expires_at<=?").run(now());
 const server=createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,"http://"+(req.headers.host||"localhost"));
+    if(url.pathname==="/healthz"&&(req.method==="GET"||req.method==="HEAD")) {
+      db.prepare("SELECT 1").get();
+      if(req.method==="HEAD") {
+        res.writeHead(200,{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});
+        return res.end();
+      }
+      return send(res,200,{status:"ok",service:"gicomm-api",database:"connected",timestamp:now()});
+    }
     if(url.pathname.startsWith("/api/")) return await api(req,res,url);
     return staticFile(req,res,url);
   }catch(error){return handleError(res,error);}

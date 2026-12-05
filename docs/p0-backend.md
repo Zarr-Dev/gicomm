@@ -62,3 +62,10 @@ The in-memory request rate limiter is process-local. Before scaling to multiple 
 - Admin review decisions are audited and required rejection notes are enforced.
 
 This is a P0 single-instance service, not a complete production commerce platform. Perform security review, persistent-volume backup testing, and browser end-to-end testing before public launch.
+
+
+## Vercel production path
+
+The Vercel Production path is documented in [vercel-production-runbook.md](./vercel-production-runbook.md). Vercel serves the storefront and proxies `/api/*` to a separate persistent Node.js backend. The SQLite database must stay on that backend's mounted persistent disk. Production API requests require the shared proxy secret and the fixed public host `gicomm.vercel.app`.
+
+Do not run the SQLite server inside Vercel Functions or use `/tmp` as a database. Production build preflight blocks release until the HTTPS backend origin and 32-byte proxy secret exist in Vercel Production environment variables.
