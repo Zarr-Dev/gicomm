@@ -20,7 +20,7 @@ test("Admin banner UI supports create, edit, replace, activate/deactivate, order
     assert.ok(script.includes(token), "Missing banner management action: "+token);
   }
   assert.match(script, /campaignBannerTemplate\("general"\)/);
-  assert.match(script, /campaignBannerTemplate\("commercial"\)/);
+  assert.match(script, /type==="commercial"\?/);
   assert.match(css, /admin-campaign-banner-card/);
 });
 

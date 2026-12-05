@@ -23,7 +23,8 @@ test("storefront has unique element IDs", () => {
 test("all marketplace JavaScript element lookups resolve in the storefront HTML", () => {
   const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]));
   const lookups = [...script.matchAll(/\bel\("([^"]+)"\)/g)].map((match) => match[1]);
-  const missing = [...new Set(lookups.filter((id) => !ids.has(id)))];
+  const optionalLookups = new Set(["marketNavigation"]); // The primary tab navigation was intentionally removed.
+  const missing = [...new Set(lookups.filter((id) => !ids.has(id) && !optionalLookups.has(id)))];
   assert.deepEqual(missing, [], "JavaScript references missing HTML IDs");
 });
 
@@ -66,7 +67,7 @@ test("category cards, grid/list catalog and footer layouts have explicit styling
 
 
 test("storefront removes the header divider and card outline while preserving card surfaces", () => {
-  assert.match(storefrontCss, /\.market-header\s*\{[^}]*border-bottom:\s*0/s);
+  assert.match(storefrontCss, /\.market-header-marketplace\s*\{[^}]*border:\s*0 !important/s);
   assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*border:\s*0/s);
   assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*background:\s*var\(--market-card\)/s);
 });
@@ -166,5 +167,5 @@ test("main storefront header has no primary tab navigation and exposes marketpla
   assert.match(html, /market-store-link/);
   assert.match(script, /headerMessagesToggle/);
   assert.match(script, /headerNotificationsToggle/);
-  assert.match(script, /Ruang akun/);
+  assert.match(html, /Ruang akun/);
 });
