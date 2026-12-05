@@ -92,7 +92,7 @@ document.querySelectorAll("[data-tab]").forEach((button) => {
 async function renderSellerWorkspace() {
   if (role !== "seller") {
     activitiesContainer.innerHTML =
-      '<div class="seller-empty"><b>Ruang kreator belum aktif</b><p>Akun ini belum memiliki role Seller. Daftar melalui alur kreator untuk membuat akun Seller.</p><a href="login.html?mode=creator">Buat akun Seller ↗</a></div>';
+      '<div class="seller-empty"><b>Ruang kreator belum aktif</b><p>Akun ini terdaftar sebagai Buyer. Untuk menguji Seller Studio, keluar terlebih dahulu lalu buat akun demo Seller menggunakan email berbeda.</p><button type="button" data-create-seller-account>Keluar dan buat akun Seller ↗</button></div>';
     return;
   }
 
@@ -202,6 +202,19 @@ activitiesContainer.addEventListener("submit", async (event) => {
 });
 
 activitiesContainer.addEventListener("click", async (event) => {
+  const createSeller = event.target.closest("[data-create-seller-account]");
+  if (createSeller) {
+    createSeller.disabled = true;
+    try {
+      await signOut();
+      window.location.replace("login.html?mode=creator");
+    } catch (error) {
+      createSeller.disabled = false;
+      window.alert(error.message || "Tidak dapat keluar dari akun demo.");
+    }
+    return;
+  }
+
   const button = event.target.closest("[data-submit-product]");
   if (!button) return;
   const result = await platform.from("products")
