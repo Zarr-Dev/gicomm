@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link href="css/style.css" rel="stylesheet">
+  <link href="css/admin-campaign-banners.css" rel="stylesheet">
 </head>
 <body class="admin-shell">
   <header class="admin-topbar">
@@ -20,6 +21,7 @@
     <aside class="admin-sidebar">
       <div class="admin-side-label">WORKSPACE</div>
       <button class="admin-nav-item active" data-panel="overview"><span>◫</span> Ringkasan</button>
+      <button class="admin-nav-item" data-panel="banners"><span>▧</span> Banner & Kampanye</button>
       <button class="admin-nav-item" data-panel="products"><span>▦</span> Produk</button>
       <button class="admin-nav-item" data-panel="categories"><span>◇</span> Kategori</button>
       <button class="admin-nav-item" data-panel="types"><span>▤</span> Jenis produk</button>
@@ -82,6 +84,53 @@
       <section class="admin-panel" id="panel-reviews">
         <div class="admin-section-toolbar"><div><h2>Moderasi revisi</h2><p>Periksa usulan perubahan produk dari kreator.</p></div><button class="admin-secondary" id="refreshReviews">Muat ulang</button></div>
         <div class="admin-card"><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produk / Usulan</th><th>Kreator</th><th>Perubahan</th><th>Catatan review</th><th>Keputusan</th></tr></thead><tbody id="reviewRows"></tbody></table></div></div>
+      </section>
+
+      <section class="admin-panel" id="panel-banners">
+        <div class="admin-section-toolbar">
+          <div><h2>Banner & kampanye</h2><p>Tambahkan, ganti, edit, nonaktifkan, atau hapus gambar banner umum dan komersial.</p></div>
+          <button class="admin-primary" id="newCampaignBanner" type="button">＋ Banner baru</button>
+        </div>
+        <div class="admin-banner-guidance"><strong>Template bawaan</strong><span>Gicomm menyediakan dua banner polos: Umum dan Komersial. Unggah gambar pengganti untuk mengubah tampilannya. Banner tidak menampilkan teks atau tombol otomatis.</span></div>
+        <form id="campaignBannerForm" class="admin-card admin-form campaign-banner-form" hidden>
+          <div class="admin-card-heading"><div><span class="market-kicker">CAMPAIGN ASSET MANAGER</span><h2 id="campaignBannerFormTitle">Banner baru</h2></div><button class="admin-quiet" id="cancelCampaignBanner" type="button">Tutup</button></div>
+          <input id="campaignBannerId" type="hidden">
+          <div class="campaign-banner-editor">
+            <div class="campaign-banner-preview-wrap">
+              <img id="campaignBannerPreview" src="/campaign-templates/general.svg" alt="Pratinjau banner polos" class="campaign-banner-preview">
+              <span>Pratinjau gambar</span>
+            </div>
+            <div class="campaign-banner-fields">
+              <label>Jenis banner
+                <select id="campaignBannerType" required><option value="general">Umum</option><option value="commercial">Komersial</option></select>
+              </label>
+              <label>Gambar banner
+                <input id="campaignBannerImage" type="file" accept="image/jpeg,image/png,image/webp,image/avif">
+                <small>JPG, PNG, WebP, atau AVIF · maksimal 8 MB. Kosongkan untuk tetap memakai gambar saat ini.</small>
+              </label>
+              <label>Teks alternatif
+                <input id="campaignBannerAlt" required minlength="3" maxlength="180" placeholder="Contoh: Banner kampanye umum Gicomm">
+              </label>
+              <label>Tujuan klik (opsional)
+                <input id="campaignBannerTarget" maxlength="500" placeholder="/catalog, #categories, atau https://...">
+              </label>
+              <div class="campaign-banner-field-row">
+                <label>Urutan
+                  <input id="campaignBannerOrder" type="number" min="0" max="9999" step="1" value="0" required>
+                </label>
+                <label class="campaign-banner-active-label"><input id="campaignBannerActive" type="checkbox" checked> Aktif di etalase</label>
+              </div>
+            </div>
+          </div>
+          <div class="admin-form-actions">
+            <button class="admin-primary" id="saveCampaignBanner" type="submit">Simpan banner</button>
+            <span>Perubahan disimpan ke database backend dan file media pada disk persisten server.</span>
+          </div>
+        </form>
+        <div class="admin-card">
+          <div class="admin-table-heading"><h2>Banner tersimpan</h2><button class="admin-secondary" id="refreshCampaignBanners" type="button">Muat ulang</button></div>
+          <div class="admin-campaign-banner-list" id="campaignBannerRows"><p>Memuat banner…</p></div>
+        </div>
       </section>
 
       <section class="admin-panel" id="panel-users">

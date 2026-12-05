@@ -22,14 +22,10 @@
     <span class="market-topline-tail">Selamat datang di Gicomm.</span>
   </div>
 
-  <header class="market-header">
+  <header class="market-header market-header-marketplace">
     <a class="market-brand" href="#home" aria-label="Gicomm beranda">
       <span class="market-brand-mark">G</span><span>gicomm</span>
     </a>
-
-    <button class="market-menu-toggle" id="marketMenuToggle" type="button" aria-controls="marketNavigation" aria-expanded="false" aria-label="Buka navigasi">
-      <span></span><span></span>
-    </button>
 
     <form class="market-search" id="searchForm" role="search">
       <span aria-hidden="true">⌕</span>
@@ -39,21 +35,38 @@
       <button id="searchBtn" type="submit">Cari <span aria-hidden="true">↗</span></button>
     </form>
 
-    <div class="market-actions">
+    <div class="market-header-tools">
+      <a class="market-header-action market-store-link" href="#catalog"><span aria-hidden="true">▦</span><small>Etalase</small></a>
+      <a class="market-header-action" href="dashboard.html?tab=Saved" aria-label="Wishlist" title="Wishlist"><span aria-hidden="true">♡</span><small>Wishlist</small></a>
+      <button class="market-header-icon" id="headerMessagesToggle" type="button" aria-label="Pesan" aria-expanded="false" title="Pesan"><span aria-hidden="true">✉</span></button>
+      <button class="market-header-icon" id="headerNotificationsToggle" type="button" aria-label="Notifikasi" aria-expanded="false" title="Notifikasi"><span aria-hidden="true">♧</span></button>
       <button class="market-icon-button theme-toggle" data-theme-toggle="true" type="button" aria-label="Ganti tema" title="Ganti tema">◐</button>
-      <a class="market-login" id="signInLink" href="login.html">Masuk</a>
-      <a class="market-account" id="accountLink" href="dashboard.html" hidden>Akun</a>
-      <a class="market-admin-link" id="adminLink" href="admin.html" hidden>Admin</a>
+      <div class="market-account-area">
+        <a class="market-login" id="signInLink" href="login.html">Masuk / Daftar</a>
+        <div class="market-account-wrap" id="accountWrap" hidden>
+          <button class="market-account-trigger" id="accountMenuToggle" type="button" aria-expanded="false" aria-controls="accountMenu">
+            <span class="market-account-avatar" id="headerAccountAvatar">G</span>
+            <span class="market-account-copy"><strong id="accountLink">Akun</strong><small id="headerAccountRole">Member</small></span>
+            <span class="market-account-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <div class="market-account-menu" id="accountMenu" hidden>
+            <div class="market-account-menu-identity"><strong id="headerAccountName">Akun Gicomm</strong><small id="headerAccountEmail"></small></div>
+            <a href="dashboard.html">Ruang akun</a>
+            <a href="dashboard.html?tab=Saved">Wishlist saya</a>
+            <a href="dashboard.html?tab=Selling" id="headerSellerStudio" hidden>Seller Studio</a>
+            <a href="admin.html" id="adminLink" hidden>Administrator</a>
+            <button type="button" id="headerSignOut">Keluar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="market-header-popover" id="headerPopover" hidden>
+      <div class="market-header-popover-head"><strong id="headerPopoverTitle">Pesan</strong><button id="headerPopoverClose" type="button" aria-label="Tutup">×</button></div>
+      <div id="headerPopoverContent" class="market-header-popover-content"></div>
     </div>
   </header>
 
-  <nav class="market-nav" id="marketNavigation" aria-label="Navigasi utama">
-    <a class="active" href="#home">Beranda</a>
-    <a href="#categories">Kategori</a>
-    <a href="#catalog">Jelajahi karya</a>
-    <a href="#how-it-works">Cara kerja</a>
-    <a href="#creator">Untuk kreator</a>
-  </nav>
+
 
   <main id="mainContent">
     <section id="home" class="market-campaigns" data-reveal aria-label="Banner informasi dan promosi Gicomm">

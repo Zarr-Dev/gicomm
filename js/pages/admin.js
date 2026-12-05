@@ -7,7 +7,7 @@ initMotion();
 const context = await requireAdmin();
 if (!context) throw new Error("Admin authorization required.");
 const currentUser = context.user;
-const state = { products:[], categories:[], types:[], mappings:[], revisions:[], users:[], editingProduct:null };
+const state = { products:[], categories:[], types:[], mappings:[], revisions:[], users:[], banners:[], editingProduct:null, editingBanner:null };
 const $ = (id) => document.getElementById(id);
 const esc = (v="") => String(v).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const slugify = (v="") => String(v).normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
@@ -35,6 +35,7 @@ function setPanel(name) {
   document.querySelectorAll(".admin-panel").forEach((panel) => panel.classList.toggle("active",panel.id==="panel-"+name));
   const labels = {
     overview:["Ringkasan","Pantau katalog dan kelola operasional marketplace."],
+    banners:["Banner & Kampanye","Kelola gambar banner umum dan komersial di beranda."],
     products:["Produk","Buat, edit, publikasikan, dan arsipkan produk digital."],
     categories:["Kategori","Kelola kelompok produk yang tampil di etalase."],
     types:["Jenis produk","Atur jenis produk digital dan pemetaan kategorinya."],
@@ -45,6 +46,7 @@ function setPanel(name) {
   $("adminPageSubtitle").textContent = labels[name][1];
   if(name==="users") loadUsers();
   if(name==="reviews") loadReviews();
+  if(name==="banners") loadCampaignBanners();
 }
 document.querySelectorAll("[data-panel]").forEach((button) => button.addEventListener("click",() => setPanel(button.dataset.panel)));
 document.querySelectorAll("[data-go]").forEach((button) => button.addEventListener("click",() => setPanel(button.dataset.go)));
@@ -81,6 +83,158 @@ async function loadOverview() {
   $("statPending").textContent=pending.count??"—";
   $("statCategories").textContent=categories.count??"—";
 }
+
+
+function campaignBannerTemplate(type) {
+  return type==="commercial"?"/campaign-templates/commercial.svg":"/campaign-templates/general.svg";
+}
+
+function renderCampaignBanners() {
+  const rows=$("campaignBannerRows");
+  rows.innerHTML=state.banners.length?state.banners.map((banner)=>{
+    const type=banner.type==="commercial"?"Komersial":"Umum";
+    const status=banner.is_active?"Aktif":"Nonaktif";
+    return '<article class="admin-campaign-banner-card">'+
+      '<div class="admin-campaign-banner-image"><img src="'+esc(banner.image_url)+'" alt="'+esc(banner.alt_text||"Banner Gicomm")+'"></div>'+
+      '<div class="admin-campaign-banner-meta">'+
+        '<span class="admin-campaign-banner-type">'+type+'</span>'+
+        '<strong>'+esc(banner.alt_text||"Banner tanpa deskripsi")+'</strong>'+
+        '<small>'+status+' · Urutan '+Number(banner.sort_order||0)+'</small>'+
+        (banner.target_href?'<small>Tujuan: '+esc(banner.target_href)+'</small>':'<small>Tanpa tautan tujuan</small>')+
+      '</div>'+
+      '<div class="admin-campaign-banner-actions"><button type="button" data-edit-campaign-banner="'+esc(banner.id)+'">Edit</button><button type="button" data-delete-campaign-banner="'+esc(banner.id)+'">Hapus</button></div>'+
+    '</article>';
+  }).join(""):'<div class="admin-empty-state"><strong>Belum ada banner</strong><p>Tambahkan banner umum atau komersial untuk mulai mengisi slot kampanye beranda.</p></div>';
+}
+
+async function loadCampaignBanners() {
+  $("campaignBannerRows").innerHTML="<p>Memuat banner…</p>";
+  const {data,error}=await platform.from("campaign_banners")
+    .select("id,type,image_url,alt_text,target_href,is_active,sort_order,created_at,updated_at")
+    .order("sort_order",{ascending:true});
+  if(error) {
+    $("campaignBannerRows").innerHTML='<div class="admin-empty-state"><strong>Banner tidak dapat dimuat</strong><p>'+esc(error.message)+'</p></div>';
+    notify(error.message);
+    return;
+  }
+  state.banners=data||[];
+  renderCampaignBanners();
+}
+
+function openCampaignBannerForm(banner=null) {
+  state.editingBanner=banner;
+  $("campaignBannerForm").hidden=false;
+  $("campaignBannerFormTitle").textContent=banner?"Edit banner":"Banner baru";
+  $("campaignBannerId").value=banner?.id||"";
+  $("campaignBannerType").value=banner?.type||"general";
+  $("campaignBannerAlt").value=banner?.alt_text||"";
+  $("campaignBannerTarget").value=banner?.target_href||"";
+  $("campaignBannerOrder").value=banner?.sort_order??state.banners.length*10;
+  $("campaignBannerActive").checked=banner?Boolean(banner.is_active):true;
+  $("campaignBannerImage").value="";
+  $("campaignBannerPreview").src=banner?.image_url||campaignBannerTemplate($("campaignBannerType").value);
+  $("campaignBannerPreview").alt=banner?.alt_text||"Pratinjau banner polos";
+  $("campaignBannerForm").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function closeCampaignBannerForm() {
+  $("campaignBannerForm").hidden=true;
+  $("campaignBannerForm").reset();
+  $("campaignBannerImage").value="";
+  $("campaignBannerPreview").src=campaignBannerTemplate("general");
+  if(bannerPreviewUrl) URL.revokeObjectURL(bannerPreviewUrl);
+  bannerPreviewUrl=null;
+  state.editingBanner=null;
+}
+$("newCampaignBanner").addEventListener("click",()=>openCampaignBannerForm());
+$("cancelCampaignBanner").addEventListener("click",closeCampaignBannerForm);
+$("campaignBannerType").addEventListener("change",()=>{
+  if(!state.editingBanner||!$("campaignBannerImage").files[0]) {
+    $("campaignBannerPreview").src=campaignBannerTemplate($("campaignBannerType").value);
+  }
+});
+let bannerPreviewUrl=null;
+$("campaignBannerImage").addEventListener("change",()=>{
+  const file=$("campaignBannerImage").files[0];
+  if(bannerPreviewUrl) URL.revokeObjectURL(bannerPreviewUrl);
+  bannerPreviewUrl=null;
+  if(!file) {
+    $("campaignBannerPreview").src=state.editingBanner?.image_url||campaignBannerTemplate($("campaignBannerType").value);
+    return;
+  }
+  if(!["image/jpeg","image/png","image/webp","image/avif"].includes(file.type)||file.size>8*1024*1024) {
+    notify("Pilih JPG, PNG, WebP, atau AVIF dengan ukuran maksimal 8 MB.");
+    $("campaignBannerImage").value="";
+    return;
+  }
+  bannerPreviewUrl=URL.createObjectURL(file);
+  $("campaignBannerPreview").src=bannerPreviewUrl;
+});
+
+$("campaignBannerForm").addEventListener("submit",async(event)=>{
+  event.preventDefault();
+  const button=$("saveCampaignBanner");
+  const file=$("campaignBannerImage").files[0];
+  const current=state.editingBanner;
+  const type=$("campaignBannerType").value;
+  const payload={
+    type,
+    image_url:current?.image_url||campaignBannerTemplate(type),
+    alt_text:$("campaignBannerAlt").value.trim(),
+    target_href:$("campaignBannerTarget").value.trim(),
+    sort_order:Number($("campaignBannerOrder").value),
+    is_active:$("campaignBannerActive").checked
+  };
+  if(!payload.alt_text||payload.alt_text.length<3) {notify("Isi teks alternatif banner.");return;}
+  if(!Number.isInteger(payload.sort_order)||payload.sort_order<0||payload.sort_order>9999) {notify("Urutan banner tidak valid.");return;}
+  button.disabled=true;button.textContent="Menyimpan…";
+  try {
+    let id=current?.id||"";
+    if(id) {
+      if(file) {
+        const upload=await platform.campaignBanners.upload(id,file);
+        if(upload.error) throw upload.error;
+        payload.image_url=upload.data.image_url;
+      }
+      const result=await platform.from("campaign_banners").update(payload).eq("id",id);
+      if(result.error) throw result.error;
+    } else {
+      const result=await platform.from("campaign_banners").insert(payload).select("id").single();
+      if(result.error) throw result.error;
+      id=result.data.id;
+      if(file) {
+        const upload=await platform.campaignBanners.upload(id,file);
+        if(upload.error) throw upload.error;
+      }
+    }
+    closeCampaignBannerForm();
+    await loadCampaignBanners();
+    notify("Banner berhasil disimpan.");
+  } catch(error) {
+    notify(error.message||"Banner gagal disimpan.");
+  } finally {
+    button.disabled=false;button.textContent="Simpan banner";
+  }
+});
+$("campaignBannerRows").addEventListener("click",async(event)=>{
+  const edit=event.target.closest("[data-edit-campaign-banner]");
+  const remove=event.target.closest("[data-delete-campaign-banner]");
+  if(edit) {
+    const banner=state.banners.find((item)=>item.id===edit.dataset.editCampaignBanner);
+    if(banner) openCampaignBannerForm(banner);
+    return;
+  }
+  if(remove) {
+    const banner=state.banners.find((item)=>item.id===remove.dataset.deleteCampaignBanner);
+    if(!banner||!window.confirm("Hapus banner "+(banner.type==="general"?"Umum":"Komersial")+" ini secara permanen?")) return;
+    remove.disabled=true;
+    const result=await platform.from("campaign_banners").delete().eq("id",banner.id);
+    if(result.error) {notify(result.error.message);remove.disabled=false;return;}
+    if(state.editingBanner?.id===banner.id) closeCampaignBannerForm();
+    await loadCampaignBanners();
+    notify("Banner berhasil dihapus.");
+  }
+});
+$("refreshCampaignBanners").addEventListener("click",loadCampaignBanners);
 
 function statusBadge(status) {
   return '<span class="admin-status '+esc(status)+'">'+esc(status.replaceAll("_"," "))+'</span>';

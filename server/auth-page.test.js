@@ -67,3 +67,24 @@ test("auth page remains viewport-bound and handles signup density on short scree
   assert.match(css, /@media\s*\(max-height:\s*680px\)/);
   assert.match(css, /@media\s*\(max-width:\s*520px\)/);
 });
+
+test("Google sign-in integration requests a server nonce and posts a credential", () => {
+  assert.match(html, /googleAuthSection/);
+  assert.match(html, /googleSignInUnavailable/);
+  assert.match(script, /getGoogleSignInConfig/);
+  assert.match(script, /signInWithGoogleCredential/);
+  assert.match(script, /nonce:data\.nonce/);
+  assert.match(script, /ux_mode:"popup"/);
+});
+
+test("Join page exposes explicit sign-in/sign-up and Buyer/Seller choice", () => {
+  assert.match(html, /authModeSwitcher/);
+  assert.match(html, /authModeSignin/);
+  assert.match(html, /authModeSignup/);
+  assert.match(html, /accountTypeField/);
+  assert.match(html, /id="accountType"/);
+  assert.match(script, /setMode\("signin"\)/);
+  assert.match(script, /setMode\("signup"\)/);
+  assert.match(script, /accountTypeInput\.value/);
+  assert.match(css, /\.auth-mode-switch/);
+});

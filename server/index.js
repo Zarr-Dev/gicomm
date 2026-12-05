@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { createReadStream, existsSync, statSync, mkdirSync, writeFileSync, unlinkSync } from "node:fs";
 import { extname, resolve, sep } from "node:path";
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomUUID, timingSafeEqual, createPublicKey, verify as cryptoVerify } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { db, hashPassword, verifyPassword, bootstrapAdminFromEnvironment, publicUser, auditAdminAction } from "./db.js";
 
@@ -10,6 +10,12 @@ const PORT = Number(process.env.PORT || 3000);
 const COOKIE = "gicomm_session";
 const SESSION_DAYS = 7;
 const MAX_BODY = 1_000_000;
+const MAX_BANNER_UPLOAD = 8 * 1024 * 1024;
+const MEDIA_ROOT = resolve(process.env.GICOMM_MEDIA_DIR || "./data/media");
+const BANNER_MEDIA_DIR = resolve(MEDIA_ROOT,"campaign-banners");
+const GOOGLE_JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs";
+const googleNonceChallenges = new Map();
+let googleJwksCache = { keys: [], expiresAt: 0 };
 const production = process.env.NODE_ENV === "production";
 const rateBuckets = new Map();
 const now = () => new Date().toISOString();
@@ -29,7 +35,7 @@ function send(res,status,payload,headers={}) {
     "X-Content-Type-Options":"nosniff",
     "Referrer-Policy":"same-origin",
     "X-Frame-Options":"DENY",
-    "Content-Security-Policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+    "Content-Security-Policy":"default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://accounts.google.com https://www.googleapis.com; frame-src https://accounts.google.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self' https://accounts.google.com",
     "Permissions-Policy":"camera=(), microphone=(), geolocation=()",
     ...(production?{"Strict-Transport-Security":"max-age=31536000; includeSubDomains"}:{}),
     ...headers
@@ -122,6 +128,211 @@ function audit(actor,action,type,id,detail={}) {
 function slugify(value) {
   return String(value||"").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,140);
 }
+
+async function readBinaryBody(req,maxBytes=MAX_BANNER_UPLOAD) {
+  const chunks=[];
+  let size=0;
+  for await(const chunk of req) {
+    size+=chunk.length;
+    if(size>maxBytes) throw new HttpError(413,"Ukuran gambar banner maksimal 8 MB.","BANNER_TOO_LARGE");
+    chunks.push(chunk);
+  }
+  if(!size) throw new HttpError(400,"File gambar kosong.","EMPTY_UPLOAD");
+  return Buffer.concat(chunks);
+}
+
+function imageExtensionFromContentType(contentType) {
+  return ({
+    "image/jpeg":"jpg",
+    "image/png":"png",
+    "image/webp":"webp",
+    "image/avif":"avif"
+  })[String(contentType||"").split(";")[0].trim().toLowerCase()]||null;
+}
+
+function imageSignatureMatches(buffer,contentType) {
+  if(contentType==="image/jpeg") return buffer.length>=3&&buffer[0]===0xff&&buffer[1]===0xd8&&buffer[2]===0xff;
+  if(contentType==="image/png") return buffer.length>=8&&buffer.subarray(0,8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]));
+  if(contentType==="image/webp") return buffer.length>=12&&buffer.toString("ascii",0,4)==="RIFF"&&buffer.toString("ascii",8,12)==="WEBP";
+  if(contentType==="image/avif") return buffer.length>=12&&buffer.toString("ascii",4,8)==="ftyp"&&/(avif|avis|mif1)/.test(buffer.toString("ascii",8,16));
+  return false;
+}
+
+function validBannerImageUrl(value) {
+  const path=String(value||"");
+  return /^\/campaign-templates\/(general|commercial)\.svg$/.test(path)||
+    /^\/api\/media\/campaign-banners\/[a-f0-9-]+\.(jpg|png|webp|avif)$/i.test(path);
+}
+
+function normalizeBanner(record,previous={}) {
+  const type=String(record.type??previous.type??"general");
+  const imageUrl=String(record.image_url??previous.image_url??"");
+  const altText=String(record.alt_text??previous.alt_text??"").trim();
+  const targetHref=String(record.target_href??previous.target_href??"").trim();
+  const sortOrder=Number(record.sort_order??previous.sort_order??0);
+  const isActive=record.is_active===undefined?Number(previous.is_active??1):Number(Boolean(record.is_active));
+  if(!["general","commercial"].includes(type)) throw new HttpError(400,"Jenis banner harus Umum atau Komersial.");
+  if(!validBannerImageUrl(imageUrl)) throw new HttpError(400,"Sumber gambar banner tidak valid.");
+  if(altText.length<3||altText.length>180) throw new HttpError(400,"Teks alternatif gambar harus 3–180 karakter.");
+  if(targetHref&&!(targetHref.startsWith("#")||(/^\/(?!\/)/.test(targetHref))||/^https:\/\//i.test(targetHref))) {
+    throw new HttpError(400,"Link banner harus berupa path internal, anchor, atau URL HTTPS.");
+  }
+  if(!Number.isInteger(sortOrder)||sortOrder<0||sortOrder>9999) throw new HttpError(400,"Urutan banner harus bilangan bulat 0–9999.");
+  return {type,image_url:imageUrl,alt_text:altText,target_href:targetHref,is_active:isActive,sort_order:sortOrder};
+}
+
+function removeBannerMedia(imageUrl) {
+  const match=String(imageUrl||"").match(/^\/api\/media\/campaign-banners\/([a-f0-9-]+\.(?:jpg|png|webp|avif))$/i);
+  if(!match) return;
+  const filePath=resolve(BANNER_MEDIA_DIR,match[1]);
+  if(filePath.startsWith(BANNER_MEDIA_DIR+sep)&&existsSync(filePath)) unlinkSync(filePath);
+}
+
+function serveCampaignMedia(req,res,filename) {
+  if(!/^[a-f0-9-]+\.(jpg|png|webp|avif)$/i.test(filename)) throw new HttpError(404,"Gambar banner tidak ditemukan.");
+  const imageUrl="/api/media/campaign-banners/"+filename;
+  const viewer=currentUser(req);
+  const used=db.prepare("SELECT 1 FROM campaign_banners WHERE image_url=? AND (is_active=1 OR ?='admin') LIMIT 1").get(imageUrl,viewer?.role||"");
+  if(!used) throw new HttpError(404,"Gambar banner tidak tersedia.");
+  const filePath=resolve(BANNER_MEDIA_DIR,filename);
+  if(!filePath.startsWith(BANNER_MEDIA_DIR+sep)||!existsSync(filePath)||!statSync(filePath).isFile()) throw new HttpError(404,"Gambar banner tidak ditemukan.");
+  const size=statSync(filePath).size;
+  const extension=extname(filePath).toLowerCase();
+  const contentType=({".jpg":"image/jpeg",".png":"image/png",".webp":"image/webp",".avif":"image/avif"})[extension];
+  res.writeHead(200,{"Content-Type":contentType,"Content-Length":size,"Cache-Control":"public, max-age=86400, immutable","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"same-origin"});
+  createReadStream(filePath).pipe(res);
+  return true;
+}
+
+async function loadGoogleJwks() {
+  if(googleJwksCache.expiresAt>Date.now()&&googleJwksCache.keys.length) return googleJwksCache.keys;
+  const response=await fetch(GOOGLE_JWKS_URL,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(6000)});
+  if(!response.ok) throw new HttpError(503,"Layanan verifikasi Google sedang tidak tersedia.","GOOGLE_KEYS_UNAVAILABLE");
+  const payload=await response.json();
+  if(!Array.isArray(payload.keys)) throw new HttpError(503,"Kunci verifikasi Google tidak valid.","GOOGLE_KEYS_INVALID");
+  const cacheControl=response.headers.get("cache-control")||"";
+  const maxAge=Number(cacheControl.match(/max-age=(\d+)/i)?.[1]||3600);
+  googleJwksCache={keys:payload.keys,expiresAt:Date.now()+Math.min(Math.max(maxAge,60),86400)*1000};
+  return googleJwksCache.keys;
+}
+
+async function verifyGoogleCredential(token,expectedNonce) {
+  if(typeof token!=="string"||token.length>16000) throw new HttpError(400,"Kredensial Google tidak valid.","GOOGLE_CREDENTIAL_INVALID");
+  const pieces=token.split(".");
+  if(pieces.length!==3) throw new HttpError(401,"Kredensial Google tidak valid.","GOOGLE_TOKEN_INVALID");
+  let header,claims;
+  try {
+    header=JSON.parse(Buffer.from(pieces[0],"base64url").toString("utf8"));
+    claims=JSON.parse(Buffer.from(pieces[1],"base64url").toString("utf8"));
+  } catch {
+    throw new HttpError(401,"Kredensial Google tidak valid.","GOOGLE_TOKEN_INVALID");
+  }
+  if(header.alg!=="RS256"||!header.kid) throw new HttpError(401,"Algoritma token Google tidak didukung.","GOOGLE_TOKEN_ALGORITHM");
+  let keys=await loadGoogleJwks();
+  let jwk=keys.find((key)=>key.kid===header.kid&&key.kty==="RSA"&&key.use==="sig");
+  if(!jwk) {
+    googleJwksCache.expiresAt=0;
+    keys=await loadGoogleJwks();
+    jwk=keys.find((key)=>key.kid===header.kid&&key.kty==="RSA"&&key.use==="sig");
+  }
+  if(!jwk) throw new HttpError(401,"Kunci tanda tangan Google tidak dikenal.","GOOGLE_TOKEN_KEY");
+  let signatureValid=false;
+  try {
+    const publicKey=createPublicKey({key:jwk,format:"jwk"});
+    signatureValid=cryptoVerify("RSA-SHA256",Buffer.from(pieces[0]+"."+pieces[1]),publicKey,Buffer.from(pieces[2],"base64url"));
+  } catch {
+    signatureValid=false;
+  }
+  if(!signatureValid) throw new HttpError(401,"Tanda tangan Google tidak valid.","GOOGLE_TOKEN_SIGNATURE");
+
+  const clientId=String(process.env.GOOGLE_CLIENT_ID||"");
+  const audience=Array.isArray(claims.aud)?claims.aud:[claims.aud];
+  const currentSeconds=Math.floor(Date.now()/1000);
+  if(!clientId||!audience.includes(clientId)) throw new HttpError(401,"Token Google tidak ditujukan untuk Gicomm.","GOOGLE_TOKEN_AUDIENCE");
+  if(!["accounts.google.com","https://accounts.google.com"].includes(claims.iss)) throw new HttpError(401,"Penerbit token Google tidak valid.","GOOGLE_TOKEN_ISSUER");
+  if(!Number.isFinite(claims.exp)||claims.exp<=currentSeconds) throw new HttpError(401,"Kredensial Google sudah kedaluwarsa.","GOOGLE_TOKEN_EXPIRED");
+  if(claims.iat&&claims.iat>currentSeconds+120) throw new HttpError(401,"Waktu kredensial Google tidak valid.","GOOGLE_TOKEN_TIME");
+  if(claims.email_verified!==true&&claims.email_verified!=="true") throw new HttpError(401,"Email Google belum terverifikasi.","GOOGLE_EMAIL_UNVERIFIED");
+  if(!emailPattern.test(String(claims.email||""))||!String(claims.sub||"")) throw new HttpError(401,"Profil Google tidak lengkap.","GOOGLE_PROFILE_INVALID");
+  const nonceKey=sha256(String(claims.nonce||""));
+  const expiry=googleNonceChallenges.get(nonceKey);
+  if(!expectedNonce||nonceKey!==sha256(expectedNonce)||!expiry||expiry<Date.now()) {
+    googleNonceChallenges.delete(nonceKey);
+    throw new HttpError(401,"Permintaan Google sudah kedaluwarsa. Muat ulang halaman lalu coba lagi.","GOOGLE_NONCE_INVALID");
+  }
+  googleNonceChallenges.delete(nonceKey);
+  return {sub:String(claims.sub),email:String(claims.email).trim().toLowerCase(),name:String(claims.name||"").trim().slice(0,80)};
+}
+
+function googleConfig(res) {
+  const clientId=String(process.env.GOOGLE_CLIENT_ID||"").trim();
+  if(!clientId) return send(res,200,{enabled:false,reason:"GOOGLE_CLIENT_ID belum dikonfigurasi."});
+  const nowMs=Date.now();
+  for(const [key,expiry] of googleNonceChallenges) if(expiry<=nowMs) googleNonceChallenges.delete(key);
+  const nonce=randomBytes(24).toString("base64url");
+  googleNonceChallenges.set(sha256(nonce),nowMs+5*60_000);
+  return send(res,200,{enabled:true,client_id:clientId,nonce});
+}
+
+function signInGoogleUser(res,profile,accountType) {
+  const created=now();
+  let user=db.prepare("SELECT * FROM users WHERE google_sub=?").get(profile.sub);
+  if(!user) {
+    const byEmail=db.prepare("SELECT * FROM users WHERE email=? COLLATE NOCASE").get(profile.email);
+    if(byEmail) {
+      if(byEmail.google_sub&&byEmail.google_sub!==profile.sub) throw new HttpError(409,"Email ini sudah terhubung ke akun Google lain.","GOOGLE_ACCOUNT_LINK_CONFLICT");
+      if(!byEmail.google_sub) db.prepare("UPDATE users SET google_sub=? WHERE id=?").run(profile.sub,byEmail.id);
+      user=db.prepare("SELECT * FROM users WHERE id=?").get(byEmail.id);
+    } else {
+      const id=randomUUID();
+      const displayName=profile.name||profile.email.split("@")[0]||"Pengguna Gicomm";
+      const username=slugify(profile.email.split("@")[0]).slice(0,28)+"-"+id.slice(0,6);
+      const randomPassword=randomBytes(48).toString("base64url");
+      const role=accountType==="seller"?"seller":"buyer";
+      db.transaction(()=>{
+        db.prepare("INSERT INTO users (id,email,password_hash,display_name,role,is_active,created_at,google_sub) VALUES (?,?,?,?,?,1,?,?)")
+          .run(id,profile.email,hashPassword(randomPassword),displayName,role,created,profile.sub);
+        db.prepare("INSERT INTO profiles (id,username,display_name,bio,website_url,created_at,updated_at) VALUES (?,?,?,'','',?,?)")
+          .run(id,username,displayName,created,created);
+      })();
+      user=db.prepare("SELECT * FROM users WHERE id=?").get(id);
+    }
+  }
+  if(!user||!user.is_active) throw new HttpError(403,"Akun Gicomm ini tidak aktif.","ACCOUNT_DISABLED");
+  db.prepare("UPDATE users SET last_sign_in_at=? WHERE id=?").run(created,user.id);
+  const session=issueSession(res,user.id);
+  const updated=db.prepare("SELECT * FROM users WHERE id=?").get(user.id);
+  return send(res,200,{data:{user:publicUser(updated),session}});
+}
+
+async function uploadCampaignBanner(req,res,user,bannerId) {
+  sameOrigin(req);
+  requireRole(user,["admin"]);
+  rateLimit(req,"banner_upload",12,15*60_000);
+  const banner=db.prepare("SELECT * FROM campaign_banners WHERE id=?").get(bannerId);
+  if(!banner) throw new HttpError(404,"Banner tidak ditemukan.");
+  const contentType=String(req.headers["content-type"]||"").split(";")[0].trim().toLowerCase();
+  const extension=imageExtensionFromContentType(contentType);
+  if(!extension) throw new HttpError(415,"Format gambar harus JPG, PNG, WebP, atau AVIF.");
+  const buffer=await readBinaryBody(req);
+  if(!imageSignatureMatches(buffer,contentType)) throw new HttpError(415,"Isi file tidak sesuai dengan tipe gambar.");
+  mkdirSync(BANNER_MEDIA_DIR,{recursive:true});
+  const filename=randomUUID()+"."+extension;
+  const path=resolve(BANNER_MEDIA_DIR,filename);
+  if(!path.startsWith(BANNER_MEDIA_DIR+sep)) throw new HttpError(400,"Lokasi file tidak valid.");
+  writeFileSync(path,buffer,{flag:"wx"});
+  const imageUrl="/api/media/campaign-banners/"+filename;
+  try {
+    db.prepare("UPDATE campaign_banners SET image_url=?,updated_at=? WHERE id=?").run(imageUrl,now(),bannerId);
+  } catch(error) {
+    try{unlinkSync(path);}catch{}
+    throw error;
+  }
+  removeBannerMedia(banner.image_url);
+  audit(user,"campaign_banner.image_replaced","campaign_banner",bannerId,{content_type:contentType,size_bytes:buffer.length});
+  return send(res,200,{data:{id:bannerId,image_url:imageUrl,content_type:contentType,size_bytes:buffer.length}});
+}
+
 function validateProduct(p) {
   const title=String(p.title||"").trim();
   const slug=slugify(p.slug||title);
@@ -147,10 +358,11 @@ const COLUMNS={
   saved_products:new Set(["user_id","product_id","created_at"]),
   product_assets:new Set(["id","product_id","asset_path","asset_kind","alt_text","sort_order","created_at"]),
   product_files:new Set(["id","product_id","object_path","file_name","mime_type","size_bytes","version","is_primary","created_at"]),
-  product_revisions:new Set(["id","product_id","seller_id","proposed_title","proposed_slug","proposed_description","proposed_price","proposed_currency","seller_note","status","review_note","created_at","reviewed_at"])
+  product_revisions:new Set(["id","product_id","seller_id","proposed_title","proposed_slug","proposed_description","proposed_price","proposed_currency","seller_note","status","review_note","created_at","reviewed_at"]),
+  campaign_banners:new Set(["id","type","image_url","alt_text","target_href","is_active","sort_order","created_at","updated_at"])
 };
-const PUBLIC_TABLES=new Set(["products","categories","product_types","product_type_categories","profiles","product_assets"]);
-const ADMIN_TABLES=new Set(["products","categories","product_types","product_type_categories","product_revisions"]);
+const PUBLIC_TABLES=new Set(["products","categories","product_types","product_type_categories","profiles","product_assets","campaign_banners"]);
+const ADMIN_TABLES=new Set(["products","categories","product_types","product_type_categories","product_revisions","campaign_banners"]);
 function columnsFor(table,columns,user) {
   const allowed=COLUMNS[table];
   const requested=!columns||columns==="*"?[...allowed]:String(columns).split(",").map(x=>x.trim());
@@ -190,6 +402,8 @@ function whereFor(table,filters,user) {
   }else if(table==="product_revisions"){
     requireRole(user,["seller","admin"]);
     if(user.role!=="admin"){clauses.push("seller_id=?");params.push(user.id);}
+  }else if(table==="campaign_banners"){
+    if(user?.role!=="admin") clauses.push("is_active=1");
   }
   return {sql:clauses.length?" WHERE "+clauses.join(" AND "):"",params};
 }
@@ -293,6 +507,16 @@ function queryData(res,table,body,user) {
       audit(user,"taxonomy.mapping_created",table,typeId,{category_id:categoryId});
       return send(res,201,{data:body.returning?record:null,count:1});
     }
+    if(table==="campaign_banners"){
+      requireRole(user,["admin"]);
+      const banner=normalizeBanner(record);
+      const id=randomUUID(),created=now();
+      db.prepare("INSERT INTO campaign_banners (id,type,image_url,alt_text,target_href,is_active,sort_order,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)")
+        .run(id,banner.type,banner.image_url,banner.alt_text,banner.target_href,banner.is_active,banner.sort_order,created,created);
+      audit(user,"campaign_banner.created","campaign_banner",id,{type:banner.type});
+      const saved=db.prepare("SELECT "+columns.map(c=>'"'+c+'"').join(", ")+" FROM campaign_banners WHERE id=?").get(id);
+      return send(res,201,{data:body.returning?saved:null,count:1});
+    }
     throw new HttpError(405,"Pembuatan data ini belum tersedia pada fase P0.");
   }
 
@@ -370,6 +594,19 @@ function queryData(res,table,body,user) {
       audit(user,"taxonomy.updated",table,old.id,{name,is_active:active});
       return send(res,200,{data:null,count:1});
     }
+    if(table==="campaign_banners"){
+      requireRole(user,["admin"]);
+      const old=db.prepare("SELECT * FROM campaign_banners"+where.sql+" LIMIT 1").get(...where.params);
+      if(!old) return send(res,200,{data:null,count:0});
+      const allowed=new Set(["type","image_url","alt_text","target_href","is_active","sort_order"]);
+      if(Object.keys(payload).some((key)=>!allowed.has(key))) throw new HttpError(400,"Kolom banner yang diubah tidak diizinkan.");
+      const banner=normalizeBanner(payload,old);
+      db.prepare("UPDATE campaign_banners SET type=?,image_url=?,alt_text=?,target_href=?,is_active=?,sort_order=?,updated_at=? WHERE id=?")
+        .run(banner.type,banner.image_url,banner.alt_text,banner.target_href,banner.is_active,banner.sort_order,now(),old.id);
+      if(old.image_url!==banner.image_url) removeBannerMedia(old.image_url);
+      audit(user,"campaign_banner.updated","campaign_banner",old.id,{type:banner.type,is_active:banner.is_active});
+      return send(res,200,{data:null,count:1});
+    }
     throw new HttpError(405,"Perubahan data ini belum tersedia pada fase P0.");
   }
 
@@ -384,12 +621,33 @@ function queryData(res,table,body,user) {
       audit(user,"taxonomy.mapping_deleted",table,null);
       return send(res,200,{data:null,count:result.changes});
     }
+    if(table==="campaign_banners"){
+      requireRole(user,["admin"]);
+      const existing=db.prepare("SELECT * FROM campaign_banners"+where.sql+" LIMIT 1").get(...where.params);
+      if(!existing) return send(res,200,{data:null,count:0});
+      db.prepare("DELETE FROM campaign_banners WHERE id=?").run(existing.id);
+      removeBannerMedia(existing.image_url);
+      audit(user,"campaign_banner.deleted","campaign_banner",existing.id,{type:existing.type});
+      return send(res,200,{data:null,count:1});
+    }
     throw new HttpError(405,"Penghapusan data ini tidak tersedia pada fase P0.");
   }
 }
 
 async function authRoute(req,res,url,user){
   if(req.method==="GET"&&url.pathname==="/api/auth/me") return send(res,200,{user:publicUser(user)});
+  if(req.method==="GET"&&url.pathname==="/api/auth/google/config") {
+    rateLimit(req,"google_config",30,15*60_000);
+    return googleConfig(res);
+  }
+  if(req.method==="POST"&&url.pathname==="/api/auth/google") {
+    sameOrigin(req);
+    rateLimit(req,"google_login",10,15*60_000);
+    if(!process.env.GOOGLE_CLIENT_ID) throw new HttpError(503,"Google Sign-In belum dikonfigurasi oleh administrator.","GOOGLE_NOT_CONFIGURED");
+    const body=await readBody(req);
+    const profile=await verifyGoogleCredential(body.credential,body.nonce);
+    return signInGoogleUser(res,profile,body.account_type);
+  }
   if(req.method==="POST"&&url.pathname==="/api/auth/register"){
     sameOrigin(req);rateLimit(req,"register",5,3600_000);
     const body=await readBody(req),email=String(body.email||"").trim().toLowerCase(),password=String(body.password||""),displayName=String(body.display_name||"").trim();
@@ -472,6 +730,10 @@ async function api(req,res,url){
     db.prepare("SELECT 1").get();
     return send(res,200,{status:"ok",service:"gicomm-api",database:"connected",timestamp:now()});
   }
+  const mediaMatch=url.pathname.match(/^\/api\/media\/campaign-banners\/([^/]+)$/);
+  if(req.method==="GET"&&mediaMatch) return serveCampaignMedia(req,res,mediaMatch[1]);
+  const uploadMatch=url.pathname.match(/^\/api\/admin\/campaign-banners\/([a-z0-9-]{1,80})\/image$/i);
+  if(req.method==="POST"&&uploadMatch) return await uploadCampaignBanner(req,res,user,uploadMatch[1]);
   const match=url.pathname.match(/^\/api\/data\/([a-z_]+)$/);
   if(req.method==="POST"&&match){sameOrigin(req);return queryData(res,match[1],await readBody(req),user);}
   if(req.method==="GET"&&url.pathname.startsWith("/api/profile/")){

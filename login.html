@@ -52,6 +52,10 @@
           <h1>Sign in to Gicomm.</h1>
           <p class="muted">Akses library, wishlist, dan ruang akun Gicomm milikmu.</p>
         </div>
+        <div class="auth-mode-switch" id="authModeSwitcher" role="tablist" aria-label="Pilih akses akun">
+          <button id="authModeSignin" type="button" role="tab" aria-selected="true" class="active">Masuk</button>
+          <button id="authModeSignup" type="button" role="tab" aria-selected="false">Daftar</button>
+        </div>
         <p id="authMessage" class="auth-message" role="status" aria-live="polite" hidden></p>
 
         <form id="loginForm" class="auth-form">
@@ -60,6 +64,17 @@
             <div class="auth-input-control">
               <span class="auth-input-icon" aria-hidden="true">✧</span>
               <input id="displayName" autocomplete="name" maxlength="80" placeholder="Nama yang ingin ditampilkan" type="text">
+            </div>
+          </label>
+
+          <label id="accountTypeField" class="auth-field" hidden>
+            <span>Jenis akun</span>
+            <div class="auth-input-control">
+              <span class="auth-input-icon" aria-hidden="true">◈</span>
+              <select id="accountType" class="auth-account-type" aria-label="Jenis akun">
+                <option value="buyer">Buyer — menjelajahi dan menyimpan karya</option>
+                <option value="seller">Seller — memasarkan karya digital</option>
+              </select>
             </div>
           </label>
 
@@ -96,6 +111,16 @@
 
           <button class="auth-submit" type="submit">Continue <span>↗</span></button>
         </form>
+
+        <section class="auth-google-section" id="googleAuthSection" aria-label="Masuk dengan Google">
+          <div class="auth-divider"><span></span><small>ATAU DENGAN</small><span></span></div>
+          <div id="googleSignInButtonHost" class="auth-google-button-host" hidden></div>
+          <button class="auth-google-button" id="googleSignInUnavailable" type="button" disabled>
+            <span class="auth-google-mark" aria-hidden="true">G</span>
+            <span>Lanjutkan dengan Google</span>
+          </button>
+          <small class="auth-google-hint" id="googleAuthHint" role="status">Memeriksa ketersediaan Google Sign-In…</small>
+        </section>
 
         <div class="auth-divider"><span></span><small>ACCOUNT ACCESS</small><span></span></div>
         <p class="auth-note">Akun Buyer dan Seller dapat dibuat melalui formulir ini. Akses Admin hanya diberikan oleh pengelola platform dan tidak dapat dipilih saat registrasi.</p>

@@ -9,6 +9,7 @@ import { join } from "node:path";
 
 const port = 32000 + randomInt(12000);
 const databasePath = join(tmpdir(), "gicomm-p0-" + process.pid + "-" + port + ".sqlite");
+const mediaDirectory = join(tmpdir(), "gicomm-media-" + process.pid + "-" + port);
 const base = "http://127.0.0.1:" + port;
 const adminEmail = "admin-test@example.test";
 const adminPassword = "Gicomm-Admin-Test-2026!";
@@ -50,6 +51,8 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
       NODE_ENV: "test",
       PORT: String(port),
       DATABASE_PATH: databasePath,
+      GICOMM_MEDIA_DIR: mediaDirectory,
+      GOOGLE_CLIENT_ID: "",
       GICOMM_ADMIN_EMAIL: adminEmail,
       GICOMM_ADMIN_PASSWORD: adminPassword,
     },
@@ -66,6 +69,7 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
     for (const suffix of ["", "-shm", "-wal"]) {
       try { rmSync(databasePath + suffix, { force: true }); } catch {}
     }
+    try { rmSync(mediaDirectory, { recursive:true, force:true }); } catch {}
   });
 
   await waitUntilReady();
@@ -194,6 +198,89 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   });
   assert.equal(wishlist.payload.data.length, 1);
   assert.equal(wishlist.payload.data[0].user_id, buyerRegister.payload.data.user.id);
+
+
+  const campaignBanners = await jsonRequest("/api/data/campaign_banners", {
+    method:"POST",
+    body:{action:"select",columns:"id,type,image_url,is_active,sort_order",orders:[{column:"sort_order",ascending:true}]}
+  });
+  assert.equal(campaignBanners.response.status,200);
+  assert.equal(campaignBanners.payload.data.length,2);
+  assert.deepEqual(campaignBanners.payload.data.map((banner)=>banner.type),["general","commercial"]);
+  assert.ok(campaignBanners.payload.data.every((banner)=>banner.image_url.startsWith("/campaign-templates/")));
+
+  const sellerCannotCreateBanner = await jsonRequest("/api/data/campaign_banners",{
+    method:"POST",
+    cookie:sellerCookie,
+    body:{action:"insert",payload:{type:"general",image_url:"/campaign-templates/general.svg",alt_text:"Banner tidak sah",is_active:true,sort_order:30}}
+  });
+  assert.equal(sellerCannotCreateBanner.response.status,403);
+
+  const createBanner = await jsonRequest("/api/data/campaign_banners",{
+    method:"POST",
+    cookie:adminCookie,
+    body:{action:"insert",returning:true,payload:{type:"general",image_url:"/campaign-templates/general.svg",alt_text:"Kampanye uji integrasi",target_href:"#catalog",is_active:true,sort_order:30}}
+  });
+  assert.equal(createBanner.response.status,201);
+  const campaignBannerId=createBanner.payload.data.id;
+  assert.ok(campaignBannerId);
+
+  const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/+ioAAAAASUVORK5CYII=","base64");
+  const uploadResponse=await fetch(base+"/api/admin/campaign-banners/"+campaignBannerId+"/image",{
+    method:"POST",
+    headers:{Cookie:adminCookie,"Content-Type":"image/png"},
+    body:png
+  });
+  const uploadPayload=await uploadResponse.json();
+  assert.equal(uploadResponse.status,200);
+  const uploadedImageUrl=uploadPayload.data.image_url;
+  assert.match(uploadedImageUrl,/^\/api\/media\/campaign-banners\//);
+
+  const previewResponse=await fetch(base+uploadedImageUrl,{headers:{Cookie:adminCookie}});
+  assert.equal(previewResponse.status,200);
+  assert.equal(previewResponse.headers.get("content-type"),"image/png");
+
+  const updateBanner=await jsonRequest("/api/data/campaign_banners",{
+    method:"POST",
+    cookie:adminCookie,
+    body:{action:"update",payload:{alt_text:"Banner kampanye diperbarui",is_active:false,sort_order:45},filters:[{column:"id",op:"eq",value:campaignBannerId}]}
+  });
+  assert.equal(updateBanner.response.status,200);
+  const publicBannerList=await jsonRequest("/api/data/campaign_banners",{
+    method:"POST",
+    body:{action:"select",columns:"id,type",filters:[{column:"id",op:"eq",value:campaignBannerId}]}
+  });
+  assert.equal(publicBannerList.payload.data.length,0);
+  const adminBannerList=await jsonRequest("/api/data/campaign_banners",{
+    method:"POST",
+    cookie:adminCookie,
+    body:{action:"select",columns:"id,type,alt_text,is_active,sort_order",filters:[{column:"id",op:"eq",value:campaignBannerId}]}
+  });
+  assert.equal(adminBannerList.payload.data[0].alt_text,"Banner kampanye diperbarui");
+  assert.equal(adminBannerList.payload.data[0].is_active,0);
+
+  const adminPreviewInactive=await fetch(base+uploadedImageUrl,{headers:{Cookie:adminCookie}});
+  assert.equal(adminPreviewInactive.status,200);
+  const publicCannotFetchInactive=await fetch(base+uploadedImageUrl);
+  assert.equal(publicCannotFetchInactive.status,404);
+
+  const deleteBanner=await jsonRequest("/api/data/campaign_banners",{
+    method:"POST",
+    cookie:adminCookie,
+    body:{action:"delete",filters:[{column:"id",op:"eq",value:campaignBannerId}]}
+  });
+  assert.equal(deleteBanner.response.status,200);
+  assert.equal(deleteBanner.payload.count,1);
+  const deletedImage=await fetch(base+uploadedImageUrl,{headers:{Cookie:adminCookie}});
+  assert.equal(deletedImage.status,404);
+
+  const googleConfig=await jsonRequest("/api/auth/google/config");
+  assert.equal(googleConfig.response.status,200);
+  assert.equal(googleConfig.payload.enabled,false);
+  const googleNotConfigured=await jsonRequest("/api/auth/google",{
+    method:"POST",body:{credential:"invalid",nonce:"invalid",account_type:"buyer"}
+  });
+  assert.equal(googleNotConfigured.response.status,503);
 
   const sellerCannotReadAdminDirectory = await jsonRequest("/api/functions/gicomm-admin", {
     method: "POST", cookie: sellerCookie, body: { action: "list_users" },

@@ -1,10 +1,8 @@
 import { platform } from "../core/platform.js";
 import { getTheme, setTheme } from "../components/storage.js";
-import { initMotion, initMarketMenu } from "../components/interactions.js";
-import { CAMPAIGN_BANNERS } from "../data/campaign-banners.js";
+import { initMotion } from "../components/interactions.js";
 
 initMotion();
-initMarketMenu();
 
 const FALLBACK_CATEGORIES = [
   { id:"fallback-applications", slug:"applications", name:"Applications", description:"Aplikasi dan perangkat lunak untuk produktivitas, kreasi, dan kebutuhan sehari-hari." },
@@ -73,96 +71,70 @@ function syncSearchControls() {
   if(clear) clear.hidden=!el("search").value;
 }
 
-function campaignArtwork(banner) {
-  const items=(banner.artItems||[]).map((item,index)=>
-    '<span class="campaign-art-chip campaign-art-chip-'+index+'">'+escapeHTML(item)+'</span>'
-  ).join("");
-  const mark=banner.type==="commercial"
-    ?'<div class="campaign-art-window campaign-art-window-commerce"><div class="campaign-art-window-top"><i></i><i></i><i></i><small>CREATOR STUDIO</small></div><div class="campaign-art-commerce-body"><div class="campaign-art-commerce-icon">✦</div><strong>YOUR<br>CREATIVE<br>SPACE</strong><span>LISTING · PORTFOLIO</span></div></div>'
-    :'<div class="campaign-art-window campaign-art-window-general"><div class="campaign-art-window-top"><i></i><i></i><i></i><small>DISCOVERY BOARD</small></div><div class="campaign-art-general-body"><div class="campaign-art-general-icon">◇</div><strong>EXPLORE<br>NEW IDEAS</strong><span>FIND YOUR NEXT FAVORITE</span></div></div>';
-  return '<div class="market-campaign-art" aria-hidden="true">'+
-    '<div class="campaign-art-orbit campaign-art-orbit-one"></div>'+
-    '<div class="campaign-art-orbit campaign-art-orbit-two"></div>'+
-    mark+items+
-    '<span class="campaign-art-star campaign-art-star-one">✦</span>'+
-    '<span class="campaign-art-star campaign-art-star-two">✧</span>'+
-    '</div>';
-}
+let campaignScrollFrame=0;
+let campaignDrag=null;
+let campaignBanners=[];
 
-function renderCampaignCarousel() {
+function renderCampaignCarousel(banners) {
   const viewport=el("campaignViewport");
   const track=el("campaignTrack");
   const controls=el("campaignControls");
   if(!viewport||!track||!controls) return;
 
-  const banners=CAMPAIGN_BANNERS.filter((banner)=>
-    ["general","commercial"].includes(banner.type)
-  );
-
-  if(!banners.length) {
+  campaignBanners=banners.filter((banner)=>["general","commercial"].includes(banner.type));
+  if(!campaignBanners.length) {
     el("home").hidden=true;
     return;
   }
-
-  track.innerHTML=banners.map((banner,index)=>{
-    const type=banner.type==="commercial"?"commercial":"general";
-    const secondary=banner.secondaryLabel&&banner.secondaryHref
-      ?'<a class="market-campaign-secondary" href="'+escapeHTML(banner.secondaryHref)+'">'+escapeHTML(banner.secondaryLabel)+'</a>'
-      :"";
-    return '<article class="market-campaign-slide campaign-slide--'+type+'" role="group" aria-roledescription="slide" aria-label="'+(index+1)+' dari '+banners.length+': '+escapeHTML(banner.label)+'" data-campaign-slide="'+index+'">'+
-      '<div class="market-campaign-copy">'+
-        '<span class="market-campaign-eyebrow"><i></i>'+escapeHTML(banner.eyebrow)+'</span>'+
-        '<span class="market-campaign-type">'+escapeHTML(banner.label)+'</span>'+
-        '<h1>'+escapeHTML(banner.title)+'</h1>'+
-        '<p>'+escapeHTML(banner.description)+'</p>'+
-        '<div class="market-campaign-actions">'+
-          '<a class="market-campaign-primary" href="'+escapeHTML(banner.primaryHref)+'">'+escapeHTML(banner.primaryLabel)+' <span aria-hidden="true">↗</span></a>'+
-          secondary+
-        '</div>'+
-      '</div>'+
-      campaignArtwork(banner)+
-      '<span class="market-campaign-art-title" aria-hidden="true">'+escapeHTML(banner.artTitle||"GICOMM")+'</span>'+
-    '</article>';
+  el("home").hidden=false;
+  track.innerHTML=campaignBanners.map((banner,index)=>{
+    const image='<img class="market-campaign-image" src="'+escapeHTML(banner.image_url)+'" alt="'+escapeHTML(banner.alt_text||"Banner Gicomm")+'" draggable="false">';
+    const content=banner.target_href
+      ?'<a href="'+escapeHTML(banner.target_href)+'" aria-label="'+escapeHTML(banner.alt_text||"Buka informasi banner")+'">'+image+'</a>'
+      :image;
+    return '<article class="market-campaign-slide" role="group" aria-roledescription="slide" aria-label="Banner '+(index+1)+' dari '+campaignBanners.length+'" data-campaign-slide="'+index+'">'+content+'</article>';
   }).join("");
 
-  el("campaignDots").innerHTML=banners.map((banner,index)=>
-    '<button type="button" class="market-campaign-dot'+(index===0?" active":"")+'" data-campaign-go="'+index+'" aria-label="Tampilkan banner '+(index+1)+': '+escapeHTML(banner.label)+'" aria-pressed="'+String(index===0)+'"></button>'
+  el("campaignDots").innerHTML=campaignBanners.map((banner,index)=>
+    '<button type="button" class="market-campaign-dot'+(index===0?" active":"")+'" data-campaign-go="'+index+'" aria-label="Tampilkan banner '+(index+1)+'" aria-pressed="'+String(index===0)+'"></button>'
   ).join("");
-
-  controls.hidden=banners.length<=1;
+  controls.hidden=campaignBanners.length<=1;
   viewport.scrollLeft=0;
   updateCampaignCarousel();
 }
 
-let campaignScrollFrame=0;
-let campaignDrag=null;
+async function loadCampaignBanners() {
+  try {
+    const result=await platform.from("campaign_banners")
+      .select("id,type,image_url,alt_text,target_href,is_active,sort_order")
+      .eq("is_active",true).order("sort_order",{ascending:true});
+    if(result.error) throw result.error;
+    renderCampaignCarousel(result.data||[]);
+  } catch(error) {
+    console.warn("Gicomm campaign banner service unavailable; showing blank templates:",error);
+    renderCampaignCarousel([
+      {id:"general-template",type:"general",image_url:"/campaign-templates/general.svg",alt_text:"Banner umum Gicomm"},
+      {id:"commercial-template",type:"commercial",image_url:"/campaign-templates/commercial.svg",alt_text:"Banner komersial Gicomm"}
+    ]);
+  }
+}
 
 function updateCampaignCarousel() {
   const viewport=el("campaignViewport");
   const slides=[...document.querySelectorAll("[data-campaign-slide]")];
   if(!viewport||!slides.length) return;
-
   const viewportCenter=viewport.getBoundingClientRect().left+viewport.clientWidth/2;
-  let activeIndex=0;
-  let shortestDistance=Infinity;
-
+  let activeIndex=0,shortestDistance=Infinity;
   slides.forEach((slide,index)=>{
     const rect=slide.getBoundingClientRect();
     const distance=Math.abs(rect.left+rect.width/2-viewportCenter);
-    if(distance<shortestDistance) {
-      shortestDistance=distance;
-      activeIndex=index;
-    }
+    if(distance<shortestDistance){shortestDistance=distance;activeIndex=index;}
   });
-
-  const previous=el("campaignPrev");
-  const next=el("campaignNext");
-  const controls=el("campaignControls");
+  const previous=el("campaignPrev"),next=el("campaignNext"),controls=el("campaignControls");
   if(controls) controls.hidden=slides.length<=1;
   if(previous) previous.disabled=slides.length<=1||activeIndex===0;
   if(next) next.disabled=slides.length<=1||activeIndex===slides.length-1;
   if(el("campaignCounter")) el("campaignCounter").textContent=(activeIndex+1)+" / "+slides.length;
-
   document.querySelectorAll("[data-campaign-go]").forEach((dot,index)=>{
     const active=index===activeIndex;
     dot.classList.toggle("active",active);
@@ -174,11 +146,8 @@ function goToCampaign(index) {
   const viewport=el("campaignViewport");
   const slides=[...document.querySelectorAll("[data-campaign-slide]")];
   if(!viewport||!slides.length) return;
-  const targetIndex=Math.max(0,Math.min(slides.length-1,index));
-  const target=slides[targetIndex];
-  const left=viewport.scrollLeft+
-    target.getBoundingClientRect().left-
-    viewport.getBoundingClientRect().left;
+  const target=slides[Math.max(0,Math.min(slides.length-1,index))];
+  const left=viewport.scrollLeft+target.getBoundingClientRect().left-viewport.getBoundingClientRect().left;
   const reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   viewport.scrollTo({left,behavior:reduceMotion?"auto":"smooth"});
   updateCampaignCarousel();
@@ -187,9 +156,6 @@ function goToCampaign(index) {
 function initCampaignCarousel() {
   const viewport=el("campaignViewport");
   if(!viewport) return;
-
-  renderCampaignCarousel();
-
   el("campaignPrev")?.addEventListener("click",()=>{
     const current=[...document.querySelectorAll("[data-campaign-go]")].findIndex((dot)=>dot.classList.contains("active"));
     goToCampaign(current-1);
@@ -202,22 +168,16 @@ function initCampaignCarousel() {
     const dot=event.target.closest("[data-campaign-go]");
     if(dot) goToCampaign(Number(dot.dataset.campaignGo));
   });
-
   viewport.addEventListener("scroll",()=>{
     if(campaignScrollFrame) cancelAnimationFrame(campaignScrollFrame);
-    campaignScrollFrame=requestAnimationFrame(()=>{
-      updateCampaignCarousel();
-      campaignScrollFrame=0;
-    });
+    campaignScrollFrame=requestAnimationFrame(()=>{updateCampaignCarousel();campaignScrollFrame=0;});
   },{passive:true});
-
   viewport.addEventListener("keydown",(event)=>{
     if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight") return;
     event.preventDefault();
     const current=[...document.querySelectorAll("[data-campaign-go]")].findIndex((dot)=>dot.classList.contains("active"));
     goToCampaign(current+(event.key==="ArrowRight"?1:-1));
   });
-
   viewport.addEventListener("pointerdown",(event)=>{
     if(event.pointerType!=="mouse"||event.button!==0||event.target.closest("a,button")) return;
     campaignDrag={pointerId:event.pointerId,startX:event.clientX,startScroll:viewport.scrollLeft,moved:false};
@@ -226,16 +186,10 @@ function initCampaignCarousel() {
   viewport.addEventListener("pointermove",(event)=>{
     if(!campaignDrag||campaignDrag.pointerId!==event.pointerId) return;
     const delta=event.clientX-campaignDrag.startX;
-    if(Math.abs(delta)>5) {
-      campaignDrag.moved=true;
-      viewport.classList.add("is-dragging");
-    }
+    if(Math.abs(delta)>5){campaignDrag.moved=true;viewport.classList.add("is-dragging");}
     if(campaignDrag.moved) viewport.scrollLeft=campaignDrag.startScroll-delta;
   });
-  const finishDrag=()=>{
-    campaignDrag=null;
-    viewport.classList.remove("is-dragging");
-  };
+  const finishDrag=()=>{campaignDrag=null;viewport.classList.remove("is-dragging");};
   viewport.addEventListener("pointerup",finishDrag);
   viewport.addEventListener("pointercancel",finishDrag);
   viewport.addEventListener("lostpointercapture",finishDrag);
@@ -256,10 +210,18 @@ async function loadIdentity() {
     if(error||!user) return;
 
     state.user=user;
+    const displayName=user.user_metadata?.display_name||user.email?.split("@")[0]||"Akun";
+    const role=user.app_metadata?.role||"buyer";
+    const initials=displayName.split(/\s+/).filter(Boolean).slice(0,2).map((part)=>part[0].toUpperCase()).join("")||"G";
     el("signInLink").hidden=true;
-    el("accountLink").hidden=false;
-    el("accountLink").textContent=user.user_metadata?.display_name||user.email?.split("@")[0]||"Akun";
-    if(user.app_metadata?.role==="admin") el("adminLink").hidden=false;
+    el("accountWrap").hidden=false;
+    el("accountLink").textContent=displayName;
+    el("headerAccountName").textContent=displayName;
+    el("headerAccountEmail").textContent=user.email||"";
+    el("headerAccountAvatar").textContent=initials;
+    el("headerAccountRole").textContent=role==="admin"?"Administrator":role==="seller"?"Seller":"Member";
+    el("headerSellerStudio").hidden=role!=="seller";
+    if(role==="admin") el("adminLink").hidden=false;
 
     const {data,error:savedError}=await platform.from("saved_products")
       .select("product_id").eq("user_id",user.id);
@@ -463,6 +425,68 @@ async function toggleSaved(productId,button) {
   }
 }
 
+
+function closeHeaderPopovers() {
+  const popover=el("headerPopover");
+  if(popover) popover.hidden=true;
+  ["headerMessagesToggle","headerNotificationsToggle"].forEach((id)=>{
+    const button=el(id);
+    if(button) button.setAttribute("aria-expanded","false");
+  });
+}
+function openHeaderPopover(kind) {
+  const messages=kind==="messages";
+  const button=el(messages?"headerMessagesToggle":"headerNotificationsToggle");
+  const popover=el("headerPopover");
+  const wasOpen=!popover.hidden&&button.getAttribute("aria-expanded")==="true";
+  closeHeaderPopovers();
+  el("accountMenu").hidden=true;
+  el("accountMenuToggle").setAttribute("aria-expanded","false");
+  if(!wasOpen) {
+    el("headerPopoverTitle").textContent=messages?"Pesan":"Notifikasi";
+    el("headerPopoverContent").innerHTML=messages
+      ?'<strong>Pusat pesan Gicomm</strong><p>Pesan langsung belum diaktifkan. Informasi bantuan dan pembaruan resmi dapat kamu temukan di <a href="#faq">Pertanyaan umum</a>.</p>'
+      :'<strong>Belum ada notifikasi</strong><p>Pembaruan akun, status listing, dan informasi marketplace akan muncul di sini setelah pusat notifikasi diaktifkan.</p>';
+    popover.hidden=false;
+    button.setAttribute("aria-expanded","true");
+  }
+}
+el("headerMessagesToggle").addEventListener("click",()=>openHeaderPopover("messages"));
+el("headerNotificationsToggle").addEventListener("click",()=>openHeaderPopover("notifications"));
+el("headerPopoverClose").addEventListener("click",closeHeaderPopovers);
+el("accountMenuToggle").addEventListener("click",()=>{
+  const menu=el("accountMenu");
+  const open=menu.hidden;
+  menu.hidden=!open;
+  el("accountMenuToggle").setAttribute("aria-expanded",String(open));
+  closeHeaderPopovers();
+});
+document.addEventListener("click",(event)=>{
+  if(!event.target.closest(".market-header-tools")&&!event.target.closest(".market-header-popover")) {
+    el("accountMenu").hidden=true;
+    el("accountMenuToggle").setAttribute("aria-expanded","false");
+    closeHeaderPopovers();
+  }
+});
+document.addEventListener("keydown",(event)=>{
+  if(event.key!=="Escape") return;
+  el("accountMenu").hidden=true;
+  el("accountMenuToggle").setAttribute("aria-expanded","false");
+  closeHeaderPopovers();
+});
+el("headerSignOut").addEventListener("click",async()=>{
+  const button=el("headerSignOut");
+  button.disabled=true;
+  try {
+    const result=await platform.auth.signOut();
+    if(result.error) throw result.error;
+    window.location.assign("index.html");
+  } catch(error) {
+    notifyHeaderError(error.message||"Tidak dapat keluar dari akun.");
+  } finally {button.disabled=false;}
+});
+function notifyHeaderError(message) { toast(message); }
+
 const searchForm=el("searchForm");
 searchForm.addEventListener("focusin",()=>{
   searchForm.classList.add("is-expanded");
@@ -568,6 +592,7 @@ document.querySelectorAll("[data-theme-toggle]").forEach((button)=>{
 
 function initSectionNavigation() {
   const nav=el("marketNavigation");
+  if(!nav) return;
   const links=[...nav.querySelectorAll('a[href^="#"]')];
   const sections=links.map((link)=>document.querySelector(link.getAttribute("href"))).filter(Boolean);
   if(!("IntersectionObserver" in window)||!sections.length) return;
@@ -590,6 +615,7 @@ function initSectionNavigation() {
 setThemeUI(getTheme());
 syncSearchControls();
 initCampaignCarousel();
+void loadCampaignBanners();
 renderCategories();
 updateViewControls();
 initSectionNavigation();

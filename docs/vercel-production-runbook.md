@@ -22,6 +22,8 @@ Use a Node.js 24 service with exactly one running instance for this SQLite P0 se
 | `GICOMM_ADMIN_PASSWORD` | Unique password, at least 12 characters |
 | `GICOMM_PUBLIC_HOST` | `gicomm.vercel.app` |
 | `GICOMM_PROXY_SECRET` | Same 32-byte random hex secret configured in Vercel Production |
+| `GICOMM_MEDIA_DIR` | Optional absolute path on persistent disk for uploaded campaign banner images |
+| `GOOGLE_CLIENT_ID` | Optional Google OAuth 2.0 Web Client ID; required to activate Google Sign-In |
 
 Generate one shared proxy secret on a trusted terminal, then store it directly in each provider's encrypted environment settings:
 
@@ -85,3 +87,11 @@ Checkout, payments, purchase entitlements, private digital downloads, email veri
 ## 6. Current blockers
 
 The Vercel project currently has no database/backend integration and no environment variables. The persistent Node backend hostname and matching proxy secret therefore still need to be provisioned. Until those are configured, the Vercel Production preflight intentionally blocks release. This is a safety gate, not a deployment failure to work around.
+## 7. Campaign banners and Google Sign-In
+
+- The SQLite backend seeds two plain SVG templates once: one `general` (Umum) and one `commercial` (Komersial).
+- Admins can create, edit, activate/deactivate, reorder, replace the image, and delete banner records in Admin → Banner & Kampanye.
+- Uploaded images accept JPEG, PNG, WebP, or AVIF up to 8 MB and are stored under `GICOMM_MEDIA_DIR/campaign-banners` on the same persistent disk. Back up this directory along with the SQLite database.
+- The public carousel shows only the image. Banner type, target link, alt text, order and active state is stored separately.
+- To enable Google Sign-In, create an OAuth 2.0 **Web application** client in Google Cloud Console and add `https://gicomm.vercel.app` (and any approved development origin) as an authorized JavaScript origin. Set `GOOGLE_CLIENT_ID` on the backend service. The backend verifies the Google ID token signature, issuer, audience, expiry, verified email and a one-time nonce before issuing a Gicomm session. No Google client secret belongs in browser code.
+- Without `GOOGLE_CLIENT_ID`, the Google button remains disabled and explains that setup is incomplete; email/password login and signup remain available.

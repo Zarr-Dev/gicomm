@@ -8,7 +8,6 @@ const css = await readFile(new URL("../css/style.css", import.meta.url), "utf8")
 const storefrontCss = await readFile(new URL("../css/storefront-refinement.css", import.meta.url), "utf8");
 const loginHtml = await readFile(new URL("../login.html", import.meta.url), "utf8");
 const authCss = await readFile(new URL("../css/auth-refinement.css", import.meta.url), "utf8");
-const campaignData = await readFile(new URL("../js/data/campaign-banners.js", import.meta.url), "utf8");
 
 test("storefront module script has a complete closing tag before the document closes", () => {
   assert.match(html, /<script type="module" src="js\/pages\/marketplace\.js"><\/script>/);
@@ -125,16 +124,18 @@ test("the permanent generic hero is replaced by the campaign carousel", () => {
   assert.match(html, /id="campaignTrack"/);
 });
 
-test("campaign data contains only general and commercial banner categories", () => {
-  assert.match(campaignData, /type:\s*"general"/);
-  assert.match(campaignData, /type:\s*"commercial"/);
-  assert.doesNotMatch(campaignData, /type:\s*"(?:sale|discount|flash-sale|other)"/);
-  assert.match(script, /CAMPAIGN_BANNERS\.filter/);
-  assert.match(script, /\["general","commercial"\]/);
+test("campaign banners load from backend data and render image-only slides", () => {
+  assert.match(script, /platform\.from\("campaign_banners"\)/);
+  assert.match(script, /\.eq\("is_active",true\)/);
+  assert.match(script, /function loadCampaignBanners/);
+  assert.match(script, /class="market-campaign-image"/);
+  assert.doesNotMatch(script, /market-campaign-copy|campaign-art-window|campaign-art-chip/);
+  assert.match(script, /general-template/);
+  assert.match(script, /commercial-template/);
 });
 
 test("campaign carousel renders controls only for more than one slide", () => {
-  assert.match(script, /controls\.hidden=banners\.length<=1/);
+  assert.match(script, /controls\.hidden=campaignBanners\.length<=1/);
   assert.match(script, /controls\.hidden=slides\.length<=1/);
   assert.match(script, /market-campaign-dot/);
   assert.match(script, /campaignCounter/);
@@ -153,6 +154,17 @@ test("campaign carousel supports touch scrolling, desktop drag, arrows and keybo
 test("campaign carousel controls and motion remain accessible", () => {
   assert.match(html, /aria-roledescription="carousel"/);
   assert.match(script, /aria-pressed/);
-  assert.match(css, /:focus-visible/);
-  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.match(storefrontCss, /:focus-visible/);
+  assert.match(storefrontCss, /prefers-reduced-motion:\s*reduce/);
+});
+
+test("main storefront header has no primary tab navigation and exposes marketplace tools", () => {
+  assert.doesNotMatch(html, /<nav class="market-nav"/);
+  for (const id of ["searchForm","headerMessagesToggle","headerNotificationsToggle","accountMenuToggle","accountMenu","headerSignOut"]) {
+    assert.match(html, new RegExp('id="'+id+'"'));
+  }
+  assert.match(html, /market-store-link/);
+  assert.match(script, /headerMessagesToggle/);
+  assert.match(script, /headerNotificationsToggle/);
+  assert.match(script, /Ruang akun/);
 });

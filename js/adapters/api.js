@@ -138,6 +138,20 @@ const auth = {
     return { data: payload?.data || null, error: null };
   },
 
+
+  async getGoogleSignInConfig() {
+    const { payload, error } = await request("/auth/google/config");
+    return { data: payload || null, error };
+  },
+
+  async signInWithGoogleCredential({ credential, nonce, account_type = "buyer" }) {
+    const { payload, error } = await request("/auth/google", {
+      method: "POST",
+      body: JSON.stringify({ credential, nonce, account_type }),
+    });
+    return { data: payload?.data || null, error };
+  },
+
   async signInWithPassword({ email, password }) {
     const { payload, error } = await request("/auth/login", {
       method: "POST",
@@ -185,6 +199,25 @@ const storage = {
   },
 };
 
+
+const campaignBanners = {
+  async upload(id,file) {
+    try {
+      const response = await fetch(API_ROOT + "/admin/campaign-banners/" + encodeURIComponent(id) + "/image", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": file.type || "application/octet-stream", Accept: "application/json" },
+        body: file,
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) return { data: null, error: toError(payload, "Gambar banner gagal diunggah.") };
+      return { data: payload?.data || null, error: null };
+    } catch (cause) {
+      return { data: null, error: new Error(cause?.message || "Layanan upload banner tidak tersedia.") };
+    }
+  },
+};
+
 const functions = {
   async invoke(name, { body = {} } = {}) {
     if (name !== "gicomm-admin") return { data: null, error: new Error("Layanan fungsi tidak dikenal.") };
@@ -204,6 +237,7 @@ export const platform = {
   auth,
   storage,
   functions,
+  campaignBanners,
   async getProfile(userId) {
     const { payload, error } = await request("/profile/" + encodeURIComponent(userId));
     if (error) throw error;

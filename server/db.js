@@ -21,7 +21,8 @@ db.exec(`
     role TEXT NOT NULL CHECK(role IN ('buyer','seller','admin')),
     is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0,1)),
     created_at TEXT NOT NULL,
-    last_sign_in_at TEXT
+    last_sign_in_at TEXT,
+    google_sub TEXT UNIQUE
   );
   CREATE TABLE IF NOT EXISTS profiles (
     id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -118,6 +119,21 @@ db.exec(`
     created_at TEXT NOT NULL,
     expires_at TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS campaign_banners (
+    id TEXT PRIMARY KEY,
+    type TEXT NOT NULL CHECK(type IN ('general','commercial')),
+    image_url TEXT NOT NULL,
+    alt_text TEXT NOT NULL DEFAULT '',
+    target_href TEXT NOT NULL DEFAULT '',
+    is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0,1)),
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS app_meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS admin_audit_log (
     id TEXT PRIMARY KEY,
     actor_id TEXT NOT NULL REFERENCES users(id),
@@ -133,7 +149,14 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_revisions_queue ON product_revisions(status,created_at);
   CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at);
   CREATE INDEX IF NOT EXISTS idx_saved_user ON saved_products(user_id,created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_campaign_banners_public ON campaign_banners(is_active,sort_order);
 `);
+
+const legacyUserColumns = db.pragma("table_info(users)");
+if (!legacyUserColumns.some((column) => column.name === "google_sub")) {
+  db.exec("ALTER TABLE users ADD COLUMN google_sub TEXT");
+}
+db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL");
 
 const timestamp = () => new Date().toISOString();
 
@@ -165,6 +188,17 @@ const seedCatalog = db.transaction(() => {
   for (const pair of mappings) insertMapping.run(...pair);
 });
 seedCatalog();
+
+const seedCampaignTemplates = db.transaction(() => {
+  const seeded = db.prepare("SELECT value FROM app_meta WHERE key='campaign_templates_seeded'").get();
+  if (seeded) return;
+  const created = timestamp();
+  const insert = db.prepare("INSERT OR IGNORE INTO campaign_banners (id,type,image_url,alt_text,target_href,is_active,sort_order,created_at,updated_at) VALUES (?,?,?,?,?,1,?,?,?)");
+  insert.run("general-template","general","/campaign-templates/general.svg","Template banner umum Gicomm","",10,created,created);
+  insert.run("commercial-template","commercial","/campaign-templates/commercial.svg","Template banner komersial Gicomm","",20,created,created);
+  db.prepare("INSERT INTO app_meta (key,value) VALUES ('campaign_templates_seeded','1')").run();
+});
+seedCampaignTemplates();
 
 export function hashPassword(password) {
   const salt = randomBytes(16);
