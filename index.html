@@ -12,6 +12,7 @@
   <link href="css/style.css" rel="stylesheet">
 </head>
 <body class="storefront">
+  <a class="market-skip-link" href="#mainContent">Lewati ke konten utama</a>
   <div class="market-topline">
     <span class="market-topline-mark">G</span>
     <span>Temukan karya digital.</span>
@@ -33,6 +34,7 @@
       <span aria-hidden="true">⌕</span>
       <label class="sr-only" for="search">Cari produk digital</label>
       <input id="search" type="search" placeholder="Cari aplikasi, e-book, game, film..." autocomplete="off">
+      <button id="clearSearchInput" class="market-search-clear" type="button" aria-label="Hapus kata kunci" title="Hapus kata kunci" hidden>×</button>
       <button id="searchBtn" type="submit">Cari <span aria-hidden="true">↗</span></button>
     </form>
 
@@ -52,7 +54,8 @@
     <a href="#creator">Untuk kreator</a>
   </nav>
 
-  <main id="home">
+  <main id="mainContent">
+    <span id="home" class="market-anchor" aria-hidden="true"></span>
     <section class="market-hero" data-reveal>
       <div class="market-hero-copy">
         <span class="market-kicker"><i></i> DIGITAL GOODS MARKETPLACE</span>
@@ -116,6 +119,10 @@
             <option value="price-low">Harga terendah</option>
             <option value="price-high">Harga tertinggi</option>
           </select>
+          <div class="catalog-view-switch" role="group" aria-label="Tampilan katalog">
+            <button type="button" data-view="grid" aria-pressed="true" aria-label="Tampilan grid" title="Tampilan grid">▦</button>
+            <button type="button" data-view="list" aria-pressed="false" aria-label="Tampilan daftar" title="Tampilan daftar">☰</button>
+          </div>
         </div>
       </div>
 
@@ -215,14 +222,6 @@
   </footer>
 
   <div class="market-toast" id="toast" role="status" aria-live="polite"></div>
-  <div class="market-modal-wrap" id="productModal" hidden>
-    <div class="market-modal-backdrop" data-close-modal></div>
-    <section class="market-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-      <button class="market-modal-close" type="button" data-close-modal aria-label="Tutup">×</button>
-      <div class="market-modal-image" id="modalImage"></div>
-      <div class="market-modal-content"><span class="market-kicker" id="modalCategory"></span><h2 id="modalTitle"></h2><p id="modalDescription"></p><strong id="modalPrice"></strong><span id="modalSeller"></span><button id="modalSave" type="button">Simpan ke wishlist</button></div>
-    </section>
-  </div>
-  <script type="module" src="js/pages/marketplace.js"></script>
+  <script type="module" src="js/pages/marketplace.js">
 </body>
 </html>

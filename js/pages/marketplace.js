@@ -13,10 +13,10 @@ const FALLBACK_CATEGORIES = [
 ];
 
 const CATEGORY_VISUALS = {
-  applications: { icon:"⌘", detail:"Aplikasi dan perangkat lunak" },
-  ebooks: { icon:"▤", detail:"Buku dan panduan digital" },
-  games: { icon:"◈", detail:"Game dan konten interaktif" },
-  "films-media": { icon:"▷", detail:"Film dan media digital" }
+  applications:{icon:"⌘",detail:"Aplikasi dan perangkat lunak"},
+  ebooks:{icon:"▤",detail:"Buku dan panduan digital"},
+  games:{icon:"◈",detail:"Game dan konten interaktif"},
+  "films-media":{icon:"▷",detail:"Film dan media digital"}
 };
 
 const state = {
@@ -24,219 +24,230 @@ const state = {
   products:[],
   categories:FALLBACK_CATEGORIES,
   saved:new Set(),
+  saving:new Set(),
   category:"all",
   query:"",
   sort:"newest",
+  view:"grid",
   catalogError:false
 };
 
 const el = (id) => document.getElementById(id);
-const escapeHTML = (value = "") => String(value).replace(/[&<>"']/g, (c) => ({
+const escapeHTML = (value="") => String(value).replace(/[&<>"']/g,(c)=>({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
 
-const formatPrice = (value, currency = "IDR") => {
+const formatPrice = (value,currency="IDR") => {
   try {
-    return new Intl.NumberFormat("id-ID", {
+    return new Intl.NumberFormat("id-ID",{
       style:"currency",currency,maximumFractionDigits:0
-    }).format(Number(value || 0));
+    }).format(Number(value||0));
   } catch {
-    return String(value || 0) + " " + currency;
+    return String(value||0)+" "+currency;
   }
 };
 
 let toastTimer;
 function toast(message) {
-  const node = el("toast");
-  node.textContent = message;
+  const node=el("toast");
+  if(!node) return;
+  node.textContent=message;
   node.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => node.classList.remove("show"), 2600);
+  toastTimer=setTimeout(()=>node.classList.remove("show"),2600);
 }
 
 function setThemeUI(theme) {
-  document.body.classList.toggle("dark", theme === "dark");
-  document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
-    button.setAttribute("aria-label", theme === "dark" ? "Ganti ke tema terang" : "Ganti ke tema gelap");
-    button.title = theme === "dark" ? "Gunakan tema terang" : "Gunakan tema gelap";
+  document.body.classList.toggle("dark",theme==="dark");
+  document.querySelectorAll("[data-theme-toggle]").forEach((button)=>{
+    const label=theme==="dark"?"Ganti ke tema terang":"Ganti ke tema gelap";
+    button.setAttribute("aria-label",label);
+    button.title=label;
+  });
+}
+
+function syncSearchControls() {
+  const clear=el("clearSearchInput");
+  if(clear) clear.hidden=!el("search").value;
+}
+
+function updateViewControls() {
+  el("productGrid").dataset.view=state.view;
+  document.querySelectorAll("[data-view]").forEach((button)=>{
+    button.setAttribute("aria-pressed",String(button.dataset.view===state.view));
   });
 }
 
 async function loadIdentity() {
-  const { data: { user } = {}, error } = await platform.auth.getUser();
-  if (error || !user) return;
+  try {
+    const {data:{user}= {},error}=await platform.auth.getUser();
+    if(error||!user) return;
 
-  state.user = user;
-  el("signInLink").hidden = true;
-  el("accountLink").hidden = false;
-  el("accountLink").textContent = user.user_metadata?.display_name || user.email?.split("@")[0] || "Akun";
-  if (user.app_metadata?.role === "admin") el("adminLink").hidden = false;
+    state.user=user;
+    el("signInLink").hidden=true;
+    el("accountLink").hidden=false;
+    el("accountLink").textContent=user.user_metadata?.display_name||user.email?.split("@")[0]||"Akun";
+    if(user.app_metadata?.role==="admin") el("adminLink").hidden=false;
 
-  const { data, error: savedError } = await platform
-    .from("saved_products")
-    .select("product_id")
-    .eq("user_id", user.id);
-
-  if (!savedError) state.saved = new Set((data || []).map((row) => row.product_id));
+    const {data,error:savedError}=await platform.from("saved_products")
+      .select("product_id").eq("user_id",user.id);
+    if(!savedError) state.saved=new Set((data||[]).map((row)=>row.product_id));
+  } catch(error) {
+    console.warn("Gicomm identity is not available:",error);
+  }
 }
 
 function categoryVisual(category) {
-  const slug = String(category.slug || "").toLowerCase();
-  return CATEGORY_VISUALS[slug] || { icon:"✧", detail:category.description || "Temukan karya digital pilihan" };
+  const slug=String(category.slug||"").toLowerCase();
+  return CATEGORY_VISUALS[slug]||{icon:"✧",detail:category.description||"Temukan karya digital pilihan"};
 }
 
 function renderCategories() {
-  const all = [
-    { id:"all", name:"Semua karya", slug:"all", description:"Jelajahi seluruh etalase." },
+  const all=[
+    {id:"all",name:"Semua karya",slug:"all",description:"Jelajahi seluruh etalase."},
     ...state.categories
   ];
+  el("categoryList").innerHTML=all.map((category)=>{
+    const visual=categoryVisual(category);
+    const count=category.id==="all"
+      ?state.products.length
+      :state.products.filter((product)=>product.category_id===category.id).length;
+    const detail=state.products.length
+      ?count+" karya"
+      :visual.detail;
+    const selected=state.category===category.id;
 
-  el("categoryList").innerHTML = all.map((category) => {
-    const visual = categoryVisual(category);
-    const count = category.id === "all"
-      ? state.products.length
-      : state.products.filter((product) => product.category_id === category.id).length;
-    const detail = state.products.length
-      ? (count + " karya")
-      : visual.detail;
-
-    return '<button type="button" class="market-category-card ' +
-      (state.category === category.id ? "active" : "") +
-      '" data-category="' + escapeHTML(category.id) +
-      '" aria-pressed="' + String(state.category === category.id) + '">' +
-      '<span class="market-category-icon">' + (category.id === "all" ? "✦" : visual.icon) + '</span>' +
-      '<span class="market-category-copy"><strong>' + escapeHTML(category.name) +
-      '</strong><small>' + escapeHTML(detail) + '</small></span>' +
+    return '<button type="button" class="market-category-card '+(selected?"active":"")+
+      '" data-category="'+escapeHTML(category.id)+'" aria-pressed="'+String(selected)+'">'+
+      '<span class="market-category-icon">'+(category.id==="all"?"✦":visual.icon)+'</span>'+
+      '<span class="market-category-copy"><strong>'+escapeHTML(category.name)+
+      '</strong><small>'+escapeHTML(detail)+'</small></span>'+
       '<span class="market-category-arrow" aria-hidden="true">↗</span></button>';
   }).join("");
 }
 
 function visibleProducts() {
-  const items = state.products.filter((product) => {
-    const category = state.categories.find((item) => item.id === product.category_id);
-    const haystack = [
-      product.title,
-      product.description,
-      product.type_name,
-      product.seller_name,
-      category?.name
+  const items=state.products.filter((product)=>{
+    const category=state.categories.find((item)=>item.id===product.category_id);
+    const haystack=[
+      product.title,product.description,product.type_name,product.seller_name,category?.name
     ].join(" ").toLowerCase();
 
-    return (!state.query || haystack.includes(state.query)) &&
-      (state.category === "all" || product.category_id === state.category);
+    return (!state.query||haystack.includes(state.query))&&
+      (state.category==="all"||product.category_id===state.category);
   });
 
-  if (state.sort === "title") items.sort((a,b) => a.title.localeCompare(b.title,"id"));
-  if (state.sort === "price-low") items.sort((a,b) => Number(a.price)-Number(b.price));
-  if (state.sort === "price-high") items.sort((a,b) => Number(b.price)-Number(a.price));
-  if (state.sort === "newest") items.sort((a,b) => new Date(b.created_at)-new Date(a.created_at));
+  if(state.sort==="title") items.sort((a,b)=>a.title.localeCompare(b.title,"id"));
+  if(state.sort==="price-low") items.sort((a,b)=>Number(a.price)-Number(b.price));
+  if(state.sort==="price-high") items.sort((a,b)=>Number(b.price)-Number(a.price));
+  if(state.sort==="newest") items.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
   return items;
 }
 
 function renderProducts() {
-  const items = visibleProducts();
-  const hasFilters = Boolean(state.query) || state.category !== "all";
+  const items=visibleProducts();
+  const hasFilters=Boolean(state.query)||state.category!=="all";
+  const grid=el("productGrid");
 
-  el("resultText").textContent = state.products.length
-    ? items.length + " dari " + state.products.length + " karya tersedia"
-    : "Etalase Gicomm";
-  el("productGrid").setAttribute("aria-busy", "false");
-  el("productGrid").innerHTML = items.map((product) => {
-    const category = state.categories.find((item) => item.id === product.category_id)?.name || "Digital";
-    const cover = product.cover_url
-      ? '<img src="' + escapeHTML(product.cover_url) + '" alt="' + escapeHTML(product.title) + '" loading="lazy">'
-      : '<span aria-hidden="true">G</span>';
+  grid.setAttribute("aria-busy","false");
+  grid.dataset.view=state.view;
+  el("resultText").textContent=state.products.length
+    ?items.length+" dari "+state.products.length+" karya tersedia"
+    :state.catalogError?"Layanan katalog belum tersambung":"Etalase Gicomm";
 
-    return '<article class="market-product-card">' +
-      '<a class="market-product-cover" href="product.html?id=' + encodeURIComponent(product.id) + '" aria-label="Lihat ' + escapeHTML(product.title) + '">' + cover + '</a>' +
-      '<div class="market-product-info">' +
-        '<div class="market-product-tags"><span>' + escapeHTML(product.type_name || "Produk digital") + '</span><span>' + escapeHTML(category) + '</span></div>' +
-        '<h3><a href="product.html?id=' + encodeURIComponent(product.id) + '">' + escapeHTML(product.title) + '</a></h3>' +
-        '<p>' + escapeHTML(product.description || "Karya digital dari kreator Gicomm.") + '</p>' +
-        '<div class="market-product-bottom"><span class="market-product-price">' + formatPrice(product.price,product.currency) + '</span>' +
-          '<div class="market-product-actions"><a href="product.html?id=' + encodeURIComponent(product.id) + '">Detail</a>' +
-          '<button type="button" data-save="' + escapeHTML(product.id) + '" aria-label="' + (state.saved.has(product.id) ? "Hapus dari wishlist" : "Simpan ke wishlist") + '" aria-pressed="' + String(state.saved.has(product.id)) + '">' + (state.saved.has(product.id) ? "♥" : "♡") + '</button></div>' +
-        '</div>' +
-        '<span class="market-product-seller">Karya ' + escapeHTML(product.seller_name || "Kreator Gicomm") + '</span>' +
+  grid.innerHTML=items.map((product)=>{
+    const category=state.categories.find((item)=>item.id===product.category_id)?.name||"Digital";
+    const cover=product.cover_url
+      ?'<img src="'+escapeHTML(product.cover_url)+'" alt="'+escapeHTML(product.title)+'" loading="lazy">'
+      :'<span aria-hidden="true">G</span>';
+    const saved=state.saved.has(product.id);
+    const saving=state.saving.has(product.id);
+    const href="product.html?id="+encodeURIComponent(product.id);
+
+    return '<article class="market-product-card">'+
+      '<a class="market-product-cover" href="'+href+'" aria-label="Lihat '+escapeHTML(product.title)+'">'+cover+'</a>'+
+      '<div class="market-product-info">'+
+        '<div class="market-product-tags"><span>'+escapeHTML(product.type_name||"Produk digital")+'</span><span>'+escapeHTML(category)+'</span></div>'+
+        '<h3><a href="'+href+'">'+escapeHTML(product.title)+'</a></h3>'+
+        '<p>'+escapeHTML(product.description||"Karya digital dari kreator Gicomm.")+'</p>'+
+        '<div class="market-product-bottom"><span class="market-product-price">'+formatPrice(product.price,product.currency)+'</span>'+
+          '<div class="market-product-actions"><a href="'+href+'">Detail</a>'+
+          '<button type="button" data-save="'+escapeHTML(product.id)+'" aria-label="'+(saved?"Hapus dari wishlist":"Simpan ke wishlist")+
+          '" aria-pressed="'+String(saved)+'" '+(saving?"disabled":"")+'>'+(saving?"…":saved?"♥":"♡")+'</button></div>'+
+        '</div>'+
+        '<span class="market-product-seller">Karya '+escapeHTML(product.seller_name||"Kreator Gicomm")+'</span>'+
       '</div></article>';
   }).join("");
 
-  el("emptyState").hidden = state.catalogError || items.length > 0 || hasFilters;
-  el("searchEmpty").hidden = state.catalogError || !hasFilters || items.length > 0;
-  el("catalogStatus").hidden = !state.catalogError;
-  if (state.catalogError) {
-    el("resultText").textContent = "Layanan katalog belum tersambung";
-    el("emptyState").hidden = true;
-    el("searchEmpty").hidden = true;
+  el("emptyState").hidden=state.catalogError||items.length>0||hasFilters;
+  el("searchEmpty").hidden=state.catalogError||!hasFilters||items.length>0;
+  el("catalogStatus").hidden=!state.catalogError;
+  if(state.catalogError) {
+    el("emptyState").hidden=true;
+    el("searchEmpty").hidden=true;
   }
+  updateViewControls();
 }
 
 function showCatalogError(error) {
-  console.error("Gicomm catalog failed to load:", error);
-  state.catalogError = true;
-  state.categories = FALLBACK_CATEGORIES;
-  state.products = [];
+  console.error("Gicomm catalog failed to load:",error);
+  state.catalogError=true;
+  state.categories=FALLBACK_CATEGORIES;
+  state.products=[];
   renderCategories();
   renderProducts();
-  el("catalogStatus").hidden = false;
-  el("productGrid").innerHTML = "";
-  el("catalogStatus").querySelector("strong").textContent = "Etalase belum terhubung ke layanan katalog.";
-  el("catalogStatus").querySelector("p").textContent =
+  el("catalogStatus").hidden=false;
+  el("catalogStatus").querySelector("strong").textContent="Etalase belum terhubung ke layanan katalog.";
+  el("catalogStatus").querySelector("p").textContent=
     "Kategori tetap bisa dijelajahi, tetapi data produk dan akun belum tersedia di alamat ini. Periksa koneksi layanan lalu coba lagi.";
 }
 
 async function loadCatalog() {
-  state.catalogError = false;
-  el("catalogStatus").hidden = true;
-  el("resultText").textContent = "Memuat karya digital...";
-  el("productGrid").setAttribute("aria-busy", "true");
+  state.catalogError=false;
+  el("catalogStatus").hidden=true;
+  el("resultText").textContent="Memuat karya digital...";
+  el("productGrid").setAttribute("aria-busy","true");
 
-  const [categoryResult, productResult] = await Promise.all([
-    platform.from("categories")
-      .select("id,name,slug,description")
-      .eq("is_active", true)
-      .order("name"),
-    platform.from("products")
-      .select("id,seller_id,product_type_id,category_id,title,slug,description,price,currency,created_at")
-      .eq("status", "published")
-      .order("created_at", { ascending:false })
+  const [categoryResult,productResult]=await Promise.all([
+    platform.from("categories").select("id,name,slug,description")
+      .eq("is_active",true).order("name"),
+    platform.from("products").select("id,seller_id,product_type_id,category_id,title,slug,description,price,currency,created_at")
+      .eq("status","published").order("created_at",{ascending:false})
   ]);
 
-  if (categoryResult.error) throw categoryResult.error;
-  if (productResult.error) throw productResult.error;
+  if(categoryResult.error) throw categoryResult.error;
+  if(productResult.error) throw productResult.error;
 
-  const liveCategories = categoryResult.data || [];
-  state.categories = liveCategories.length ? liveCategories : FALLBACK_CATEGORIES;
-  state.products = productResult.data || [];
+  const liveCategories=categoryResult.data||[];
+  state.categories=liveCategories.length?liveCategories:FALLBACK_CATEGORIES;
+  state.products=productResult.data||[];
 
-  const productIds = state.products.map((product) => product.id);
-  if (productIds.length) {
-    const sellerIds = [...new Set(state.products.map((product) => product.seller_id))];
-    const typeIds = [...new Set(state.products.map((product) => product.product_type_id))];
+  const productIds=state.products.map((product)=>product.id);
+  if(productIds.length) {
+    const sellerIds=[...new Set(state.products.map((product)=>product.seller_id))];
+    const typeIds=[...new Set(state.products.map((product)=>product.product_type_id))];
 
-    const [assetResult, profileResult, typeResult] = await Promise.all([
-      platform.from("product_assets")
-        .select("product_id,asset_path,asset_kind,sort_order")
-        .in("product_id", productIds)
-        .eq("asset_kind", "cover"),
-      platform.from("profiles").select("id,display_name").in("id", sellerIds),
-      platform.from("product_types").select("id,name").in("id", typeIds)
+    const [assetResult,profileResult,typeResult]=await Promise.all([
+      platform.from("product_assets").select("product_id,asset_path,asset_kind,sort_order")
+        .in("product_id",productIds).eq("asset_kind","cover"),
+      platform.from("profiles").select("id,display_name").in("id",sellerIds),
+      platform.from("product_types").select("id,name").in("id",typeIds)
     ]);
 
-    if (!assetResult.error) {
-      const signed = await Promise.all((assetResult.data || []).map(async (asset) => {
-        const { data } = await platform.storage.from("product-assets").createSignedUrl(asset.asset_path, 3600);
-        return [asset.product_id, data?.signedUrl || null];
+    if(!assetResult.error) {
+      const signed=await Promise.all((assetResult.data||[]).map(async(asset)=>{
+        const {data}=await platform.storage.from("product-assets").createSignedUrl(asset.asset_path,3600);
+        return [asset.product_id,data?.signedUrl||null];
       }));
-      const assetMap = new Map(signed);
-      state.products.forEach((product) => { product.cover_url = assetMap.get(product.id) || null; });
+      const assetMap=new Map(signed);
+      state.products.forEach((product)=>{product.cover_url=assetMap.get(product.id)||null;});
     }
 
-    const sellers = new Map((profileResult.data || []).map((profile) => [profile.id, profile.display_name]));
-    const types = new Map((typeResult.data || []).map((type) => [type.id, type.name]));
-    state.products.forEach((product) => {
-      product.seller_name = sellers.get(product.seller_id) || "Kreator Gicomm";
-      product.type_name = types.get(product.product_type_id) || "Produk digital";
+    const sellers=new Map((profileResult.data||[]).map((profile)=>[profile.id,profile.display_name]));
+    const types=new Map((typeResult.data||[]).map((type)=>[type.id,type.name]));
+    state.products.forEach((product)=>{
+      product.seller_name=sellers.get(product.seller_id)||"Kreator Gicomm";
+      product.type_name=types.get(product.product_type_id)||"Produk digital";
     });
   }
 
@@ -244,118 +255,156 @@ async function loadCatalog() {
   renderProducts();
 }
 
-async function toggleSaved(productId) {
-  if (!state.user) {
-    window.location.href = "login.html?next=" + encodeURIComponent(window.location.pathname + window.location.search);
+async function toggleSaved(productId,button) {
+  if(!state.user) {
+    window.location.href="login.html?next="+encodeURIComponent(window.location.pathname+window.location.search);
     return;
   }
+  if(state.saving.has(productId)) return;
 
-  const exists = state.saved.has(productId);
-  const result = exists
-    ? await platform.from("saved_products").delete().eq("user_id",state.user.id).eq("product_id",productId)
-    : await platform.from("saved_products").insert({user_id:state.user.id,product_id:productId});
-
-  if (result.error) {
-    toast(result.error.message);
-    return;
+  state.saving.add(productId);
+  if(button) {
+    button.disabled=true;
+    button.textContent="…";
   }
 
-  if (exists) state.saved.delete(productId);
-  else state.saved.add(productId);
+  const exists=state.saved.has(productId);
+  try {
+    const result=exists
+      ?await platform.from("saved_products").delete().eq("user_id",state.user.id).eq("product_id",productId)
+      :await platform.from("saved_products").insert({user_id:state.user.id,product_id:productId});
 
-  renderProducts();
-  if (!el("productModal").hidden) {
-    el("modalSave").textContent = state.saved.has(productId) ? "Hapus dari wishlist" : "Simpan ke wishlist";
+    if(result.error) {
+      toast(result.error.message);
+      return;
+    }
+
+    if(exists) state.saved.delete(productId);
+    else state.saved.add(productId);
+    toast(exists?"Produk dihapus dari wishlist.":"Produk disimpan ke wishlist.");
+  } catch(error) {
+    toast(error?.message||"Wishlist belum dapat diperbarui.");
+  } finally {
+    state.saving.delete(productId);
+    renderProducts();
   }
-  toast(exists ? "Produk dihapus dari wishlist." : "Produk disimpan ke wishlist.");
 }
 
-el("searchForm").addEventListener("submit", (event) => {
+el("searchForm").addEventListener("submit",(event)=>{
   event.preventDefault();
-  state.query = el("search").value.trim().toLowerCase();
+  state.query=el("search").value.trim().toLowerCase();
+  syncSearchControls();
   renderProducts();
-  el("catalog").scrollIntoView({ behavior:"smooth", block:"start" });
+  el("catalog").scrollIntoView({behavior:"smooth",block:"start"});
 });
 
-el("search").addEventListener("input", (event) => {
-  state.query = event.target.value.trim().toLowerCase();
+el("search").addEventListener("input",(event)=>{
+  state.query=event.target.value.trim().toLowerCase();
+  syncSearchControls();
   renderProducts();
 });
 
-el("categoryList").addEventListener("click", (event) => {
-  const button = event.target.closest("[data-category]");
-  if (!button) return;
-  state.category = button.dataset.category;
+el("clearSearchInput").addEventListener("click",()=>{
+  el("search").value="";
+  state.query="";
+  syncSearchControls();
+  renderProducts();
+  el("search").focus();
+});
+
+el("categoryList").addEventListener("click",(event)=>{
+  const button=event.target.closest("[data-category]");
+  if(!button) return;
+  state.category=button.dataset.category;
   renderCategories();
   renderProducts();
-  el("catalog").scrollIntoView({ behavior:"smooth", block:"start" });
+  el("catalog").scrollIntoView({behavior:"smooth",block:"start"});
 });
 
-el("sort").addEventListener("change", (event) => {
-  state.sort = event.target.value;
+el("sort").addEventListener("change",(event)=>{
+  state.sort=event.target.value;
   renderProducts();
 });
 
-el("productGrid").addEventListener("click", (event) => {
-  const save = event.target.closest("[data-save]");
-  if (save) {
+document.querySelectorAll(".catalog-view-switch [data-view]").forEach((button)=>{
+  button.addEventListener("click",()=>{
+    state.view=button.dataset.view==="list"?"list":"grid";
+    updateViewControls();
+  });
+});
+
+el("productGrid").addEventListener("click",(event)=>{
+  const save=event.target.closest("[data-save]");
+  if(save) {
     event.preventDefault();
-    toggleSaved(save.dataset.save);
+    toggleSaved(save.dataset.save,save);
   }
 });
 
-el("modalSave").addEventListener("click", () => toggleSaved(el("modalSave").dataset.save));
-document.querySelectorAll("[data-close-modal]").forEach((node) => {
-  node.addEventListener("click", () => { el("productModal").hidden = true; });
-});
-
-el("clearSearch").addEventListener("click", () => {
-  state.query = "";
-  state.category = "all";
-  el("search").value = "";
+el("clearSearch").addEventListener("click",()=>{
+  state.query="";
+  state.category="all";
+  el("search").value="";
+  syncSearchControls();
   renderCategories();
   renderProducts();
 });
 
-el("retryCatalog").addEventListener("click", async () => {
-  const button = el("retryCatalog");
-  button.disabled = true;
-  button.textContent = "Memeriksa...";
+el("retryCatalog").addEventListener("click",async()=>{
+  const button=el("retryCatalog");
+  button.disabled=true;
+  button.textContent="Memeriksa...";
   try {
     await loadIdentity();
     await loadCatalog();
     toast("Koneksi katalog berhasil diperbarui.");
-  } catch (error) {
+  } catch(error) {
     showCatalogError(error);
     toast("Layanan katalog masih belum tersedia.");
   } finally {
-    button.disabled = false;
-    button.innerHTML = 'Coba lagi <span>↗</span>';
+    button.disabled=false;
+    button.innerHTML='Coba lagi <span>↗</span>';
   }
 });
 
-document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
-  button.addEventListener("click", () => {
-    const next = document.body.classList.contains("dark") ? "light" : "dark";
+document.querySelectorAll("[data-theme-toggle]").forEach((button)=>{
+  button.addEventListener("click",()=>{
+    const next=document.body.classList.contains("dark")?"light":"dark";
     setTheme(next);
     setThemeUI(next);
   });
 });
 
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") {
-    el("productModal").hidden = true;
-    document.body.classList.remove("market-menu-open");
-    el("marketMenuToggle")?.setAttribute("aria-expanded","false");
-  }
-});
+function initSectionNavigation() {
+  const nav=el("marketNavigation");
+  const links=[...nav.querySelectorAll('a[href^="#"]')];
+  const sections=links.map((link)=>document.querySelector(link.getAttribute("href"))).filter(Boolean);
+  if(!("IntersectionObserver" in window)||!sections.length) return;
+
+  const observer=new IntersectionObserver((entries)=>{
+    const visible=entries.filter((entry)=>entry.isIntersecting)
+      .sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
+    if(!visible) return;
+    links.forEach((link)=>{
+      const active=link.getAttribute("href")==="#"+visible.target.id;
+      link.classList.toggle("active",active);
+      if(active) link.setAttribute("aria-current","location");
+      else link.removeAttribute("aria-current");
+    });
+  },{rootMargin:"-25% 0px -62% 0px",threshold:[0,.15,.35,.6]});
+
+  sections.forEach((section)=>observer.observe(section));
+}
 
 setThemeUI(getTheme());
+syncSearchControls();
 renderCategories();
+updateViewControls();
+initSectionNavigation();
 
 try {
   await loadIdentity();
   await loadCatalog();
-} catch (error) {
+} catch(error) {
   showCatalogError(error);
 }
