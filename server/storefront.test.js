@@ -169,3 +169,12 @@ test("main storefront header has no primary tab navigation and exposes marketpla
   assert.match(script, /headerNotificationsToggle/);
   assert.match(html, /Ruang akun/);
 });
+
+test("all storefront regions share a compact 1160px content frame", () => {
+  for (const selector of [".market-header-marketplace", ".market-campaigns", ".market-value-strip", ".market-category-section", ".market-catalog", ".market-how-section", ".market-creator", ".market-faq", ".market-footer-main", ".market-footer-bottom"]) {
+    assert.ok(storefrontCss.includes(selector), "Missing compact layout selector: "+selector);
+  }
+  assert.match(storefrontCss, /--gicomm-content-width:\s*1160px/);
+  assert.match(storefrontCss, /width:\s*min\(var\(--gicomm-content-width\)/);
+  assert.match(storefrontCss, /height:\s*clamp\(172px,20vw,252px\)/);
+});

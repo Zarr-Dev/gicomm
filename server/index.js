@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { createReadStream, existsSync, statSync, mkdirSync, writeFileSync, unlinkSync } from "node:fs";
 import { extname, resolve, sep } from "node:path";
+import { isIP } from "node:net";
 import { createHash, randomBytes, randomUUID, timingSafeEqual, createPublicKey, verify as cryptoVerify } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { db, hashPassword, verifyPassword, bootstrapAdminFromEnvironment, publicUser, auditAdminAction } from "./db.js";
@@ -92,8 +93,19 @@ async function readBody(req) {
   try{return JSON.parse(Buffer.concat(chunks).toString("utf8"));}
   catch{throw new HttpError(400,"Format JSON tidak valid.","INVALID_JSON");}
 }
+function clientAddress(req) {
+  const remote=req.socket.remoteAddress||"unknown";
+  if(!production||!isTrustedVercelProxy(req)) return remote;
+  const forwarded=String(req.headers["x-forwarded-for"]||"")
+    .split(",").map((value)=>value.trim()).filter(Boolean);
+  const candidate=forwarded[0]||String(req.headers["x-real-ip"]||"").trim();
+  return candidate&&isIP(candidate)?candidate:remote;
+}
+
 function rateLimit(req,key,max,windowMs) {
-  const ip=req.socket.remoteAddress||"unknown";
+  // The backend sees Vercel as the TCP peer. Use the visitor IP only after
+  // the request has passed the trusted-proxy secret and host checks.
+  const ip=clientAddress(req);
   const id=key+":"+ip; const time=Date.now(); const bucket=rateBuckets.get(id);
   if(!bucket||bucket.resetAt<=time){rateBuckets.set(id,{count:1,resetAt:time+windowMs});return;}
   bucket.count++;

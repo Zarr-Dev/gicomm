@@ -95,3 +95,13 @@ The Vercel project currently has no database/backend integration and no environm
 - The public carousel shows only the image. Banner type, target link, alt text, order and active state is stored separately.
 - To enable Google Sign-In, create an OAuth 2.0 **Web application** client in Google Cloud Console and add `https://gicomm.vercel.app` (and any approved development origin) as an authorized JavaScript origin. Set `GOOGLE_CLIENT_ID` on the backend service. The backend verifies the Google ID token signature, issuer, audience, expiry, verified email and a one-time nonce before issuing a Gicomm session. No Google client secret belongs in browser code.
 - Without `GOOGLE_CLIENT_ID`, the Google button remains disabled and explains that setup is incomplete; email/password login and signup remain available.
+
+
+## 8. Authentication behavior and release verification
+
+- Email/password signup creates a Buyer or Seller account, initializes the profile, and issues a seven-day HttpOnly session cookie. Admin is never selectable through public signup.
+- Login validates the stored password hash, updates last sign-in time, and issues a new session. Logout revokes the server-side session and clears the cookie.
+- Session checks are performed through `/api/auth/me`. Password changes revoke existing sessions and require a fresh login.
+- Password reset-by-email is not active in this phase because no transactional email provider has been configured. The UI surfaces that limitation rather than claiming that an email was sent.
+- Google Sign-In is only active once a Google OAuth Web Client ID is configured on the backend and the correct JavaScript origins are allowlisted.
+- When the API is behind Vercel, auth rate limiting uses the visitor IP forwarded by the trusted gateway; it must not group every visitor under the backend's TCP peer address.

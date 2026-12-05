@@ -287,6 +287,36 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   });
   assert.equal(sellerCannotReadAdminDirectory.response.status, 403);
 
+
+  const sessionMe = await jsonRequest("/api/auth/me", { cookie: sellerCookie });
+  assert.equal(sessionMe.response.status,200);
+  assert.equal(sessionMe.payload.user.id,sellerId);
+  assert.equal(sessionMe.payload.user.app_metadata.role,"seller");
+
+  const invalidPassword = await jsonRequest("/api/auth/login",{
+    method:"POST",
+    body:{email:sellerEmail,password:"Wrong-Gicomm-Password-2026!"}
+  });
+  assert.equal(invalidPassword.response.status,401);
+  assert.equal(invalidPassword.payload.error.code,"INVALID_CREDENTIALS");
+
+  const buyerLogin = await jsonRequest("/api/auth/login",{
+    method:"POST",
+    body:{email:"buyer-test@example.test",password:"Gicomm-Buyer-Test-2026!"}
+  });
+  assert.equal(buyerLogin.response.status,200);
+  assert.ok(buyerLogin.cookie);
+  const buyerSessionMe = await jsonRequest("/api/auth/me",{cookie:buyerLogin.cookie});
+  assert.equal(buyerSessionMe.payload.user.email,"buyer-test@example.test");
+
+  const buyerLogout = await jsonRequest("/api/auth/logout",{
+    method:"POST",cookie:buyerLogin.cookie,body:{}
+  });
+  assert.equal(buyerLogout.response.status,200);
+  assert.match(buyerLogout.response.headers.get("set-cookie")||"",/Max-Age=0/);
+  const buyerAfterLogout = await jsonRequest("/api/auth/me",{cookie:buyerLogin.cookie});
+  assert.equal(buyerAfterLogout.payload.user,null);
+
   const selfDowngrade = await jsonRequest("/api/functions/gicomm-admin", {
     method: "POST",
     cookie: adminCookie,

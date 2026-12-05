@@ -60,12 +60,13 @@ test("auth visual and field motion respect reduced-motion preference", () => {
   assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?animation:\s*none !important/);
 });
 
-test("auth page remains viewport-bound and handles signup density on short screens", () => {
-  assert.match(css, /body\.auth\s*\{[^}]*height:\s*100svh/s);
-  assert.match(css, /body\.auth\s*\{[^}]*overflow:\s*hidden/s);
-  assert.match(css, /body\.auth\[data-auth-mode="signup"\]/);
-  assert.match(css, /@media\s*\(max-height:\s*680px\)/);
+test("Join layout scrolls naturally and never clips signup on short or narrow screens", () => {
+  assert.match(css, /html:has\(body\.auth\)\s*\{[^}]*overflow-y:\s*auto/s);
+  assert.match(css, /body\.auth\s*\{[^}]*height:\s*auto;[^}]*overflow-y:\s*auto/s);
+  assert.match(css, /\.auth-page\s*\{[^}]*max-height:\s*none;[^}]*overflow:\s*visible/s);
+  assert.match(css, /\.auth-card\s*\{[^}]*padding:/s);
   assert.match(css, /@media\s*\(max-width:\s*520px\)/);
+  assert.match(script, /body\.auth\[data-auth-mode="signup"\]/);
 });
 
 test("Google sign-in integration requests a server nonce and posts a credential", () => {
@@ -87,4 +88,13 @@ test("Join page exposes explicit sign-in/sign-up and Buyer/Seller choice", () =>
   assert.match(script, /setMode\("signup"\)/);
   assert.match(script, /accountTypeInput\.value/);
   assert.match(css, /\.auth-mode-switch/);
+});
+
+test("backend login throttling uses visitor IP behind the trusted Vercel gateway", async () => {
+  const backend = await readFile(new URL("./index.js", import.meta.url), "utf8");
+  assert.match(backend, /function clientAddress\(req\)/);
+  assert.match(backend, /isTrustedVercelProxy\(req\)/);
+  assert.match(backend, /x-forwarded-for/);
+  assert.match(backend, /isIP\(candidate\)/);
+  assert.match(backend, /const ip=clientAddress\(req\)/);
 });
