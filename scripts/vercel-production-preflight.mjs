@@ -36,22 +36,61 @@ export function validateProductionEnvironment(env = process.env) {
   return errors;
 }
 
-function run() {
+export async function checkProductionBackend(env = process.env, fetchImpl = globalThis.fetch) {
+  const configurationErrors = validateProductionEnvironment(env);
+  if (configurationErrors.length) return configurationErrors;
+
+  const healthUrl = new URL("/api/health", env.GICOMM_BACKEND_URL);
+  let response;
+  try {
+    response = await fetchImpl(healthUrl, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        "x-gicomm-proxy-secret": env.GICOMM_PROXY_SECRET,
+        "x-forwarded-host": "gicomm.vercel.app"
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000)
+    });
+  } catch {
+    return ["Backend health check tidak dapat dijangkau atau melewati batas waktu 8 detik."];
+  }
+
+  if (!response.ok) {
+    return ["Backend health check merespons HTTP " + response.status + "; periksa backend, proxy secret, dan forwarded host."];
+  }
+
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    return ["Backend health check tidak mengembalikan JSON yang valid."];
+  }
+
+  if (payload?.status !== "ok" || payload?.service !== "gicomm-api" || payload?.database !== "connected") {
+    return ["Backend health check gagal: API harus berstatus ok dan database harus connected."];
+  }
+
+  return [];
+}
+
+async function run() {
   const target = String(process.env.VERCEL_ENV || "local");
   if (target !== "production") {
     process.stdout.write("[Gicomm] Production configuration preflight dilewati untuk target " + target + ".\n");
     return;
   }
 
-  const errors = validateProductionEnvironment(process.env);
+  const errors = await checkProductionBackend(process.env);
   if (errors.length) {
-    process.stderr.write("[Gicomm] Production deployment DIBLOKIR. Lengkapi konfigurasi backend terlebih dahulu:\n");
+    process.stderr.write("[Gicomm] Production deployment DIBLOKIR. Pemeriksaan backend belum lulus:\n");
     for (const error of errors) process.stderr.write(" - " + error + "\n");
     process.exitCode = 1;
     return;
   }
 
-  process.stdout.write("[Gicomm] Production preflight lulus. Backend HTTPS dan shared proxy secret tersedia.\n");
+  process.stdout.write("[Gicomm] Production preflight lulus: HTTPS, proxy secret, API, dan database terverifikasi.\n");
 }
 
-if (process.argv[1] && process.argv[1].endsWith("vercel-production-preflight.mjs")) run();
+if (process.argv[1] && process.argv[1].endsWith("vercel-production-preflight.mjs")) await run();

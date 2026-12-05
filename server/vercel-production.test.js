@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { validateProductionEnvironment } from "../scripts/vercel-production-preflight.mjs";
+import { checkProductionBackend, validateProductionEnvironment } from "../scripts/vercel-production-preflight.mjs";
 
 const validEnvironment = {
   GICOMM_BACKEND_URL: "https://gicomm-api.example.net",
@@ -36,6 +36,45 @@ test("production preflight rejects weak or malformed proxy secrets", () => {
   for (const secret of ["", "short", "g".repeat(64), "a".repeat(63)]) {
     assert.ok(validateProductionEnvironment({ ...validEnvironment, GICOMM_PROXY_SECRET: secret }).length > 0);
   }
+});
+
+test("production backend health checks API, database and trusted proxy", async () => {
+  let requestedUrl;
+  let requestedOptions;
+  const fakeFetch = async (url, options) => {
+    requestedUrl = String(url);
+    requestedOptions = options;
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ status: "ok", service: "gicomm-api", database: "connected" })
+    };
+  };
+  assert.deepEqual(await checkProductionBackend(validEnvironment, fakeFetch), []);
+  assert.equal(requestedUrl, "https://gicomm-api.example.net/api/health");
+  assert.equal(requestedOptions.headers["x-gicomm-proxy-secret"], validEnvironment.GICOMM_PROXY_SECRET);
+  assert.equal(requestedOptions.headers["x-forwarded-host"], "gicomm.vercel.app");
+  assert.equal(requestedOptions.cache, "no-store");
+});
+
+test("production backend health check rejects a wrong proxy secret", async () => {
+  const fakeFetch = async () => ({ ok: false, status: 403, json: async () => ({}) });
+  const errors = await checkProductionBackend(validEnvironment, fakeFetch);
+  assert.ok(errors.some((message) => message.includes("HTTP 403")));
+});
+
+test("production backend health check rejects API or database failures", async () => {
+  const fakeFetch = async () => ({
+    ok: true, status: 200,
+    json: async () => ({ status: "ok", service: "gicomm-api", database: "disconnected" })
+  });
+  const errors = await checkProductionBackend(validEnvironment, fakeFetch);
+  assert.ok(errors.some((message) => message.includes("database harus connected")));
+});
+
+test("production backend health check rejects network failure", async () => {
+  const errors = await checkProductionBackend(validEnvironment, async () => { throw new Error("network down"); });
+  assert.ok(errors.some((message) => message.includes("tidak dapat dijangkau")));
 });
 
 test("Vercel config injects a secret into the API gateway and suppresses work-branch builds", async () => {
