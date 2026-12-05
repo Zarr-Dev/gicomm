@@ -1,4 +1,4 @@
-import { supabase } from "../lib/supabase.js";
+import { platform } from "../core/platform.js";
 import { initMotion } from "../components/interactions.js";
 initMotion();
 
@@ -89,21 +89,21 @@ async function submit(event) {
       if (!displayName) throw new Error("Masukkan nama tampilan terlebih dahulu.");
       if (password.length < 8) throw new Error("Password harus terdiri dari minimal 8 karakter.");
       if (password !== confirmPasswordInput.value) throw new Error("Konfirmasi password belum sama.");
-      const { data, error } = await supabase.auth.signUp({
-        email, password, options: { data: { display_name: displayName } },
+      const { data, error } = await platform.auth.signUp({
+        email, password, options: { data: { display_name: displayName, account_type: params.get("mode") === "creator" ? "seller" : "buyer" } },
       });
       if (error) throw error;
       if (data.session) window.location.assign(safeNext);
       else {
         setMode("signin");
-        showMessage("Account created. Check your email to confirm the address, then sign in.", "success");
+        showMessage("Akun demo berhasil dibuat. Data hanya berlaku pada sesi browser ini.", "success");
       }
       return;
     }
     if (mode === "signin") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await platform.auth.signInWithPassword({ email, password });
       if (error) throw error;
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      const { data: { user }, error: userError } = await platform.auth.getUser();
       if (userError) throw userError;
       const destination = nextPath ? safeNext :
         user?.app_metadata?.role === "admin" ? "admin.html" : safeNext;
@@ -111,7 +111,7 @@ async function submit(event) {
       return;
     }
     if (mode === "reset-request") {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      const { error } = await platform.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/login.html?mode=recovery`,
       });
       if (error) throw error;
@@ -121,9 +121,9 @@ async function submit(event) {
     if (mode === "recovery") {
       if (password !== confirmPasswordInput.value) throw new Error("The passwords do not match.");
       if (password.length < 8) throw new Error("Use a password with at least 8 characters.");
-      const { error } = await supabase.auth.updateUser({ password });
+      const { error } = await platform.auth.updateUser({ password });
       if (error) throw error;
-      await supabase.auth.signOut();
+      await platform.auth.signOut();
       setMode("signin");
       showMessage("Password updated. You can now sign in with your new password.", "success");
     }
@@ -157,7 +157,7 @@ else setMode("signin");
 async function redirectIfAlreadyAuthenticated() {
   if (mode === "recovery" || mode === "reset-request") return;
   try {
-    const { data: { user }, error } = await supabase.auth.getUser();
+    const { data: { user }, error } = await platform.auth.getUser();
     if (error || !user) return;
     const destination = nextPath
       ? safeNext

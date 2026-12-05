@@ -22,8 +22,8 @@ document.querySelector("#profileEmail").textContent = authContext.user.email || 
 const sections = {
   Overview: {
     title: "Account overview",
-    subtitle: "Your Gicomm account is authenticated with Supabase.",
-    content: "<div><b>Authentication connected</b><p>Your account session has been verified. Marketplace data will be connected in the next phase.</p></div>",
+    subtitle: "Your Gicomm account is running in local demo mode.",
+    content: "<div><b>Local demo session</b><p>Your demo session is active in this browser tab. This is not production authentication.</p></div>",
   },
   "My Library": {
     title: "My Library",

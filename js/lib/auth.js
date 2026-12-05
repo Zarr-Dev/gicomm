@@ -1,26 +1,20 @@
-import { supabase } from "./supabase.js";
+import { platform } from "../core/platform.js";
 
 export async function getCurrentUser() {
-  const { data, error } = await supabase.auth.getUser();
+  const { data, error } = await platform.auth.getUser();
   if (error) return null;
   return data.user ?? null;
 }
 
 export async function getOwnProfile(userId) {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, username, display_name, avatar_path, bio, website_url, created_at, updated_at")
-    .eq("id", userId)
-    .maybeSingle();
-  if (error) throw error;
-  return data;
+  return platform.getProfile(userId);
 }
 
 export async function requireUser() {
   const user = await getCurrentUser();
   if (!user) {
     const next = encodeURIComponent(window.location.pathname + window.location.search);
-    window.location.replace(`/login.html?next=${next}`);
+    window.location.replace("/login.html?next=" + next);
     return null;
   }
   let profile = null;
@@ -33,10 +27,9 @@ export async function requireUser() {
 }
 
 export async function signOut() {
-  const { error } = await supabase.auth.signOut();
+  const { error } = await platform.auth.signOut();
   if (error) throw error;
 }
-
 
 export async function requireAdmin() {
   const context = await requireUser();

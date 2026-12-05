@@ -58,10 +58,10 @@
             <label>Harga (IDR)<input id="productPrice" type="number" min="0" step="1" value="0" required></label>
             <label>Status<select id="productStatus"><option value="draft">Draft</option><option value="published">Terbitkan</option><option value="archived">Arsipkan</option></select></label>
             <label class="admin-span-2">Deskripsi<textarea id="productDescription" rows="3" maxlength="10000" placeholder="Jelaskan isi, manfaat, dan format produk..."></textarea></label>
-            <label>Gambar sampul <small>JPG, PNG, WebP, AVIF · Maks. 10 MB</small><input id="productCover" type="file" accept="image/jpeg,image/png,image/webp,image/avif"></label>
-            <label>File digital utama <small>Format sesuai kebijakan Storage · Maks. 500 MB</small><input id="productFile" type="file" accept=".pdf,.epub,.zip,.7z,.mp4,.mp3,.apk,.exe"></label>
+            <label>Gambar sampul <small>JPG, PNG, WebP, AVIF · Maks. 10 MB</small><input id="productCover" type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled></label>
+            <label>File digital utama <small>Format sesuai kebijakan Storage · Maks. 500 MB</small><input id="productFile" type="file" accept=".pdf,.epub,.zip,.7z,.mp4,.mp3,.apk,.exe" disabled></label>
           </div>
-          <div class="admin-form-actions"><button class="admin-primary" type="submit" id="saveProduct">Simpan produk</button><span id="productFormHint">Produk akan disimpan ke database Gicomm.</span></div>
+          <div class="admin-form-actions"><button class="admin-primary" type="submit" id="saveProduct">Simpan produk</button><span id="productFormHint">Mode demo lokal: metadata disimpan sementara. Upload aset dinonaktifkan sampai Storage backend diaktifkan.</span></div>
         </form>
         <div class="admin-card"><div class="admin-table-heading"><h2>Daftar produk</h2><input id="productFilter" type="search" placeholder="Cari produk..."></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produk</th><th>Kategori</th><th>Harga</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="productRows"><tr><td colspan="5">Memuat produk...</td></tr></tbody></table></div></div>
       </section>

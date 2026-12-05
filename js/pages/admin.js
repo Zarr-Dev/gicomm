@@ -364,7 +364,7 @@ $("adminLogout").addEventListener("click",async()=>{
 async function boot(){
   try{
     await Promise.all([loadProducts(),loadTaxonomy(),loadOverview()]);
-    notice("Mode Admin aktif. Semua perubahan katalog mengikuti kebijakan RLS Supabase.");
+    notice("Mode demo lokal aktif. Data hanya tersimpan sementara pada tab ini; pemeriksaan role di browser bukan keamanan produksi. Upload file dinonaktifkan.");
   }catch(error){notice("Sebagian data admin gagal dimuat: "+(error.message||"Unknown error"));}
 }
 await boot();

@@ -1,4 +1,4 @@
-import { supabase } from "../lib/supabase.js";
+import { platform } from "../core/platform.js";
 import { getTheme, setTheme } from "../components/storage.js";
 import { initMotion, initMarketMenu } from "../components/interactions.js";
 initMotion();
@@ -30,7 +30,7 @@ function setThemeUI(theme) {
 }
 
 async function loadIdentity() {
-  const { data: { user }, error } = await supabase.auth.getUser();
+  const { data: { user }, error } = await platform.auth.getUser();
   if (error) return;
   state.user = user;
   if (!user) return;
@@ -48,8 +48,8 @@ async function loadIdentity() {
 async function loadCatalog() {
   el("resultText").textContent = "Memuat katalog...";
   const [categoryResult, productResult] = await Promise.all([
-    supabase.from("categories").select("id,name,slug,description").eq("is_active", true).order("name"),
-    supabase.from("products").select("id,seller_id,product_type_id,category_id,title,slug,description,price,currency,created_at").eq("status", "published").order("created_at", { ascending:false }),
+    platform.from("categories").select("id,name,slug,description").eq("is_active", true).order("name"),
+    platform.from("products").select("id,seller_id,product_type_id,category_id,title,slug,description,price,currency,created_at").eq("status", "published").order("created_at", { ascending:false }),
   ]);
   if (categoryResult.error) throw categoryResult.error;
   if (productResult.error) throw productResult.error;
@@ -61,13 +61,13 @@ async function loadCatalog() {
     const sellerIds = [...new Set(state.products.map((p) => p.seller_id))];
     const typeIds = [...new Set(state.products.map((p) => p.product_type_id))];
     const [assetResult, profileResult, typeResult] = await Promise.all([
-      supabase.from("product_assets").select("product_id,asset_path,asset_kind,sort_order").in("product_id", productIds).eq("asset_kind", "cover"),
-      supabase.from("profiles").select("id,display_name").in("id", sellerIds),
-      supabase.from("product_types").select("id,name").in("id", typeIds),
+      platform.from("product_assets").select("product_id,asset_path,asset_kind,sort_order").in("product_id", productIds).eq("asset_kind", "cover"),
+      platform.from("profiles").select("id,display_name").in("id", sellerIds),
+      platform.from("product_types").select("id,name").in("id", typeIds),
     ]);
     if (!assetResult.error) {
       const signed = await Promise.all((assetResult.data || []).map(async (asset) => {
-        const { data } = await supabase.storage.from("product-assets").createSignedUrl(asset.asset_path, 3600);
+        const { data } = await platform.storage.from("product-assets").createSignedUrl(asset.asset_path, 3600);
         return [asset.product_id, data?.signedUrl || null];
       }));
       const assetMap = new Map(signed);
@@ -163,8 +163,8 @@ async function toggleSaved(productId) {
   }
   const exists = state.saved.has(productId);
   const result = exists
-    ? await supabase.from("saved_products").delete().eq("user_id",state.user.id).eq("product_id",productId)
-    : await supabase.from("saved_products").insert({user_id:state.user.id,product_id:productId});
+    ? await platform.from("saved_products").delete().eq("user_id",state.user.id).eq("product_id",productId)
+    : await platform.from("saved_products").insert({user_id:state.user.id,product_id:productId});
   if (result.error) { toast(result.error.message); return; }
   if (exists) state.saved.delete(productId); else state.saved.add(productId);
   renderProducts();
