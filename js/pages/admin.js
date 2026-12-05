@@ -97,6 +97,7 @@ function renderProducts() {
     '<td><button data-edit-product="'+p.id+'">Edit</button>'+
     (p.status==="published"?'<button data-product-status="'+p.id+'" data-next-status="archived">Arsipkan</button>':
     p.status==="archived"?'<button data-product-status="'+p.id+'" data-next-status="draft">Pulihkan</button>':
+    p.status==="pending_review"?'<button data-product-status="'+p.id+'" data-next-status="published">Setujui & terbitkan</button><button data-product-status="'+p.id+'" data-next-status="draft">Kembalikan ke draft</button>':
     '<button data-product-status="'+p.id+'" data-next-status="published">Terbitkan</button>')+
     '</td></tr>'
   ).join(""):'<tr><td colspan="5">Belum ada produk. Tambahkan produk pertama untuk mulai membangun katalog.</td></tr>';
