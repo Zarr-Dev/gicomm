@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const script = await readFile(new URL("../js/pages/marketplace.js", import.meta.url), "utf8");
 const css = await readFile(new URL("../css/style.css", import.meta.url), "utf8");
+const storefrontCss = await readFile(new URL("../css/storefront-refinement.css", import.meta.url), "utf8");
 
 test("storefront module script has a complete closing tag before the document closes", () => {
   assert.match(html, /<script type="module" src="js\/pages\/marketplace\.js"><\/script>/);
@@ -59,4 +60,25 @@ test("category cards, grid/list catalog and footer layouts have explicit styling
   assert.match(css, /\.market-product-grid\[data-view="list"\]/);
   assert.match(css, /\.market-footer-main\s*\{[^}]*display:\s*grid/s);
   assert.match(html, /class="market-footer-bottom"/);
+});
+
+
+test("storefront removes the header divider and card outline while preserving card surfaces", () => {
+  assert.match(storefrontCss, /\.market-header\s*\{[^}]*border-bottom:\s*0/s);
+  assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*border:\s*0/s);
+  assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*background:\s*var\(--market-card\)/s);
+});
+
+test("search expansion is focus-aware and resets after submit animation", () => {
+  assert.match(script, /searchForm\.addEventListener\("focusin"/);
+  assert.match(script, /searchForm\.addEventListener\("focusout"/);
+  assert.match(script, /searchForm\.addEventListener\("animationend"/);
+  assert.match(script, /classList\.add\("is-submitting"\)/);
+  assert.match(storefrontCss, /\.market-search\.is-expanded\s*\{[^}]*scaleX\(1\.035\)/s);
+  assert.match(storefrontCss, /@keyframes gicomm-search-submit/);
+});
+
+test("search expansion respects reduced-motion preferences", () => {
+  assert.match(storefrontCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.market-search\.is-expanded\s*\{[^}]*transform:\s*none/s);
+  assert.match(storefrontCss, /\.market-search\.is-submitting\s*\{[^}]*animation:\s*none/s);
 });

@@ -292,8 +292,26 @@ async function toggleSaved(productId,button) {
   }
 }
 
+const searchForm=el("searchForm");
+searchForm.addEventListener("focusin",()=>{
+  searchForm.classList.add("is-expanded");
+});
+searchForm.addEventListener("focusout",(event)=>{
+  if(!searchForm.contains(event.relatedTarget)) {
+    searchForm.classList.remove("is-expanded");
+  }
+});
+searchForm.addEventListener("animationend",(event)=>{
+  if(event.animationName==="gicomm-search-submit") {
+    searchForm.classList.remove("is-submitting");
+  }
+});
+
 el("searchForm").addEventListener("submit",(event)=>{
   event.preventDefault();
+  searchForm.classList.remove("is-expanded","is-submitting");
+  void searchForm.offsetWidth;
+  searchForm.classList.add("is-submitting");
   state.query=normalizeSearch(el("search").value);
   syncSearchControls();
   renderProducts();

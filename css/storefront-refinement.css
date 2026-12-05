@@ -1334,3 +1334,58 @@ button:disabled {
     transition: none !important;
   }
 }
+
+/* Requested clean header, quieter instruction cards, and responsive search feedback. */
+.market-header {
+  border-bottom: 0;
+}
+.market-how-grid article {
+  border: 0;
+  box-shadow: 0 7px 24px rgba(39,32,87,.035);
+}
+body.dark.storefront .market-how-grid article {
+  box-shadow: 0 8px 26px rgba(0,0,0,.13);
+}
+.market-search {
+  position: relative;
+  z-index: 2;
+  transform: scaleX(1);
+  transform-origin: center;
+  transition:
+    transform .28s cubic-bezier(.2,.75,.25,1),
+    border-color .2s ease,
+    box-shadow .28s ease;
+  will-change: transform;
+}
+.market-search.is-expanded {
+  transform: scaleX(1.035);
+  border-color: color-mix(in srgb, var(--market-purple) 55%, var(--market-line));
+  box-shadow: 0 9px 28px rgba(75,62,163,.13);
+}
+.market-search.is-submitting {
+  animation: gicomm-search-submit .58s cubic-bezier(.2,.75,.25,1) both;
+}
+@keyframes gicomm-search-submit {
+  0% { transform: scaleX(1); }
+  42% { transform: scaleX(1.065); }
+  100% { transform: scaleX(1); }
+}
+.market-search input:focus-visible {
+  outline: none;
+}
+@media (max-width: 760px) {
+  .market-search.is-expanded {
+    transform: scaleX(1.025);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .market-search {
+    transition: none;
+  }
+  .market-search.is-expanded {
+    transform: none;
+  }
+  .market-search.is-submitting {
+    animation: none;
+  }
+}
