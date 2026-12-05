@@ -33,6 +33,7 @@ const state = {
 };
 
 const el = (id) => document.getElementById(id);
+const normalizeSearch=(value="")=>String(value).normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("id-ID").replace(/\s+/g," ").trim();
 const escapeHTML = (value="") => String(value).replace(/[&<>"']/g,(c)=>({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
@@ -127,13 +128,14 @@ function renderCategories() {
 }
 
 function visibleProducts() {
+  const query=normalizeSearch(state.query);
   const items=state.products.filter((product)=>{
     const category=state.categories.find((item)=>item.id===product.category_id);
-    const haystack=[
-      product.title,product.description,product.type_name,product.seller_name,category?.name
-    ].join(" ").toLowerCase();
+    const haystack=normalizeSearch([
+      product.title,product.slug,product.description,product.type_name,product.seller_name,category?.name
+    ].join(" "));
 
-    return (!state.query||haystack.includes(state.query))&&
+    return (!query||haystack.includes(query))&&
       (state.category==="all"||product.category_id===state.category);
   });
 
@@ -292,14 +294,14 @@ async function toggleSaved(productId,button) {
 
 el("searchForm").addEventListener("submit",(event)=>{
   event.preventDefault();
-  state.query=el("search").value.trim().toLowerCase();
+  state.query=normalizeSearch(el("search").value);
   syncSearchControls();
   renderProducts();
   el("catalog").scrollIntoView({behavior:"smooth",block:"start"});
 });
 
 el("search").addEventListener("input",(event)=>{
-  state.query=event.target.value.trim().toLowerCase();
+  state.query=normalizeSearch(event.target.value);
   syncSearchControls();
   renderProducts();
 });
