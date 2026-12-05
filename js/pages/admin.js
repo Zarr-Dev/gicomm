@@ -1,4 +1,4 @@
-import { supabase } from "../lib/supabase.js";
+import { platform } from "../core/platform.js";
 import { requireAdmin, signOut } from "../lib/auth.js";
 import { initMotion } from "../components/interactions.js";
 initMotion();
@@ -50,16 +50,16 @@ document.querySelectorAll("[data-panel]").forEach((button) => button.addEventLis
 document.querySelectorAll("[data-go]").forEach((button) => button.addEventListener("click",() => setPanel(button.dataset.go)));
 
 async function loadProducts() {
-  const {data,error}=await supabase.from("products").select("id,seller_id,product_type_id,category_id,title,slug,description,price,currency,status,created_at,updated_at").order("created_at",{ascending:false});
+  const {data,error}=await platform.from("products").select("id,seller_id,product_type_id,category_id,title,slug,description,price,currency,status,created_at,updated_at").order("created_at",{ascending:false});
   if(error) throw error;
   state.products=data||[];
   renderProducts();
 }
 async function loadTaxonomy() {
   const [cats,types,maps]=await Promise.all([
-    supabase.from("categories").select("id,name,slug,description,is_active,created_at").order("name"),
-    supabase.from("product_types").select("id,name,slug,description,is_active,created_at").order("name"),
-    supabase.from("product_type_categories").select("product_type_id,category_id").order("product_type_id"),
+    platform.from("categories").select("id,name,slug,description,is_active,created_at").order("name"),
+    platform.from("product_types").select("id,name,slug,description,is_active,created_at").order("name"),
+    platform.from("product_type_categories").select("product_type_id,category_id").order("product_type_id"),
   ]);
   if(cats.error) throw cats.error;
   if(types.error) throw types.error;
@@ -71,10 +71,10 @@ async function loadTaxonomy() {
 }
 async function loadOverview() {
   const [products,published,pending,categories]=await Promise.all([
-    supabase.from("products").select("id",{count:"exact",head:true}),
-    supabase.from("products").select("id",{count:"exact",head:true}).eq("status","published"),
-    supabase.from("products").select("id",{count:"exact",head:true}).eq("status","pending_review"),
-    supabase.from("categories").select("id",{count:"exact",head:true}).eq("is_active",true),
+    platform.from("products").select("id",{count:"exact",head:true}),
+    platform.from("products").select("id",{count:"exact",head:true}).eq("status","published"),
+    platform.from("products").select("id",{count:"exact",head:true}).eq("status","pending_review"),
+    platform.from("categories").select("id",{count:"exact",head:true}).eq("is_active",true),
   ]);
   $("statProducts").textContent=products.count??"—";
   $("statPublished").textContent=published.count??"—";
@@ -167,17 +167,17 @@ async function replaceCover(product,file) {
   const allowed=["image/jpeg","image/png","image/webp","image/avif"];
   if(!allowed.includes(file.type)||file.size>10*1024*1024) throw new Error("Sampul harus JPG, PNG, WebP, atau AVIF dan maksimal 10 MB.");
   const path=product.seller_id+"/"+product.id+"/"+crypto.randomUUID()+"-"+safeFileName(file.name);
-  const upload=await supabase.storage.from("product-assets").upload(path,file,{contentType:file.type,upsert:false});
+  const upload=await platform.storage.from("product-assets").upload(path,file,{contentType:file.type,upsert:false});
   if(upload.error) throw upload.error;
-  const old=await supabase.from("product_assets").select("id,asset_path").eq("product_id",product.id).eq("asset_kind","cover").maybeSingle();
-  if(old.error){await supabase.storage.from("product-assets").remove([path]);throw old.error;}
+  const old=await platform.from("product_assets").select("id,asset_path").eq("product_id",product.id).eq("asset_kind","cover").maybeSingle();
+  if(old.error){await platform.storage.from("product-assets").remove([path]);throw old.error;}
   if(old.data){
-    const del=await supabase.from("product_assets").delete().eq("id",old.data.id);
-    if(del.error){await supabase.storage.from("product-assets").remove([path]);throw del.error;}
+    const del=await platform.from("product_assets").delete().eq("id",old.data.id);
+    if(del.error){await platform.storage.from("product-assets").remove([path]);throw del.error;}
   }
-  const insert=await supabase.from("product_assets").insert({product_id:product.id,asset_path:path,asset_kind:"cover",alt_text:product.title,sort_order:0});
-  if(insert.error){await supabase.storage.from("product-assets").remove([path]);throw insert.error;}
-  if(old.data) await supabase.storage.from("product-assets").remove([old.data.asset_path]);
+  const insert=await platform.from("product_assets").insert({product_id:product.id,asset_path:path,asset_kind:"cover",alt_text:product.title,sort_order:0});
+  if(insert.error){await platform.storage.from("product-assets").remove([path]);throw insert.error;}
+  if(old.data) await platform.storage.from("product-assets").remove([old.data.asset_path]);
 }
 
 async function replaceDigitalFile(product,file) {
@@ -185,17 +185,17 @@ async function replaceDigitalFile(product,file) {
   const allowed=["application/pdf","application/epub+zip","application/zip","application/x-zip-compressed","application/x-7z-compressed","application/octet-stream","application/vnd.android.package-archive","application/vnd.microsoft.portable-executable","video/mp4","audio/mpeg"];
   if(!allowed.includes(file.type)||file.size<=0||file.size>500*1024*1024) throw new Error("File tidak sesuai allowlist atau melebihi batas 500 MB.");
   const path=currentUser.id+"/"+product.id+"/"+crypto.randomUUID()+"-"+safeFileName(file.name);
-  const upload=await supabase.storage.from("product-files").upload(path,file,{contentType:file.type,upsert:false});
+  const upload=await platform.storage.from("product-files").upload(path,file,{contentType:file.type,upsert:false});
   if(upload.error) throw upload.error;
-  const old=await supabase.from("product_files").select("id,object_path").eq("product_id",product.id).eq("is_primary",true).maybeSingle();
-  if(old.error){await supabase.storage.from("product-files").remove([path]);throw old.error;}
+  const old=await platform.from("product_files").select("id,object_path").eq("product_id",product.id).eq("is_primary",true).maybeSingle();
+  if(old.error){await platform.storage.from("product-files").remove([path]);throw old.error;}
   if(old.data){
-    const del=await supabase.from("product_files").delete().eq("id",old.data.id);
-    if(del.error){await supabase.storage.from("product-files").remove([path]);throw del.error;}
+    const del=await platform.from("product_files").delete().eq("id",old.data.id);
+    if(del.error){await platform.storage.from("product-files").remove([path]);throw del.error;}
   }
-  const insert=await supabase.from("product_files").insert({product_id:product.id,object_path:path,file_name:file.name.slice(0,255),mime_type:file.type,size_bytes:file.size,version:1,is_primary:true});
-  if(insert.error){await supabase.storage.from("product-files").remove([path]);throw insert.error;}
-  if(old.data) await supabase.storage.from("product-files").remove([old.data.object_path]);
+  const insert=await platform.from("product_files").insert({product_id:product.id,object_path:path,file_name:file.name.slice(0,255),mime_type:file.type,size_bytes:file.size,version:1,is_primary:true});
+  if(insert.error){await platform.storage.from("product-files").remove([path]);throw insert.error;}
+  if(old.data) await platform.storage.from("product-files").remove([old.data.object_path]);
 }
 
 $("productForm").addEventListener("submit",async(event)=>{
@@ -211,11 +211,11 @@ $("productForm").addEventListener("submit",async(event)=>{
     if(!Number.isFinite(payload.price)||payload.price<0) throw new Error("Harga tidak valid.");
     let saved;
     if($("productId").value){
-      const result=await supabase.from("products").update(payload).eq("id",$("productId").value).select().single();
+      const result=await platform.from("products").update(payload).eq("id",$("productId").value).select().single();
       if(result.error) throw result.error;
       saved=result.data;
     }else{
-      const result=await supabase.from("products").insert({...payload,seller_id:currentUser.id}).select().single();
+      const result=await platform.from("products").insert({...payload,seller_id:currentUser.id}).select().single();
       if(result.error) throw result.error;
       saved=result.data;
     }
@@ -237,7 +237,7 @@ $("productRows").addEventListener("click",async(event)=>{
   const status=event.target.closest("[data-product-status]");
   if(edit){openProductForm(state.products.find((p)=>p.id===edit.dataset.editProduct));return;}
   if(status){
-    const result=await supabase.from("products").update({status:status.dataset.nextStatus}).eq("id",status.dataset.productStatus);
+    const result=await platform.from("products").update({status:status.dataset.nextStatus}).eq("id",status.dataset.productStatus);
     if(result.error){notify(result.error.message);return;}
     await Promise.all([loadProducts(),loadOverview()]);
     notify("Status produk diperbarui.");
@@ -247,7 +247,7 @@ $("productRows").addEventListener("click",async(event)=>{
 $("categoryForm").addEventListener("submit",async(event)=>{
   event.preventDefault();
   const name=$("categoryName").value.trim();
-  const result=await supabase.from("categories").insert({name,slug:slugify(name),description:$("categoryDescription").value.trim(),is_active:true});
+  const result=await platform.from("categories").insert({name,slug:slugify(name),description:$("categoryDescription").value.trim(),is_active:true});
   if(result.error){notify(result.error.message);return;}
   $("categoryForm").reset();
   await Promise.all([loadTaxonomy(),loadOverview()]);
@@ -256,7 +256,7 @@ $("categoryForm").addEventListener("submit",async(event)=>{
 $("categoryRows").addEventListener("click",async(event)=>{
   const button=event.target.closest("[data-category-toggle]");
   if(!button)return;
-  const result=await supabase.from("categories").update({is_active:button.dataset.active!=="true"}).eq("id",button.dataset.categoryToggle);
+  const result=await platform.from("categories").update({is_active:button.dataset.active!=="true"}).eq("id",button.dataset.categoryToggle);
   if(result.error){notify(result.error.message);return;}
   await Promise.all([loadTaxonomy(),loadOverview()]);
   notify("Status kategori diperbarui.");
@@ -265,7 +265,7 @@ $("categoryRows").addEventListener("click",async(event)=>{
 $("typeForm").addEventListener("submit",async(event)=>{
   event.preventDefault();
   const name=$("typeName").value.trim();
-  const result=await supabase.from("product_types").insert({name,slug:slugify(name),description:$("typeDescription").value.trim(),is_active:true});
+  const result=await platform.from("product_types").insert({name,slug:slugify(name),description:$("typeDescription").value.trim(),is_active:true});
   if(result.error){notify(result.error.message);return;}
   $("typeForm").reset();
   await loadTaxonomy();
@@ -274,14 +274,14 @@ $("typeForm").addEventListener("submit",async(event)=>{
 $("typeRows").addEventListener("click",async(event)=>{
   const button=event.target.closest("[data-type-toggle]");
   if(!button)return;
-  const result=await supabase.from("product_types").update({is_active:button.dataset.active!=="true"}).eq("id",button.dataset.typeToggle);
+  const result=await platform.from("product_types").update({is_active:button.dataset.active!=="true"}).eq("id",button.dataset.typeToggle);
   if(result.error){notify(result.error.message);return;}
   await loadTaxonomy();
   notify("Status jenis produk diperbarui.");
 });
 $("mappingForm").addEventListener("submit",async(event)=>{
   event.preventDefault();
-  const result=await supabase.from("product_type_categories").insert({product_type_id:$("mappingType").value,category_id:$("mappingCategory").value});
+  const result=await platform.from("product_type_categories").insert({product_type_id:$("mappingType").value,category_id:$("mappingCategory").value});
   if(result.error){notify(result.error.message);return;}
   await loadTaxonomy();notify("Pemetaan kategori ditambahkan.");
 });
@@ -289,21 +289,21 @@ $("mappingRows").addEventListener("click",async(event)=>{
   const button=event.target.closest("[data-remove-mapping]");
   if(!button)return;
   if(!window.confirm("Hapus hubungan jenis dan kategori ini? Produk yang masih menggunakan hubungan tersebut dapat mencegah penghapusan."))return;
-  const result=await supabase.from("product_type_categories").delete().eq("product_type_id",button.dataset.removeMapping).eq("category_id",button.dataset.categoryId);
+  const result=await platform.from("product_type_categories").delete().eq("product_type_id",button.dataset.removeMapping).eq("category_id",button.dataset.categoryId);
   if(result.error){notify(result.error.message);return;}
   await loadTaxonomy();notify("Pemetaan dihapus.");
 });
 
 async function loadReviews(){
   $("reviewRows").innerHTML='<tr><td colspan="5">Memuat antrean...</td></tr>';
-  const {data,error}=await supabase.from("product_revisions").select("id,product_id,seller_id,proposed_title,proposed_slug,proposed_description,proposed_price,proposed_currency,seller_note,status,created_at").eq("status","pending_review").order("created_at",{ascending:true});
+  const {data,error}=await platform.from("product_revisions").select("id,product_id,seller_id,proposed_title,proposed_slug,proposed_description,proposed_price,proposed_currency,seller_note,status,created_at").eq("status","pending_review").order("created_at",{ascending:true});
   if(error){$("reviewRows").innerHTML='<tr><td colspan="5">'+esc(error.message)+'</td></tr>';return;}
   state.revisions=data||[];
   const productIds=[...new Set(state.revisions.map((r)=>r.product_id))];
   const sellerIds=[...new Set(state.revisions.map((r)=>r.seller_id))];
   const [products,profiles]=await Promise.all([
-    productIds.length?supabase.from("products").select("id,title").in("id",productIds):Promise.resolve({data:[]}),
-    sellerIds.length?supabase.from("profiles").select("id,display_name").in("id",sellerIds):Promise.resolve({data:[]}),
+    productIds.length?platform.from("products").select("id,title").in("id",productIds):Promise.resolve({data:[]}),
+    sellerIds.length?platform.from("profiles").select("id,display_name").in("id",sellerIds):Promise.resolve({data:[]}),
   ]);
   const pmap=new Map((products.data||[]).map((p)=>[p.id,p.title]));
   const smap=new Map((profiles.data||[]).map((p)=>[p.id,p.display_name]));
@@ -320,7 +320,7 @@ $("reviewRows").addEventListener("click",async(event)=>{
   const revision=state.revisions.find((r)=>r.id===button.dataset.review);
   const note=document.querySelector('[data-review-note="'+button.dataset.review+'"]').value.trim();
   if(button.dataset.decision==="rejected"&&!note){notify("Catatan wajib diisi saat menolak revisi.");return;}
-  const result=await supabase.from("product_revisions").update({status:button.dataset.decision,review_note:note||null}).eq("id",button.dataset.review);
+  const result=await platform.from("product_revisions").update({status:button.dataset.decision,review_note:note||null}).eq("id",button.dataset.review);
   if(result.error){notify(result.error.message);return;}
   await Promise.all([loadReviews(),loadProducts(),loadOverview()]);
   notify(button.dataset.decision==="approved"?"Revisi disetujui.":"Revisi ditolak.");
@@ -329,7 +329,7 @@ $("refreshReviews").addEventListener("click",loadReviews);
 
 async function loadUsers(){
   $("userRows").innerHTML='<tr><td colspan="5">Memuat akun pengguna...</td></tr>';
-  const {data,error}=await supabase.functions.invoke("gicomm-admin",{body:{action:"list_users"}});
+  const {data,error}=await platform.functions.invoke("gicomm-admin",{body:{action:"list_users"}});
   if(error){$("userRows").innerHTML='<tr><td colspan="5">Layanan manajemen pengguna belum tersedia. Pastikan Edge Function gicomm-admin sudah dideploy.</td></tr>';notify(error.message);return;}
   state.users=data?.users||[];
   $("userRows").innerHTML=state.users.map((user)=>{
@@ -349,7 +349,7 @@ $("userRows").addEventListener("click",async(event)=>{
   const button=event.target.closest("[data-save-role]");
   if(!button)return;
   const select=document.querySelector('[data-user-role="'+button.dataset.saveRole+'"]');
-  const result=await supabase.functions.invoke("gicomm-admin",{body:{action:"set_role",user_id:button.dataset.saveRole,role:select.value}});
+  const result=await platform.functions.invoke("gicomm-admin",{body:{action:"set_role",user_id:button.dataset.saveRole,role:select.value}});
   if(result.error){notify(result.error.message);return;}
   if(result.data?.error){notify(result.data.error);return;}
   await loadUsers();notify("Role pengguna berhasil diperbarui. Pengguna mungkin perlu masuk ulang agar token diperbarui.");
