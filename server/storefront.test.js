@@ -6,6 +6,8 @@ const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const script = await readFile(new URL("../js/pages/marketplace.js", import.meta.url), "utf8");
 const css = await readFile(new URL("../css/style.css", import.meta.url), "utf8");
 const storefrontCss = await readFile(new URL("../css/storefront-refinement.css", import.meta.url), "utf8");
+const loginHtml = await readFile(new URL("../login.html", import.meta.url), "utf8");
+const authCss = await readFile(new URL("../css/auth-refinement.css", import.meta.url), "utf8");
 
 test("storefront module script has a complete closing tag before the document closes", () => {
   assert.match(html, /<script type="module" src="js\/pages\/marketplace\.js"><\/script>/);
@@ -81,4 +83,34 @@ test("search expansion is focus-aware and resets after submit animation", () => 
 test("search expansion respects reduced-motion preferences", () => {
   assert.match(storefrontCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.market-search\.is-expanded\s*\{[^}]*transform:\s*none/s);
   assert.match(storefrontCss, /\.market-search\.is-submitting\s*\{[^}]*animation:\s*none/s);
+});
+
+
+test("creator CTA has no Gicomm mark or decorative logo tile", () => {
+  assert.doesNotMatch(html, /class="creator-mark"/);
+  assert.match(html, /class="creator-action"[\s\S]*?Mulai berjualan/);
+});
+
+test("instruction cards have no border, outline, or shadow", () => {
+  assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*border:\s*0 !important/s);
+  assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*outline:\s*0 !important/s);
+  assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*box-shadow:\s*none !important/s);
+});
+
+test("storefront text scale is increased without changing header typography", () => {
+  assert.match(storefrontCss, /\.market-how-grid p\s*\{[^}]*font-size:\s*12px/s);
+  assert.match(storefrontCss, /\.market-product-info p\s*\{[^}]*font-size:\s*12px/s);
+  assert.match(storefrontCss, /\.market-hero p\s*\{[^}]*font-size:\s*14px/s);
+  assert.match(storefrontCss, /\.market-search\.is-expanded\s*\{[^}]*max-width:\s*850px/s);
+});
+
+test("login/signup page is viewport-locked with compact mobile layout", () => {
+  assert.match(loginHtml, /css\/auth-refinement\.css/);
+  assert.match(authCss, /body\.auth\s*\{[^}]*height:\s*100svh/s);
+  assert.match(authCss, /body\.auth\s*\{[^}]*overflow:\s*hidden/s);
+  assert.match(authCss, /\.auth-page\s*\{[^}]*height:\s*100svh/s);
+  assert.match(authCss, /@media\s*\(max-width:\s*900px\)/);
+  assert.match(authCss, /@media\s*\(max-height:\s*680px\)/);
+  assert.match(loginHtml, /id="loginForm"/);
+  assert.match(loginHtml, /id="confirmPasswordField"/);
 });

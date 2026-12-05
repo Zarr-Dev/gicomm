@@ -1389,3 +1389,124 @@ body.dark.storefront .market-how-grid article {
     animation: none;
   }
 }
+
+/* Final readability and polish pass requested after visual review. */
+/* Completely remove the visible outline and shadow around the instruction cards. */
+.market-how-grid article {
+  border:  0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+body.dark.storefront .market-how-grid article {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Larger, more legible storefront content typography. Header sizing is intentionally unchanged. */
+.market-hero p { font-size: 14px; line-height: 1.75; }
+.market-hero-note { font-size: 10px; }
+.market-value-strip strong { font-size: 12px; }
+.market-value-strip small { font-size: 10px; }
+.market-kicker { font-size: 10px; }
+.market-section-heading p { font-size: 12px; }
+.market-heading-link { font-size: 11px; }
+.market-category-copy strong { font-size: 12px; }
+.market-category-copy small { font-size: 10px; }
+.catalog-sort-label { font-size: 11px; }
+.catalog-toolbar select { font-size: 11px; }
+.market-product-tags span { font-size: 9px; }
+.market-product-info h3 { font-size: 14px; }
+.market-product-info p { font-size: 12px; line-height: 1.65; }
+.market-product-price { font-size: 14px; }
+.market-product-actions a,
+.market-product-actions button { font-size: 10px; }
+.market-product-seller { font-size: 10px; }
+.market-catalog-status strong { font-size: 13px; }
+.market-catalog-status p { font-size: 12px; }
+.market-catalog-status button { font-size: 11px; }
+.market-how-grid h3 { font-size: 15px; }
+.market-how-grid p { font-size: 12px; line-height: 1.8; }
+.market-how-grid .how-number { font-size: 30px; }
+.market-creator h2 { font-size: 25px; }
+.market-creator p { font-size: 13px; }
+.market-creator .creator-points span { font-size: 10px; }
+.market-creator .creator-action > a { font-size: 11px; }
+.market-creator .creator-action small { font-size: 10px; padding-left: 0; }
+.market-faq-list summary { font-size: 13px; }
+.market-faq-list details p { font-size: 12px; line-height: 1.8; }
+.market-footer-brand p { font-size: 12px; }
+.market-footer-column strong { font-size: 12px; }
+.market-footer-column a { font-size: 11px; }
+.market-footer-bottom { font-size: 10px; }
+.market-empty h3 { font-size: 21px; }
+.market-empty p { font-size: 12px; line-height: 1.8; }
+.market-empty a,
+.market-empty button { font-size: 11px; }
+.market-search-empty button { font-size: 11px; }
+
+/* Search grows in the layout, not only through a transform, so it will not collide with the logo or actions. */
+.market-search {
+  flex: 1 1 560px;
+  max-width: 700px;
+  transition:
+    flex-grow .28s cubic-bezier(.2,.75,.25,1),
+    max-width .28s cubic-bezier(.2,.75,.25,1),
+    transform .28s cubic-bezier(.2,.75,.25,1),
+    border-color .2s ease,
+    box-shadow .28s ease;
+}
+.market-search.is-expanded {
+  flex-grow: 1.2;
+  max-width: 850px;
+  transform: scaleX(1.025);
+}
+.market-search.is-submitting {
+  animation: gicomm-search-submit .58s cubic-bezier(.2,.75,.25,1) both;
+}
+@media (max-width: 1120px) {
+  .market-search.is-expanded { max-width: 760px; }
+  .market-product-info h3 { font-size: 13px; }
+  .market-product-info p { font-size: 11px; }
+}
+@media (max-width: 760px) {
+  .market-search {
+    flex: initial;
+    max-width: none;
+  }
+  .market-search.is-expanded {
+    transform: scaleX(1.015);
+    max-width: none;
+  }
+  .market-hero p { font-size: 12px; }
+  .market-value-strip strong { font-size: 10px; }
+  .market-value-strip small { font-size: 9px; }
+  .market-category-copy strong { font-size: 10px; }
+  .market-category-copy small { font-size: 9px; }
+  .market-product-info h3 { font-size: 12px; }
+  .market-product-info p { font-size: 10px; }
+  .market-product-price { font-size: 12px; }
+  .market-product-tags span { font-size: 8px; }
+  .market-how-grid h3 { font-size: 14px; }
+  .market-how-grid p { font-size: 11px; }
+  .market-creator p { font-size: 12px; }
+  .market-faq-list summary { font-size: 12px; }
+  .market-faq-list details p { font-size: 11px; }
+  .market-footer-brand p { font-size: 11px; }
+  .market-footer-column a { font-size: 10px; }
+  .market-empty p { font-size: 11px; }
+}
+@media (max-width: 520px) {
+  .market-hero p { font-size: 11px; }
+  .market-how-grid h3 { font-size: 13px; }
+  .market-how-grid p { font-size: 10px; }
+  .market-creator h2 { font-size: 20px; }
+  .market-creator .creator-points span { font-size: 9px; }
+  .market-product-info h3 { font-size: 11px; }
+  .market-product-info p { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .market-search { transition: none; }
+  .market-search.is-expanded { transform: none; }
+  .market-search.is-submitting { animation: none; }
+}
