@@ -48,7 +48,7 @@ const sections = {
   Settings: {
     title: "Account settings",
     subtitle: "Profile editing and preferences will be connected in a later phase.",
-    content: "<p>Your authenticated identity is active. Profile management is not enabled yet.</p>",
+    content: "<p>Your local demo identity is active for this browser tab. Profile management is not enabled yet.</p>",
   },
 };
 

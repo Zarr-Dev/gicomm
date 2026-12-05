@@ -330,7 +330,7 @@ $("refreshReviews").addEventListener("click",loadReviews);
 async function loadUsers(){
   $("userRows").innerHTML='<tr><td colspan="5">Memuat akun pengguna...</td></tr>';
   const {data,error}=await platform.functions.invoke("gicomm-admin",{body:{action:"list_users"}});
-  if(error){$("userRows").innerHTML='<tr><td colspan="5">Layanan manajemen pengguna belum tersedia. Pastikan Edge Function gicomm-admin sudah dideploy.</td></tr>';notify(error.message);return;}
+  if(error){$("userRows").innerHTML='<tr><td colspan="5">Direktori pengguna demo belum tersedia pada sesi ini.</td></tr>';notify(error.message);return;}
   state.users=data?.users||[];
   $("userRows").innerHTML=state.users.map((user)=>{
     const role=user.role==="admin"?"admin":"member";
