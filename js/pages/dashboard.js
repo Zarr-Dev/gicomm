@@ -315,6 +315,125 @@ activities.addEventListener("click",async(event)=>{
   await renderSellerWorkspace();
 });
 
+async function refreshAccountStats() {
+  const [savedResult,listingResult] = await Promise.all([
+    platform.from("saved_products").select("product_id",{count:"exact",head:true}),
+    role==="seller"
+      ?platform.from("products").select("id",{count:"exact",head:true}).eq("seller_id",user.id)
+      :Promise.resolve({count:null,error:null})
+  ]);
+  if(!savedResult.error) setStat(1,"Saved",String(savedResult.count??0),"Produk dalam wishlist");
+  if(role==="seller"&&!listingResult.error) setStat(3,"Listings",String(listingResult.count??0),"Listing milik kreator");
+  else setStat(3,"Account",isDemo?"Demo":"Buyer",isDemo?"Sesi demonstrasi sementara":"Akun Buyer aktif");
+}
+
+function renderSettings() {
+  const profile=profileRecord||{};
+  const fallbackUsername=(user.email||"gicomm-user").split("@")[0].toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,24)||"gicomm-user";
+  activities.innerHTML=
+    (isDemo
+      ?"<div class='account-demo-notice'><strong>Akun demonstrasi sementara</strong><p>Profil dan wishlist terisolasi untuk sesi ini. Jangan masukkan data pribadi atau memakai akun ini untuk transaksi nyata. Sesi demo akan dibersihkan secara berkala.</p></div>"
+      :"")+
+    "<form id='profileSettingsForm' class='seller-workspace-form account-settings-form'>"+
+      "<div class='seller-form-heading'><div><span class='eyebrow'>ACCOUNT PROFILE</span><h3>Profil Gicomm</h3><p>Identitas publik dan informasi dasar akunmu.</p></div></div>"+
+      "<label>Nama tampilan<input name='display_name' id='settingsDisplayName' required minlength='2' maxlength='80' value='"+escapeHTML(profile.display_name||displayName)+"'></label>"+
+      "<label>Username<input name='username' id='settingsUsername' required minlength='3' maxlength='30' pattern='[a-zA-Z0-9][a-zA-Z0-9_-]{2,29}' value='"+escapeHTML(profile.username||fallbackUsername)+"'><small>3–30 karakter; huruf, angka, garis bawah, atau tanda hubung.</small></label>"+
+      "<label>Bio<textarea name='bio' id='settingsBio' maxlength='280' rows='3' placeholder='Ceritakan sedikit tentang dirimu'>"+escapeHTML(profile.bio||"")+"</textarea></label>"+
+      "<label>Website<input name='website_url' id='settingsWebsite' type='url' maxlength='300' placeholder='https://example.com' value='"+escapeHTML(profile.website_url||"")+"' /></label>"+
+      "<div class='account-readonly-grid'><div><small>EMAIL</small><strong>"+escapeHTML(user.email||"—")+"</strong></div><div><small>ROLE</small><strong>"+escapeHTML(role.toUpperCase())+"</strong></div></div>"+
+      "<div class='seller-form-actions'><button type='submit' class='primary' id='saveProfileSettings'>Simpan profil</button><small id='profileSettingsStatus' role='status' aria-live='polite'>Perubahan disimpan pada backend Gicomm.</small></div>"+
+    "</form>"+
+    "<section class='account-security-card'><div><span class='eyebrow'>SECURITY</span><h3>Keamanan akun</h3></div>"+
+      (isDemo
+        ?"<p>Password demo dibuat acak dan tidak dapat dipulihkan. Gunakan akun pribadi untuk mengelola kredensial dan informasi tetap.</p>"
+        :"<form id='accountPasswordForm'><label>Password baru<input id='newAccountPassword' type='password' minlength='12' maxlength='128' autocomplete='new-password' required></label><label>Ulangi password<input id='confirmAccountPassword' type='password' minlength='12' maxlength='128' autocomplete='new-password' required></label><button type='submit' class='secondary' id='changeAccountPassword'>Ganti password</button></form>")+
+    "</section>";
+  const form=$("#profileSettingsForm");
+  form.addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    const button=$("#saveProfileSettings");
+    const status=$("#profileSettingsStatus");
+    button.disabled=true;button.textContent="Menyimpan…";
+    status.textContent="";
+    try{
+      const result=await platform.updateProfile(user.id,{
+        display_name:$("#settingsDisplayName").value.trim(),
+        username:$("#settingsUsername").value.trim(),
+        bio:$("#settingsBio").value.trim(),
+        website_url:$("#settingsWebsite").value.trim()
+      });
+      if(result.error) throw result.error;
+      profileRecord=result.data||profileRecord;
+      authContext.profile=profileRecord;
+      displayName=profileRecord.display_name||displayName;
+      initials=displayName.split(/\\s+/).filter(Boolean).slice(0,2).map(part=>part[0].toUpperCase()).join("")||"G";
+      $("#accountWelcome").textContent=", "+displayName+".";
+      $("#dashboardAvatar").textContent=initials;
+      $("#profileAvatar").textContent=initials;
+      $("#profileDisplayName").textContent=displayName;
+      status.textContent="Profil berhasil diperbarui.";
+    }catch(error){
+      status.textContent=error.message||"Profil tidak dapat disimpan.";
+    }finally{
+      button.disabled=false;button.textContent="Simpan profil";
+    }
+  });
+  const passwordForm=$("#accountPasswordForm");
+  passwordForm?.addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    const button=$("#changeAccountPassword");
+    const password=$("#newAccountPassword").value;
+    const confirm=$("#confirmAccountPassword").value;
+    if(password.length<12){window.alert("Password minimal 12 karakter.");return;}
+    if(password!==confirm){window.alert("Konfirmasi password belum sama.");return;}
+    button.disabled=true;button.textContent="Memproses…";
+    try{
+      const result=await platform.auth.updateUser({password});
+      if(result.error) throw result.error;
+      window.alert("Password berhasil diperbarui. Silakan masuk kembali.");
+      window.location.replace("login.html");
+    }catch(error){
+      window.alert(error.message||"Password tidak dapat diperbarui.");
+      button.disabled=false;button.textContent="Ganti password";
+    }
+  });
+}
+
+async function exportAccountSummary() {
+  const button=$("#exportAccountSummary");
+  button.disabled=true;button.textContent="Preparing…";
+  try{
+    const saved=await platform.from("saved_products").select("product_id,created_at").order("created_at",{ascending:false});
+    if(saved.error) throw saved.error;
+    const ids=(saved.data||[]).map(row=>row.product_id);
+    const products=ids.length
+      ?await platform.from("products").select("id,title,slug,price,currency,status,license_type").in("id",ids)
+      :{data:[],error:null};
+    if(products.error) throw products.error;
+    const exportData={
+      exported_at:new Date().toISOString(),
+      account:{id:user.id,email:user.email,display_name:displayName,role,is_demo:isDemo,created_at:user.created_at},
+      profile:profileRecord,
+      wishlist:(saved.data||[]).map(row=>({...row,product:(products.data||[]).find(item=>item.id===row.product_id)||null})),
+      p0_scope:{library:"not available: purchase entitlements are planned for P1",orders:"not available: checkout and payment are not active"}
+    };
+    const blob=new Blob([JSON.stringify(exportData,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url;
+    link.download="gicomm-account-summary-"+new Date().toISOString().slice(0,10)+".json";
+    document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+  }catch(error){
+    window.alert(error.message||"Ringkasan akun gagal diekspor.");
+  }finally{
+    button.disabled=false;button.textContent="Export summary";
+  }
+}
+
+$("#exportAccountSummary").addEventListener("click",exportAccountSummary);
+$("#openProfileSettings").addEventListener("click",()=>document.querySelector('[data-tab="Settings"]')?.click());
+void refreshAccountStats();
+
 document.querySelectorAll("[data-tab]").forEach((button)=>{
   button.addEventListener("click",()=>{
     document.querySelectorAll("[data-tab]").forEach((item)=>item.classList.remove("active"));
@@ -357,6 +476,6 @@ $("#logout").addEventListener("click",async()=>{
 
 document.body.classList.toggle("dark",getTheme()==="dark");
 const initialTab=new URLSearchParams(window.location.search).get("tab");
-if(initialTab==="Saved"||initialTab==="Selling") {
+if(["Saved","Selling","Settings","My Library","Orders"].includes(initialTab)) {
   document.querySelector('[data-tab="'+initialTab+'"]')?.click();
 }
