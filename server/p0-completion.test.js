@@ -111,7 +111,7 @@ test("marketplace uses a vertical shimmer skeleton while catalog data is loading
   assert.match(marketplaceJs,/function renderCatalogSkeletons/);
   assert.match(marketplaceJs,/renderCatalogSkeletons\(\)/);
   assert.match(loadingStyles,/gicomm-skeleton-drop/);
-  assert.match(styles,/pref-reduce-motion/);
+  assert.match(loadingStyles,/pref-reduce-motion/);
 });
 
 test("all pages load the shared P0 additions without replacing the existing design system",()=>{
