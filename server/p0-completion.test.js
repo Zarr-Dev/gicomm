@@ -91,6 +91,13 @@ test("new email and Google identities are always created as Buyer",()=>{
   assert.match(dashboardJs,/verifikasi, penilaian, dan onboarding resmi/);
 });
 
+test("mutating Preview API requests accept only explicitly configured same-origin hosts",()=>{
+  assert.match(backend,/GICOMM_ALLOWED_ORIGINS/);
+  assert.match(backend,/configuredOrigins\.includes\(origin\)/);
+  assert.match(backend,/requireTrustedVercelProxy\(req\)/);
+  assert.match(backend,/timingSafeEqual\(suppliedSecret,expectedSecret\)/);
+});
+
 test("account preferences are persisted and validated server-side",()=>{
   assert.match(db,/CREATE TABLE IF NOT EXISTS account_preferences/);
   assert.match(backend,/DEFAULT_ACCOUNT_PREFERENCES/);
