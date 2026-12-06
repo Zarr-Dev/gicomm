@@ -365,7 +365,7 @@ signupLink.addEventListener("click", (event) => {
 });
 forgotLink.addEventListener("click", (event) => {
   event.preventDefault();
-  setMode("reset-request");
+  showMessage("Pemulihan password melalui email belum diaktifkan. Hubungi pengelola Gicomm untuk bantuan akun.", "info");
 });
 if (mode === "recovery") setMode("recovery");
 else if (params.get("mode") === "signup" || params.get("mode") === "creator") setMode("signup");
