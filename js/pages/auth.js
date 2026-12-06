@@ -1,4 +1,4 @@
-import { platform } from "../core/platform.js";
+import { platform, checkBackendHealth } from "../core/platform.js";
 import { initMotion } from "../components/interactions.js";
 initMotion();
 
@@ -337,6 +337,10 @@ document.querySelector("#demoLogin")?.addEventListener("click",async()=>{
   button.classList.add("is-loading");
   showMessage("Menyiapkan akun demo pribadi…");
   try{
+    const health=await checkBackendHealth();
+    if(health?.status!=="ok"||health?.database!=="connected") {
+      throw new Error("Layanan autentikasi Gicomm belum siap. Silakan coba lagi setelah backend tersambung.");
+    }
     const {data,error}=await platform.auth.signInDemo();
     if(error) throw error;
     if(!data?.user) throw new Error("Sesi demo tidak berhasil dibuat. Coba kembali.");
