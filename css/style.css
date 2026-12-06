@@ -3458,3 +3458,23 @@ body.dark .account-preferences-form .preference-select select {
   .market-product-skeleton { min-height:280px;padding:10px; }
   .market-product-skeleton .skeleton-cover { height:125px;flex-basis:125px; }
 }
+
+
+/* Layout and privacy options from the account preference center. */
+body[data-columns="2"] .market-product-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+body[data-columns="3"] .market-product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+body[data-columns="4"] .market-product-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+@media (max-width:900px) {
+  body[data-columns="3"] .market-product-grid,
+  body[data-columns="4"] .market-product-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:540px) {
+  body[data-columns="2"] .market-product-grid,
+  body[data-columns="3"] .market-product-grid,
+  body[data-columns="4"] .market-product-grid { grid-template-columns:minmax(0,1fr); }
+}
+body.pref-hide-email #headerAccountEmail,
+body.pref-hide-email #profileEmail,
+body.pref-hide-email .account-readonly-grid > div:first-child { display:none!important; }
+body.pref-sticky-header .market-header { position:sticky;top:0;z-index:80; }
+body:not(.pref-sticky-header) .market-header { position:relative; }
