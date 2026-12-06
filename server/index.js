@@ -120,7 +120,11 @@ function sameOrigin(req) {
   const expected=production
     ?"https://"+process.env.GICOMM_PUBLIC_HOST
     :"http://"+req.headers.host;
-  if(origin!==expected) throw new HttpError(403,"Permintaan lintas origin ditolak.","ORIGIN_REJECTED");
+  const configuredOrigins=String(process.env.GICOMM_ALLOWED_ORIGINS||"")
+    .split(",").map(value=>value.trim()).filter(Boolean);
+  if(origin!==expected&&!configuredOrigins.includes(origin)) {
+    throw new HttpError(403,"Permintaan lintas origin ditolak.","ORIGIN_REJECTED");
+  }
 }
 async function readBody(req) {
   let size=0; const chunks=[];
