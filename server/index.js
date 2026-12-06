@@ -28,12 +28,16 @@ const DEFAULT_ACCOUNT_PREFERENCES = Object.freeze({
   reduceMotion:false, highContrast:false, defaultView:"grid", defaultSort:"newest",
   showDescriptions:true, showSellerInfo:true, showLicenseInfo:true,
   showProductType:true, showCategoryLabel:true, confirmWishlistRemoval:true,
-  animateProductCards:true, preloadProductImages:false
+  animateProductCards:true, preloadProductImages:false,
+  showCampaignBanners:true, showCategoryBrowser:true, hideAccountEmail:false,
+  confirmSignOut:true, openProductsInNewTab:false, searchDescriptions:true,
+  stickyHeader:true, catalogColumns:"auto"
 });
 const PREFERENCE_ENUMS = {
   theme:["light","dark"], accentColor:["violet","blue","rose","green"],
   fontScale:["90","100","110","125"], density:["compact","comfortable","spacious"],
-  defaultView:["grid","list"], defaultSort:["newest","title","price-low","price-high"]
+  defaultView:["grid","list"], defaultSort:["newest","title","price-low","price-high"],
+  catalogColumns:["auto","2","3","4"]
 };
 function readAccountPreferences(userId) {
   const row=db.prepare("SELECT preferences_json FROM account_preferences WHERE user_id=?").get(userId);
