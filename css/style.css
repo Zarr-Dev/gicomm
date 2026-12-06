@@ -3425,3 +3425,36 @@ body.dark.pref-high-contrast { --market-muted:#e3dff2;--market-line:#77708f; }
   .preference-group { grid-template-columns:1fr; }
   .preference-group h4,.preference-toggle { grid-column:1/-1; }
 }
+
+
+.account-preferences-form .preference-group {
+  background:var(--surface-solid);
+}
+.account-preferences-form .preference-group h4 {
+  color:var(--text);
+  font:800 12px "DM Sans",sans-serif;
+}
+.account-preferences-form .preference-select span {
+  color:var(--muted);
+}
+.account-preferences-form .preference-toggle {
+  background:var(--surface-solid);
+}
+.account-preferences-form .preference-toggle:hover {
+  border-color:var(--market-purple);
+  background:var(--market-soft);
+}
+body.dark .account-preferences-form .preference-group,
+body.dark .account-preferences-form .preference-toggle {
+  border-color:var(--line);
+  background:var(--surface-solid);
+}
+body.dark .account-preferences-form .preference-select select {
+  border-color:var(--line);
+  background:var(--surface-solid);
+  color:var(--text);
+}
+@media (max-width:520px) {
+  .market-product-skeleton { min-height:280px;padding:10px; }
+  .market-product-skeleton .skeleton-cover { height:125px;flex-basis:125px; }
+}
