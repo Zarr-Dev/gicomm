@@ -14,7 +14,6 @@ const signupLink = document.querySelector("#signup");
 const forgotLink = document.querySelector("#forgot");
 const bottomLabel = document.querySelector("#authBottomLabel");
 const togglePasswordButton = document.querySelector("#togglePassword");
-const accountTypeInput = document.querySelector("#accountType");
 const modeSwitcher = document.querySelector("#authModeSwitcher");
 const demoLoginButton = document.querySelector("#demoLogin");
 const demoLoginNote = document.querySelector("#demoLoginNote");
@@ -171,13 +170,12 @@ function setMode(nextMode) {
   const isResetRequest = mode === "reset-request";
   if(demoLoginButton) demoLoginButton.hidden=isSignup||isRecovery||isResetRequest;
   if(demoLoginNote) demoLoginNote.hidden=isSignup||isRecovery||isResetRequest;
-  document.querySelector("#accountTypeField").hidden=!isSignup;
+  document.querySelector("#buyerAccountNotice").hidden=!isSignup;
   modeSwitcher.hidden=isRecovery||isResetRequest;
   signInModeButton.classList.toggle("active",!isSignup);
   signUpModeButton.classList.toggle("active",isSignup);
   signInModeButton.setAttribute("aria-selected",String(!isSignup));
   signUpModeButton.setAttribute("aria-selected",String(isSignup));
-  if(isSignup) accountTypeInput.value=params.get("mode")==="creator"?"seller":(accountTypeInput.value||"buyer");
   document.querySelector(".auth-card .eyebrow").textContent =
     isSignup ? "CREATE YOUR ACCOUNT" : isRecovery ? "CHOOSE A NEW PASSWORD" :
     isResetRequest ? "PASSWORD RECOVERY" : "WELCOME BACK";
@@ -244,7 +242,7 @@ async function submit(event) {
       if (password.length < 12) throw new Error("Password harus terdiri dari minimal 12 karakter.");
       if (password !== confirmPasswordInput.value) throw new Error("Konfirmasi password belum sama.");
       const { data, error } = await platform.auth.signUp({
-        email, password, options: { data: { display_name: displayName, account_type: accountTypeInput.value === "seller" ? "seller" : "buyer" } },
+        email, password, options: { data: { display_name: displayName } },
       });
       if (error) throw error;
       if (data.session) window.location.assign(safeNext);
