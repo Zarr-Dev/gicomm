@@ -70,11 +70,9 @@ async function handleGoogleCredential(response) {
   setGoogleHint("Memverifikasi akun Google…");
   try {
     if(!googleAuthConfig?.nonce||!response?.credential) throw new Error("Respons Google tidak lengkap. Silakan coba lagi.");
-    const accountType=mode==="signup"?(accountTypeInput.value==="seller"?"seller":"buyer"):(params.get("mode")==="creator"?"seller":"buyer");
     const result=await platform.auth.signInWithGoogleCredential({
       credential:response.credential,
-      nonce:googleAuthConfig.nonce,
-      account_type:accountType
+      nonce:googleAuthConfig.nonce
     });
     if(result.error) throw result.error;
     const user=result.data?.user;
