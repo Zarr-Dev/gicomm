@@ -32,7 +32,13 @@ const state = {
   query:"",
   sort:"newest",
   view:"grid",
-  catalogError:false
+  catalogError:false,
+  preferences:{
+    theme:"light",accentColor:"violet",fontScale:"100",density:"comfortable",
+    reduceMotion:false,highContrast:false,defaultView:"grid",defaultSort:"newest",
+    showDescriptions:true,showSellerInfo:true,showLicenseInfo:true,showProductType:true,
+    showCategoryLabel:true,confirmWishlistRemoval:true,animateProductCards:true,preloadProductImages:false
+  }
 };
 
 const el = (id) => document.getElementById(id);
@@ -61,14 +67,28 @@ function toast(message) {
   toastTimer=setTimeout(()=>node.classList.remove("show"),2600);
 }
 
-function setThemeUI(theme) {
-  document.body.classList.toggle("dark",theme==="dark");
+function applyMarketplacePreferences(preferences=state.preferences) {
+  state.preferences={...state.preferences,...preferences};
+  const prefs=state.preferences;
+  const body=document.body;
+  body.classList.toggle("dark",prefs.theme==="dark");
+  body.classList.toggle("pref-reduce-motion",Boolean(prefs.reduceMotion));
+  body.classList.toggle("pref-high-contrast",Boolean(prefs.highContrast));
+  body.dataset.accent=prefs.accentColor;
+  body.dataset.fontScale=prefs.fontScale;
+  body.dataset.density=prefs.density;
+  body.dataset.animateCards=String(Boolean(prefs.animateProductCards));
+  state.view=prefs.defaultView==="list"?"list":"grid";
+  state.sort=prefs.defaultSort||"newest";
+  if(el("sort")) el("sort").value=state.sort;
+  updateViewControls();
   document.querySelectorAll("[data-theme-toggle]").forEach((button)=>{
-    const label=theme==="dark"?"Ganti ke tema terang":"Ganti ke tema gelap";
+    const label=prefs.theme==="dark"?"Ganti ke tema terang":"Ganti ke tema gelap";
     button.setAttribute("aria-label",label);
     button.title=label;
   });
 }
+
 
 function syncSearchControls() {
   const clear=el("clearSearchInput");
@@ -214,6 +234,8 @@ async function loadIdentity() {
     if(error||!user) return;
 
     state.user=user;
+    const preferencesResult=await platform.getPreferences();
+    if(!preferencesResult.error&&preferencesResult.data) applyMarketplacePreferences(preferencesResult.data);
     const displayName=user.user_metadata?.display_name||user.email?.split("@")[0]||"Akun";
     const role=user.app_metadata?.role||"buyer";
     const initials=displayName.split(/\s+/).filter(Boolean).slice(0,2).map((part)=>part[0].toUpperCase()).join("")||"G";
@@ -283,6 +305,18 @@ function visibleProducts() {
   return items;
 }
 
+function renderCatalogSkeletons(count=8) {
+  const grid=el("productGrid");
+  const card="<article class='market-product-skeleton' aria-hidden='true'>"+
+    "<div class='skeleton-cover'></div>"+
+    "<div class='skeleton-tags'><i></i><i></i><i></i></div>"+
+    "<div class='skeleton-title'></div>"+
+    "<div class='skeleton-line'></div><div class='skeleton-line short'></div>"+
+    "<div class='skeleton-footer'><i></i><i></i></div>"+
+  "</article>";
+  grid.innerHTML=Array.from({length:count},()=>card).join("");
+  grid.setAttribute("aria-busy","true");
+}
 function renderProducts() {
   const items=visibleProducts();
   const hasFilters=Boolean(state.query)||state.category!=="all";
@@ -297,7 +331,7 @@ function renderProducts() {
   grid.innerHTML=items.map((product)=>{
     const category=state.categories.find((item)=>item.id===product.category_id)?.name||"Digital";
     const cover=product.cover_url
-      ?'<img src="'+escapeHTML(product.cover_url)+'" alt="'+escapeHTML(product.title)+'" loading="lazy">'
+      ?'<img src="'+escapeHTML(product.cover_url)+'" alt="'+escapeHTML(product.title)+'" loading="'+(state.preferences.preloadProductImages?"eager":"lazy")+'">'
       :'<span aria-hidden="true">G</span>';
     const saved=state.saved.has(product.id);
     const saving=state.saving.has(product.id);
@@ -306,15 +340,19 @@ function renderProducts() {
     return '<article class="market-product-card">'+
       '<a class="market-product-cover" href="'+href+'" aria-label="Lihat '+escapeHTML(product.title)+'">'+cover+'</a>'+
       '<div class="market-product-info">'+
-        '<div class="market-product-tags"><span>'+escapeHTML(product.type_name||"Produk digital")+'</span><span>'+escapeHTML(category)+'</span><span class="market-license-tag">'+escapeHTML(LICENSE_LABELS[product.license_type]||"Personal Use")+'</span></div>'+
+        '<div class="market-product-tags">'+
+          (state.preferences.showProductType?'<span>'+escapeHTML(product.type_name||"Produk digital")+'</span>':"")+
+          (state.preferences.showCategoryLabel?'<span>'+escapeHTML(category)+'</span>':"")+
+          (state.preferences.showLicenseInfo?'<span class="market-license-tag">'+escapeHTML(LICENSE_LABELS[product.license_type]||"Personal Use")+'</span>':"")+
+        '</div>'+
         '<h3><a href="'+href+'">'+escapeHTML(product.title)+'</a></h3>'+
-        '<p>'+escapeHTML(product.description||"Karya digital dari kreator Gicomm.")+'</p>'+
+        (state.preferences.showDescriptions?'<p>'+escapeHTML(product.description||"Karya digital dari kreator Gicomm.")+'</p>':"")+
         '<div class="market-product-bottom"><span class="market-product-price">'+formatPrice(product.price,product.currency)+'</span>'+
           '<div class="market-product-actions"><a href="'+href+'">Detail</a>'+
           '<button type="button" data-save="'+escapeHTML(product.id)+'" aria-label="'+(saved?"Hapus dari wishlist":"Simpan ke wishlist")+
           '" aria-pressed="'+String(saved)+'" '+(saving?"disabled":"")+'>'+(saving?"…":saved?"♥":"♡")+'</button></div>'+
         '</div>'+
-        '<span class="market-product-seller">Karya '+escapeHTML(product.seller_name||"Kreator Gicomm")+'</span>'+
+        (state.preferences.showSellerInfo?'<span class="market-product-seller">Karya '+escapeHTML(product.seller_name||"Kreator Gicomm")+'</span>':"")+
       '</div></article>';
   }).join("");
 
@@ -344,8 +382,8 @@ function showCatalogError(error) {
 async function loadCatalog() {
   state.catalogError=false;
   el("catalogStatus").hidden=true;
-  el("resultText").textContent="Memuat karya digital...";
-  el("productGrid").setAttribute("aria-busy","true");
+  el("resultText").textContent="Menyiapkan etalase...";
+  renderCatalogSkeletons();
 
   const [categoryResult,productResult]=await Promise.all([
     platform.from("categories").select("id,name,slug,description")
@@ -408,6 +446,11 @@ async function toggleSaved(productId,button) {
   }
 
   const exists=state.saved.has(productId);
+  if(exists&&state.preferences.confirmWishlistRemoval&&!window.confirm("Hapus produk ini dari wishlist?")) {
+    state.saving.delete(productId);
+    if(button) {button.disabled=false;button.textContent="♥";}
+    return;
+  }
   try {
     const result=exists
       ?await platform.from("saved_products").delete().eq("user_id",state.user.id).eq("product_id",productId)
@@ -590,7 +633,11 @@ document.querySelectorAll("[data-theme-toggle]").forEach((button)=>{
   button.addEventListener("click",()=>{
     const next=document.body.classList.contains("dark")?"light":"dark";
     setTheme(next);
-    setThemeUI(next);
+    applyMarketplacePreferences({...state.preferences,theme:next});
+    if(state.user) {
+      const saved=await platform.updatePreferences({theme:next});
+      if(saved.error) toast("Tema diterapkan sementara; gagal disimpan ke akun.");
+    }
   });
 });
 
@@ -616,7 +663,7 @@ function initSectionNavigation() {
   sections.forEach((section)=>observer.observe(section));
 }
 
-setThemeUI(getTheme());
+applyMarketplacePreferences({...state.preferences,theme:getTheme()});
 syncSearchControls();
 initCampaignCarousel();
 void loadCampaignBanners();
