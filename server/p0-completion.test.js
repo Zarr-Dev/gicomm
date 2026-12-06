@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read=(path)=>readFile(new URL(path,import.meta.url),"utf8");
-const [login,auth,api,backend,db,dashboard,dashboardJs,admin,adminJs,marketplace,marketplaceJs,product,productJs,styles]=await Promise.all([
+const [login,auth,api,backend,db,dashboard,dashboardJs,admin,adminJs,marketplace,marketplaceJs,product,productJs,styles,loadingStyles]=await Promise.all([
   read("../login.html"),read("../js/pages/auth.js"),read("../js/adapters/api.js"),read("./index.js"),
   read("./db.js"),read("../dashboard.html"),read("../js/pages/dashboard.js"),read("../admin.html"),
   read("../js/pages/admin.js"),read("../index.html"),read("../js/pages/marketplace.js"),
-  read("../product.html"),read("../js/pages/product.js"),read("../css/p0-completion.css")
+  read("../product.html"),read("../js/pages/product.js"),read("../css/p0-completion.css"),read("../css/style.css")
 ]);
 
 test("demo sign-in is a dedicated, rate-limited backend flow",()=>{
@@ -82,7 +82,7 @@ test("new email and Google identities are always created as Buyer",()=>{
   assert.match(register,/const role="buyer"/);
   assert.doesNotMatch(register,/account_type.*seller/);
   assert.match(backend,/function signInGoogleUser\(res,profile\)/);
-  assert.match(backend,/function signInGoogleUser\(res,profile\)[\\s\\S]{0,2200}?const role="buyer"/);
+  assert.match(backend,/function signInGoogleUser\(res,profile\)[\s\S]{0,2200}?const role="buyer"/);
   assert.doesNotMatch(backend,/signInGoogleUser\(res,profile,accountType\)/);
   assert.match(login,/id="buyerAccountNotice"/);
   assert.doesNotMatch(login,/<option value="seller">/);
@@ -108,7 +108,7 @@ test("marketplace uses a vertical shimmer skeleton while catalog data is loading
   assert.match(marketplace,/class="market-product-skeleton"/);
   assert.match(marketplaceJs,/function renderCatalogSkeletons/);
   assert.match(marketplaceJs,/renderCatalogSkeletons\(\)/);
-  assert.match(styles,/gicomm-skeleton-drop/);
+  assert.match(loadingStyles,/gicomm-skeleton-drop/);
   assert.match(styles,/pref-reduce-motion/);
 });
 
