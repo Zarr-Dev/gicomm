@@ -111,6 +111,27 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(buyerRegister.payload.data.user.app_metadata.role, "buyer");
   const buyerCookie = buyerRegister.cookie;
 
+  const guestPreferences=await jsonRequest("/api/preferences");
+  assert.equal(guestPreferences.response.status,401);
+  const defaultPreferences=await jsonRequest("/api/preferences",{cookie:buyerCookie});
+  assert.equal(defaultPreferences.response.status,200);
+  assert.equal(defaultPreferences.payload.data.theme,"light");
+  assert.equal(defaultPreferences.payload.data.defaultView,"grid");
+  const savedPreferences=await jsonRequest("/api/preferences",{
+    method:"POST",cookie:buyerCookie,
+    body:{preferences:{theme:"dark",fontScale:"110",reduceMotion:true}}
+  });
+  assert.equal(savedPreferences.response.status,200);
+  assert.equal(savedPreferences.payload.data.theme,"dark");
+  assert.equal(savedPreferences.payload.data.reduceMotion,true);
+  const invalidPreferences=await jsonRequest("/api/preferences",{
+    method:"POST",cookie:buyerCookie,
+    body:{preferences:{role:"seller"}}
+  });
+  assert.equal(invalidPreferences.response.status,400);
+  const persistedPreferences=await jsonRequest("/api/preferences",{cookie:buyerCookie});
+  assert.equal(persistedPreferences.payload.data.fontScale,"110");
+
   const fixedDemoLogin = await jsonRequest("/api/auth/login", {
     method:"POST",
     body:{email:"demo-buyer@gicomm.invalid",password:"Gicomm-Demo-2026!"}
