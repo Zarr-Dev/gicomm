@@ -103,6 +103,12 @@ test("Google sign-in integration requests a server nonce and posts a credential"
   assert.match(script, /ux_mode:"popup"/);
 });
 
+test("forgot-password link clearly reports that email recovery is not enabled",()=>{
+  assert.match(script,/Pemulihan password melalui email belum diaktifkan/);
+  assert.match(script,/forgotLink\.addEventListener\("click"/);
+  assert.match(script,/showMessage\("Pemulihan password melalui email belum diaktifkan/);
+});
+
 test("Join page exposes explicit sign-in/sign-up and Buyer-first policy", () => {
   assert.match(html, /authModeSwitcher/);
   assert.match(html, /authModeSignin/);
