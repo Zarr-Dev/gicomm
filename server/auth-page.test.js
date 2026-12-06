@@ -60,14 +60,16 @@ test("Join layout scrolls naturally and never clips signup on short or narrow sc
   assert.match(css, /body\.auth\s*\{[^}]*height:\s*auto;[^}]*overflow-y:\s*auto/s);
   assert.match(css, /\.auth-page\s*\{[^}]*max-height:\s*none;[^}]*overflow:\s*visible/s);
   assert.match(css, /\.auth-card\s*\{[^}]*padding:/s);
-  assert.match(css, /@media\s*\(max-width:\s*520px\)/);
+  assert.match(css, /@media\\s*\\(max-width:\\s*560px\\)/);
   assert.match(css, /body\.auth\[data-auth-mode="signup"\]/);
 });
 
 test("demo sign-in is available as a separate marketplace entry action",()=>{
   assert.match(html,/id="demoLogin"/);
   assert.match(script,/signInDemo\(\)/);
-  assert.match(html,/Akun demo dibuat terpisah/);
+  assert.match(html,/Akun demo bersifat sementara/);
+  assert.match(html,/id="demoLoginNote"/);
+  assert.match(script,/demoLoginNote\.hidden=isSignup\|\|isRecovery\|\|isResetRequest/);
 });
 
 test("Google sign-in integration requests a server nonce and posts a credential", () => {
