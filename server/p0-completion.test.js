@@ -76,6 +76,42 @@ test("out-of-scope purchase controls stay explicitly unavailable in P0",()=>{
   assert.match(dashboardJs,/Sistem checkout dan pembayaran belum diaktifkan/);
 });
 
+
+test("new email and Google identities are always created as Buyer",()=>{
+  const register=backend.slice(backend.indexOf('url.pathname==="/api/auth/register"'),backend.indexOf('url.pathname==="/api/auth/login"'));
+  const google=backend.slice(backend.indexOf("function signInGoogleUser"),backend.indexOf("async function uploadCampaignBanner"));
+  assert.match(register,/const role="buyer"/);
+  assert.doesNotMatch(register,/account_type.*seller/);
+  assert.match(google,/const role="buyer"/);
+  assert.doesNotMatch(google,/accountType/);
+  assert.match(login,/id="buyerAccountNotice"/);
+  assert.doesNotMatch(login,/<option value="seller">/);
+  assert.doesNotMatch(auth,/accountTypeInput/);
+  assert.match(auth,/display_name: displayName/);
+  assert.match(dashboardJs,/verifikasi, penilaian, dan onboarding resmi/);
+});
+
+test("account preferences are persisted and validated server-side",()=>{
+  assert.match(db,/CREATE TABLE IF NOT EXISTS account_preferences/);
+  assert.match(backend,/DEFAULT_ACCOUNT_PREFERENCES/);
+  assert.match(backend,/validatePreferencePatch/);
+  assert.match(backend,/url.pathname==="\\/api\\/preferences"/);
+  assert.match(backend,/UNKNOWN_PREFERENCE/);
+  assert.match(api,/async getPreferences\(\)/);
+  assert.match(api,/async updatePreferences\(preferences\)/);
+  assert.match(dashboardJs,/accountPreferencesForm/);
+  assert.match(dashboardJs,/platform.updatePreferences/);
+  assert.match(marketplaceJs,/applyMarketplacePreferences/);
+});
+
+test("marketplace uses a vertical shimmer skeleton while catalog data is loading",()=>{
+  assert.match(marketplace,/class="market-product-skeleton"/);
+  assert.match(marketplaceJs,/function renderCatalogSkeletons/);
+  assert.match(marketplaceJs,/renderCatalogSkeletons\(\)/);
+  assert.match(styles,/gicomm-skeleton-drop/);
+  assert.match(styles,/pref-reduce-motion/);
+});
+
 test("all pages load the shared P0 additions without replacing the existing design system",()=>{
   for(const html of [login,dashboard,admin,marketplace,product]) {
     assert.match(html,/css\/p0-completion\.css/);
