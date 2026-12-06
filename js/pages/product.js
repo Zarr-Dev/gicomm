@@ -11,6 +11,11 @@ const state = { user: null, product: null, saved: false };
 const escapeHTML = (value = "") => String(value).replace(/[&<>"']/g, (c) => ({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
+const LICENSE_LABELS={
+  personal:"Personal Use",commercial:"Commercial Use",mit:"MIT License","apache-2.0":"Apache License 2.0",
+  "gpl-3.0-only":"GNU General Public License v3.0","cc-by-4.0":"Creative Commons Attribution 4.0",
+  "cc-by-nc-4.0":"Creative Commons Attribution-NonCommercial 4.0",custom:"Lisensi khusus kreator"
+};
 const money = (value, currency = "IDR") => {
   try {
     return new Intl.NumberFormat("id-ID", { style:"currency", currency, maximumFractionDigits:0 }).format(Number(value || 0));
@@ -38,7 +43,7 @@ async function loadProduct() {
 
   const { data: product, error } = await platform
     .from("products")
-    .select("id,seller_id,product_type_id,category_id,title,slug,description,price,currency,created_at")
+    .select("id,seller_id,product_type_id,category_id,title,slug,description,price,currency,license_type,license_terms,created_at")
     .eq("id", productId)
     .eq("status", "published")
     .maybeSingle();
@@ -58,6 +63,10 @@ async function loadProduct() {
   $("productType").textContent = type.data?.name || "Produk digital";
   $("productCategory").textContent = category.data?.name || "Digital";
   $("productSeller").textContent = "Dibuat oleh " + (seller.data?.display_name || "Kreator Gicomm");
+  const licenseType=product.license_type||"personal";
+  $("productLicense").textContent=LICENSE_LABELS[licenseType]||"Lisensi tidak diketahui";
+  $("productLicenseTerms").textContent=product.license_terms||"Kreator belum menambahkan ketentuan tambahan. Gunakan sesuai lingkup lisensi yang dinyatakan dan hubungi kreator untuk klarifikasi.";
+  $("productLicenseTerms").hidden=!product.license_terms;
 
   if (asset.data?.asset_path) {
     const { data: signed, error: signedError } = await platform.storage
