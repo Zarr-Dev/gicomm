@@ -159,6 +159,21 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(categories.payload.data.length, 1);
   assert.equal(types.payload.data.length, 1);
 
+  const invalidCustomLicense=await jsonRequest("/api/data/products",{
+    method:"POST",cookie:sellerCookie,
+    body:{action:"insert",payload:{product_type_id:types.payload.data[0].id,category_id:categories.payload.data[0].id,title:"Missing License Terms",slug:"missing-license-terms",description:"Invalid custom license.",price:0,license_type:"custom"}}
+  });
+  assert.equal(invalidCustomLicense.response.status,400);
+  assert.equal(invalidCustomLicense.payload.error.code,"INVALID_LICENSE");
+
+  const adminPublishedProduct=await jsonRequest("/api/data/products",{
+    method:"POST",cookie:adminCookie,
+    body:{action:"insert",returning:true,payload:{product_type_id:types.payload.data[0].id,category_id:categories.payload.data[0].id,title:"Admin Published Listing",slug:"admin-published-listing",description:"Created by an Admin directly into the published state.",price:5000,status:"published",license_type:"commercial",license_terms:"Commercial use permitted for the project owner."}}
+  });
+  assert.equal(adminPublishedProduct.response.status,201);
+  assert.equal(adminPublishedProduct.payload.data.status,"published");
+  assert.equal(adminPublishedProduct.payload.data.license_type,"commercial");
+
   const product = await jsonRequest("/api/data/products", {
     method: "POST",
     cookie: sellerCookie,
