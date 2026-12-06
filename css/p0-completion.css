@@ -1,0 +1,60 @@
+/* P0 completion: scoped additions for demo entry, account settings and license disclosure. */
+.auth-demo-button {
+  display:flex; align-items:center; gap:12px; width:100%; min-height:58px;
+  margin:16px 0 7px; padding:12px 15px; border:1px solid rgba(93,82,174,.25);
+  border-radius:14px; background:rgba(93,82,174,.055); color:inherit;
+  text-align:left; cursor:pointer; transition:border-color .18s ease,background .18s ease,transform .18s ease;
+}
+.auth-demo-button:hover:not(:disabled) { border-color:rgba(93,82,174,.65); background:rgba(93,82,174,.10); transform:translateY(-1px); }
+.auth-demo-button:focus-visible { outline:3px solid rgba(93,82,174,.3); outline-offset:2px; }
+.auth-demo-button:disabled { opacity:.6; cursor:wait; }
+.auth-demo-button > span:first-child { display:grid; place-items:center; width:34px; height:34px; flex:0 0 34px; border-radius:10px; background:rgba(93,82,174,.13); font-size:18px; }
+.auth-demo-button > span:nth-child(2) { display:flex; flex:1; min-width:0; flex-direction:column; gap:3px; }
+.auth-demo-button strong { font-size:13px; font-weight:800; }
+.auth-demo-button small { color:var(--muted,#777); font-size:11px; }
+.auth-demo-button > span:last-child { font-size:17px; }
+.auth-demo-note { margin:0 2px 12px; color:var(--muted,#777); font-size:10px; line-height:1.55; }
+
+.dash-title-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:10px; }
+.account-mode-pill { display:inline-flex; align-items:center; min-height:28px; padding:6px 10px; border:1px solid rgba(178,120,35,.28); border-radius:999px; background:rgba(210,151,57,.10); color:#91601b; font-size:9px; font-weight:800; letter-spacing:.06em; }
+.account-demo-notice { margin-bottom:14px; padding:14px 16px; border:1px solid rgba(178,120,35,.25); border-radius:13px; background:rgba(210,151,57,.08); }
+.account-demo-notice strong { display:block; margin-bottom:4px; font-size:13px; }
+.account-demo-notice p { margin:0; color:var(--muted,#777); font-size:11px; line-height:1.65; }
+.account-settings-form { gap:13px; }
+.account-settings-form label, .account-security-card label { display:grid; gap:6px; font-size:12px; font-weight:700; }
+.account-settings-form input, .account-settings-form textarea, .account-security-card input {
+  width:100%; min-height:42px; padding:10px 12px; border:1px solid var(--border,#ddd);
+  border-radius:10px; background:var(--surface,#fff); color:inherit; font:inherit; font-size:13px;
+}
+.account-settings-form textarea { min-height:82px; resize:vertical; }
+.account-settings-form label small { color:var(--muted,#777); font-size:10px; font-weight:500; }
+.account-readonly-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.account-readonly-grid > div { display:grid; gap:5px; padding:11px 12px; border:1px solid var(--border,#ddd); border-radius:10px; min-width:0; }
+.account-readonly-grid small { color:var(--muted,#777); font-size:9px; font-weight:800; letter-spacing:.08em; }
+.account-readonly-grid strong { overflow-wrap:anywhere; font-size:12px; }
+.account-security-card { display:grid; gap:12px; margin-top:16px; padding:17px; border:1px solid var(--border,#ddd); border-radius:14px; }
+.account-security-card h3 { margin:4px 0 0; font-size:16px; }
+.account-security-card p { margin:0; color:var(--muted,#777); font-size:12px; line-height:1.7; }
+.account-security-card form { display:grid; gap:12px; }
+.account-security-card button { justify-self:start; }
+.seller-license-meta, .license-helper { color:var(--muted,#777); font-size:10px; line-height:1.55; }
+.market-product-tags .market-license-tag { border:1px solid rgba(93,82,174,.19); background:rgba(93,82,174,.07); color:var(--accent,#5d52ae); }
+
+.product-license-card { display:grid; gap:10px; margin:16px 0 20px; padding:16px; border:1px solid var(--border,#dedee7); border-radius:15px; background:rgba(93,82,174,.035); }
+.product-license-card > div { display:flex; align-items:center; gap:10px; }
+.product-license-icon { display:grid; place-items:center; width:34px; height:34px; flex:0 0 34px; border-radius:10px; background:rgba(93,82,174,.11); color:var(--accent,#5d52ae); font-size:18px; }
+.product-license-card > div > span:last-child { display:grid; gap:3px; }
+.product-license-card > div small { color:var(--muted,#777); font-size:9px; font-weight:800; letter-spacing:.1em; }
+.product-license-card strong { font-size:13px; }
+.product-license-card p { margin:0; font-size:12px; line-height:1.7; white-space:pre-wrap; }
+.product-license-disclaimer { color:var(--muted,#777); font-size:10px; line-height:1.6; }
+
+body.dark .account-demo-notice { background:rgba(210,151,57,.08); }
+body.dark .product-license-card { background:rgba(160,146,255,.055); border-color:rgba(180,174,220,.2); }
+body.dark .market-product-tags .market-license-tag { background:rgba(160,146,255,.10); border-color:rgba(160,146,255,.22); color:#c0b8ff; }
+
+@media (max-width:680px) {
+  .dash-title-actions { justify-content:flex-start; }
+  .account-readonly-grid { grid-template-columns:1fr; }
+  .auth-demo-button { min-height:54px; }
+}
