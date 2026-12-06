@@ -45,6 +45,19 @@ function money(value) {
   }).format(Number(value || 0));
 }
 
+function updateProfileCompletion() {
+  const fields=[profileRecord.display_name,profileRecord.username,profileRecord.bio,profileRecord.website_url];
+  const complete=fields.filter(value=>String(value||"").trim()).length;
+  const percent=Math.round(complete/fields.length*100);
+  const label=$("#profileCompletionText");
+  const value=$("#profileCompletionPercent");
+  const bar=document.querySelector(".progress .line i");
+  if(label) label.textContent=complete===fields.length?"Profil lengkap":"Identitas profil "+complete+" dari "+fields.length;
+  if(value) value.textContent=percent+"%";
+  if(bar) bar.style.width=percent+"%";
+}
+updateProfileCompletion();
+
 function showContent(title, subtitle, content) {
   tabTitle.textContent = title;
   tabSubtitle.textContent = subtitle;
@@ -365,6 +378,7 @@ function renderSettings() {
       if(result.error) throw result.error;
       profileRecord=result.data||profileRecord;
       authContext.profile=profileRecord;
+      updateProfileCompletion();
       displayName=profileRecord.display_name||displayName;
       initials=displayName.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0].toUpperCase()).join("")||"G";
       $("#accountWelcome").textContent=", "+displayName+".";
