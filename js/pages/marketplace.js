@@ -17,6 +17,10 @@ const CATEGORY_VISUALS = {
   games:{icon:"◈",detail:"Game dan konten interaktif"},
   "films-media":{icon:"▷",detail:"Film dan media digital"}
 };
+const LICENSE_LABELS={
+  personal:"Personal Use",commercial:"Commercial Use",mit:"MIT License","apache-2.0":"Apache 2.0",
+  "gpl-3.0-only":"GNU GPL 3.0","cc-by-4.0":"CC BY 4.0","cc-by-nc-4.0":"CC BY-NC 4.0",custom:"Custom License"
+};
 
 const state = {
   user:null,
@@ -219,7 +223,7 @@ async function loadIdentity() {
     el("headerAccountName").textContent=displayName;
     el("headerAccountEmail").textContent=user.email||"";
     el("headerAccountAvatar").textContent=initials;
-    el("headerAccountRole").textContent=role==="admin"?"Administrator":role==="seller"?"Seller":"Member";
+    el("headerAccountRole").textContent=user.app_metadata?.is_demo?"Demo · Buyer":role==="admin"?"Administrator":role==="seller"?"Seller":"Member";
     el("headerSellerStudio").hidden=role!=="seller";
     if(role==="admin") el("adminLink").hidden=false;
 
@@ -302,7 +306,7 @@ function renderProducts() {
     return '<article class="market-product-card">'+
       '<a class="market-product-cover" href="'+href+'" aria-label="Lihat '+escapeHTML(product.title)+'">'+cover+'</a>'+
       '<div class="market-product-info">'+
-        '<div class="market-product-tags"><span>'+escapeHTML(product.type_name||"Produk digital")+'</span><span>'+escapeHTML(category)+'</span></div>'+
+        '<div class="market-product-tags"><span>'+escapeHTML(product.type_name||"Produk digital")+'</span><span>'+escapeHTML(category)+'</span><span class="market-license-tag">'+escapeHTML(LICENSE_LABELS[product.license_type]||"Personal Use")+'</span></div>'+
         '<h3><a href="'+href+'">'+escapeHTML(product.title)+'</a></h3>'+
         '<p>'+escapeHTML(product.description||"Karya digital dari kreator Gicomm.")+'</p>'+
         '<div class="market-product-bottom"><span class="market-product-price">'+formatPrice(product.price,product.currency)+'</span>'+
@@ -346,7 +350,7 @@ async function loadCatalog() {
   const [categoryResult,productResult]=await Promise.all([
     platform.from("categories").select("id,name,slug,description")
       .eq("is_active",true).order("name"),
-    platform.from("products").select("id,seller_id,product_type_id,category_id,title,slug,description,price,currency,created_at")
+    platform.from("products").select("id,seller_id,product_type_id,category_id,title,slug,description,price,currency,license_type,license_terms,created_at")
       .eq("status","published").order("created_at",{ascending:false})
   ]);
 
