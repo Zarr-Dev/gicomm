@@ -28,6 +28,8 @@ Never commit .env, production credentials, or the SQLite database file. The firs
 ## P0 API scope
 
 - Authentication: register, sign in, sign out, current identity, password update endpoint.
+- Demo access: a rate-limited sign-in route creates an isolated Buyer account, profile and seeded wishlist; demo accounts are visibly flagged and periodically cleaned up.
+- Product license declarations: Seller/Administrator metadata supports standard and custom license labels with creator-provided terms. License changes pass through the same review workflow as other published metadata.
 - Authorization: server-side Buyer, Seller, and Admin checks.
 - Profiles: private owner profile lookup and limited public creator display names.
 - Catalog: published product reads, category/type taxonomy, search/filter/sort query operations.
@@ -41,7 +43,7 @@ All query identifiers and columns are allowlisted by the server. SQL values are 
 
 ## P0 exclusions
 
-Checkout, payments, orders, purchase entitlements, private downloads, email delivery/password-recovery emails, and file uploads are not active. The frontend deliberately keeps file upload controls disabled. A successful product review publishes metadata only; it does not deliver a downloadable file.
+Checkout, payments, orders, purchase entitlements, private downloads, email delivery/password-recovery emails, and product file uploads are not active. License labels are disclosure metadata only; they do not enforce legal rights or grant purchase/download entitlements. The frontend deliberately keeps file upload controls disabled. A successful product review publishes metadata only; it does not deliver a downloadable file.
 
 ## Storage and deployment notes
 
