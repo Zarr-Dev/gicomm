@@ -630,7 +630,7 @@ el("retryCatalog").addEventListener("click",async()=>{
 });
 
 document.querySelectorAll("[data-theme-toggle]").forEach((button)=>{
-  button.addEventListener("click",()=>{
+  button.addEventListener("click",async()=>{
     const next=document.body.classList.contains("dark")?"light":"dark";
     setTheme(next);
     applyMarketplacePreferences({...state.preferences,theme:next});
