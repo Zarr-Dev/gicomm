@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="360" viewBox="0 0 1120 360" role="img" aria-labelledby="title desc">
+  <title id="title">How discovery works on Gicomm</title>
+  <desc id="desc">Buyer discovers and reviews digital work, then signs in to save it to a private wishlist. Approved Sellers submit drafts for Admin review before publication.</desc>
+  <defs>
+    <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7b68d2"/><stop offset="1" stop-color="#5846ad"/></linearGradient>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 6 3 0 6Z" fill="#9c91c8"/></marker>
+  </defs>
+  <rect width="1120" height="360" rx="22" fill="#f8f7fc"/>
+  <g font-family="Inter,Arial,sans-serif">
+    <text x="38" y="43" fill="#7969c7" font-size="12" font-weight="800" letter-spacing="2">BUYER JOURNEY</text>
+    <g transform="translate(38 66)">
+      <rect width="290" height="122" rx="17" fill="#fff" stroke="#e8e4f2"/>
+      <circle cx="35" cy="36" r="18" fill="#eeeaff"/>
+      <text x="35" y="42" fill="#6956c3" text-anchor="middle" font-size="17" font-weight="800">1</text>
+      <text x="68" y="40" fill="#302a43" font-size="17" font-weight="800">Discover</text>
+      <text x="22" y="78" fill="#777286" font-size="13">Search the catalog, explore categories</text>
+      <text x="22" y="98" fill="#777286" font-size="13">and sort published digital works.</text>
+    </g>
+    <path d="M335 127h55" stroke="#9c91c8" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <g transform="translate(400 66)">
+      <rect width="290" height="122" rx="17" fill="#fff" stroke="#e8e4f2"/>
+      <circle cx="35" cy="36" r="18" fill="#eeeaff"/>
+      <text x="35" y="42" fill="#6956c3" text-anchor="middle" font-size="17" font-weight="800">2</text>
+      <text x="68" y="40" fill="#302a43" font-size="17" font-weight="800">Understand</text>
+      <text x="22" y="78" fill="#777286" font-size="13">Review product details, creator identity</text>
+      <text x="22" y="98" fill="#777286" font-size="13">and the declared license terms.</text>
+    </g>
+    <path d="M697 127h55" stroke="#9c91c8" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <g transform="translate(762 66)">
+      <rect width="320" height="122" rx="17" fill="#fff" stroke="#e8e4f2"/>
+      <circle cx="35" cy="36" r="18" fill="#eeeaff"/>
+      <text x="35" y="42" fill="#6956c3" text-anchor="middle" font-size="17" font-weight="800">3</text>
+      <text x="68" y="40" fill="#302a43" font-size="17" font-weight="800">Save</text>
+      <text x="22" y="78" fill="#777286" font-size="13">Sign in as a Buyer and keep interesting</text>
+      <text x="22" y="98" fill="#777286" font-size="13">works in your personal wishlist.</text>
+    </g>
+    <text x="38" y="230" fill="#7969c7" font-size="12" font-weight="800" letter-spacing="2">CREATOR REVIEW FLOW</text>
+    <g transform="translate(38 251)">
+      <rect width="235" height="74" rx="14" fill="#eeeaff"/>
+      <text x="18" y="30" fill="#54439e" font-size="15" font-weight="800">Approved Seller</text>
+      <text x="18" y="52" fill="#756ba0" font-size="12">Creates a listing draft</text>
+    </g>
+    <path d="M280 288h34" stroke="#9c91c8" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <g transform="translate(324 251)">
+      <rect width="235" height="74" rx="14" fill="#fff0df"/>
+      <text x="18" y="30" fill="#885537" font-size="15" font-weight="800">Submit for review</text>
+      <text x="18" y="52" fill="#9c785e" font-size="12">Listing enters moderation queue</text>
+    </g>
+    <path d="M566 288h34" stroke="#9c91c8" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <g transform="translate(610 251)">
+      <rect width="205" height="74" rx="14" fill="#e5f3fa"/>
+      <text x="18" y="30" fill="#3c6f8c" font-size="15" font-weight="800">Admin review</text>
+      <text x="18" y="52" fill="#5f8294" font-size="12">Approve or request changes</text>
+    </g>
+    <path d="M822 288h34" stroke="#9c91c8" stroke-width="2.5" marker-end="url(#arrow)"/>
+    <g transform="translate(866 251)">
+      <rect width="216" height="74" rx="14" fill="url(#violet)"/>
+      <text x="18" y="30" fill="#fff" font-size="15" font-weight="800">Published</text>
+      <text x="18" y="52" fill="#e8e2ff" font-size="12">Visible in the public catalog</text>
+    </g>
+  </g>
+</svg>
