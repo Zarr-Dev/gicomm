@@ -10,6 +10,8 @@ const displayNameInput = document.querySelector("#displayName");
 const confirmPasswordInput = document.querySelector("#confirmPassword");
 const message = document.querySelector("#authMessage");
 const submitButton = form.querySelector('button[type="submit"], button:not([type])');
+const submitButtonLabel = document.querySelector("#submitButtonLabel");
+let submitInProgress = false;
 const signupLink = document.querySelector("#signup");
 const forgotLink = document.querySelector("#forgot");
 const bottomLabel = document.querySelector("#authBottomLabel");
@@ -88,6 +90,7 @@ async function handleGoogleCredential(response) {
 }
 
 async function initializeGoogleSignIn() {
+  if(mode==="recovery"||mode==="reset-request") return;
   const section=document.querySelector("#googleAuthSection");
   const host=document.querySelector("#googleSignInButtonHost");
   const fallback=document.querySelector("#googleSignInUnavailable");
@@ -166,6 +169,7 @@ function setMode(nextMode) {
   const isSignup = mode === "signup";
   const isRecovery = mode === "recovery";
   const isResetRequest = mode === "reset-request";
+
   if(demoLoginButton) demoLoginButton.hidden=isSignup||isRecovery||isResetRequest;
   if(demoLoginNote) demoLoginNote.hidden=isSignup||isRecovery||isResetRequest;
   document.querySelector("#buyerAccountNotice").hidden=!isSignup;
@@ -174,18 +178,21 @@ function setMode(nextMode) {
   signUpModeButton.classList.toggle("active",isSignup);
   signInModeButton.setAttribute("aria-selected",String(!isSignup));
   signUpModeButton.setAttribute("aria-selected",String(isSignup));
+
   document.querySelector(".auth-card .eyebrow").textContent =
-    isSignup ? "CREATE YOUR ACCOUNT" : isRecovery ? "CHOOSE A NEW PASSWORD" :
-    isResetRequest ? "PASSWORD RECOVERY" : "WELCOME BACK";
+    isSignup ? "BUAT AKUN BARU" : isRecovery ? "PASSWORD BARU" :
+    isResetRequest ? "PEMULIHAN AKUN" : "SELAMAT DATANG";
   document.querySelector(".auth-card h1").textContent =
-    isSignup ? "Join Gicomm." : isRecovery ? "Set a new password." :
-    isResetRequest ? "Reset your password." : "Sign in to Gicomm.";
+    isSignup ? "Buat akun Gicomm." : isRecovery ? "Perbarui password." :
+    isResetRequest ? "Pemulihan password." : "Masuk ke Gicomm.";
   document.querySelector(".auth-heading > .muted").textContent =
-    isSignup ? "Create an account to discover and manage digital products." :
-    isRecovery ? "Choose a new password for your Gicomm account." :
-    isResetRequest ? "Enter your account email and we will send a recovery link." :
-    "Access your library, saved products, and dashboard.";
+    isSignup ? "Buat akun Buyer untuk menjelajahi dan menyimpan karya digital." :
+    isRecovery ? "Gunakan password baru yang kuat untuk akun Gicomm." :
+    isResetRequest ? "Masukkan email akun untuk meminta petunjuk pemulihan." :
+    "Masuk untuk mengakses akun, katalog, dan wishlist pribadimu.";
+
   document.querySelector("#displayNameField").hidden = !isSignup;
+  displayNameInput.required = isSignup;
   document.querySelector("#emailField").hidden = isRecovery;
   document.querySelector("#passwordField").hidden = isResetRequest;
   document.querySelector("#confirmPasswordField").hidden = !(isSignup || isRecovery);
@@ -195,18 +202,28 @@ function setMode(nextMode) {
     isRecovery ? "Password baru" : "Password";
   document.querySelector("#passwordHint").hidden = !isSignup && !isRecovery;
   togglePasswordButton.hidden = isResetRequest;
+
   passwordInput.autocomplete = isRecovery || isSignup ? "new-password" : "current-password";
   passwordInput.required = !isResetRequest;
   passwordInput.minLength = isSignup || isRecovery ? 12 : 0;
   emailInput.required = !isRecovery;
   confirmPasswordInput.required = isSignup || isRecovery;
   confirmPasswordInput.minLength = isSignup || isRecovery ? 12 : 0;
+
+  // Avoid carrying a previously entered password into a different auth flow.
+  passwordInput.value = "";
+  passwordInput.type = "password";
   confirmPasswordInput.value = "";
   confirmPasswordInput.setCustomValidity("");
+  togglePasswordButton.textContent = "Lihat";
+  togglePasswordButton.setAttribute("aria-label","Tampilkan password");
+  togglePasswordButton.setAttribute("aria-pressed","false");
+
   authInputs.forEach((input) => {
     const control = input.closest(".auth-input-control");
     control?.classList.remove("is-touched", "is-invalid", "is-valid", "has-value");
   });
+
   document.querySelector(".auth-row").hidden = isSignup || isRecovery || isResetRequest;
   const googleSection=document.querySelector("#googleAuthSection");
   if(googleSection) googleSection.hidden=isRecovery||isResetRequest;
@@ -214,21 +231,31 @@ function setMode(nextMode) {
   signupLink.parentElement.hidden = isRecovery;
   signupLink.textContent = isSignup ? "Masuk di sini" : isResetRequest ? "Kembali masuk" : "Daftar sekarang";
   bottomLabel.textContent = isSignup ? "Sudah punya akun?" : isResetRequest ? "" : "Belum punya akun?";
-  submitButton.textContent = isSignup ? "Create account" : isRecovery ? "Update password" :
-    isResetRequest ? "Send recovery link" : "Continue";
+
+  updateSubmitButtonLabel();
   showMessage("");
   refreshAuthFieldStates();
 }
 
+function updateSubmitButtonLabel(busy=false) {
+  const label = busy ? "Memproses…" :
+    mode === "signup" ? "Buat akun" :
+    mode === "recovery" ? "Perbarui password" :
+    mode === "reset-request" ? "Kirim tautan pemulihan" : "Masuk";
+  if(submitButtonLabel) submitButtonLabel.textContent=label;
+  else submitButton.textContent=label;
+}
+
 function setBusy(busy) {
   submitButton.disabled = busy;
-  submitButton.textContent = busy ? "Please wait…" :
-    mode === "signup" ? "Create account" : mode === "recovery" ? "Update password" :
-    mode === "reset-request" ? "Send recovery link" : "Continue";
+  form.setAttribute("aria-busy",String(busy));
+  updateSubmitButtonLabel(busy);
 }
 
 async function submit(event) {
   event.preventDefault();
+  if(submitInProgress) return;
+  submitInProgress = true;
   showMessage("");
   setBusy(true);
   try {
@@ -265,21 +292,22 @@ async function submit(event) {
         redirectTo: `${window.location.origin}/login.html?mode=recovery`,
       });
       if (error) throw error;
-      showMessage("If an account exists for that email, a password recovery link has been sent.", "success");
+      showMessage("Jika email terdaftar, petunjuk pemulihan akan dikirim.", "success");
       return;
     }
     if (mode === "recovery") {
-      if (password !== confirmPasswordInput.value) throw new Error("The passwords do not match.");
-      if (password.length < 12) throw new Error("Use a password with at least 12 characters.");
+      if (password !== confirmPasswordInput.value) throw new Error("Konfirmasi password belum sama.");
+      if (password.length < 12) throw new Error("Password harus terdiri dari minimal 12 karakter.");
       const { error } = await platform.auth.updateUser({ password });
       if (error) throw error;
       await platform.auth.signOut();
       setMode("signin");
-      showMessage("Password updated. You can now sign in with your new password.", "success");
+      showMessage("Password berhasil diperbarui. Silakan masuk dengan password baru.", "success");
     }
   } catch (error) {
-    showMessage(error?.message || "Authentication failed. Please try again.", "error");
+    showMessage(error?.message || "Autentikasi gagal. Silakan coba kembali.", "error");
   } finally {
+    submitInProgress = false;
     setBusy(false);
   }
 }
@@ -324,7 +352,7 @@ document.querySelector("#demoLogin")?.addEventListener("click",async()=>{
 togglePasswordButton.addEventListener("click", () => {
   const reveal = passwordInput.type === "password";
   passwordInput.type = reveal ? "text" : "password";
-  togglePasswordButton.textContent = reveal ? "Hide" : "Show";
+  togglePasswordButton.textContent = reveal ? "Sembunyikan" : "Lihat";
   togglePasswordButton.setAttribute("aria-label", reveal ? "Sembunyikan password" : "Tampilkan password");
   togglePasswordButton.setAttribute("aria-pressed", String(reveal));
   passwordInput.closest(".auth-input-control")?.classList.add("is-touched");
