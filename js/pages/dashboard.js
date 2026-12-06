@@ -21,7 +21,9 @@ let accountPreferences = {
   theme:"light",accentColor:"violet",fontScale:"100",density:"comfortable",
   reduceMotion:false,highContrast:false,defaultView:"grid",defaultSort:"newest",
   showDescriptions:true,showSellerInfo:true,showLicenseInfo:true,showProductType:true,
-  showCategoryLabel:true,confirmWishlistRemoval:true,animateProductCards:true,preloadProductImages:false
+  showCategoryLabel:true,confirmWishlistRemoval:true,animateProductCards:true,preloadProductImages:false,
+  showCampaignBanners:true,showCategoryBrowser:true,hideAccountEmail:false,confirmSignOut:true,
+  openProductsInNewTab:false,searchDescriptions:true,stickyHeader:true,catalogColumns:"auto"
 };
 const preferenceOptions = {
   theme:[["light","Terang"],["dark","Gelap"]],
@@ -29,7 +31,8 @@ const preferenceOptions = {
   fontScale:[["90","Kecil"],["100","Normal"],["110","Besar"],["125","Sangat besar"]],
   density:[["compact","Ringkas"],["comfortable","Nyaman"],["spacious","Lapang"]],
   defaultView:[["grid","Grid"],["list","Daftar"]],
-  defaultSort:[["newest","Terbaru"],["title","Nama A–Z"],["price-low","Harga terendah"],["price-high","Harga tertinggi"]]
+  defaultSort:[["newest","Terbaru"],["title","Nama A–Z"],["price-low","Harga terendah"],["price-high","Harga tertinggi"]],
+  catalogColumns:[["auto","Otomatis"],["2","2 kolom"],["3","3 kolom"],["4","4 kolom"]]
 };
 function applyAccountPreferences(preferences=accountPreferences) {
   accountPreferences={...accountPreferences,...preferences};
@@ -41,6 +44,9 @@ function applyAccountPreferences(preferences=accountPreferences) {
   body.classList.toggle("pref-reduce-motion",Boolean(accountPreferences.reduceMotion));
   body.classList.toggle("pref-high-contrast",Boolean(accountPreferences.highContrast));
   body.dataset.animateCards=String(Boolean(accountPreferences.animateProductCards));
+  body.dataset.columns=accountPreferences.catalogColumns;
+  body.classList.toggle("pref-hide-email",Boolean(accountPreferences.hideAccountEmail));
+  body.classList.toggle("pref-sticky-header",Boolean(accountPreferences.stickyHeader));
 }
 const initialPreferences=await platform.getPreferences();
 if(!initialPreferences.error&&initialPreferences.data) applyAccountPreferences(initialPreferences.data);
@@ -393,13 +399,25 @@ function renderSettings() {
         preferenceCheckboxMarkup("showCategoryLabel","Tampilkan kategori produk")+
         preferenceCheckboxMarkup("confirmWishlistRemoval","Konfirmasi saat menghapus wishlist")+
         preferenceCheckboxMarkup("preloadProductImages","Muat gambar produk lebih awal")+
+        preferenceCheckboxMarkup("showCategoryBrowser","Tampilkan pintasan kategori")+
+        preferenceCheckboxMarkup("showCampaignBanners","Tampilkan banner kampanye")+
+        preferenceCheckboxMarkup("searchDescriptions","Cari juga di deskripsi produk")+
+        preferenceCheckboxMarkup("openProductsInNewTab","Buka detail produk di tab baru")+
+        preferenceSelectMarkup("catalogColumns","Jumlah kolom katalog",preferenceOptions.catalogColumns)+
+      "</section>"+
+      "<section class='preference-group'><h4>Privasi & keamanan</h4>"+
+        preferenceCheckboxMarkup("hideAccountEmail","Sembunyikan email di area akun")+
+        preferenceCheckboxMarkup("confirmSignOut","Konfirmasi sebelum keluar akun")+
+      "</section>"+
+      "<section class='preference-group'><h4>Navigasi</h4>"+
+        preferenceCheckboxMarkup("stickyHeader","Pertahankan header saat menggulir")+
       "</section>"+
       "<section class='preference-group'><h4>Aksesibilitas & performa</h4>"+
         preferenceCheckboxMarkup("reduceMotion","Kurangi animasi antarmuka")+
         preferenceCheckboxMarkup("highContrast","Tingkatkan kontras antarmuka")+
         preferenceCheckboxMarkup("animateProductCards","Aktifkan animasi kartu produk")+
       "</section>"+
-      "<div class='seller-form-actions'><button type='submit' class='primary' id='saveAccountPreferences'>Simpan preferensi</button><small id='accountPreferencesStatus' role='status' aria-live='polite'>16 pengaturan aktif dan tersimpan per akun.</small></div>"+
+      "<div class='seller-form-actions'><button type='submit' class='primary' id='saveAccountPreferences'>Simpan preferensi</button><small id='accountPreferencesStatus' role='status' aria-live='polite'>24 pengaturan aktif dan tersimpan per akun.</small></div>"+
     "</form>"+
     "<form id='profileSettingsForm' class='seller-workspace-form account-settings-form'>"+
       "<div class='seller-form-heading'><div><span class='eyebrow'>ACCOUNT PROFILE</span><h3>Profil Gicomm</h3><p>Identitas publik dan informasi dasar akunmu.</p></div></div>"+
@@ -556,6 +574,7 @@ $("#logout").addEventListener("click",async()=>{
   const button=$("#logout");
   button.disabled=true;
   try {
+    if(accountPreferences.confirmSignOut&&!window.confirm("Keluar dari akun Gicomm?")) {button.disabled=false;return;}
     await signOut();
     window.location.replace("index.html");
   } catch(error) {
