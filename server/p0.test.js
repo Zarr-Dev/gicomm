@@ -104,6 +104,50 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(buyerRegister.payload.data.user.app_metadata.role, "buyer");
   const buyerCookie = buyerRegister.cookie;
 
+  const demoLogin = await jsonRequest("/api/auth/demo", { method:"POST", body:{} });
+  assert.equal(demoLogin.response.status,201);
+  assert.equal(demoLogin.payload.data.user.app_metadata.role,"buyer");
+  assert.equal(demoLogin.payload.data.user.app_metadata.is_demo,true);
+  assert.ok(demoLogin.cookie);
+  const demoUserId=demoLogin.payload.data.user.id;
+  const demoProfile=await jsonRequest("/api/profile/"+demoUserId,{cookie:demoLogin.cookie});
+  assert.equal(demoProfile.response.status,200);
+  assert.equal(demoProfile.payload.data.display_name,"Penjelajah Gicomm");
+  assert.ok(demoProfile.payload.data.username);
+  const demoWishlist=await jsonRequest("/api/data/saved_products",{
+    method:"POST",cookie:demoLogin.cookie,body:{action:"select",columns:"user_id,product_id"}
+  });
+  assert.equal(demoWishlist.response.status,200);
+  assert.equal(demoWishlist.payload.data.length,3);
+  const demoAdminDenied=await jsonRequest("/api/functions/gicomm-admin",{
+    method:"POST",cookie:demoLogin.cookie,body:{action:"list_users"}
+  });
+  assert.equal(demoAdminDenied.response.status,403);
+  const demoProductDenied=await jsonRequest("/api/data/products",{
+    method:"POST",cookie:demoLogin.cookie,
+    body:{action:"insert",payload:{title:"Tidak boleh",slug:"demo-buyer-not-seller",product_type_id:"software",category_id:"applications",price:0}}
+  });
+  assert.equal(demoProductDenied.response.status,403);
+  const demoProfileUpdate=await jsonRequest("/api/profile/"+demoUserId,{
+    method:"POST",cookie:demoLogin.cookie,
+    body:{display_name:"Penjelajah Uji",username:"penjelajah-uji",bio:"Menguji pengaturan profil akun demo.",website_url:"https://example.test"}
+  });
+  assert.equal(demoProfileUpdate.response.status,200);
+  assert.equal(demoProfileUpdate.payload.data.display_name,"Penjelajah Uji");
+  const secondDemo=await jsonRequest("/api/auth/demo",{method:"POST",body:{}});
+  assert.equal(secondDemo.response.status,201);
+  assert.notEqual(secondDemo.payload.data.user.id,demoUserId);
+  const firstDemoStillExists=await jsonRequest("/api/profile/"+demoUserId,{cookie:demoLogin.cookie});
+  assert.equal(firstDemoStillExists.response.status,200);
+  assert.equal(firstDemoStillExists.payload.data.display_name,"Penjelajah Uji");
+
+  const showcaseProducts=await jsonRequest("/api/data/products",{
+    method:"POST",body:{action:"select",columns:"id,title,license_type,license_terms",filters:[{column:"status",op:"eq",value:"published"}]}
+  });
+  assert.equal(showcaseProducts.response.status,200);
+  assert.ok(showcaseProducts.payload.data.length>=4);
+  assert.ok(showcaseProducts.payload.data.every(product=>product.license_type));
+
   const categories = await jsonRequest("/api/data/categories", {
     method: "POST",
     body: { action: "select", columns: "id,slug", filters: [{ column: "slug", op: "eq", value: "applications" }] },
@@ -130,6 +174,8 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
         price: 25000,
         currency: "IDR",
         status: "published",
+        license_type: "custom",
+        license_terms: "Demo test terms for a creator-custom license.",
       },
     },
   });
@@ -137,11 +183,13 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   const ownProducts = await jsonRequest("/api/data/products", {
     method: "POST",
     cookie: sellerCookie,
-    body: { action: "select", columns: "id,seller_id,title,status", filters: [{ column: "seller_id", op: "eq", value: sellerId }] },
+    body: { action: "select", columns: "id,seller_id,title,status,license_type,license_terms", filters: [{ column: "seller_id", op: "eq", value: sellerId }] },
   });
   assert.equal(ownProducts.payload.data.length, 1);
   assert.equal(ownProducts.payload.data[0].seller_id, sellerId);
   assert.equal(ownProducts.payload.data[0].status, "draft");
+  assert.equal(ownProducts.payload.data[0].license_type, "custom");
+  assert.equal(ownProducts.payload.data[0].license_terms, "Demo test terms for a creator-custom license.");
   const productId = ownProducts.payload.data[0].id;
 
   const beforeApproval = await jsonRequest("/api/data/products", {
@@ -180,10 +228,12 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
 
   const published = await jsonRequest("/api/data/products", {
     method: "POST",
-    body: { action: "select", columns: "id,title,status", filters: [{ column: "id", op: "eq", value: productId }] },
+    body: { action: "select", columns: "id,title,status,license_type,license_terms", filters: [{ column: "id", op: "eq", value: productId }] },
   });
   assert.equal(published.payload.data.length, 1);
   assert.equal(published.payload.data[0].status, "published");
+  assert.equal(published.payload.data[0].license_type, "custom");
+  assert.equal(published.payload.data[0].license_terms, "Demo test terms for a creator-custom license.");
 
   const save = await jsonRequest("/api/data/saved_products", {
     method: "POST",
