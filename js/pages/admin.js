@@ -502,7 +502,7 @@ async function loadUsers(){
       : role === "admin"
         ? '<select data-user-role="'+user.id+'"><option value="admin" disabled selected>Admin utama / legacy</option><option value="member">Turunkan ke Member</option></select><button data-save-role="'+user.id+'">Turunkan role</button>'
         : '<small>Role Member standar · tidak dapat dipromosikan menjadi Admin</small>';
-    return '<tr><td><strong>'+esc(user.email||"Tanpa email")+'</strong><small>'+esc(user.id)+'</small></td><td>'+created+'</td><td>'+last+'</td><td>'+statusBadge(role)+'</td><td>'+roleAction+'</td></tr>';
+    return '<tr><td><strong>'+esc(user.email||"Tanpa email")+'</strong><small>'+esc(user.id)+'</small><small>'+(user.is_demo?"Demo session":"Personal account")+'</small></td><td>'+created+'</td><td>'+last+'</td><td>'+statusBadge(role)+'</td><td>'+roleAction+'</td></tr>';
   }).join("")||'<tr><td colspan="5">Belum ada akun.</td></tr>';
 }
 $("refreshUsers").addEventListener("click",loadUsers);
