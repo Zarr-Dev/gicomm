@@ -1,10 +1,17 @@
 // Same-origin API adapter. All authorization and data filtering happens in the Node backend.
 const API_ROOT = "/api";
 
-function toError(payload, fallback = "Layanan Gicomm tidak dapat dijangkau.") {
+function toError(payload, fallback = "Layanan Gicomm tidak dapat dijangkau.", response = null) {
   const detail = payload?.error || payload;
-  const error = new Error(detail?.message || fallback);
-  if (detail?.code) error.code = detail.code;
+  const isUnroutedVercelApi = response?.status === 404 &&
+    response.headers?.get("x-vercel-error") === "NOT_FOUND";
+  const error = new Error(
+    isUnroutedVercelApi
+      ? "Backend Gicomm belum terhubung ke Preview. Administrator perlu mengatur GICOMM_BACKEND_URL dan GICOMM_PROXY_SECRET."
+      : detail?.message || fallback
+  );
+  if (isUnroutedVercelApi) error.code = "BACKEND_NOT_ROUTED";
+  else if (detail?.code) error.code = detail.code;
   return error;
 }
 
@@ -19,8 +26,14 @@ async function request(path, options = {}) {
       },
       ...options,
     });
-    const payload = response.status === 204 ? null : await response.json().catch(() => null);
-    if (!response.ok) return { payload, error: toError(payload, "Permintaan Gicomm gagal (" + response.status + ").") };
+    const contentType = response.headers.get("content-type") || "";
+    const payload = response.status === 204 || !contentType.includes("application/json")
+      ? null
+      : await response.json().catch(() => null);
+    if (!response.ok) return {
+      payload,
+      error: toError(payload, "Permintaan Gicomm gagal (" + response.status + ").", response),
+    };
     return { payload, error: null };
   } catch (cause) {
     return { payload: null, error: new Error(cause?.message || "Backend Gicomm belum tersedia.") };
