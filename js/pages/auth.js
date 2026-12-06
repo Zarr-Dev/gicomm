@@ -304,6 +304,23 @@ authInputs.forEach((input) => {
 });
 
 form.addEventListener("submit", submit);
+document.querySelector("#demoLogin")?.addEventListener("click",async()=>{
+  const button=document.querySelector("#demoLogin");
+  button.disabled=true;
+  button.classList.add("is-loading");
+  showMessage("Menyiapkan akun demo pribadi…");
+  try{
+    const {data,error}=await platform.auth.signInDemo();
+    if(error) throw error;
+    if(!data?.user) throw new Error("Sesi demo tidak berhasil dibuat. Coba kembali.");
+    window.location.assign(nextPath?safeNext:"index.html");
+  }catch(error){
+    showMessage(error?.message||"Akun demo belum dapat dibuat.","error");
+  }finally{
+    button.disabled=false;
+    button.classList.remove("is-loading");
+  }
+});
 togglePasswordButton.addEventListener("click", () => {
   const reveal = passwordInput.type === "password";
   passwordInput.type = reveal ? "text" : "password";
