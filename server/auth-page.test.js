@@ -11,7 +11,7 @@ test("authentication page has unique IDs and all core form controls", () => {
   assert.equal(new Set(ids).size, ids.length, "Login page contains duplicate IDs");
   for (const id of [
     "loginForm", "displayName", "email", "password", "confirmPassword",
-    "togglePassword", "authMessage", "signup", "forgot"
+    "togglePassword", "authMessage", "signup", "forgot", "demoLogin"
   ]) {
     assert.ok(ids.includes(id), "Missing authentication control: " + id);
   }
@@ -67,6 +67,12 @@ test("Join layout scrolls naturally and never clips signup on short or narrow sc
   assert.match(css, /\.auth-card\s*\{[^}]*padding:/s);
   assert.match(css, /@media\s*\(max-width:\s*520px\)/);
   assert.match(css, /body\.auth\[data-auth-mode="signup"\]/);
+});
+
+test("demo sign-in is available as a separate marketplace entry action",()=>{
+  assert.match(html,/id="demoLogin"/);
+  assert.match(script,/signInDemo\(\)/);
+  assert.match(script,/Akun demo pribadi/);
 });
 
 test("Google sign-in integration requests a server nonce and posts a credential", () => {
