@@ -23,6 +23,42 @@ const now = () => new Date().toISOString();
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const DEFAULT_ACCOUNT_PREFERENCES = Object.freeze({
+  theme:"light", accentColor:"violet", fontScale:"100", density:"comfortable",
+  reduceMotion:false, highContrast:false, defaultView:"grid", defaultSort:"newest",
+  showDescriptions:true, showSellerInfo:true, showLicenseInfo:true,
+  showProductType:true, showCategoryLabel:true, confirmWishlistRemoval:true,
+  animateProductCards:true, preloadProductImages:false
+});
+const PREFERENCE_ENUMS = {
+  theme:["light","dark"], accentColor:["violet","blue","rose","green"],
+  fontScale:["90","100","110","125"], density:["compact","comfortable","spacious"],
+  defaultView:["grid","list"], defaultSort:["newest","title","price-low","price-high"]
+};
+function readAccountPreferences(userId) {
+  const row=db.prepare("SELECT preferences_json FROM account_preferences WHERE user_id=?").get(userId);
+  if(!row) return {...DEFAULT_ACCOUNT_PREFERENCES};
+  try { return {...DEFAULT_ACCOUNT_PREFERENCES,...JSON.parse(row.preferences_json)}; }
+  catch { return {...DEFAULT_ACCOUNT_PREFERENCES}; }
+}
+function validatePreferencePatch(input) {
+  if(!input||typeof input!=="object"||Array.isArray(input)||Object.keys(input).length===0) {
+    throw new HttpError(400,"Pengaturan tidak valid.","INVALID_PREFERENCES");
+  }
+  const patch={};
+  for(const [key,value] of Object.entries(input)) {
+    if(!Object.hasOwn(DEFAULT_ACCOUNT_PREFERENCES,key)) throw new HttpError(400,"Pengaturan tidak dikenal: "+key,"UNKNOWN_PREFERENCE");
+    if(PREFERENCE_ENUMS[key]) {
+      if(!PREFERENCE_ENUMS[key].includes(String(value))) throw new HttpError(400,"Nilai pengaturan tidak valid: "+key,"INVALID_PREFERENCE_VALUE");
+      patch[key]=String(value);
+    } else {
+      if(typeof value!=="boolean") throw new HttpError(400,"Pengaturan harus bernilai boolean: "+key,"INVALID_PREFERENCE_VALUE");
+      patch[key]=value;
+    }
+  }
+  return patch;
+}
+
 class HttpError extends Error {
   constructor(status, message, code = "REQUEST_FAILED") {
     super(message); this.status = status; this.code = code;
@@ -286,7 +322,7 @@ function googleConfig(res) {
   return send(res,200,{enabled:true,client_id:clientId,nonce});
 }
 
-function signInGoogleUser(res,profile,accountType) {
+function signInGoogleUser(res,profile) {
   const created=now();
   let user=db.prepare("SELECT * FROM users WHERE google_sub=?").get(profile.sub);
   if(!user) {
@@ -300,7 +336,7 @@ function signInGoogleUser(res,profile,accountType) {
       const displayName=profile.name||profile.email.split("@")[0]||"Pengguna Gicomm";
       const username=slugify(profile.email.split("@")[0]).slice(0,28)+"-"+id.slice(0,6);
       const randomPassword=randomBytes(48).toString("base64url");
-      const role=accountType==="seller"?"seller":"buyer";
+      const role="buyer";
       db.transaction(()=>{
         db.prepare("INSERT INTO users (id,email,password_hash,display_name,role,is_active,created_at,google_sub) VALUES (?,?,?,?,?,1,?,?)")
           .run(id,profile.email,hashPassword(randomPassword),displayName,role,created,profile.sub);
@@ -668,14 +704,14 @@ async function authRoute(req,res,url,user){
     if(!process.env.GOOGLE_CLIENT_ID) throw new HttpError(503,"Google Sign-In belum dikonfigurasi oleh administrator.","GOOGLE_NOT_CONFIGURED");
     const body=await readBody(req);
     const profile=await verifyGoogleCredential(body.credential,body.nonce);
-    return signInGoogleUser(res,profile,body.account_type);
+    return signInGoogleUser(res,profile);
   }
   if(req.method==="POST"&&url.pathname==="/api/auth/demo"){
     sameOrigin(req);
     rateLimit(req,"demo_login",5,15*60_000);
     const cutoff=new Date(Date.now()-14*86400_000).toISOString();
     db.transaction(()=>{
-      const expired=db.prepare("SELECT id FROM users WHERE is_demo=1 AND role='buyer' AND created_at<?").all(cutoff);
+      const expired=db.prepare("SELECT id FROM users WHERE is_demo=1 AND role='buyer' AND email<>'demo-buyer@gicomm.invalid' AND created_at<?").all(cutoff);
       for(const record of expired){
         db.prepare("DELETE FROM sessions WHERE user_id=?").run(record.id);
         db.prepare("DELETE FROM users WHERE id=?").run(record.id);
@@ -701,7 +737,7 @@ async function authRoute(req,res,url,user){
   if(req.method==="POST"&&url.pathname==="/api/auth/register"){
     sameOrigin(req);rateLimit(req,"register",5,3600_000);
     const body=await readBody(req),email=String(body.email||"").trim().toLowerCase(),password=String(body.password||""),displayName=String(body.display_name||"").trim();
-    const role=body.account_type==="seller"?"seller":"buyer";
+    const role="buyer";
     if(!emailPattern.test(email)) throw new HttpError(400,"Alamat email tidak valid.");
     if(password.length<12) throw new HttpError(400,"Password minimal 12 karakter.");
     if(displayName.length<2||displayName.length>80) throw new HttpError(400,"Nama tampilan harus 2–80 karakter.");
@@ -779,6 +815,22 @@ async function api(req,res,url){
   if(req.method==="GET"&&url.pathname==="/api/health"){
     db.prepare("SELECT 1").get();
     return send(res,200,{status:"ok",service:"gicomm-api",database:"connected",timestamp:now()});
+  }
+
+  if(req.method==="GET"&&url.pathname==="/api/preferences") {
+    const actor=requireUser(user);
+    return send(res,200,{data:readAccountPreferences(actor.id)});
+  }
+  if(req.method==="POST"&&url.pathname==="/api/preferences") {
+    sameOrigin(req);
+    const actor=requireUser(user);
+    rateLimit(req,"preferences",60,15*60_000);
+    const body=await readBody(req);
+    const patch=validatePreferencePatch(body?.preferences);
+    const preferences={...readAccountPreferences(actor.id),...patch};
+    db.prepare("INSERT INTO account_preferences (user_id,preferences_json,updated_at) VALUES (?,?,?) ON CONFLICT(user_id) DO UPDATE SET preferences_json=excluded.preferences_json,updated_at=excluded.updated_at")
+      .run(actor.id,JSON.stringify(preferences),now());
+    return send(res,200,{data:preferences});
   }
   const mediaMatch=url.pathname.match(/^\/api\/media\/campaign-banners\/([^/]+)$/);
   if(req.method==="GET"&&mediaMatch) return serveCampaignMedia(req,res,mediaMatch[1]);
