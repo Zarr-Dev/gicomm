@@ -366,7 +366,7 @@ function renderSettings() {
       profileRecord=result.data||profileRecord;
       authContext.profile=profileRecord;
       displayName=profileRecord.display_name||displayName;
-      initials=displayName.split(/\\s+/).filter(Boolean).slice(0,2).map(part=>part[0].toUpperCase()).join("")||"G";
+      initials=displayName.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0].toUpperCase()).join("")||"G";
       $("#accountWelcome").textContent=", "+displayName+".";
       $("#dashboardAvatar").textContent=initials;
       $("#profileAvatar").textContent=initials;
