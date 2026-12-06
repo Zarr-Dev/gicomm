@@ -42,22 +42,17 @@ test("form controls expose interactive valid and invalid states", () => {
   assert.match(css, /\.auth-input-control\.is-invalid/);
 });
 
-test("auth visual uses orbit, floating cards, sparkles and pointer parallax", () => {
-  assert.match(html, /data-auth-art/);
-  assert.match(html, /auth-art-orbit-c/);
-  assert.match(html, /auth-art-spark-one/);
-  assert.match(css, /@keyframes auth-orbit-spin/);
-  assert.match(css, /@keyframes auth-card-float-main/);
-  assert.match(css, /@keyframes auth-spark-pulse/);
-  assert.match(script, /addEventListener\("pointermove"/);
-  assert.match(script, /--auth-parallax-x/);
-  assert.match(script, /pointerleave/);
+test("Join visual is simplified into a clear marketplace category panel",()=>{
+  assert.match(html,/class="auth-category-grid"/);
+  for(const category of ["Aplikasi","E-book","Game","Film &amp; Media"]) assert.ok(html.includes(category));
+  assert.doesNotMatch(html,/data-auth-art|auth-art-orbit|auth-art-card-float/);
+  assert.match(css,/\.auth-category-grid/);
+  assert.match(css,/\.auth-visual-copy h2/);
 });
 
-test("auth visual and field motion respect reduced-motion preference", () => {
-  assert.match(script, /matchMedia\("\(prefers-reduced-motion: reduce\)"\)/);
-  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.auth-art-card-main/);
-  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?animation:\s*none !important/);
+test("Join controls respect reduced-motion preference",()=>{
+  assert.match(css,/@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+  assert.match(css,/\.auth-submit[\s\S]*?transition:none !important/);
 });
 
 test("Join layout scrolls naturally and never clips signup on short or narrow screens", () => {
