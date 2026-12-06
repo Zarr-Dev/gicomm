@@ -99,7 +99,7 @@ The Vercel project currently has no database/backend integration and no environm
 
 ## 8. Authentication behavior and release verification
 
-- Email/password signup creates a Buyer or Seller account, initializes the profile, and issues a seven-day HttpOnly session cookie. Admin is never selectable through public signup.
+- Email/password signup always creates a Buyer account, initializes the profile, and issues a seven-day HttpOnly session cookie. Seller access requires a separate, reviewed onboarding process; Admin is never selectable through public signup.
 - Login validates the stored password hash, updates last sign-in time, and issues a new session. Logout revokes the server-side session and clears the cookie.
 - Session checks are performed through `/api/auth/me`. Password changes revoke existing sessions and require a fresh login.
 - Password reset-by-email is not active in this phase because no transactional email provider has been configured. The UI surfaces that limitation rather than claiming that an email was sent.
