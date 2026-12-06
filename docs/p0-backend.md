@@ -51,6 +51,12 @@ SQLite requires durable local storage. Run this version as a single Node.js serv
 
 The in-memory request rate limiter is process-local. Before scaling to multiple instances or handling meaningful public traffic, add shared rate limiting, operational monitoring, backup/restore validation, email verification/recovery, file scanning and private object storage. A multi-instance deployment should move to a managed PostgreSQL backend behind the same platform boundary.
 
+## Preview deployment requirements
+
+A Vercel Preview is static-only until its own persistent Node backend is configured. Do not leave the Preview `/api/*` gateway without `GICOMM_BACKEND_URL` and `GICOMM_PROXY_SECRET`; Vercel returns `404 NOT_FOUND` when no backend route is available.
+
+For a Preview environment, provision a separate single-instance Node service and persistent SQLite disk. Configure the matching Vercel Preview variables for the branch. On that backend, keep `GICOMM_PUBLIC_HOST=gicomm.vercel.app` for the trusted gateway header and set `GICOMM_ALLOWED_ORIGINS` to the exact HTTPS origin(s) that are approved to call it, separated by commas. For the stable branch alias, an example origin is `https://gicomm-git-work-p0-provider-neutral-zarr-devs-projects.vercel.app`. Never allow arbitrary wildcard origins and never point a Preview frontend at the Production database.
+
 ## Security model
 
 - Session tokens are random, stored only as SHA-256 digests in SQLite, and sent in HttpOnly, SameSite=Lax cookies.
