@@ -168,8 +168,15 @@ test("main storefront header has no primary tab navigation and exposes marketpla
   assert.match(html, /Ruang akun/);
 });
 
+test("the duplicated how-it-works section is removed without leaving footer anchors", async () => {
+  const html=await readFile(new URL("../index.html",import.meta.url),"utf8");
+  assert.doesNotMatch(html,/id="how-it-works"|class="market-how-section"/);
+  assert.doesNotMatch(html,/#how-it-works/);
+  assert.match(html,/<section class="market-creator"/);
+});
+
 test("all storefront regions share a compact 1160px content frame", () => {
-  for (const selector of [".market-header-marketplace", ".market-campaigns", ".market-value-strip", ".market-category-section", ".market-catalog", ".market-how-section", ".market-creator", ".market-faq", ".market-footer-main", ".market-footer-bottom"]) {
+  for (const selector of [".market-header-marketplace", ".market-campaigns", ".market-value-strip", ".market-category-section", ".market-catalog", ".market-creator", ".market-faq", ".market-footer-main", ".market-footer-bottom"]) {
     assert.ok(storefrontCss.includes(selector), "Missing compact layout selector: "+selector);
   }
   assert.match(storefrontCss, /--gicomm-content-width:\s*1160px/);
