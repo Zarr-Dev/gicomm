@@ -105,17 +105,15 @@ test("storefront text scale is increased without changing header typography", ()
   assert.match(storefrontCss, /\.market-search\.is-expanded\s*\{[^}]*max-width:\s*850px/s);
 });
 
-test("login/signup page is viewport-locked with compact mobile layout", () => {
-  assert.match(loginHtml, /css\/auth-refinement\.css/);
-  assert.match(authCss, /body\.auth\s*\{[^}]*height:\s*100svh/s);
-  assert.match(authCss, /body\.auth\s*\{[^}]*overflow:\s*hidden/s);
-  assert.match(authCss, /\.auth-page\s*\{[^}]*height:\s*100svh/s);
-  assert.match(authCss, /@media\s*\(max-width:\s*900px\)/);
-  assert.match(authCss, /@media\s*\(max-height:\s*680px\)/);
-  assert.match(loginHtml, /id="loginForm"/);
-  assert.match(loginHtml, /id="confirmPasswordField"/);
+test("Join page grows with its content and keeps signup fields reachable",()=>{
+  assert.match(loginHtml,/css\/auth-refinement\.css/);
+  assert.match(authCss,/html:has\(body\.auth\)\s*\{[^}]*height:\s*auto;[^}]*overflow-y:\s*auto/s);
+  assert.match(authCss,/body\.auth\s*\{[^}]*height:\s*auto;[^}]*overflow-y:\s*auto/s);
+  assert.match(authCss,/\.auth-page\s*\{[^}]*min-height:\s*100svh;[^}]*max-height:\s*none;[^}]*overflow:\s*visible/s);
+  assert.match(authCss,/\.auth-card\s*\{[^}]*padding:/s);
+  assert.match(authCss,/@media\s*\(max-width:\s*560px\)/);
+  assert.match(authCss,/body\.auth\s*\[hidden\]|body\.auth \[hidden\]/);
 });
-
 
 test("the permanent generic hero is replaced by the campaign carousel", () => {
   assert.match(html, /id="home" class="market-campaigns"/);
