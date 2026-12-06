@@ -60,7 +60,7 @@ test("Join layout scrolls naturally and never clips signup on short or narrow sc
   assert.match(css, /body\.auth\s*\{[^}]*height:\s*auto;[^}]*overflow-y:\s*auto/s);
   assert.match(css, /\.auth-page\s*\{[^}]*max-height:\s*none;[^}]*overflow:\s*visible/s);
   assert.match(css, /\.auth-card\s*\{[^}]*padding:/s);
-  assert.match(css, /@media\\s*\\(max-width:\\s*560px\\)/);
+  assert.match(css, /@media\s*\(max-width:\s*560px\)/);
   assert.match(css, /body\.auth\[data-auth-mode="signup"\]/);
 });
 
