@@ -26,7 +26,8 @@ test("demo sign-in is a dedicated, rate-limited backend flow",()=>{
 test("demo account is distinct from Seller and Admin privileges",()=>{
   assert.match(backend,/requireRole\(user,\["admin"\]\)/);
   assert.match(backend,/function adminFunction\(res,user,body\)/);
-  assert.match(backend,/role:'buyer'/i);
+  const demoRoute=backend.slice(backend.indexOf('url.pathname==="/api/auth/demo"'),backend.indexOf('url.pathname==="/api/auth/register"'));
+  assert.match(demoRoute,/'buyer'/);
   assert.match(db,/is_demo INTEGER NOT NULL DEFAULT 0/);
   assert.match(dashboardJs,/Akun demonstrasi sementara/);
   assert.match(dashboardJs,/Password demo dibuat acak/);
