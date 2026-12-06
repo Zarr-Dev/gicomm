@@ -409,9 +409,10 @@ body.dark.storefront .market-value-strip .value-icon {
   line-height: 1.4;
 }
 .market-category-section,
+  
 .market-catalog,
-.market-how-section,
-.market-faq {
+  
+.market-faq  {
   width: min(1320px, calc(100% - 56px));
   max-width: 1320px;
   margin: 0 auto;
@@ -423,10 +424,6 @@ body.dark.storefront .market-value-strip .value-icon {
 .market-catalog {
   padding-top: 22px;
   padding-bottom: 45px;
-}
-.market-how-section {
-  padding-top: 16px;
-  padding-bottom: 48px;
 }
 .market-faq {
   padding-top: 0;
@@ -622,24 +619,6 @@ body.dark.storefront .market-product-cover {
 .market-product-grid[data-view="list"] .market-product-cover {
   min-height: 155px;
 }
-.market-how-grid {
-  gap: 15px;
-}
-.market-how-grid article {
-  min-height: 182px;
-  padding: 23px;
-  border-radius: 17px;
-  background: var(--market-card);
-  box-shadow: 0 5px 18px rgba(39,32,87,.025);
-}
-.market-how-grid h3 {
-  margin-top: 16px;
-  font-size: 13px;
-}
-.market-how-grid p {
-  font-size: 10px;
-  line-height: 1.8;
-}
 .market-creator {
   width: min(1320px, calc(100% - 56px));
   max-width: 1320px;
@@ -811,16 +790,24 @@ button:disabled {
 }
 @media (max-width: 1120px) {
   .market-header,
+  
   .market-nav,
+  
   .market-hero,
+  
   .market-value-strip,
+  
   .market-category-section,
+  
   .market-catalog,
-  .market-how-section,
+  
   .market-creator,
+  
   .market-faq,
+  
   .market-footer-main,
-  .market-footer-bottom {
+  
+  .market-footer-bottom  {
     width: calc(100% - 40px);
   }
   .market-header {
@@ -985,9 +972,10 @@ button:disabled {
     border-right: 1px solid rgba(105,87,183,.2);
   }
   .market-category-section,
+  
   .market-catalog,
-  .market-how-section,
-  .market-faq {
+  
+  .market-faq  {
     width: calc(100% - 30px);
     padding-block: 30px;
   }
@@ -1069,12 +1057,6 @@ button:disabled {
   }
   .market-product-grid[data-view="list"] .market-product-card {
     grid-template-columns: 112px minmax(0, 1fr);
-  }
-  .market-how-grid {
-    grid-template-columns: 1fr;
-  }
-  .market-how-grid article {
-    min-height: 145px;
   }
   .market-creator {
     width: calc(100% - 30px);
@@ -1206,9 +1188,10 @@ button:disabled {
     font-size: 7px;
   }
   .market-category-section,
+  
   .market-catalog,
-  .market-how-section,
-  .market-faq {
+  
+  .market-faq  {
     width: calc(100% - 24px);
     padding-block: 25px;
   }
@@ -1339,13 +1322,6 @@ button:disabled {
 .market-header {
   border-bottom: 0;
 }
-.market-how-grid article {
-  border: 0;
-  box-shadow: 0 7px 24px rgba(39,32,87,.035);
-}
-body.dark.storefront .market-how-grid article {
-  box-shadow: 0 8px 26px rgba(0,0,0,.13);
-}
 .market-search {
   position: relative;
   z-index: 2;
@@ -1390,19 +1366,6 @@ body.dark.storefront .market-how-grid article {
   }
 }
 
-/* Final readability and polish pass requested after visual review. */
-/* Completely remove the visible outline and shadow around the instruction cards. */
-.market-how-grid article {
-  border:  0 !important;
-  outline: 0 !important;
-  box-shadow: none !important;
-  filter: none !important;
-}
-body.dark.storefront .market-how-grid article {
-  border: 0 !important;
-  box-shadow: none !important;
-}
-
 /* Larger, more legible storefront content typography. Header sizing is intentionally unchanged. */
 .market-hero p { font-size: 14px; line-height: 1.75; }
 .market-hero-note { font-size: 10px; }
@@ -1425,9 +1388,6 @@ body.dark.storefront .market-how-grid article {
 .market-catalog-status strong { font-size: 13px; }
 .market-catalog-status p { font-size: 12px; }
 .market-catalog-status button { font-size: 11px; }
-.market-how-grid h3 { font-size: 15px; }
-.market-how-grid p { font-size: 12px; line-height: 1.8; }
-.market-how-grid .how-number { font-size: 30px; }
 .market-creator h2 { font-size: 25px; }
 .market-creator p { font-size: 13px; }
 .market-creator .creator-points span { font-size: 10px; }
@@ -1487,8 +1447,6 @@ body.dark.storefront .market-how-grid article {
   .market-product-info p { font-size: 10px; }
   .market-product-price { font-size: 12px; }
   .market-product-tags span { font-size: 8px; }
-  .market-how-grid h3 { font-size: 14px; }
-  .market-how-grid p { font-size: 11px; }
   .market-creator p { font-size: 12px; }
   .market-faq-list summary { font-size: 12px; }
   .market-faq-list details p { font-size: 11px; }
@@ -1498,8 +1456,6 @@ body.dark.storefront .market-how-grid article {
 }
 @media (max-width: 520px) {
   .market-hero p { font-size: 11px; }
-  .market-how-grid h3 { font-size: 13px; }
-  .market-how-grid p { font-size: 10px; }
   .market-creator h2 { font-size: 20px; }
   .market-creator .creator-points span { font-size: 9px; }
   .market-product-info h3 { font-size: 11px; }
@@ -2263,15 +2219,22 @@ body.dark.storefront .market-how-grid article {
   --gicomm-content-gutter: 48px;
 }
 .market-header-marketplace,
+  
 .market-campaigns,
+  
 .market-value-strip,
+  
 .market-category-section,
+  
 .market-catalog,
-.market-how-section,
+  
 .market-creator,
+  
 .market-faq,
+  
 .market-footer-main,
-.market-footer-bottom {
+  
+.market-footer-bottom  {
   width: min(var(--gicomm-content-width), calc(100% - var(--gicomm-content-gutter)));
   max-width: var(--gicomm-content-width);
   box-sizing: border-box;
@@ -2334,9 +2297,10 @@ body.dark.storefront .market-how-grid article {
   gap: 10px;
 }
 .market-category-section,
+  
 .market-catalog,
-.market-how-section,
-.market-faq {
+  
+.market-faq  {
   padding-top: 28px;
   padding-bottom: 28px;
 }
@@ -2352,10 +2316,6 @@ body.dark.storefront .market-how-grid article {
 }
 .market-product-grid {
   gap: 17px;
-}
-.market-how-section {
-  padding-top: 10px;
-  padding-bottom: 34px;
 }
 .market-creator {
   min-height: 0;
@@ -2420,9 +2380,10 @@ body.dark.storefront .market-how-grid article {
   .market-campaign-slide { height: clamp(128px,38vw,180px); }
   .market-value-strip { width: calc(100% - 24px);padding: 9px 7px; }
   .market-category-section,
+  
   .market-catalog,
-  .market-how-section,
-  .market-faq { padding-block: 23px; }
+  
+  .market-faq  { padding-block: 23px; }
   .market-creator { padding: 20px;border-radius: 15px; }
   .market-footer-main { grid-template-columns: 1fr 1fr; }
   .market-footer-bottom { align-items: flex-start;flex-direction: column; }
