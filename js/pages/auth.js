@@ -242,8 +242,7 @@ function updateSubmitButtonLabel(busy=false) {
     mode === "signup" ? "Buat akun" :
     mode === "recovery" ? "Perbarui password" :
     mode === "reset-request" ? "Kirim tautan pemulihan" : "Masuk";
-  if(submitButtonLabel) submitButtonLabel.textContent=label;
-  else submitButton.textContent=label;
+  submitButtonLabel.textContent=label;
 }
 
 function setBusy(busy) {
