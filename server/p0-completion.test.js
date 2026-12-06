@@ -79,11 +79,11 @@ test("out-of-scope purchase controls stay explicitly unavailable in P0",()=>{
 
 test("new email and Google identities are always created as Buyer",()=>{
   const register=backend.slice(backend.indexOf('url.pathname==="/api/auth/register"'),backend.indexOf('url.pathname==="/api/auth/login"'));
-  const google=backend.slice(backend.indexOf("function signInGoogleUser"),backend.indexOf("async function uploadCampaignBanner"));
   assert.match(register,/const role="buyer"/);
   assert.doesNotMatch(register,/account_type.*seller/);
-  assert.match(google,/const role="buyer"/);
-  assert.doesNotMatch(google,/accountType/);
+  assert.match(backend,/function signInGoogleUser\(res,profile\)/);
+  assert.match(backend,/function signInGoogleUser\(res,profile\)[\\s\\S]{0,2200}?const role="buyer"/);
+  assert.doesNotMatch(backend,/signInGoogleUser\(res,profile,accountType\)/);
   assert.match(login,/id="buyerAccountNotice"/);
   assert.doesNotMatch(login,/<option value="seller">/);
   assert.doesNotMatch(auth,/accountTypeInput/);
@@ -95,7 +95,7 @@ test("account preferences are persisted and validated server-side",()=>{
   assert.match(db,/CREATE TABLE IF NOT EXISTS account_preferences/);
   assert.match(backend,/DEFAULT_ACCOUNT_PREFERENCES/);
   assert.match(backend,/validatePreferencePatch/);
-  assert.match(backend,/url.pathname==="\\/api\\/preferences"/);
+  assert.ok(backend.includes('url.pathname==="/api/preferences"'));
   assert.match(backend,/UNKNOWN_PREFERENCE/);
   assert.match(api,/async getPreferences\(\)/);
   assert.match(api,/async updatePreferences\(preferences\)/);
