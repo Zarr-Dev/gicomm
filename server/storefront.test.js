@@ -36,7 +36,7 @@ test("all in-page navigation links have a matching target", () => {
 });
 
 test("marketplace retains the required discovery and creator sections", () => {
-  for (const id of ["home", "categories", "catalog", "how-it-works", "creator", "faq"]) {
+  for (const id of ["home", "categories", "catalog", "creator", "faq"]) {
     assert.match(html, new RegExp(`id="${id}"`), `Missing section: ${id}`);
   }
   for (const category of ["all", "fallback-applications", "fallback-ebooks", "fallback-games", "fallback-films-media"]) {
@@ -66,10 +66,9 @@ test("category cards, grid/list catalog and footer layouts have explicit styling
 });
 
 
-test("storefront removes the header divider and card outline while preserving card surfaces", () => {
+test("storefront keeps the refined header and removes the obsolete instruction-card styles", () => {
   assert.match(storefrontCss, /\.market-header-marketplace\s*\{[^}]*border:\s*0 !important/s);
-  assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*border:\s*0/s);
-  assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*background:\s*var\(--market-card\)/s);
+  assert.doesNotMatch(storefrontCss, /market-how-section|market-how-grid|how-number|how-icon/);
 });
 
 test("search expansion is focus-aware and resets after submit animation", () => {
@@ -87,19 +86,18 @@ test("search expansion respects reduced-motion preferences", () => {
 });
 
 
-test("creator CTA has no Gicomm mark or decorative logo tile", () => {
+test("creator CTA follows the Buyer-first account journey", () => {
   assert.doesNotMatch(html, /class="creator-mark"/);
-  assert.match(html, /class="creator-action"[\s\S]*?Mulai berjualan/);
+  assert.match(html, /class="creator-action"[\s\S]*?Buat akun Gicomm/);
+  assert.match(html, /Program Seller akan dibuka/);
 });
 
-test("instruction cards have no border, outline, or shadow", () => {
-  assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*border:\s*0 !important/s);
-  assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*outline:\s*0 !important/s);
-  assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*box-shadow:\s*none !important/s);
+test("the removed instruction section leaves no orphaned style rules", () => {
+  assert.doesNotMatch(storefrontCss, /market-how-section|market-how-grid|how-number|how-icon/);
 });
 
 test("storefront text scale is increased without changing header typography", () => {
-  assert.match(storefrontCss, /\.market-how-grid p\s*\{[^}]*font-size:\s*12px/s);
+  assert.match(storefrontCss, /\.market-section-heading p\s*\{[^}]*font-size:\s*11px/s);
   assert.match(storefrontCss, /\.market-product-info p\s*\{[^}]*font-size:\s*12px/s);
   assert.match(storefrontCss, /\.market-hero p\s*\{[^}]*font-size:\s*14px/s);
   assert.match(storefrontCss, /\.market-search\.is-expanded\s*\{[^}]*max-width:\s*850px/s);
