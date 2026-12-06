@@ -13,7 +13,7 @@ const mediaDirectory = join(tmpdir(), "gicomm-media-" + process.pid + "-" + port
 const base = "http://127.0.0.1:" + port;
 const adminEmail = "admin-test@example.test";
 const adminPassword = "Gicomm-Admin-Test-2026!";
-const sellerEmail = "seller-test@example.test";
+const sellerEmail = "showcase@gicomm.invalid";
 const sellerPassword = "Gicomm-Seller-Test-2026!";
 let server;
 
@@ -87,14 +87,21 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   const adminCookie = adminLogin.cookie;
   assert.ok(adminCookie);
 
-  const sellerRegister = await jsonRequest("/api/auth/register", {
+  const sellerLogin = await jsonRequest("/api/auth/login", {
     method: "POST",
-    body: { email: sellerEmail, password: sellerPassword, display_name: "Seller Test", account_type: "seller" },
+    body: { email: sellerEmail, password: sellerPassword },
   });
-  assert.equal(sellerRegister.response.status, 201);
-  assert.equal(sellerRegister.payload.data.user.app_metadata.role, "seller");
-  const sellerId = sellerRegister.payload.data.user.id;
-  const sellerCookie = sellerRegister.cookie;
+  assert.equal(sellerLogin.response.status, 200);
+  assert.equal(sellerLogin.payload.data.user.app_metadata.role, "seller");
+  const sellerId = sellerLogin.payload.data.user.id;
+  const sellerCookie = sellerLogin.cookie;
+
+  const sellerEscalation = await jsonRequest("/api/auth/register", {
+    method: "POST",
+    body: { email: "seller-escalation@example.test", password: "Gicomm-Buyer-Test-2026!", display_name: "Seller Escalation", account_type: "seller" },
+  });
+  assert.equal(sellerEscalation.response.status, 201);
+  assert.equal(sellerEscalation.payload.data.user.app_metadata.role, "buyer");
 
   const buyerRegister = await jsonRequest("/api/auth/register", {
     method: "POST",
@@ -103,6 +110,19 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(buyerRegister.response.status, 201);
   assert.equal(buyerRegister.payload.data.user.app_metadata.role, "buyer");
   const buyerCookie = buyerRegister.cookie;
+
+  const fixedDemoLogin = await jsonRequest("/api/auth/login", {
+    method:"POST",
+    body:{email:"demo-buyer@gicomm.invalid",password:"Gicomm-Demo-2026!"}
+  });
+  assert.equal(fixedDemoLogin.response.status,200);
+  assert.equal(fixedDemoLogin.payload.data.user.app_metadata.role,"buyer");
+  assert.equal(fixedDemoLogin.payload.data.user.app_metadata.is_demo,true);
+  const fixedDemoDenied = await jsonRequest("/api/data/products", {
+    method:"POST",cookie:fixedDemoLogin.cookie,
+    body:{action:"insert",payload:{title:"No escalation",slug:"fixed-demo-cannot-sell",product_type_id:"software",category_id:"applications",price:0}}
+  });
+  assert.equal(fixedDemoDenied.response.status,403);
 
   const demoLogin = await jsonRequest("/api/auth/demo", { method:"POST", body:{} });
   assert.equal(demoLogin.response.status,201);
