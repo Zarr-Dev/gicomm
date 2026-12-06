@@ -363,7 +363,7 @@ function validateProduct(p) {
   const licenseTerms=String(p.license_terms||"").trim();
   if(!allowedLicenses.has(licenseType)) throw new HttpError(400,"Jenis lisensi tidak dikenal.","INVALID_LICENSE");
   if(licenseTerms.length>4000) throw new HttpError(400,"Ketentuan lisensi maksimal 4.000 karakter.");
-  if(licenseType==="custom"&&licenseTerms.length<10) throw new HttpError(400,"Lisensi khusus wajib memiliki ketentuan minimal 10 karakter.");
+  if(licenseType==="custom"&&licenseTerms.length<10) throw new HttpError(400,"Lisensi khusus wajib memiliki ketentuan minimal 10 karakter.","INVALID_LICENSE");
   return {title,slug,description,price,product_type_id:typeId,category_id:categoryId,currency:"IDR",license_type:licenseType,license_terms:licenseTerms};
 }
 
