@@ -431,7 +431,7 @@ function renderSettings() {
     "</form>"+
     "<section class='account-security-card'><div><span class='eyebrow'>SECURITY</span><h3>Keamanan akun</h3></div>"+
       (isDemo
-        ?"<p>Password demo dibuat acak dan tidak dapat dipulihkan. Gunakan akun pribadi untuk mengelola kredensial dan informasi tetap.</p>"
+        ?"<p>Akun ini memakai kredensial demo bersama untuk peninjauan. Jangan gunakan untuk data pribadi, mengganti kredensial, atau transaksi nyata.</p>"
         :"<form id='accountPasswordForm'><label>Password baru<input id='newAccountPassword' type='password' minlength='12' maxlength='128' autocomplete='new-password' required></label><label>Ulangi password<input id='confirmAccountPassword' type='password' minlength='12' maxlength='128' autocomplete='new-password' required></label><button type='submit' class='secondary' id='changeAccountPassword'>Ganti password</button></form>")+
     "</section>";
   const preferencesForm=$("#accountPreferencesForm");
