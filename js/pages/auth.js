@@ -17,6 +17,7 @@ const togglePasswordButton = document.querySelector("#togglePassword");
 const accountTypeInput = document.querySelector("#accountType");
 const modeSwitcher = document.querySelector("#authModeSwitcher");
 const demoLoginButton = document.querySelector("#demoLogin");
+const demoLoginNote = document.querySelector("#demoLoginNote");
 const signInModeButton = document.querySelector("#authModeSignin");
 const signUpModeButton = document.querySelector("#authModeSignup");
 
@@ -169,6 +170,7 @@ function setMode(nextMode) {
   const isRecovery = mode === "recovery";
   const isResetRequest = mode === "reset-request";
   if(demoLoginButton) demoLoginButton.hidden=isSignup||isRecovery||isResetRequest;
+  if(demoLoginNote) demoLoginNote.hidden=isSignup||isRecovery||isResetRequest;
   document.querySelector("#accountTypeField").hidden=!isSignup;
   modeSwitcher.hidden=isRecovery||isResetRequest;
   signInModeButton.classList.toggle("active",!isSignup);
@@ -192,9 +194,9 @@ function setMode(nextMode) {
   document.querySelector("#passwordField").hidden = isResetRequest;
   document.querySelector("#confirmPasswordField").hidden = !(isSignup || isRecovery);
   document.querySelector("#confirmPasswordLabel").textContent =
-    isRecovery ? "Confirm new password" : "Confirm password";
+    isRecovery ? "Konfirmasi password baru" : "Konfirmasi password";
   document.querySelector("#passwordLabel").textContent =
-    isRecovery ? "New password" : "Password";
+    isRecovery ? "Password baru" : "Password";
   document.querySelector("#passwordHint").hidden = !isSignup && !isRecovery;
   togglePasswordButton.hidden = isResetRequest;
   passwordInput.autocomplete = isRecovery || isSignup ? "new-password" : "current-password";
@@ -342,42 +344,6 @@ forgotLink.addEventListener("click", (event) => {
   event.preventDefault();
   setMode("reset-request");
 });
-const authVisual = document.querySelector(".auth-visual");
-const authArt = document.querySelector("[data-auth-art]");
-const reduceAuthMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-if (authVisual && authArt && !reduceAuthMotion.matches) {
-  let motionFrame = 0;
-
-  const resetParallax = () => {
-    if (motionFrame) cancelAnimationFrame(motionFrame);
-    motionFrame = 0;
-    authVisual.style.setProperty("--auth-parallax-x", "0");
-    authVisual.style.setProperty("--auth-parallax-y", "0");
-  };
-
-  authVisual.addEventListener("pointermove", (event) => {
-    if (event.pointerType === "touch") return;
-    const rect = authVisual.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const x = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width) * 2 - 1));
-    const y = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height) * 2 - 1));
-
-    if (motionFrame) cancelAnimationFrame(motionFrame);
-    motionFrame = requestAnimationFrame(() => {
-      authVisual.style.setProperty("--auth-parallax-x", x.toFixed(3));
-      authVisual.style.setProperty("--auth-parallax-y", y.toFixed(3));
-      motionFrame = 0;
-    });
-  }, { passive: true });
-
-  authVisual.addEventListener("pointerleave", resetParallax);
-  authVisual.addEventListener("pointercancel", resetParallax);
-  reduceAuthMotion.addEventListener?.("change", (event) => {
-    if (event.matches) resetParallax();
-  });
-}
-
 if (mode === "recovery") setMode("recovery");
 else if (params.get("mode") === "signup" || params.get("mode") === "creator") setMode("signup");
 else setMode("signin");
