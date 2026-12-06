@@ -37,8 +37,11 @@ const state = {
     theme:"light",accentColor:"violet",fontScale:"100",density:"comfortable",
     reduceMotion:false,highContrast:false,defaultView:"grid",defaultSort:"newest",
     showDescriptions:true,showSellerInfo:true,showLicenseInfo:true,showProductType:true,
-    showCategoryLabel:true,confirmWishlistRemoval:true,animateProductCards:true,preloadProductImages:false
-  }
+    showCategoryLabel:true,confirmWishlistRemoval:true,animateProductCards:true,preloadProductImages:false,
+    showCampaignBanners:true,showCategoryBrowser:true,hideAccountEmail:false,confirmSignOut:true,
+    openProductsInNewTab:false,searchDescriptions:true,stickyHeader:true,catalogColumns:"auto"
+  },
+  campaignBannerAvailable:false
 };
 
 const el = (id) => document.getElementById(id);
@@ -78,6 +81,11 @@ function applyMarketplacePreferences(preferences=state.preferences) {
   body.dataset.fontScale=prefs.fontScale;
   body.dataset.density=prefs.density;
   body.dataset.animateCards=String(Boolean(prefs.animateProductCards));
+  body.dataset.columns=prefs.catalogColumns||"auto";
+  body.classList.toggle("pref-hide-email",Boolean(prefs.hideAccountEmail));
+  body.classList.toggle("pref-sticky-header",Boolean(prefs.stickyHeader));
+  if(el("home")) el("home").hidden=!prefs.showCampaignBanners||!state.campaignBannerAvailable;
+  if(el("categoryList")) el("categoryList").hidden=!prefs.showCategoryBrowser;
   state.view=prefs.defaultView==="list"?"list":"grid";
   state.sort=prefs.defaultSort||"newest";
   if(el("sort")) el("sort").value=state.sort;
@@ -106,11 +114,12 @@ function renderCampaignCarousel(banners) {
   if(!viewport||!track||!controls) return;
 
   campaignBanners=banners.filter((banner)=>["general","commercial"].includes(banner.type));
+  state.campaignBannerAvailable=campaignBanners.length>0;
   if(!campaignBanners.length) {
     el("home").hidden=true;
     return;
   }
-  el("home").hidden=false;
+  el("home").hidden=!state.preferences.showCampaignBanners;
   track.innerHTML=campaignBanners.map((banner,index)=>{
     const image='<img class="market-campaign-image" src="'+escapeHTML(banner.image_url)+'" alt="'+escapeHTML(banner.alt_text||"Banner Gicomm")+'" draggable="false">';
     const content=banner.target_href
@@ -291,7 +300,7 @@ function visibleProducts() {
   const items=state.products.filter((product)=>{
     const category=state.categories.find((item)=>item.id===product.category_id);
     const haystack=normalizeSearch([
-      product.title,product.slug,product.description,product.type_name,product.seller_name,category?.name
+      product.title,product.slug,...(state.preferences.searchDescriptions?[product.description]:[]),product.type_name,product.seller_name,category?.name
     ].join(" "));
 
     return (!query||haystack.includes(query))&&
@@ -338,7 +347,7 @@ function renderProducts() {
     const href="product.html?id="+encodeURIComponent(product.id);
 
     return '<article class="market-product-card">'+
-      '<a class="market-product-cover" href="'+href+'" aria-label="Lihat '+escapeHTML(product.title)+'">'+cover+'</a>'+
+      '<a class="market-product-cover" href="'+href+'" '+(state.preferences.openProductsInNewTab?'target="_blank" rel="noopener noreferrer"':"")+' aria-label="Lihat '+escapeHTML(product.title)+'">'+cover+'</a>'+
       '<div class="market-product-info">'+
         '<div class="market-product-tags">'+
           (state.preferences.showProductType?'<span>'+escapeHTML(product.type_name||"Produk digital")+'</span>':"")+
@@ -348,7 +357,7 @@ function renderProducts() {
         '<h3><a href="'+href+'">'+escapeHTML(product.title)+'</a></h3>'+
         (state.preferences.showDescriptions?'<p>'+escapeHTML(product.description||"Karya digital dari kreator Gicomm.")+'</p>':"")+
         '<div class="market-product-bottom"><span class="market-product-price">'+formatPrice(product.price,product.currency)+'</span>'+
-          '<div class="market-product-actions"><a href="'+href+'">Detail</a>'+
+          '<div class="market-product-actions"><a href="'+href+'" '+(state.preferences.openProductsInNewTab?'target="_blank" rel="noopener noreferrer"':"")+' >Detail</a>'+
           '<button type="button" data-save="'+escapeHTML(product.id)+'" aria-label="'+(saved?"Hapus dari wishlist":"Simpan ke wishlist")+
           '" aria-pressed="'+String(saved)+'" '+(saving?"disabled":"")+'>'+(saving?"…":saved?"♥":"♡")+'</button></div>'+
         '</div>'+
@@ -525,6 +534,7 @@ el("headerSignOut").addEventListener("click",async()=>{
   const button=el("headerSignOut");
   button.disabled=true;
   try {
+    if(state.preferences.confirmSignOut&&!window.confirm("Keluar dari akun Gicomm?")) return;
     const result=await platform.auth.signOut();
     if(result.error) throw result.error;
     window.location.assign("index.html");
