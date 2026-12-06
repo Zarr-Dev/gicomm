@@ -216,7 +216,7 @@ function setMode(nextMode) {
   if(googleSection) googleSection.hidden=isRecovery||isResetRequest;
   forgotLink.hidden = isSignup || isRecovery || isResetRequest;
   signupLink.parentElement.hidden = isRecovery;
-  signupLink.textContent = isSignup ? "Masuk di sini" : isResetRequest ? "Kembali masuk" : "Buat akun";
+  signupLink.textContent = isSignup ? "Masuk di sini" : isResetRequest ? "Kembali masuk" : "Daftar sekarang";
   bottomLabel.textContent = isSignup ? "Sudah punya akun?" : isResetRequest ? "" : "Belum punya akun?";
   submitButton.textContent = isSignup ? "Create account" : isRecovery ? "Update password" :
     isResetRequest ? "Send recovery link" : "Continue";
