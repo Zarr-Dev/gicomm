@@ -46,9 +46,10 @@
       Kelola akun, wishlist, dan ruang kreator Gicomm. Checkout dan pembayaran akan hadir pada tahap berikutnya.
      </p>
     </div>
-    <a class="primary" href="index.html#catalog">
-     Explore products
-    </a>
+    <div class="dash-title-actions">
+     <span class="account-mode-pill" id="accountModeBadge" hidden>DEMO ACCOUNT</span>
+     <a class="primary" href="index.html#catalog">Explore products</a>
+    </div>
    </div>
    <div class="dash-layout" data-reveal>
     <aside class="dash-nav">
@@ -124,9 +125,7 @@
           Latest updates from your demo workspace.
          </p>
         </div>
-        <button class="secondary">
-         Export
-        </button>
+        <button class="secondary" id="exportAccountSummary" type="button">Export summary</button>
        </div>
        <div class="activities">
         <div>
@@ -174,9 +173,7 @@
          </i>
         </div>
        </div>
-       <button class="secondary wide" disabled>
-        Profile editing coming soon
-       </button>
+       <button class="secondary wide" id="openProfileSettings" type="button">Edit profile settings</button>
       </aside>
      </div>
      <section class="panel">
