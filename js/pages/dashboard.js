@@ -1,4 +1,4 @@
-import { getTheme, setTheme } from "../components/storage.js";
+import { setTheme } from "../components/storage.js";
 import { platform } from "../core/platform.js";
 import { requireUser, signOut } from "../lib/auth.js";
 import { initMotion } from "../components/interactions.js";
@@ -17,6 +17,38 @@ let displayName =
 let initials = displayName.split(/\s+/).filter(Boolean).slice(0,2)
   .map((part) => part[0].toUpperCase()).join("") || "G";
 let profileRecord = authContext.profile || {};
+let accountPreferences = {
+  theme:"light",accentColor:"violet",fontScale:"100",density:"comfortable",
+  reduceMotion:false,highContrast:false,defaultView:"grid",defaultSort:"newest",
+  showDescriptions:true,showSellerInfo:true,showLicenseInfo:true,showProductType:true,
+  showCategoryLabel:true,confirmWishlistRemoval:true,animateProductCards:true,preloadProductImages:false
+};
+const preferenceOptions = {
+  theme:[["light","Terang"],["dark","Gelap"]],
+  accentColor:[["violet","Violet"],["blue","Biru"],["rose","Rose"],["green","Hijau"]],
+  fontScale:[["90","Kecil"],["100","Normal"],["110","Besar"],["125","Sangat besar"]],
+  density:[["compact","Ringkas"],["comfortable","Nyaman"],["spacious","Lapang"]],
+  defaultView:[["grid","Grid"],["list","Daftar"]],
+  defaultSort:[["newest","Terbaru"],["title","Nama A–Z"],["price-low","Harga terendah"],["price-high","Harga tertinggi"]]
+};
+function applyAccountPreferences(preferences=accountPreferences) {
+  accountPreferences={...accountPreferences,...preferences};
+  const body=document.body;
+  body.classList.toggle("dark",accountPreferences.theme==="dark");
+  body.dataset.accent=accountPreferences.accentColor;
+  body.dataset.fontScale=accountPreferences.fontScale;
+  body.dataset.density=accountPreferences.density;
+  body.classList.toggle("pref-reduce-motion",Boolean(accountPreferences.reduceMotion));
+  body.classList.toggle("pref-high-contrast",Boolean(accountPreferences.highContrast));
+  body.dataset.animateCards=String(Boolean(accountPreferences.animateProductCards));
+}
+const initialPreferences=await platform.getPreferences();
+if(!initialPreferences.error&&initialPreferences.data) applyAccountPreferences(initialPreferences.data);
+if(role!=="seller") {
+  const sellerTab=document.querySelector('[data-tab="Selling"]');
+  if(sellerTab) sellerTab.hidden=true;
+}
+
 
 document.querySelector("#accountWelcome").textContent = ", " + displayName + ".";
 document.querySelector("#dashboardAvatar").textContent = initials;
@@ -147,8 +179,8 @@ async function renderSavedProducts() {
 
 async function renderSellerWorkspace() {
   if (role !== "seller") {
-    showContent("Seller Studio","Ruang kreator tersedia untuk akun Seller.",
-      "<div class='seller-empty'><b>Mulai sebagai kreator</b><p>Akun ini terdaftar sebagai Buyer. Keluar lalu buat akun Seller dengan alamat email berbeda untuk mengelola produk digital.</p><button type='button' data-create-seller-account>Keluar dan buat akun Seller ↗</button></div>");
+    showContent("Seller Studio","Ruang kreator belum dibuka untuk akun Buyer.",
+      "<div class='seller-empty'><b>Perjalanan Buyer terlebih dahulu</b><p>Semua akun baru Gicomm dimulai sebagai Buyer. Pendaftaran Seller akan dibuka melalui proses verifikasi, penilaian, dan onboarding resmi pada fase berikutnya.</p><span class='seller-status'>Seller onboarding · segera hadir</span></div>");
     return;
   }
 
@@ -282,19 +314,6 @@ async function submitSellerProduct(event) {
 }
 
 activities.addEventListener("click",async(event)=>{
-  const createSeller=event.target.closest("[data-create-seller-account]");
-  if(createSeller) {
-    createSeller.disabled=true;
-    try {
-      await signOut();
-      window.location.replace("login.html?mode=creator");
-    } catch(error) {
-      createSeller.disabled=false;
-      window.alert(error.message||"Tidak dapat keluar dari akun.");
-    }
-    return;
-  }
-
   const edit=event.target.closest("[data-edit-product]");
   if(edit) {
     const product=sellerListings.find((item)=>item.id===edit.dataset.editProduct);
@@ -340,6 +359,15 @@ async function refreshAccountStats() {
   else setStat(3,"Account",isDemo?"Demo":"Buyer",isDemo?"Sesi demonstrasi sementara":"Akun Buyer aktif");
 }
 
+function preferenceSelectMarkup(key,label,options) {
+  return "<label class='preference-select'><span>"+label+"</span><select name='"+key+"' data-preference='"+key+"'>"+
+    options.map(([value,text])=>"<option value='"+value+"' "+(accountPreferences[key]===value?"selected":"")+">"+text+"</option>").join("")+
+    "</select></label>";
+}
+function preferenceCheckboxMarkup(key,label) {
+  return "<label class='preference-toggle'><span>"+label+"</span><input type='checkbox' name='"+key+"' data-preference='"+key+"' "+(accountPreferences[key]?"checked":"")+"><i aria-hidden='true'></i></label>";
+}
+
 function renderSettings() {
   const profile=profileRecord||{};
   const fallbackUsername=(user.email||"gicomm-user").split("@")[0].toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,24)||"gicomm-user";
@@ -347,6 +375,32 @@ function renderSettings() {
     (isDemo
       ?"<div class='account-demo-notice'><strong>Akun demonstrasi sementara</strong><p>Profil dan wishlist terisolasi untuk sesi ini. Jangan masukkan data pribadi atau memakai akun ini untuk transaksi nyata. Sesi demo akan dibersihkan secara berkala.</p></div>"
       :"")+
+    "<form id='accountPreferencesForm' class='seller-workspace-form account-preferences-form'>"+
+      "<div class='seller-form-heading'><div><span class='eyebrow'>PREFERENCES CENTER</span><h3>Preferensi pengalaman</h3><p>Atur tampilan dan perilaku marketplace. Perubahan disimpan pada akunmu.</p></div></div>"+
+      "<section class='preference-group'><h4>Tampilan & visual</h4>"+
+        preferenceSelectMarkup("theme","Tema",preferenceOptions.theme)+
+        preferenceSelectMarkup("accentColor","Warna aksen",preferenceOptions.accentColor)+
+        preferenceSelectMarkup("fontScale","Ukuran teks",preferenceOptions.fontScale)+
+        preferenceSelectMarkup("density","Kepadatan tampilan",preferenceOptions.density)+
+      "</section>"+
+      "<section class='preference-group'><h4>Etalase & produk</h4>"+
+        preferenceSelectMarkup("defaultView","Tampilan katalog",preferenceOptions.defaultView)+
+        preferenceSelectMarkup("defaultSort","Urutan awal",preferenceOptions.defaultSort)+
+        preferenceCheckboxMarkup("showDescriptions","Tampilkan deskripsi produk")+
+        preferenceCheckboxMarkup("showSellerInfo","Tampilkan identitas kreator")+
+        preferenceCheckboxMarkup("showLicenseInfo","Tampilkan informasi lisensi")+
+        preferenceCheckboxMarkup("showProductType","Tampilkan jenis produk")+
+        preferenceCheckboxMarkup("showCategoryLabel","Tampilkan kategori produk")+
+        preferenceCheckboxMarkup("confirmWishlistRemoval","Konfirmasi saat menghapus wishlist")+
+        preferenceCheckboxMarkup("preloadProductImages","Muat gambar produk lebih awal")+
+      "</section>"+
+      "<section class='preference-group'><h4>Aksesibilitas & performa</h4>"+
+        preferenceCheckboxMarkup("reduceMotion","Kurangi animasi antarmuka")+
+        preferenceCheckboxMarkup("highContrast","Tingkatkan kontras antarmuka")+
+        preferenceCheckboxMarkup("animateProductCards","Aktifkan animasi kartu produk")+
+      "</section>"+
+      "<div class='seller-form-actions'><button type='submit' class='primary' id='saveAccountPreferences'>Simpan preferensi</button><small id='accountPreferencesStatus' role='status' aria-live='polite'>16 pengaturan aktif dan tersimpan per akun.</small></div>"+
+    "</form>"+
     "<form id='profileSettingsForm' class='seller-workspace-form account-settings-form'>"+
       "<div class='seller-form-heading'><div><span class='eyebrow'>ACCOUNT PROFILE</span><h3>Profil Gicomm</h3><p>Identitas publik dan informasi dasar akunmu.</p></div></div>"+
       "<label>Nama tampilan<input name='display_name' id='settingsDisplayName' required minlength='2' maxlength='80' value='"+escapeHTML(profile.display_name||displayName)+"'></label>"+
@@ -361,6 +415,27 @@ function renderSettings() {
         ?"<p>Password demo dibuat acak dan tidak dapat dipulihkan. Gunakan akun pribadi untuk mengelola kredensial dan informasi tetap.</p>"
         :"<form id='accountPasswordForm'><label>Password baru<input id='newAccountPassword' type='password' minlength='12' maxlength='128' autocomplete='new-password' required></label><label>Ulangi password<input id='confirmAccountPassword' type='password' minlength='12' maxlength='128' autocomplete='new-password' required></label><button type='submit' class='secondary' id='changeAccountPassword'>Ganti password</button></form>")+
     "</section>";
+  const preferencesForm=$("#accountPreferencesForm");
+  preferencesForm.addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    const button=$("#saveAccountPreferences");
+    const status=$("#accountPreferencesStatus");
+    const patch={};
+    preferencesForm.querySelectorAll("[data-preference]").forEach((control)=>{
+      patch[control.dataset.preference]=control.type==="checkbox"?control.checked:control.value;
+    });
+    button.disabled=true;button.textContent="Menyimpan…";status.textContent="";
+    try {
+      const result=await platform.updatePreferences(patch);
+      if(result.error) throw result.error;
+      applyAccountPreferences(result.data||patch);
+      status.textContent="Preferensi berhasil disimpan dan diterapkan.";
+    } catch(error) {
+      status.textContent=error.message||"Preferensi tidak dapat disimpan.";
+    } finally {
+      button.disabled=false;button.textContent="Simpan preferensi";
+    }
+  });
   const form=$("#profileSettingsForm");
   form.addEventListener("submit",async(event)=>{
     event.preventDefault();
@@ -471,7 +546,9 @@ document.querySelectorAll("[data-theme-toggle]").forEach((button)=>{
   button.addEventListener("click",()=>{
     const next=document.body.classList.contains("dark")?"light":"dark";
     setTheme(next);
-    document.body.classList.toggle("dark",next==="dark");
+    accountPreferences.theme=next;
+    applyAccountPreferences(accountPreferences);
+    void platform.updatePreferences({theme:next});
   });
 });
 
@@ -488,7 +565,7 @@ $("#logout").addEventListener("click",async()=>{
   }
 });
 
-document.body.classList.toggle("dark",getTheme()==="dark");
+applyAccountPreferences(accountPreferences);
 const initialTab=new URLSearchParams(window.location.search).get("tab");
 if(["Saved","Selling","Settings","My Library","Orders"].includes(initialTab)) {
   document.querySelector('[data-tab="'+initialTab+'"]')?.click();
