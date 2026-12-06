@@ -60,6 +60,13 @@
             <label>Harga (IDR)<input id="productPrice" type="number" min="0" step="1" value="0" required></label>
             <label>Status<select id="productStatus"><option value="draft">Draft</option><option value="published">Terbitkan</option><option value="archived">Arsipkan</option></select></label>
             <label class="admin-span-2">Deskripsi<textarea id="productDescription" rows="3" maxlength="10000" placeholder="Jelaskan isi, manfaat, dan format produk..."></textarea></label>
+            <label>Lisensi penggunaan<select id="productLicenseType" required>
+              <option value="personal">Personal Use</option><option value="commercial">Commercial Use</option>
+              <option value="mit">MIT License</option><option value="apache-2.0">Apache License 2.0</option>
+              <option value="gpl-3.0-only">GNU GPL 3.0</option><option value="cc-by-4.0">Creative Commons Attribution 4.0</option>
+              <option value="cc-by-nc-4.0">Creative Commons BY-NC 4.0</option><option value="custom">Lisensi khusus kreator</option>
+            </select></label>
+            <label class="admin-span-2">Ketentuan lisensi tambahan<textarea id="productLicenseTerms" rows="2" maxlength="4000" placeholder="Batas penggunaan, atribusi, modifikasi, redistribusi, dan ketentuan lain..."></textarea><small>Lisensi yang ditampilkan merupakan deklarasi kreator. Gicomm tidak memverifikasi keabsahan hukum lisensi ini.</small></label>
             <label>Gambar sampul <small>Upload file belum termasuk lingkup P0</small><input id="productCover" type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled></label>
             <label>File digital utama <small>Upload dinonaktifkan pada mode demo</small><input id="productFile" type="file" accept=".pdf,.epub,.zip,.7z,.mp4,.mp3,.apk,.exe" disabled></label>
           </div>
