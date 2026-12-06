@@ -74,6 +74,7 @@ function applyMarketplacePreferences(preferences=state.preferences) {
   state.preferences={...state.preferences,...preferences};
   const prefs=state.preferences;
   const body=document.body;
+  document.documentElement.style.fontSize=(prefs.fontScale||"100")+"%";
   body.classList.toggle("dark",prefs.theme==="dark");
   body.classList.toggle("pref-reduce-motion",Boolean(prefs.reduceMotion));
   body.classList.toggle("pref-high-contrast",Boolean(prefs.highContrast));
