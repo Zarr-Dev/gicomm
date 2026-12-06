@@ -37,6 +37,7 @@ const preferenceOptions = {
 function applyAccountPreferences(preferences=accountPreferences) {
   accountPreferences={...accountPreferences,...preferences};
   const body=document.body;
+  document.documentElement.style.fontSize=accountPreferences.fontScale+"%";
   body.classList.toggle("dark",accountPreferences.theme==="dark");
   body.dataset.accent=accountPreferences.accentColor;
   body.dataset.fontScale=accountPreferences.fontScale;
