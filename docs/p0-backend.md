@@ -23,7 +23,7 @@ Supabase is not initialized, imported, or contacted by the active P0 runtime. Hi
 5. Run npm run dev.
 6. Open the local URL printed by the server (default http://localhost:3000).
 
-Never commit .env, production credentials, or the SQLite database file. The first Admin is provisioned by the trusted server process from environment configuration. Public registration can create Buyer or Seller accounts, never Admin accounts.
+Never commit .env, production credentials, or the SQLite database file. The first Admin is provisioned by the trusted server process from environment configuration. Public registration always creates Buyer accounts. Seller access requires a separate, reviewed onboarding process; Admin accounts are never publicly registerable.
 
 ## P0 API scope
 
