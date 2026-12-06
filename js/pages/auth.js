@@ -16,6 +16,7 @@ const bottomLabel = document.querySelector("#authBottomLabel");
 const togglePasswordButton = document.querySelector("#togglePassword");
 const accountTypeInput = document.querySelector("#accountType");
 const modeSwitcher = document.querySelector("#authModeSwitcher");
+const demoLoginButton = document.querySelector("#demoLogin");
 const signInModeButton = document.querySelector("#authModeSignin");
 const signUpModeButton = document.querySelector("#authModeSignup");
 
@@ -167,6 +168,7 @@ function setMode(nextMode) {
   const isSignup = mode === "signup";
   const isRecovery = mode === "recovery";
   const isResetRequest = mode === "reset-request";
+  if(demoLoginButton) demoLoginButton.hidden=isSignup||isRecovery||isResetRequest;
   document.querySelector("#accountTypeField").hidden=!isSignup;
   modeSwitcher.hidden=isRecovery||isResetRequest;
   signInModeButton.classList.toggle("active",!isSignup);
