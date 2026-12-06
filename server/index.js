@@ -122,7 +122,7 @@ function issueSession(res,userId) {
 function currentUser(req) {
   const token=parseCookies(req.headers.cookie||"")[COOKIE];
   if(!token) return null;
-  return db.prepare("SELECT u.id,u.email,u.display_name,u.role,u.is_active,u.created_at,u.last_sign_in_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.is_active=1")
+  return db.prepare("SELECT u.id,u.email,u.display_name,u.role,u.is_active,u.is_demo,u.created_at,u.last_sign_in_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND u.is_active=1")
     .get(sha256(token),now())||null;
 }
 function requireUser(user) {
@@ -358,11 +358,17 @@ function validateProduct(p) {
   if(!Number.isSafeInteger(price)||price<0||price>2_000_000_000) throw new HttpError(400,"Harga harus bilangan bulat IDR yang valid.");
   const mapping=db.prepare("SELECT 1 FROM product_type_categories m JOIN product_types t ON t.id=m.product_type_id AND t.is_active=1 JOIN categories c ON c.id=m.category_id AND c.is_active=1 WHERE m.product_type_id=? AND m.category_id=?").get(typeId,categoryId);
   if(!mapping) throw new HttpError(400,"Kategori tidak aktif atau belum dipetakan ke jenis produk.");
-  return {title,slug,description,price,product_type_id:typeId,category_id:categoryId,currency:"IDR"};
+  const licenseType=String(p.license_type||"personal");
+  const allowedLicenses=new Set(["personal","commercial","mit","apache-2.0","gpl-3.0-only","cc-by-4.0","cc-by-nc-4.0","custom"]);
+  const licenseTerms=String(p.license_terms||"").trim();
+  if(!allowedLicenses.has(licenseType)) throw new HttpError(400,"Jenis lisensi tidak dikenal.","INVALID_LICENSE");
+  if(licenseTerms.length>4000) throw new HttpError(400,"Ketentuan lisensi maksimal 4.000 karakter.");
+  if(licenseType==="custom"&&licenseTerms.length<10) throw new HttpError(400,"Lisensi khusus wajib memiliki ketentuan minimal 10 karakter.");
+  return {title,slug,description,price,product_type_id:typeId,category_id:categoryId,currency:"IDR",license_type:licenseType,license_terms:licenseTerms};
 }
 
 const COLUMNS={
-  products:new Set(["id","seller_id","product_type_id","category_id","title","slug","description","price","currency","status","moderation_note","created_at","updated_at"]),
+  products:new Set(["id","seller_id","product_type_id","category_id","title","slug","description","price","currency","status","moderation_note","license_type","license_terms","created_at","updated_at"]),
   categories:new Set(["id","name","slug","description","is_active","created_at","updated_at"]),
   product_types:new Set(["id","name","slug","description","is_active","created_at","updated_at"]),
   product_type_categories:new Set(["product_type_id","category_id"]),
@@ -370,7 +376,7 @@ const COLUMNS={
   saved_products:new Set(["user_id","product_id","created_at"]),
   product_assets:new Set(["id","product_id","asset_path","asset_kind","alt_text","sort_order","created_at"]),
   product_files:new Set(["id","product_id","object_path","file_name","mime_type","size_bytes","version","is_primary","created_at"]),
-  product_revisions:new Set(["id","product_id","seller_id","proposed_title","proposed_slug","proposed_description","proposed_price","proposed_currency","seller_note","status","review_note","created_at","reviewed_at"]),
+  product_revisions:new Set(["id","product_id","seller_id","proposed_title","proposed_slug","proposed_description","proposed_price","proposed_currency","proposed_license_type","proposed_license_terms","seller_note","status","review_note","created_at","reviewed_at"]),
   campaign_banners:new Set(["id","type","image_url","alt_text","target_href","is_active","sort_order","created_at","updated_at"])
 };
 const PUBLIC_TABLES=new Set(["products","categories","product_types","product_type_categories","profiles","product_assets","campaign_banners"]);
@@ -493,8 +499,8 @@ function queryData(res,table,body,user) {
       if(!active) throw new HttpError(400,"Jenis dan kategori harus aktif.");
       if(db.prepare("SELECT id FROM products WHERE slug=? COLLATE NOCASE").get(p.slug)) throw new HttpError(409,"Slug produk sudah digunakan.","DUPLICATE_SLUG");
       const id=randomUUID(),created=now();
-      db.prepare("INSERT INTO products (id,seller_id,product_type_id,category_id,title,slug,description,price,currency,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,'draft',?,?)")
-        .run(id,seller.id,p.product_type_id,p.category_id,p.title,p.slug,p.description,p.price,"IDR",created,created);
+      db.prepare("INSERT INTO products (id,seller_id,product_type_id,category_id,title,slug,description,price,currency,status,license_type,license_terms,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,'draft',?,?,?,?)")
+        .run(id,seller.id,p.product_type_id,p.category_id,p.title,p.slug,p.description,p.price,"IDR",p.license_type,p.license_terms,created,created);
       const saved=db.prepare("SELECT "+columns.map(c=>'"'+c+'"').join(", ")+" FROM products WHERE id=?").get(id);
       return send(res,201,{data:body.returning?saved:null,count:1});
     }
@@ -538,7 +544,7 @@ function queryData(res,table,body,user) {
     if(Object.keys(payload).some(k=>!COLUMNS[table].has(k))) throw new HttpError(400,"Payload berisi kolom yang tidak dikenal.");
     if(table==="products"){
       if(user.role==="admin"){
-        const allowed=new Set(["title","slug","description","price","product_type_id","category_id","status"]);
+        const allowed=new Set(["title","slug","description","price","product_type_id","category_id","status","license_type","license_terms"]);
         if(Object.keys(payload).some(k=>!allowed.has(k))) throw new HttpError(400,"Perubahan produk tidak diizinkan.");
         const old=db.prepare("SELECT * FROM products"+where.sql+" LIMIT 1").get(...where.params);
         if(!old) return send(res,200,{data:null,count:0});
@@ -546,12 +552,12 @@ function queryData(res,table,body,user) {
         if(payload.status&&!["draft","published","archived"].includes(payload.status)) throw new HttpError(400,"Status produk tidak valid.");
         const p=validateProduct({...old,...payload});
         if(db.prepare("SELECT id FROM products WHERE slug=? COLLATE NOCASE AND id<>?").get(p.slug,old.id)) throw new HttpError(409,"Slug produk sudah digunakan.");
-        db.prepare("UPDATE products SET title=?,slug=?,description=?,price=?,product_type_id=?,category_id=?,status=COALESCE(?,status),updated_at=? WHERE id=?")
-          .run(p.title,p.slug,p.description,p.price,p.product_type_id,p.category_id,payload.status||null,now(),old.id);
+        db.prepare("UPDATE products SET title=?,slug=?,description=?,price=?,product_type_id=?,category_id=?,license_type=?,license_terms=?,status=COALESCE(?,status),updated_at=? WHERE id=?")
+          .run(p.title,p.slug,p.description,p.price,p.product_type_id,p.category_id,p.license_type,p.license_terms,payload.status||null,now(),old.id);
         audit(user,"product.updated","product",old.id,{status:payload.status||old.status});
       }else{
         const seller=requireRole(user,["seller"]);
-        if(Object.keys(payload).some(k=>!["title","slug","description","price","product_type_id","category_id","status"].includes(k))) throw new HttpError(400,"Perubahan listing tidak diizinkan.");
+        if(Object.keys(payload).some(k=>!["title","slug","description","price","product_type_id","category_id","status","license_type","license_terms"].includes(k))) throw new HttpError(400,"Perubahan listing tidak diizinkan.");
         const old=db.prepare("SELECT * FROM products"+where.sql+" LIMIT 1").get(...where.params);
         if(!old||old.seller_id!==seller.id) return send(res,200,{data:null,count:0});
         if(old.status!=="draft") throw new HttpError(409,"Listing hanya dapat diubah ketika masih berstatus draft.");
@@ -561,13 +567,13 @@ function queryData(res,table,body,user) {
         if(payload.status==="pending_review"){
           const revisionId=randomUUID();
           db.transaction(()=>{
-            db.prepare("INSERT INTO product_revisions (id,product_id,seller_id,proposed_title,proposed_slug,proposed_description,proposed_price,proposed_currency,seller_note,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,'pending_review',?)")
-              .run(revisionId,old.id,seller.id,p.title,p.slug,p.description,p.price,"IDR",String(payload.seller_note||"").slice(0,1000),created);
+            db.prepare("INSERT INTO product_revisions (id,product_id,seller_id,proposed_title,proposed_slug,proposed_description,proposed_price,proposed_currency,proposed_license_type,proposed_license_terms,seller_note,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,'pending_review',?)")
+              .run(revisionId,old.id,seller.id,p.title,p.slug,p.description,p.price,"IDR",p.license_type,p.license_terms,String(payload.seller_note||"").slice(0,1000),created);
             db.prepare("UPDATE products SET status='pending_review',updated_at=? WHERE id=?").run(created,old.id);
           })();
         }else{
-          db.prepare("UPDATE products SET title=?,slug=?,description=?,price=?,product_type_id=?,category_id=?,updated_at=? WHERE id=?")
-            .run(p.title,p.slug,p.description,p.price,p.product_type_id,p.category_id,created,old.id);
+          db.prepare("UPDATE products SET title=?,slug=?,description=?,price=?,product_type_id=?,category_id=?,license_type=?,license_terms=?,updated_at=? WHERE id=?")
+            .run(p.title,p.slug,p.description,p.price,p.product_type_id,p.category_id,p.license_type,p.license_terms,created,old.id);
         }
       }
       return send(res,200,{data:null,count:1});
@@ -585,8 +591,8 @@ function queryData(res,table,body,user) {
       db.transaction(()=>{
         db.prepare("UPDATE product_revisions SET status=?,review_note=?,reviewed_at=? WHERE id=?").run(payload.status,note||null,created,revision.id);
         if(payload.status==="approved"){
-          db.prepare("UPDATE products SET title=?,slug=?,description=?,price=?,currency=?,status='published',moderation_note=NULL,updated_at=? WHERE id=?")
-            .run(revision.proposed_title,revision.proposed_slug,revision.proposed_description,revision.proposed_price,revision.proposed_currency,created,revision.product_id);
+          db.prepare("UPDATE products SET title=?,slug=?,description=?,price=?,currency=?,license_type=?,license_terms=?,status='published',moderation_note=NULL,updated_at=? WHERE id=?")
+            .run(revision.proposed_title,revision.proposed_slug,revision.proposed_description,revision.proposed_price,revision.proposed_currency,revision.proposed_license_type,revision.proposed_license_terms,created,revision.product_id);
         }else{
           db.prepare("UPDATE products SET status='draft',moderation_note=?,updated_at=? WHERE id=?").run(note,created,revision.product_id);
         }
@@ -660,6 +666,34 @@ async function authRoute(req,res,url,user){
     const profile=await verifyGoogleCredential(body.credential,body.nonce);
     return signInGoogleUser(res,profile,body.account_type);
   }
+  if(req.method==="POST"&&url.pathname==="/api/auth/demo"){
+    sameOrigin(req);
+    rateLimit(req,"demo_login",5,15*60_000);
+    const cutoff=new Date(Date.now()-14*86400_000).toISOString();
+    db.transaction(()=>{
+      const expired=db.prepare("SELECT id FROM users WHERE is_demo=1 AND role='buyer' AND created_at<?").all(cutoff);
+      for(const record of expired){
+        db.prepare("DELETE FROM sessions WHERE user_id=?").run(record.id);
+        db.prepare("DELETE FROM users WHERE id=?").run(record.id);
+      }
+    })();
+    const id=randomUUID(),created=now();
+    const email="demo-"+id+"@gicomm.invalid";
+    const displayName="Penjelajah Gicomm";
+    const username="demo-"+id.slice(0,12);
+    db.transaction(()=>{
+      db.prepare("INSERT INTO users (id,email,password_hash,display_name,role,is_active,created_at,is_demo) VALUES (?,?,?,?, 'buyer',1,?,1)")
+        .run(id,email,hashPassword(randomBytes(48).toString("base64url")),displayName,created);
+      db.prepare("INSERT INTO profiles (id,username,display_name,bio,website_url,created_at,updated_at) VALUES (?,?,?,?,?,?,?)")
+        .run(id,username,displayName,"Akun demonstrasi pribadi untuk menjelajahi marketplace Gicomm, menguji wishlist, dan memeriksa pengaturan akun.","https://gicomm.vercel.app",created,created);
+      const samples=db.prepare("SELECT id FROM products WHERE status='published' ORDER BY created_at DESC,id LIMIT 3").all();
+      const save=db.prepare("INSERT OR IGNORE INTO saved_products (user_id,product_id,created_at) VALUES (?,?,?)");
+      for(const product of samples) save.run(id,product.id,created);
+    })();
+    const session=issueSession(res,id);
+    const createdUser=db.prepare("SELECT * FROM users WHERE id=?").get(id);
+    return send(res,201,{data:{user:publicUser(createdUser),session}});
+  }
   if(req.method==="POST"&&url.pathname==="/api/auth/register"){
     sameOrigin(req);rateLimit(req,"register",5,3600_000);
     const body=await readBody(req),email=String(body.email||"").trim().toLowerCase(),password=String(body.password||""),displayName=String(body.display_name||"").trim();
@@ -715,8 +749,8 @@ async function authRoute(req,res,url,user){
 function adminFunction(res,user,body){
   requireRole(user,["admin"]);
   if(body.action==="list_users"){
-    const users=db.prepare("SELECT id,email,role,created_at,last_sign_in_at FROM users ORDER BY created_at DESC LIMIT 500").all().map(row=>({
-      id:row.id,email:row.email,role:row.role==="admin"?"admin":"member",created_at:row.created_at,last_sign_in_at:row.last_sign_in_at
+    const users=db.prepare("SELECT id,email,role,is_demo,created_at,last_sign_in_at FROM users ORDER BY created_at DESC LIMIT 500").all().map(row=>({
+      id:row.id,email:row.email,role:row.role==="admin"?"admin":"member",is_demo:Boolean(row.is_demo),created_at:row.created_at,last_sign_in_at:row.last_sign_in_at
     }));
     return send(res,200,{data:{users}});
   }
@@ -748,12 +782,42 @@ async function api(req,res,url){
   if(req.method==="POST"&&uploadMatch) return await uploadCampaignBanner(req,res,user,uploadMatch[1]);
   const match=url.pathname.match(/^\/api\/data\/([a-z_]+)$/);
   if(req.method==="POST"&&match){sameOrigin(req);return queryData(res,match[1],await readBody(req),user);}
-  if(req.method==="GET"&&url.pathname.startsWith("/api/profile/")){
-    requireUser(user);
+  if((req.method==="GET"||req.method==="POST")&&url.pathname.startsWith("/api/profile/")){
+    const actor=requireUser(user);
     const id=url.pathname.slice("/api/profile/".length);
-    if(id!==user.id&&user.role!=="admin") throw new HttpError(403,"Profil pribadi hanya dapat dibaca pemiliknya.");
+    if(!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(400,"ID profil tidak valid.");
+    if(id!==actor.id&&actor.role!=="admin") throw new HttpError(403,"Profil pribadi hanya dapat diakses pemiliknya.");
+    if(req.method==="GET"){
+      const data=db.prepare("SELECT id,username,display_name,avatar_path,bio,website_url,created_at,updated_at FROM profiles WHERE id=?").get(id);
+      return send(res,200,{data:data||null});
+    }
+    sameOrigin(req);
+    const body=await readBody(req);
+    const allowed=new Set(["username","display_name","bio","website_url"]);
+    if(!body||typeof body!=="object"||Array.isArray(body)||Object.keys(body).length===0||Object.keys(body).some(key=>!allowed.has(key))) throw new HttpError(400,"Kolom profil tidak valid.");
+    const previous=db.prepare("SELECT * FROM profiles WHERE id=?").get(id);
+    if(!previous) throw new HttpError(404,"Profil tidak ditemukan.");
+    const displayName=String(body.display_name??previous.display_name).trim();
+    const username=String(body.username??previous.username).trim().toLowerCase();
+    const bio=String(body.bio??previous.bio).trim();
+    const websiteUrl=String(body.website_url??previous.website_url).trim();
+    if(displayName.length<2||displayName.length>80) throw new HttpError(400,"Nama tampilan harus 2–80 karakter.");
+    if(!/^[a-z0-9][a-z0-9_-]{2,29}$/.test(username)) throw new HttpError(400,"Username harus 3–30 karakter dan hanya memakai huruf, angka, tanda hubung, atau garis bawah.");
+    if(bio.length>280) throw new HttpError(400,"Bio maksimal 280 karakter.");
+    if(websiteUrl){
+      let parsed;
+      try{parsed=new URL(websiteUrl);}catch{throw new HttpError(400,"URL situs web tidak valid.");}
+      if(!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password) throw new HttpError(400,"Situs web harus memakai URL HTTP atau HTTPS yang valid.");
+    }
+    const duplicate=db.prepare("SELECT id FROM profiles WHERE username=? COLLATE NOCASE AND id<>?").get(username,id);
+    if(duplicate) throw new HttpError(409,"Username sudah digunakan.","USERNAME_EXISTS");
+    const updated=now();
+    db.transaction(()=>{
+      db.prepare("UPDATE profiles SET username=?,display_name=?,bio=?,website_url=?,updated_at=? WHERE id=?").run(username,displayName,bio,websiteUrl,updated,id);
+      db.prepare("UPDATE users SET display_name=? WHERE id=?").run(displayName,id);
+    })();
     const data=db.prepare("SELECT id,username,display_name,avatar_path,bio,website_url,created_at,updated_at FROM profiles WHERE id=?").get(id);
-    return send(res,200,{data:data||null});
+    return send(res,200,{data});
   }
   if(req.method==="POST"&&url.pathname==="/api/functions/gicomm-admin"){
     sameOrigin(req);return adminFunction(res,user,await readBody(req));
