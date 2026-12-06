@@ -161,6 +161,15 @@ const auth = {
     return { data: payload?.data || null, error: null };
   },
 
+  async signInDemo() {
+    const { payload, error } = await request("/auth/demo", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+    if (error) return { data: null, error };
+    return { data: payload?.data || null, error: null };
+  },
+
   async signOut() {
     const { error } = await request("/auth/logout", { method: "POST", body: "{}" });
     return { error };
@@ -242,6 +251,13 @@ export const platform = {
     const { payload, error } = await request("/profile/" + encodeURIComponent(userId));
     if (error) throw error;
     return payload?.data || null;
+  },
+  async updateProfile(userId, profile) {
+    const { payload, error } = await request("/profile/" + encodeURIComponent(userId), {
+      method: "POST",
+      body: JSON.stringify(profile),
+    });
+    return { data: payload?.data || null, error };
   },
 };
 
