@@ -59,8 +59,8 @@ test("Seller and Admin can declare product license metadata through moderation",
 });
 
 test("license terms are visible in both catalog cards and product details",()=>{
-  assert.match(marketplace,/LICENSE_LABELS\[product\.license_type\]/);
-  assert.match(marketplace,/license_type,license_terms,created_at/);
+  assert.match(marketplaceJs,/LICENSE_LABELS\[product\.license_type\]/);
+  assert.match(marketplaceJs,/license_type,license_terms,created_at/);
   assert.match(product,/id="productLicense"/);
   assert.match(product,/id="productLicenseTerms"/);
   assert.match(productJs,/LICENSE_LABELS\[licenseType\]/);
