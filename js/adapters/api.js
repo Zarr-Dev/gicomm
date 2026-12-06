@@ -131,7 +131,6 @@ const auth = {
         email,
         password,
         display_name: options.data?.display_name || "",
-        account_type: options.data?.account_type === "seller" ? "seller" : "buyer",
       }),
     });
     if (error) return { data: null, error };
@@ -144,10 +143,10 @@ const auth = {
     return { data: payload || null, error };
   },
 
-  async signInWithGoogleCredential({ credential, nonce, account_type = "buyer" }) {
+  async signInWithGoogleCredential({ credential, nonce }) {
     const { payload, error } = await request("/auth/google", {
       method: "POST",
-      body: JSON.stringify({ credential, nonce, account_type }),
+      body: JSON.stringify({ credential, nonce }),
     });
     return { data: payload?.data || null, error };
   },
@@ -256,6 +255,18 @@ export const platform = {
     const { payload, error } = await request("/profile/" + encodeURIComponent(userId), {
       method: "POST",
       body: JSON.stringify(profile),
+    });
+    return { data: payload?.data || null, error };
+  },
+
+  async getPreferences() {
+    const { payload, error } = await request("/preferences");
+    return { data: payload?.data || null, error };
+  },
+  async updatePreferences(preferences) {
+    const { payload, error } = await request("/preferences", {
+      method: "POST",
+      body: JSON.stringify({ preferences }),
     });
     return { data: payload?.data || null, error };
   },
