@@ -30,7 +30,7 @@ test("demo account is distinct from Seller and Admin privileges",()=>{
   assert.match(demoRoute,/'buyer'/);
   assert.match(db,/is_demo INTEGER NOT NULL DEFAULT 0/);
   assert.match(dashboardJs,/Akun demonstrasi sementara/);
-  assert.match(dashboardJs,/Password demo dibuat acak/);
+  assert.match(dashboardJs,/kredensial demo bersama/);
 });
 
 test("account profile, password, status and export controls are connected",()=>{
