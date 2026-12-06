@@ -83,15 +83,17 @@ test("Google sign-in integration requests a server nonce and posts a credential"
   assert.match(script, /ux_mode:"popup"/);
 });
 
-test("Join page exposes explicit sign-in/sign-up and Buyer/Seller choice", () => {
+test("Join page exposes explicit sign-in/sign-up and Buyer-first policy", () => {
   assert.match(html, /authModeSwitcher/);
   assert.match(html, /authModeSignin/);
   assert.match(html, /authModeSignup/);
-  assert.match(html, /accountTypeField/);
-  assert.match(html, /id="accountType"/);
+  assert.match(html, /buyerAccountNotice/);
+  assert.doesNotMatch(html, /id="accountType"/);
+  assert.doesNotMatch(html, /<option value="seller">/);
+  assert.match(script, /buyerAccountNotice/);
+  assert.doesNotMatch(script, /accountTypeInput/);
   assert.match(script, /setMode\("signin"\)/);
   assert.match(script, /setMode\("signup"\)/);
-  assert.match(script, /accountTypeInput\.value/);
   assert.match(css, /\.auth-mode-switch/);
 });
 
