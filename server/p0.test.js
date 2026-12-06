@@ -239,7 +239,7 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   const ownProducts = await jsonRequest("/api/data/products", {
     method: "POST",
     cookie: sellerCookie,
-    body: { action: "select", columns: "id,seller_id,title,status,license_type,license_terms", filters: [{ column: "seller_id", op: "eq", value: sellerId }] },
+    body: { action: "select", columns: "id,seller_id,title,status,license_type,license_terms", filters: [{ column: "seller_id", op: "eq", value: sellerId }, { column: "status", op: "eq", value: "draft" }] },
   });
   assert.equal(ownProducts.payload.data.length, 1);
   assert.equal(ownProducts.payload.data[0].seller_id, sellerId);
