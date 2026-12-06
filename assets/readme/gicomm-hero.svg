@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="440" viewBox="0 0 1280 440" role="img" aria-labelledby="title desc">
+  <title id="title">Gicomm — Discover digital work</title>
+  <desc id="desc">A dark violet editorial banner introducing Gicomm, a digital marketplace for applications, e-books, games, films and media.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#211a37"/><stop offset=".55" stop-color="#3b2e68"/><stop offset="1" stop-color="#6d5ac6"/></linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8aaff" stop-opacity=".35"/><stop offset="1" stop-color="#b8aaff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f0edff"/></linearGradient>
+    <linearGradient id="purple" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9b8af5"/><stop offset="1" stop-color="#6755c7"/></linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd29c"/><stop offset="1" stop-color="#f28a68"/></linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b6e4f4"/><stop offset="1" stop-color="#7b9ee8"/></linearGradient>
+    <linearGradient id="pink" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7c7e1"/><stop offset="1" stop-color="#b99aeb"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#120e25" flood-opacity=".25"/></filter>
+  </defs>
+  <rect width="1280" height="440" rx="28" fill="url(#bg)"/>
+  <circle cx="1050" cy="38" r="245" fill="url(#glow)"/>
+  <circle cx="1180" cy="390" r="190" fill="#a293ff" opacity=".10"/>
+  <path d="M780 0h500v440H880c84-92 95-244-100-440Z" fill="#fff" opacity=".035"/>
+  <g opacity=".18" fill="none" stroke="#d6d0ff">
+    <circle cx="1030" cy="220" r="175"/><circle cx="1030" cy="220" r="205"/>
+    <path d="M820 220h420M1030 10v420"/>
+  </g>
+  <g transform="translate(70 63)">
+    <rect width="55" height="55" rx="17" fill="#fff"/>
+    <path d="M39 17a15 15 0 1 0 0 21h-9a7 7 0 1 1 0-7h17v-7H30a15 15 0 0 0 9-7Z" fill="#6e5bd1"/>
+  </g>
+  <text x="143" y="98" fill="#fff" font-family="Inter,Arial,sans-serif" font-size="34" font-weight="800" letter-spacing="-1.5">gicomm</text>
+  <text x="72" y="189" fill="#c8bcff" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="800" letter-spacing="3">A DIGITAL MARKETPLACE</text>
+  <text x="72" y="247" fill="#fff" font-family="Inter,Arial,sans-serif" font-size="54" font-weight="800" letter-spacing="-2">Discover digital work.</text>
+  <text x="75" y="292" fill="#e5e0fb" font-family="Inter,Arial,sans-serif" font-size="20" font-weight="500">A thoughtful space for applications, e-books,</text>
+  <text x="75" y="322" fill="#e5e0fb" font-family="Inter,Arial,sans-serif" font-size="20" font-weight="500">games, films and creative media.</text>
+  <g transform="translate(75 359)">
+    <rect width="150" height="38" rx="19" fill="#fff" opacity=".13" stroke="#fff" stroke-opacity=".25"/>
+    <text x="75" y="25" fill="#fff" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="700">DISCOVER  ·  SAVE</text>
+    <text x="174" y="24" fill="#c9c1ef" font-family="Inter,Arial,sans-serif" font-size="13">Built around digital creativity</text>
+  </g>
+  <g filter="url(#shadow)">
+    <g transform="translate(805 82) rotate(-7 135 126)">
+      <rect width="270" height="264" rx="24" fill="url(#card)"/>
+      <rect x="22" y="22" width="226" height="130" rx="16" fill="url(#purple)"/>
+      <circle cx="135" cy="87" r="38" fill="#fff" opacity=".15"/>
+      <path d="M135 54 166 87l-31 33-31-33 31-33Z" fill="#fff" opacity=".92"/>
+      <text x="23" y="183" fill="#8579bf" font-family="Inter,Arial,sans-serif" font-size="10" font-weight="800" letter-spacing="1.8">FEATURED DIGITAL WORK</text>
+      <rect x="23" y="197" width="155" height="12" rx="6" fill="#30294a" opacity=".8"/>
+      <rect x="23" y="219" width="205" height="7" rx="3.5" fill="#c9c5d9"/>
+      <rect x="23" y="234" width="130" height="7" rx="3.5" fill="#d8d4e4"/>
+    </g>
+    <g transform="translate(1054 105) rotate(8 70 62)">
+      <rect width="142" height="136" rx="22" fill="url(#orange)"/>
+      <path d="M47 44h48M47 58h48M47 72h35" stroke="#6d3f32" stroke-width="6" stroke-linecap="round" opacity=".7"/>
+      <path d="M46 91h50" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".7"/>
+    </g>
+    <g transform="translate(1080 274) rotate(-5 70 58)">
+      <rect width="142" height="118" rx="22" fill="url(#blue)"/>
+      <path d="M38 38h66v43H38z" fill="#fff" opacity=".75" rx="8"/>
+      <path d="m63 49 23 11-23 12V49Z" fill="#5870bc"/>
+    </g>
+    <g transform="translate(920 315) rotate(5 54 48)">
+      <rect width="108" height="96" rx="19" fill="url(#pink)"/>
+      <path d="M34 31h40v34H34z" fill="#fff" opacity=".76"/>
+      <path d="m48 39 16 9-16 9V39Z" fill="#8a64b8"/>
+    </g>
+  </g>
+  <g fill="#fff" opacity=".8"><circle cx="755" cy="88" r="3"/><circle cx="1210" cy="142" r="4"/><circle cx="777" cy="346" r="3"/><path d="M1174 60v14m-7-7h14" stroke="#fff" stroke-width="2" fill="none"/></g>
+</svg>
