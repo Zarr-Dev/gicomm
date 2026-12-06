@@ -52,7 +52,7 @@ document.querySelectorAll("[data-panel]").forEach((button) => button.addEventLis
 document.querySelectorAll("[data-go]").forEach((button) => button.addEventListener("click",() => setPanel(button.dataset.go)));
 
 async function loadProducts() {
-  const {data,error}=await platform.from("products").select("id,seller_id,product_type_id,category_id,title,slug,description,price,currency,status,created_at,updated_at").order("created_at",{ascending:false});
+  const {data,error}=await platform.from("products").select("id,seller_id,product_type_id,category_id,title,slug,description,price,currency,status,license_type,license_terms,created_at,updated_at").order("created_at",{ascending:false});
   if(error) throw error;
   state.products=data||[];
   renderProducts();
@@ -239,6 +239,10 @@ $("refreshCampaignBanners").addEventListener("click",loadCampaignBanners);
 function statusBadge(status) {
   return '<span class="admin-status '+esc(status)+'">'+esc(status.replaceAll("_"," "))+'</span>';
 }
+const LICENSE_LABELS={
+  personal:"Personal Use",commercial:"Commercial Use",mit:"MIT License","apache-2.0":"Apache 2.0",
+  "gpl-3.0-only":"GNU GPL 3.0","cc-by-4.0":"CC BY 4.0","cc-by-nc-4.0":"CC BY-NC 4.0",custom:"Custom"
+};
 
 function renderProducts() {
   const filter=($("productFilter").value||"").trim().toLowerCase();
@@ -246,7 +250,7 @@ function renderProducts() {
   const types=new Map(state.types.map((t)=>[t.id,t.name]));
   const items=state.products.filter((p)=>(p.title+" "+p.slug).toLowerCase().includes(filter));
   $("productRows").innerHTML=items.length?items.map((p)=>
-    '<tr><td><strong>'+esc(p.title)+'</strong><small>'+esc(types.get(p.product_type_id)||"Jenis tidak diketahui")+' · '+esc(p.slug)+'</small></td>'+
+    '<tr><td><strong>'+esc(p.title)+'</strong><small>'+esc(types.get(p.product_type_id)||"Jenis tidak diketahui")+' · '+esc(p.slug)+'</small><small>Lisensi: '+esc(LICENSE_LABELS[p.license_type]||"Personal Use")+'</small></td>'+
     '<td>'+esc(categories.get(p.category_id)||"—")+'</td><td>'+money(p.price,p.currency)+'</td><td>'+statusBadge(p.status)+'</td>'+
     '<td><button data-edit-product="'+p.id+'">Edit</button>'+
     (p.status==="published"?'<button data-product-status="'+p.id+'" data-next-status="archived">Arsipkan</button>':
@@ -298,6 +302,8 @@ function openProductForm(product=null) {
   $("productSlug").value=product?.slug||"";
   $("productDescription").value=product?.description||"";
   $("productPrice").value=product?.price??0;
+  $("productLicenseType").value=product?.license_type||"personal";
+  $("productLicenseTerms").value=product?.license_terms||"";
   $("productStatus").value=product?.status||"draft";
   if(product){
     $("productType").value=product.product_type_id;
@@ -362,7 +368,7 @@ $("productForm").addEventListener("submit",async(event)=>{
     const typeId=$("productType").value;
     const categoryId=$("productCategory").value;
     if(!typeId||!categoryId) throw new Error("Jenis produk dan kategori harus memiliki pemetaan aktif.");
-    const payload={product_type_id:typeId,category_id:categoryId,title,slug:slugify($("productSlug").value||title),description:$("productDescription").value.trim(),price:Number($("productPrice").value),currency:"IDR",status:$("productStatus").value};
+    const payload={product_type_id:typeId,category_id:categoryId,title,slug:slugify($("productSlug").value||title),description:$("productDescription").value.trim(),price:Number($("productPrice").value),currency:"IDR",status:$("productStatus").value,license_type:$("productLicenseType").value,license_terms:$("productLicenseTerms").value.trim()};
     if(!Number.isFinite(payload.price)||payload.price<0) throw new Error("Harga tidak valid.");
     let saved;
     if($("productId").value){
@@ -451,7 +457,7 @@ $("mappingRows").addEventListener("click",async(event)=>{
 
 async function loadReviews(){
   $("reviewRows").innerHTML='<tr><td colspan="5">Memuat antrean...</td></tr>';
-  const {data,error}=await platform.from("product_revisions").select("id,product_id,seller_id,proposed_title,proposed_slug,proposed_description,proposed_price,proposed_currency,seller_note,status,created_at").eq("status","pending_review").order("created_at",{ascending:true});
+  const {data,error}=await platform.from("product_revisions").select("id,product_id,seller_id,proposed_title,proposed_slug,proposed_description,proposed_price,proposed_currency,proposed_license_type,proposed_license_terms,seller_note,status,created_at").eq("status","pending_review").order("created_at",{ascending:true});
   if(error){$("reviewRows").innerHTML='<tr><td colspan="5">'+esc(error.message)+'</td></tr>';return;}
   state.revisions=data||[];
   const productIds=[...new Set(state.revisions.map((r)=>r.product_id))];
@@ -464,7 +470,7 @@ async function loadReviews(){
   const smap=new Map((profiles.data||[]).map((p)=>[p.id,p.display_name]));
   $("reviewRows").innerHTML=state.revisions.length?state.revisions.map((r)=>
     '<tr><td><strong>'+esc(pmap.get(r.product_id)||"Produk")+'</strong><small>Usulan: '+esc(r.proposed_title)+' · '+esc(r.proposed_slug)+'</small></td>'+
-    '<td>'+esc(smap.get(r.seller_id)||"Kreator")+'</td><td>'+money(r.proposed_price,r.proposed_currency)+'</td>'+
+    '<td>'+esc(smap.get(r.seller_id)||"Kreator")+'</td><td>'+money(r.proposed_price,r.proposed_currency)+'<small>Lisensi: '+esc(LICENSE_LABELS[r.proposed_license_type]||"Personal Use")+'</small>'+(r.proposed_license_terms?'<small>'+esc(r.proposed_license_terms)+'</small>':'')+'</td>'+
     '<td><input class="admin-review-note" data-review-note="'+r.id+'" maxlength="2000" placeholder="Catatan, wajib jika ditolak"></td>'+
     '<td><button data-review="'+r.id+'" data-decision="approved">Setujui</button><button data-review="'+r.id+'" data-decision="rejected">Tolak</button></td></tr>'
   ).join(""):'<tr><td colspan="5">Tidak ada revisi yang menunggu persetujuan.</td></tr>';
