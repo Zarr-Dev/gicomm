@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../login.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../css/auth-refinement.css", import.meta.url), "utf8");
 const script = await readFile(new URL("../js/pages/auth.js", import.meta.url), "utf8");
+const api = await readFile(new URL("../js/adapters/api.js", import.meta.url), "utf8");
 
 test("authentication page has unique IDs and all core form controls", () => {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
@@ -84,6 +85,15 @@ test("Join layout scrolls naturally and never clips signup on short or narrow sc
   assert.match(css, /\.auth-form\s*\{[^}]*gap:/s);
   assert.match(script, /document\.querySelector\("#displayNameField"\)\.hidden = !isSignup/);
   assert.match(script, /document\.querySelector\("#confirmPasswordField"\)\.hidden = !\(isSignup \|\| isRecovery\)/);
+});
+
+test("demo sign-in checks backend health and explains an unrouted Preview API",()=>{
+  assert.match(script,/checkBackendHealth\(\)/);
+  assert.match(script,/health\?\.status!==\"ok\"/);
+  assert.match(api,/x-vercel-error/);
+  assert.match(api,/BACKEND_NOT_ROUTED/);
+  assert.match(api,/GICOMM_BACKEND_URL dan GICOMM_PROXY_SECRET/);
+  assert.match(api,/export async function checkBackendHealth\(\)/);
 });
 
 test("demo sign-in is available as a separate marketplace entry action",()=>{
