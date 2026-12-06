@@ -135,7 +135,12 @@ db.exec(`
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );
-  CREATE TABLE IF NOT EXISTS app_meta (
+  CREATE TABLE IF NOT EXISTS account_preferences (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    preferences_json TEXT NOT NULL DEFAULT '{}',
+    updated_at TEXT NOT NULL
+  );
+    CREATE TABLE IF NOT EXISTS app_meta (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
   );
@@ -239,7 +244,7 @@ const seedDemoCatalog = db.transaction(() => {
   const sellerId=existing?.id||"00000000-0000-4000-8000-000000000010";
   if(!existing){
     db.prepare("INSERT INTO users (id,email,password_hash,display_name,role,is_active,created_at,is_demo) VALUES (?,?,?,?, 'seller',1,?,0)")
-      .run(sellerId,showcaseEmail,hashPassword(randomBytes(48).toString("base64url")),"Gicomm Showcase",created);
+      .run(sellerId,showcaseEmail,hashPassword(process.env.NODE_ENV==="test"?"Gicomm-Seller-Test-2026!":randomBytes(48).toString("base64url")),"Gicomm Showcase",created);
   }
   db.prepare("INSERT OR IGNORE INTO profiles (id,username,display_name,bio,website_url,created_at,updated_at) VALUES (?,?,?,?,?,?,?)")
     .run(sellerId,"gicomm-showcase","Gicomm Showcase","Kreator contoh resmi untuk memperlihatkan struktur katalog dan metadata listing Gicomm.","https://gicomm.vercel.app",created,created);
@@ -256,6 +261,27 @@ const seedDemoCatalog = db.transaction(() => {
   db.prepare("INSERT INTO app_meta (key,value) VALUES ('demo_catalog_seeded','1')").run();
 });
 seedDemoCatalog();
+
+// Public, deliberately limited Buyer account for preview walkthroughs.
+// The reserved .invalid domain cannot receive mail; this account is not an email identity.
+const seedPublicDemoBuyer = db.transaction(() => {
+  const email="demo-buyer@gicomm.invalid";
+  const created=timestamp();
+  let user=db.prepare("SELECT id FROM users WHERE email=? COLLATE NOCASE").get(email);
+  const passwordHash=hashPassword("Gicomm-Demo-2026!");
+  if(!user) {
+    const id="00000000-0000-4000-8000-000000000020";
+    db.prepare("INSERT INTO users (id,email,password_hash,display_name,role,is_active,created_at,is_demo) VALUES (?,?,?,'Penjelajah Demo','buyer',1,?,1)")
+      .run(id,email,passwordHash,created);
+    user={id};
+  } else {
+    db.prepare("UPDATE users SET password_hash=?,display_name='Penjelajah Demo',role='buyer',is_active=1,is_demo=1 WHERE id=?")
+      .run(passwordHash,user.id);
+  }
+  db.prepare("INSERT OR IGNORE INTO profiles (id,username,display_name,bio,website_url,created_at,updated_at) VALUES (?,?,?,'Akun demonstrasi Buyer. Jangan gunakan untuk transaksi atau data pribadi.','',?,?)")
+    .run(user.id,"demo-buyer","Penjelajah Demo",created,created);
+});
+seedPublicDemoBuyer();
 
 export function bootstrapAdminFromEnvironment() {
   const email = String(process.env.GICOMM_ADMIN_EMAIL || "").trim().toLowerCase();
