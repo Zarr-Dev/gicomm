@@ -102,6 +102,8 @@ test("account preferences are persisted and validated server-side",()=>{
   assert.match(dashboardJs,/accountPreferencesForm/);
   assert.match(dashboardJs,/platform.updatePreferences/);
   assert.match(marketplaceJs,/applyMarketplacePreferences/);
+  for(const key of ["showCampaignBanners","showCategoryBrowser","hideAccountEmail","confirmSignOut","openProductsInNewTab","searchDescriptions","stickyHeader","catalogColumns"]) assert.match(backend,new RegExp(key));
+  assert.match(dashboardJs,/24 pengaturan aktif/);
 });
 
 test("marketplace uses a vertical shimmer skeleton while catalog data is loading",()=>{
