@@ -50,6 +50,26 @@ test("Join visual is simplified into a clear marketplace category panel",()=>{
   assert.match(css,/\.auth-visual-copy h2/);
 });
 
+test("login and signup keep the submit affordance and localized labels",()=>{
+  assert.match(html,/id="submitButtonLabel"/);
+  assert.match(html,/class="auth-submit-icon"/);
+  assert.match(html,/>Lihat<\/button>/);
+  assert.match(script,/function updateSubmitButtonLabel/);
+  assert.match(script,/submitButtonLabel\.textContent=label/);
+  assert.doesNotMatch(script,/submitButton\.textContent\s*=/);
+  assert.match(script,/"Buat akun Gicomm\."/);
+  assert.match(script,/"Masuk ke Gicomm\."/);
+  assert.match(script,/"Memproses…"/);
+  assert.match(css,/\.auth-submit \.auth-submit-icon/);
+});
+
+test("signup mode requires display name and clears stale password values",()=>{
+  assert.match(script,/displayNameInput\.required = isSignup/);
+  assert.match(script,/passwordInput\.value = ""/);
+  assert.match(script,/confirmPasswordInput\.value = ""/);
+  assert.match(script,/if\(submitInProgress\) return/);
+});
+
 test("Join controls respect reduced-motion preference",()=>{
   assert.match(css,/@media\s*\(prefers-reduced-motion:\s*reduce\)/);
   assert.match(css,/\.auth-submit[\s\S]*?transition:none !important/);
