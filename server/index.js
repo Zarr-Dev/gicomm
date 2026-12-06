@@ -498,10 +498,14 @@ function queryData(res,table,body,user) {
       const active=db.prepare("SELECT 1 FROM product_types t JOIN categories c ON c.id=? WHERE t.id=? AND t.is_active=1 AND c.is_active=1").get(p.category_id,p.product_type_id);
       if(!active) throw new HttpError(400,"Jenis dan kategori harus aktif.");
       if(db.prepare("SELECT id FROM products WHERE slug=? COLLATE NOCASE").get(p.slug)) throw new HttpError(409,"Slug produk sudah digunakan.","DUPLICATE_SLUG");
+      const requestedStatus=record.status||"draft";
+      const productStatus=seller.role==="admin"&&["draft","published","archived"].includes(requestedStatus)?requestedStatus:"draft";
+      if(seller.role==="admin"&&!["draft","published","archived"].includes(requestedStatus)) throw new HttpError(400,"Status produk tidak valid.");
       const id=randomUUID(),created=now();
-      db.prepare("INSERT INTO products (id,seller_id,product_type_id,category_id,title,slug,description,price,currency,status,license_type,license_terms,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,'draft',?,?,?,?)")
-        .run(id,seller.id,p.product_type_id,p.category_id,p.title,p.slug,p.description,p.price,"IDR",p.license_type,p.license_terms,created,created);
+      db.prepare("INSERT INTO products (id,seller_id,product_type_id,category_id,title,slug,description,price,currency,status,license_type,license_terms,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+        .run(id,seller.id,p.product_type_id,p.category_id,p.title,p.slug,p.description,p.price,"IDR",productStatus,p.license_type,p.license_terms,created,created);
       const saved=db.prepare("SELECT "+columns.map(c=>'"'+c+'"').join(", ")+" FROM products WHERE id=?").get(id);
+      if(seller.role==="admin") audit(seller,"product.created","product",id,{status:productStatus,license_type:p.license_type});
       return send(res,201,{data:body.returning?saved:null,count:1});
     }
     if(table==="categories"||table==="product_types"){
