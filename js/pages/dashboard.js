@@ -9,18 +9,22 @@ if (!authContext) throw new Error("Redirecting to sign in.");
 
 const user = authContext.user;
 const role = user.app_metadata?.role || "buyer";
-const displayName =
+const isDemo = Boolean(user.app_metadata?.is_demo);
+let displayName =
   authContext.profile?.display_name ||
   user.user_metadata?.display_name ||
   user.email?.split("@")[0] || "Gicomm user";
-const initials = displayName.split(/\s+/).filter(Boolean).slice(0,2)
+let initials = displayName.split(/\s+/).filter(Boolean).slice(0,2)
   .map((part) => part[0].toUpperCase()).join("") || "G";
+let profileRecord = authContext.profile || {};
 
 document.querySelector("#accountWelcome").textContent = ", " + displayName + ".";
 document.querySelector("#dashboardAvatar").textContent = initials;
 document.querySelector("#profileAvatar").textContent = initials;
 document.querySelector("#profileDisplayName").textContent = displayName;
 document.querySelector("#profileEmail").textContent = user.email || "";
+document.querySelector("#accountModeBadge").hidden = !isDemo;
+if(isDemo) document.querySelector("#accountModeBadge").textContent = "DEMO ACCOUNT · TEMPORARY";
 
 const $ = (selector) => document.querySelector(selector);
 const activities = $(".activities");
@@ -55,10 +59,10 @@ function setStat(index, label, value, note) {
   card.querySelector("span").textContent = note;
 }
 
-setStat(0,"Library","—","Belum ada transaksi");
-setStat(1,"Saved","—","Memuat wishlist");
-setStat(2,"Orders","—","Belum diaktifkan");
-setStat(3,role === "seller" ? "Listings" : "Workspace","—",role === "seller" ? "Produk kreator" : "Akses sesuai role");
+setStat(0,"Library","0","Koleksi & unduhan masuk P1");
+setStat(1,"Saved","…","Memuat wishlist");
+setStat(2,"Orders","P1","Checkout belum diaktifkan");
+setStat(3,role === "seller" ? "Listings" : "Account","—",role === "seller" ? "Produk kreator" : isDemo ? "Buyer demo aktif" : "Buyer aktif");
 
 const sections = {
   Overview:{
@@ -88,8 +92,8 @@ const sections = {
   },
   Settings:{
     title:"Pengaturan akun",
-    subtitle:"Informasi identitas akun Gicomm.",
-    content:"<div class='seller-empty'><b>Profil akun</b><p>Nama: "+escapeHTML(displayName)+"</p><p>Email: "+escapeHTML(user.email || "—")+"</p><p>Role: "+escapeHTML(role)+"</p></div>",
+    subtitle:"Kelola profil publik dan preferensi keamanan akun Gicomm.",
+    content:"",
   },
 };
 
@@ -140,7 +144,7 @@ async function renderSellerWorkspace() {
     platform.from("product_types").select("id,name").eq("is_active",true).order("name"),
     platform.from("categories").select("id,name").eq("is_active",true).order("name"),
     platform.from("product_type_categories").select("product_type_id,category_id"),
-    platform.from("products").select("id,title,slug,description,price,status,created_at,product_type_id,category_id")
+    platform.from("products").select("id,title,slug,description,price,status,created_at,product_type_id,category_id,license_type,license_terms")
       .eq("seller_id",user.id).order("created_at",{ascending:false}),
   ]);
   const failure = typesResult.error || categoriesResult.error || mappingsResult.error || productsResult.error;
@@ -169,6 +173,14 @@ async function renderSellerWorkspace() {
       "<label>Kategori<select id='sellerCategory' name='category' required>"+categoryOptions+"</select></label></div>"+
       "<label>Deskripsi<textarea id='sellerDescription' name='description' maxlength='3000' rows='3' placeholder='Jelaskan isi, format, dan manfaat produk'></textarea></label>"+
       "<label>Harga (IDR)<input id='sellerPrice' name='price' type='number' min='0' step='1000' required value='0'></label>"+
+      "<label>Lisensi penggunaan<select id='sellerLicenseType' name='license_type' required>"+
+        "<option value='personal'>Personal Use</option><option value='commercial'>Commercial Use</option>"+
+        "<option value='mit'>MIT License</option><option value='apache-2.0'>Apache License 2.0</option>"+
+        "<option value='gpl-3.0-only'>GNU GPL 3.0</option><option value='cc-by-4.0'>CC BY 4.0</option>"+
+        "<option value='cc-by-nc-4.0'>CC BY-NC 4.0</option><option value='custom'>Lisensi khusus kreator</option>"+
+      "</select></label>"+
+      "<label>Ketentuan lisensi tambahan<textarea id='sellerLicenseTerms' name='license_terms' maxlength='4000' rows='2' placeholder='Jelaskan izin penggunaan, atribusi, modifikasi, redistribusi, dan batasannya'></textarea></label>"+
+      "<small class='license-helper'>Deklarasi lisensi ini akan ikut diperiksa Admin sebelum listing diterbitkan. Pastikan kamu memiliki hak untuk menawarkan produk.</small>"+
       "<div class='seller-form-actions'><button type='submit' class='primary' id='sellerSaveButton'>Simpan sebagai draft</button><button type='button' class='secondary' id='sellerCancelEdit' hidden>Batal edit</button><small>Upload file dan pembayaran belum diaktifkan.</small></div>"+
     "</form>"+
     "<div class='seller-list-heading'><h3>Produk saya</h3><span>"+sellerListings.length+" listing</span></div>"+
@@ -178,6 +190,7 @@ async function renderSellerWorkspace() {
         const canSubmit=product.status==="draft";
         return "<article class='seller-product-row'><div><b>"+escapeHTML(product.title)+"</b><small>"+escapeHTML(product.slug||"")+" · "+money(product.price)+"</small></div>"+
           "<span class='seller-status seller-status-"+escapeHTML(product.status)+"'>"+escapeHTML(statusLabel(product.status))+"</span>"+
+          "<small class='seller-license-meta'>Lisensi: "+escapeHTML(product.license_type||"personal")+"</small>"+
           (canEdit?"<button type='button' class='seller-secondary-action' data-edit-product='"+escapeHTML(product.id)+"'>Edit draft</button>":"")+
           (canSubmit?"<button type='button' data-submit-product='"+escapeHTML(product.id)+"'>Ajukan review</button>":"<small class='seller-no-action'>Menunggu proses moderasi atau telah diterbitkan</small>")+
         "</article>";
@@ -232,6 +245,8 @@ async function submitSellerProduct(event) {
     description,
     price,
     currency:"IDR",
+    license_type:$("#sellerLicenseType").value,
+    license_terms:$("#sellerLicenseTerms").value.trim(),
   };
   const button=$("#sellerSaveButton");
   button.disabled=true;
@@ -278,6 +293,8 @@ activities.addEventListener("click",async(event)=>{
     $("#sellerCategory").value=product.category_id;
     $("#sellerDescription").value=product.description||"";
     $("#sellerPrice").value=product.price;
+    $("#sellerLicenseType").value=product.license_type||"personal";
+    $("#sellerLicenseTerms").value=product.license_terms||"";
     $("#sellerFormTitle").textContent="Edit draft produk";
     $("#sellerSaveButton").textContent="Simpan perubahan";
     $("#sellerCancelEdit").hidden=false;
@@ -312,6 +329,7 @@ document.querySelectorAll("[data-tab]").forEach((button)=>{
       void renderSavedProducts();
     } else {
       showContent(data.title,data.subtitle,data.content);
+      if(button.dataset.tab==="Settings") renderSettings();
     }
   });
 });
