@@ -72,7 +72,7 @@ test("Join layout scrolls naturally and never clips signup on short or narrow sc
 test("demo sign-in is available as a separate marketplace entry action",()=>{
   assert.match(html,/id="demoLogin"/);
   assert.match(script,/signInDemo\(\)/);
-  assert.match(script,/Akun demo pribadi/);
+  assert.match(html,/Akun demo pribadi/);
 });
 
 test("Google sign-in integration requests a server nonce and posts a credential", () => {
