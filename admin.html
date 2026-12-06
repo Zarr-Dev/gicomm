@@ -69,9 +69,9 @@
             </select></label>
             <label class="admin-span-2">Ketentuan lisensi tambahan<textarea id="productLicenseTerms" rows="2" maxlength="4000" placeholder="Batas penggunaan, atribusi, modifikasi, redistribusi, dan ketentuan lain..."></textarea><small>Lisensi yang ditampilkan merupakan deklarasi kreator. Gicomm tidak memverifikasi keabsahan hukum lisensi ini.</small></label>
             <label>Gambar sampul <small>Upload file belum termasuk lingkup P0</small><input id="productCover" type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled></label>
-            <label>File digital utama <small>Upload dinonaktifkan pada mode demo</small><input id="productFile" type="file" accept=".pdf,.epub,.zip,.7z,.mp4,.mp3,.apk,.exe" disabled></label>
+            <label>File digital utama <small>Upload belum diaktifkan pada P0</small><input id="productFile" type="file" accept=".pdf,.epub,.zip,.7z,.mp4,.mp3,.apk,.exe" disabled></label>
           </div>
-          <div class="admin-form-actions"><button class="admin-primary" type="submit" id="saveProduct">Simpan produk</button><span id="productFormHint">Mode demo lokal: metadata disimpan sementara. Upload aset dinonaktifkan sampai Storage backend diaktifkan.</span></div>
+          <div class="admin-form-actions"><button class="admin-primary" type="submit" id="saveProduct">Simpan produk</button><span id="productFormHint">Metadata katalog, harga, status, dan lisensi disimpan di database backend. Upload sampul dan file digital belum termasuk P0.</span></div>
         </form>
         <div class="admin-card"><div class="admin-table-heading"><h2>Daftar produk</h2><input id="productFilter" type="search" placeholder="Cari produk..."></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produk</th><th>Kategori</th><th>Harga</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="productRows"><tr><td colspan="5">Memuat produk...</td></tr></tbody></table></div></div>
       </section>
