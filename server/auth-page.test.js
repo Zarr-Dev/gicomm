@@ -61,7 +61,9 @@ test("Join layout scrolls naturally and never clips signup on short or narrow sc
   assert.match(css, /\.auth-page\s*\{[^}]*max-height:\s*none;[^}]*overflow:\s*visible/s);
   assert.match(css, /\.auth-card\s*\{[^}]*padding:/s);
   assert.match(css, /@media\s*\(max-width:\s*560px\)/);
-  assert.match(css, /body\.auth\[data-auth-mode="signup"\]/);
+  assert.match(css, /\.auth-form\s*\{[^}]*gap:/s);
+  assert.match(script, /document\.querySelector\("#displayNameField"\)\.hidden = !isSignup/);
+  assert.match(script, /document\.querySelector\("#confirmPasswordField"\)\.hidden = !\(isSignup \|\| isRecovery\)/);
 });
 
 test("demo sign-in is available as a separate marketplace entry action",()=>{
