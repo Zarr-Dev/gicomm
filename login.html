@@ -24,20 +24,11 @@
         <h2>Temukan karya.<br><em>Dukung kreator.</em></h2>
         <p>Satu tempat untuk menjelajahi aplikasi, e-book, game, film, dan aset digital berkualitas.</p>
       </div>
-      <div class="auth-visual-art" data-auth-art aria-hidden="true">
-        <div class="auth-art-orbit auth-art-orbit-a"></div>
-        <div class="auth-art-orbit auth-art-orbit-b"></div>
-        <div class="auth-art-orbit auth-art-orbit-c"></div>
-        <span class="auth-art-spark auth-art-spark-one">✦</span>
-        <span class="auth-art-spark auth-art-spark-two">✧</span>
-        <span class="auth-art-spark auth-art-spark-three">✳</span>
-        <div class="auth-art-card auth-art-card-main">
-          <span>G</span>
-          <b>Digital<br>discovery</b>
-          <small>CREATE · EXPLORE · COLLECT</small>
-        </div>
-        <div class="auth-art-card auth-art-card-float auth-art-card-one">✦<small>CREATORS</small></div>
-        <div class="auth-art-card auth-art-card-float auth-art-card-two">↗<small>NEW IDEAS</small></div>
+      <div class="auth-category-grid" aria-label="Kategori produk Gicomm">
+        <div class="auth-category-item"><span aria-hidden="true">⌘</span><strong>Aplikasi</strong></div>
+        <div class="auth-category-item"><span aria-hidden="true">▤</span><strong>E-book</strong></div>
+        <div class="auth-category-item"><span aria-hidden="true">◈</span><strong>Game</strong></div>
+        <div class="auth-category-item"><span aria-hidden="true">▷</span><strong>Film &amp; Media</strong></div>
       </div>
       <div class="auth-visual-foot"><span>Discover something meaningful.</span><span>GICOMM / 2026</span></div>
     </section>
@@ -45,13 +36,13 @@
     <section class="auth-main" data-reveal>
       <div class="auth-card">
         <div class="auth-card-top">
-          <span class="auth-secure"><span>✓</span> SECURE ACCOUNT ACCESS</span>
+          <span class="auth-secure"><span>✓</span> AKSES AKUN GICOMM</span>
           <a href="index.html">← Marketplace</a>
         </div>
         <div class="auth-heading">
-          <p class="eyebrow">WELCOME BACK</p>
-          <h1>Sign in to Gicomm.</h1>
-          <p class="muted">Akses library, wishlist, dan ruang akun Gicomm milikmu.</p>
+          <p class="eyebrow">SELAMAT DATANG</p>
+          <h1>Masuk ke Gicomm.</h1>
+          <p class="muted">Masuk untuk menjelajahi karya, menyimpan produk, dan mengelola akunmu.</p>
         </div>
         <div class="auth-mode-switch" id="authModeSwitcher" role="tablist" aria-label="Pilih akses akun">
           <button id="authModeSignin" type="button" role="tab" aria-selected="true" class="active">Masuk</button>
@@ -110,15 +101,8 @@
             <a href="#" id="forgot">Lupa password?</a>
           </div>
 
-          <button class="auth-submit" type="submit">Continue <span>↗</span></button>
+          <button class="auth-submit" type="submit">Masuk <span aria-hidden="true">↗</span></button>
         </form>
-
-        <button class="auth-demo-button" id="demoLogin" type="button">
-          <span aria-hidden="true">✦</span>
-          <span><strong>Jelajahi dengan akun demo</strong><small>Masuk instan · profil dan wishlist contoh</small></span>
-          <span aria-hidden="true">↗</span>
-        </button>
-        <p class="auth-demo-note">Akun demo dibuat terpisah untuk sesi ini. Gunakan untuk mencoba marketplace dan pengaturan akun; jangan masukkan informasi pribadi.</p>
 
         <section class="auth-google-section" id="googleAuthSection" aria-label="Masuk dengan Google">
           <div class="auth-divider"><span></span><small>ATAU DENGAN</small><span></span></div>
@@ -130,11 +114,19 @@
           <small class="auth-google-hint" id="googleAuthHint" role="status">Memeriksa ketersediaan Google Sign-In…</small>
         </section>
 
-        <div class="auth-divider"><span></span><small>ACCOUNT ACCESS</small><span></span></div>
-        <p class="auth-note">Akun Buyer dan Seller dapat dibuat melalui formulir ini. Akses Admin hanya diberikan oleh pengelola platform dan tidak dapat dipilih saat registrasi.</p>
-        <p class="auth-bottom"><span id="authBottomLabel">Belum punya akun?</span> <a href="#" id="signup">Buat akun</a></p>
+        <div class="auth-demo-area">
+          <button class="auth-demo-button" id="demoLogin" type="button">
+            <span class="auth-demo-symbol" aria-hidden="true">✦</span>
+            <span class="auth-demo-copy"><strong>Coba marketplace dengan akun demo</strong><small>Profil dan wishlist contoh · tanpa registrasi</small></span>
+            <span class="auth-demo-arrow" aria-hidden="true">↗</span>
+          </button>
+          <p class="auth-demo-note" id="demoLoginNote">Akun demo bersifat sementara. Jangan masukkan informasi pribadi.</p>
+        </div>
+
+        <p class="auth-note">Akun Buyer dan Seller dapat dibuat di sini. Akses Admin hanya diberikan oleh pengelola Gicomm.</p>
+        <p class="auth-bottom"><span id="authBottomLabel">Belum punya akun?</span> <a href="#" id="signup">Daftar sekarang</a></p>
       </div>
-      <footer class="auth-footer"><span>© 2026 Gicomm</span><span>Digital marketplace for everyone.</span></footer>
+      <footer class="auth-footer"><span>© 2026 Gicomm</span><span>Temukan karya. Dukung kreator.</span></footer>
     </section>
   </main>
   <script type="module" src="js/pages/auth.js"></script>
