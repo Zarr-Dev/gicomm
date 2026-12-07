@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: gicomm-api
+    runtime: node
+    plan: starter
+    region: singapore
+    branch: main
+    buildCommand: npm install --omit=dev --no-audit --no-fund
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
+    disk:
+      name: gicomm-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_PATH
+        value: /var/data/gicomm.sqlite
+      - key: GICOMM_MEDIA_DIR
+        value: /var/data/media
+      - key: GICOMM_PUBLIC_HOST
+        value: gicomm.vercel.app
+      - key: GICOMM_PROXY_SECRET
+        sync: false
+      - key: GICOMM_ADMIN_EMAIL
+        sync: false
+      - key: GICOMM_ADMIN_PASSWORD
+        sync: false
