@@ -27,7 +27,7 @@ test("brand stylesheet sets typography without changing component font metrics",
   const css = await readFile(new URL("../css/brand-system.css", import.meta.url), "utf8");
   assert.match(css, /--gicomm-font-display:\s*"Plus Jakarta Sans"/);
   assert.match(css, /--gicomm-font-body:\s*"Inter"/);
-  assert.match(css, /h1, h2, h3, h4, h5, h6/);
+  assert.match(css, /h1, h2, h3, h4, h5, h6,[\\s\\S]*?font-family:\\s*var\\(--gicomm-font-display\\)/);\n  assert.match(css, /\\* \\{[\\s\\S]*?font-family:\\s*var\\(--gicomm-font-body\\)/);
   assert.match(css, /object-fit:\s*contain/);
   assert.doesNotMatch(css, /font-size\s*:/);
   assert.doesNotMatch(css, /line-height\s*:/);
