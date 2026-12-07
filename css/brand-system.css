@@ -9,17 +9,21 @@
   --gicomm-lilac: #F3E8FF;
 }
 
-html,
-body,
-body *:not(svg):not(path):not(code):not(pre):not(kbd):not(samp) {
+/* Low-specificity base rule lets semantic display headings override it cleanly. */
+* {
   font-family: var(--gicomm-font-body) !important;
 }
 
 h1, h2, h3, h4, h5, h6,
-.market-brand,
-.brand {
+h1 *, h2 *, h3 *, h4 *, h5 *, h6 *,
+.market-brand, .market-brand *,
+.brand, .brand * {
   font-family: var(--gicomm-font-display) !important;
   font-optical-sizing: auto;
+}
+
+code, pre, kbd, samp {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
 }
 
 .market-brand,
