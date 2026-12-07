@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-labelledby="title desc">
+  <title id="title">Gicomm butterfly</title>
+  <desc id="desc">A streamlined butterfly in flight toward the upper right, with layered purple and lavender wings.</desc>
+  <defs>
+    <linearGradient id="upperWing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B84DFF"/><stop offset=".48" stop-color="#8526E8"/><stop offset="1" stop-color="#4F20B8"/></linearGradient>
+    <linearGradient id="lowerWing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B44AFF"/><stop offset=".55" stop-color="#8528E5"/><stop offset="1" stop-color="#5520B8"/></linearGradient>
+    <linearGradient id="innerUpper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2DFFF"/><stop offset="1" stop-color="#C18AF6"/></linearGradient>
+    <linearGradient id="innerLower" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EED8FF"/><stop offset="1" stop-color="#B77AF0"/></linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A44AF0"/><stop offset="1" stop-color="#5420B4"/></linearGradient>
+  </defs>
+  <path d="M350 304 C286 274 203 224 174 145 C150 81 190 47 250 68 C320 92 376 191 371 274 C369 292 361 303 350 304Z" fill="url(#upperWing)"/>
+  <path d="M344 281 C299 250 241 204 224 151 C212 115 233 99 267 119 C315 147 354 217 356 269 C356 278 351 283 344 281Z" fill="url(#innerUpper)"/>
+  <path d="M350 305 C278 299 186 313 126 365 C79 407 101 453 158 446 C236 436 318 377 357 316 C362 309 359 306 350 305Z" fill="url(#lowerWing)"/>
+  <path d="M340 318 C281 319 212 337 166 374 C137 397 143 416 176 410 C238 397 308 355 349 325 C354 321 349 318 340 318Z" fill="url(#innerLower)"/>
+  <path d="M361 295 C385 263 413 242 435 247 C454 252 445 274 421 291 C398 307 378 315 362 310Z" fill="#7527D2"/>
+  <path d="M360 311 C385 326 400 350 392 369 C382 389 359 377 350 354 C344 338 348 322 360 311Z" fill="#8D36DF"/>
+  <path d="M345 316 C367 286 394 248 421 210 C431 195 443 199 439 216 C427 254 394 292 361 324 C353 332 340 328 345 316Z" fill="url(#body)"/>
+  <ellipse cx="433" cy="202" rx="12" ry="13" fill="#9A3BE8"/>
+  <path d="M437 195 C449 165 463 137 483 119 M442 201 C468 181 492 167 516 160" fill="none" stroke="#7B2BD2" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="486" cy="116" r="8" fill="#A44BF0"/><circle cx="520" cy="158" r="8" fill="#A44BF0"/>
+</svg>
