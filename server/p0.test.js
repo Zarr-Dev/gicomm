@@ -78,6 +78,12 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(health.payload.status, "ok");
   assert.equal(health.payload.database, "connected");
 
+  const renderHealth = await jsonRequest("/healthz");
+  assert.equal(renderHealth.response.status, 200);
+  assert.equal(renderHealth.payload.status, "ok");
+  assert.equal(renderHealth.payload.service, "gicomm-api");
+  assert.equal(renderHealth.payload.database, "connected");
+
   const adminLogin = await jsonRequest("/api/auth/login", {
     method: "POST",
     body: { email: adminEmail, password: adminPassword },
