@@ -23,11 +23,12 @@ test("all brand marks use the butterfly symbol rather than the old letter placeh
   }
 });
 
-test("brand stylesheet sets typography without changing component font metrics", async () => {
+test("brand stylesheet sets display and body fonts without changing component metrics", async () => {
   const css = await readFile(new URL("../css/brand-system.css", import.meta.url), "utf8");
   assert.match(css, /--gicomm-font-display:\s*"Plus Jakarta Sans"/);
   assert.match(css, /--gicomm-font-body:\s*"Inter"/);
-  assert.match(css, /h1, h2, h3, h4, h5, h6,[\\s\\S]*?font-family:\\s*var\\(--gicomm-font-display\\)/);\n  assert.match(css, /\\* \\{[\\s\\S]*?font-family:\\s*var\\(--gicomm-font-body\\)/);
+  assert.match(css, /h1, h2, h3, h4, h5, h6,[\s\S]*?font-family:\s*var\(--gicomm-font-display\)/);
+  assert.match(css, /\*\s*\{[\s\S]*?font-family:\s*var\(--gicomm-font-body\)/);
   assert.match(css, /object-fit:\s*contain/);
   assert.doesNotMatch(css, /font-size\s*:/);
   assert.doesNotMatch(css, /line-height\s*:/);
