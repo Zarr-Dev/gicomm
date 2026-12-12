@@ -7,14 +7,15 @@ const form = document.querySelector("#loginForm");
 const emailInput = document.querySelector("#email");
 const passwordInput = document.querySelector("#password");
 const displayNameInput = document.querySelector("#displayName");
+const usernameInput = document.querySelector("#username");
 const confirmPasswordInput = document.querySelector("#confirmPassword");
+const acceptTermsInput = document.querySelector("#acceptTerms");
 const message = document.querySelector("#authMessage");
 const submitButton = form.querySelector('button[type="submit"], button:not([type])');
 const signupLink = document.querySelector("#signup");
 const forgotLink = document.querySelector("#forgot");
 const bottomLabel = document.querySelector("#authBottomLabel");
 const togglePasswordButton = document.querySelector("#togglePassword");
-const accountTypeInput = document.querySelector("#accountType");
 const modeSwitcher = document.querySelector("#authModeSwitcher");
 const signInModeButton = document.querySelector("#authModeSignin");
 const signUpModeButton = document.querySelector("#authModeSignup");
@@ -69,11 +70,10 @@ async function handleGoogleCredential(response) {
   setGoogleHint("Verifying your Google account…");
   try {
     if(!googleAuthConfig?.nonce||!response?.credential) throw new Error("The Google response is incomplete. Please try again.");
-    const accountType=mode==="signup"?(accountTypeInput.value==="seller"?"seller":"buyer"):(params.get("mode")==="creator"?"seller":"buyer");
     const result=await platform.auth.signInWithGoogleCredential({
       credential:response.credential,
       nonce:googleAuthConfig.nonce,
-      account_type:accountType
+      account_type:"buyer"
     });
     if(result.error) throw result.error;
     const user=result.data?.user;
@@ -185,13 +185,11 @@ function setMode(nextMode) {
   const isSignup = mode === "signup";
   const isRecovery = mode === "recovery";
   const isResetRequest = mode === "reset-request";
-  document.querySelector("#accountTypeField").hidden=!isSignup;
   modeSwitcher.hidden=isRecovery||isResetRequest;
   signInModeButton.classList.toggle("active",!isSignup);
   signUpModeButton.classList.toggle("active",isSignup);
   signInModeButton.setAttribute("aria-selected",String(!isSignup));
   signUpModeButton.setAttribute("aria-selected",String(isSignup));
-  if(isSignup) accountTypeInput.value=params.get("mode")==="creator"?"seller":(accountTypeInput.value||"buyer");
   document.querySelector(".auth-card .eyebrow").textContent =
     isSignup ? "CREATE YOUR ACCOUNT" : isRecovery ? "CHOOSE A NEW PASSWORD" :
     isResetRequest ? "PASSWORD RECOVERY" : "WELCOME BACK";
@@ -204,7 +202,14 @@ function setMode(nextMode) {
     isResetRequest ? "Enter your account email and we will send a recovery link." :
     "Access your library, saved products, and dashboard.";
   document.querySelector("#displayNameField").hidden = !isSignup;
+  document.querySelector("#usernameField").hidden = !isSignup;
+  document.querySelector("#termsField").hidden = !isSignup;
   document.querySelector("#emailField").hidden = isRecovery;
+  document.querySelector("#identifierLabel").textContent = isSignup ? "Email" : "Email or username";
+  emailInput.autocomplete = isSignup ? "email" : "username";
+  emailInput.inputMode = isSignup ? "email" : "text";
+  emailInput.type = isSignup ? "email" : "text";
+  emailInput.placeholder = isSignup ? "name@example.com" : "name@example.com or username";
   document.querySelector("#passwordField").hidden = isResetRequest;
   document.querySelector("#confirmPasswordField").hidden = !(isSignup || isRecovery);
   document.querySelector("#confirmPasswordLabel").textContent =
@@ -217,6 +222,8 @@ function setMode(nextMode) {
   passwordInput.required = !isResetRequest;
   passwordInput.minLength = isSignup || isRecovery ? 12 : 0;
   emailInput.required = !isRecovery;
+  usernameInput.required = isSignup;
+  acceptTermsInput.required = isSignup;
   confirmPasswordInput.required = isSignup || isRecovery;
   confirmPasswordInput.minLength = isSignup || isRecovery ? 12 : 0;
   confirmPasswordInput.value = "";
@@ -254,11 +261,14 @@ async function submit(event) {
     const password = passwordInput.value;
     if (mode === "signup") {
       const displayName = displayNameInput.value.trim();
+      const username = usernameInput.value.trim().toLowerCase();
       if (!displayName) throw new Error("Enter your display name first.");
+      if (!/^[a-z0-9_]{3,30}$/.test(username)) throw new Error("Use a username with 3–30 letters, numbers, or underscores.");
       if (password.length < 12) throw new Error("Use a password with at least 12 characters.");
       if (password !== confirmPasswordInput.value) throw new Error("Passwords do not match.");
+      if (!acceptTermsInput.checked) throw new Error("Accept the Terms of Use and Privacy Policy to continue.");
       const { data, error } = await platform.auth.signUp({
-        email, password, options: { data: { display_name: displayName, account_type: accountTypeInput.value === "seller" ? "seller" : "buyer" } },
+        email, password, options: { data: { display_name: displayName, username, account_type: "buyer" } },
       });
       if (error) throw error;
       if (data.session) window.location.assign(safeNext);

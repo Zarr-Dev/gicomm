@@ -209,7 +209,7 @@ const seedDemoAccount = db.transaction(() => {
   db.prepare("INSERT INTO users (id,email,password_hash,display_name,role,is_active,created_at) VALUES (?,?,?,?, 'seller',1,?)")
     .run(id,email,hashPassword("GicommDemo!2026"),"Gicomm Demo Creator",created);
   db.prepare("INSERT INTO profiles (id,username,display_name,bio,website_url,created_at,updated_at) VALUES (?,?,?,?,?,?,?)")
-    .run(id,"gicomm-demo","Gicomm Demo Creator","Demo seller account for exploring Gicomm.","https://gicomm.test",created,created);
+    .run(id,"gicomm_demo","Gicomm Demo Creator","Demo seller account for exploring Gicomm.","https://gicomm.test",created,created);
 });
 seedDemoAccount();
 

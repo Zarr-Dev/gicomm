@@ -131,6 +131,7 @@ const auth = {
         email,
         password,
         display_name: options.data?.display_name || "",
+        username: options.data?.username || "",
         account_type: options.data?.account_type === "seller" ? "seller" : "buyer",
       }),
     });

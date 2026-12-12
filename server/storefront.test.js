@@ -36,9 +36,11 @@ test("all in-page navigation links have a matching target", () => {
 });
 
 test("marketplace retains the required discovery and creator sections", () => {
-  for (const id of ["home", "categories", "catalog", "how-it-works", "creator", "faq"]) {
+  for (const id of ["home", "categories", "catalog", "creator", "faq"]) {
     assert.match(html, new RegExp(`id="${id}"`), `Missing section: ${id}`);
   }
+  assert.doesNotMatch(html, /id="how-it-works"/);
+  assert.doesNotMatch(html, /Find work your way/);
   for (const category of ["all", "fallback-applications", "fallback-ebooks", "fallback-games", "fallback-films-media"]) {
     assert.match(html, new RegExp(`data-category="${category}"`), `Missing category shortcut: ${category}`);
   }

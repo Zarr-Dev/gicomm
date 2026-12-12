@@ -297,7 +297,7 @@ function signInGoogleUser(res,profile,accountType) {
       user=db.prepare("SELECT * FROM users WHERE id=?").get(byEmail.id);
     } else {
       const id=randomUUID();
-      const displayName=profile.name||profile.email.split("@")[0]||"Pengguna Gicomm";
+      const displayName=profile.name||profile.email.split("@")[0]||"Gicomm user";
       const username=slugify(profile.email.split("@")[0]).slice(0,28)+"-"+id.slice(0,6);
       const randomPassword=randomBytes(48).toString("base64url");
       const role=accountType==="seller"?"seller":"buyer";
@@ -655,26 +655,28 @@ async function authRoute(req,res,url,user){
   if(req.method==="POST"&&url.pathname==="/api/auth/google") {
     sameOrigin(req);
     rateLimit(req,"google_login",10,15*60_000);
-    if(!process.env.GOOGLE_CLIENT_ID) throw new HttpError(503,"Google Sign-In belum dikonfigurasi oleh administrator.","GOOGLE_NOT_CONFIGURED");
+    if(!process.env.GOOGLE_CLIENT_ID) throw new HttpError(503,"Google Sign-In is not configured by the administrator.","GOOGLE_NOT_CONFIGURED");
     const body=await readBody(req);
     const profile=await verifyGoogleCredential(body.credential,body.nonce);
-    return signInGoogleUser(res,profile,body.account_type);
+    return signInGoogleUser(res,profile,"buyer");
   }
   if(req.method==="POST"&&url.pathname==="/api/auth/register"){
     sameOrigin(req);rateLimit(req,"register",5,3600_000);
-    const body=await readBody(req),email=String(body.email||"").trim().toLowerCase(),password=String(body.password||""),displayName=String(body.display_name||"").trim();
-    const role=body.account_type==="seller"?"seller":"buyer";
-    if(!emailPattern.test(email)) throw new HttpError(400,"Alamat email tidak valid.");
-    if(password.length<12) throw new HttpError(400,"Password minimal 12 karakter.");
-    if(displayName.length<2||displayName.length>80) throw new HttpError(400,"Nama tampilan harus 2–80 karakter.");
-    const id=randomUUID(),created=now(),username=slugify(email.split("@")[0]).slice(0,28)+"-"+id.slice(0,6);
+    const body=await readBody(req),email=String(body.email||"").trim().toLowerCase(),password=String(body.password||""),displayName=String(body.display_name||"").trim(),username=String(body.username||"").trim().toLowerCase();
+    const role="buyer";
+    if(!emailPattern.test(email)) throw new HttpError(400,"Enter a valid email address.");
+    if(password.length<12) throw new HttpError(400,"Use a password with at least 12 characters.");
+    if(displayName.length<2||displayName.length>80) throw new HttpError(400,"Full name must be 2–80 characters.");
+    if(!/^[a-z0-9_]{3,30}$/.test(username)) throw new HttpError(400,"Username must be 3–30 characters and may contain only letters, numbers, or underscores.");
+    const id=randomUUID(),created=now();
     try{
       db.transaction(()=>{
         db.prepare("INSERT INTO users (id,email,password_hash,display_name,role,is_active,created_at) VALUES (?,?,?,?,?,1,?)").run(id,email,hashPassword(password),displayName,role,created);
         db.prepare("INSERT INTO profiles (id,username,display_name,bio,website_url,created_at,updated_at) VALUES (?,?,?,'','',?,?)").run(id,username,displayName,created,created);
       })();
     }catch(error){
-      if(String(error.message).includes("UNIQUE")) throw new HttpError(409,"Email sudah terdaftar.","EMAIL_EXISTS");
+      if(String(error.message).includes("users.email")) throw new HttpError(409,"This email is already registered.","EMAIL_EXISTS");
+      if(String(error.message).includes("profiles.username")) throw new HttpError(409,"This username is already in use.","USERNAME_EXISTS");
       throw error;
     }
     const session=issueSession(res,id),createdUser=db.prepare("SELECT * FROM users WHERE id=?").get(id);
@@ -682,9 +684,11 @@ async function authRoute(req,res,url,user){
   }
   if(req.method==="POST"&&url.pathname==="/api/auth/login"){
     sameOrigin(req);rateLimit(req,"login",10,15*60_000);
-    const body=await readBody(req),email=String(body.email||"").trim().toLowerCase(),password=String(body.password||"");
-    const record=db.prepare("SELECT * FROM users WHERE email=? COLLATE NOCASE").get(email);
-    if(!record||!record.is_active||!verifyPassword(password,record.password_hash)) throw new HttpError(401,"Email atau password tidak cocok.","INVALID_CREDENTIALS");
+    const body=await readBody(req),identifier=String(body.email||"").trim().toLowerCase(),password=String(body.password||"");
+    const record=emailPattern.test(identifier)
+      ?db.prepare("SELECT * FROM users WHERE email=? COLLATE NOCASE").get(identifier)
+      :db.prepare("SELECT u.* FROM users u JOIN profiles p ON p.id=u.id WHERE p.username=? COLLATE NOCASE").get(identifier);
+    if(!record||!record.is_active||!verifyPassword(password,record.password_hash)) throw new HttpError(401,"Email/username or password is incorrect.","INVALID_CREDENTIALS");
     db.prepare("UPDATE users SET last_sign_in_at=? WHERE id=?").run(now(),record.id);
     const session=issueSession(res,record.id),updated=db.prepare("SELECT * FROM users WHERE id=?").get(record.id);
     return send(res,200,{data:{user:publicUser(updated),session}});
@@ -697,7 +701,7 @@ async function authRoute(req,res,url,user){
   }
   if(req.method==="POST"&&url.pathname==="/api/auth/password"){
     sameOrigin(req);const actor=requireUser(user),body=await readBody(req),password=String(body.password||"");
-    if(password.length<12) throw new HttpError(400,"Password minimal 12 karakter.");
+    if(password.length<12) throw new HttpError(400,"Use a password with at least 12 characters.");
     db.transaction(()=>{
       db.prepare("UPDATE users SET password_hash=? WHERE id=?").run(hashPassword(password),actor.id);
       db.prepare("DELETE FROM sessions WHERE user_id=?").run(actor.id);
@@ -707,7 +711,7 @@ async function authRoute(req,res,url,user){
   }
   if(req.method==="POST"&&url.pathname==="/api/auth/reset-request"){
     sameOrigin(req);
-    return send(res,501,{error:{code:"EMAIL_SERVICE_NOT_CONFIGURED",message:"Pemulihan email belum diaktifkan. Hubungi dukungan Gicomm."}});
+    return send(res,501,{error:{code:"EMAIL_SERVICE_NOT_CONFIGURED",message:"Email recovery is not configured. Contact Gicomm support."}});
   }
   return false;
 }

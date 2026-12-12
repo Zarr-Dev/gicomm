@@ -10,7 +10,7 @@ test("authentication page has unique IDs and all core form controls", () => {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length, "Login page contains duplicate IDs");
   for (const id of [
-    "loginForm", "displayName", "email", "password", "confirmPassword",
+    "loginForm", "displayName", "username", "email", "password", "confirmPassword", "acceptTerms",
     "togglePassword", "authMessage", "signup", "forgot"
   ]) {
     assert.ok(ids.includes(id), "Missing authentication control: " + id);
@@ -19,6 +19,7 @@ test("authentication page has unique IDs and all core form controls", () => {
 
 test("all credential fields use the refined input control", () => {
   assert.match(html, /class="auth-input-control"[\s\S]*?id="displayName"/);
+  assert.match(html, /class="auth-input-control"[\s\S]*?id="username"/);
   assert.match(html, /class="auth-input-control"[\s\S]*?id="email"/);
   assert.match(html, /class="auth-input-control auth-password-control"[\s\S]*?id="password"/);
   assert.match(html, /class="auth-input-control"[\s\S]*?id="confirmPassword"/);
@@ -78,16 +79,25 @@ test("Google sign-in integration requests a server nonce and posts a credential"
   assert.match(script, /ux_mode:"popup"/);
 });
 
-test("Join page exposes explicit sign-in/sign-up and Buyer/Seller choice", () => {
+test("Join page exposes explicit sign-in/sign-up without role selection", () => {
   assert.match(html, /authModeSwitcher/);
   assert.match(html, /authModeSignin/);
   assert.match(html, /authModeSignup/);
-  assert.match(html, /accountTypeField/);
-  assert.match(html, /id="accountType"/);
+  assert.doesNotMatch(html, /id="accountType"/);
+  assert.doesNotMatch(html, /accountTypeField/);
   assert.match(script, /setMode\("signin"\)/);
   assert.match(script, /setMode\("signup"\)/);
-  assert.match(script, /accountTypeInput\.value/);
+  assert.match(script, /account_type: "buyer"/);
   assert.match(css, /\.auth-mode-switch/);
+});
+
+test("sign-in accepts email or username while signup collects a unique username", () => {
+  assert.match(html, /Email or username/);
+  assert.match(html, /id="username"/);
+  assert.match(html, /id="acceptTerms"/);
+  assert.match(script, /emailInput\.autocomplete = isSignup \? "email" : "username"/);
+  assert.match(script, /usernameInput\.required = isSignup/);
+  assert.match(script, /\/\^\[a-z0-9_\]\{3,30\}\$/);
 });
 
 test("login offers a persistent demo account that fills the credential fields", () => {

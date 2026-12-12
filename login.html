@@ -67,30 +67,29 @@
 
         <form id="loginForm" class="auth-form">
           <label id="displayNameField" class="auth-field" hidden>
-            <span>Display name</span>
+            <span>Full name</span>
             <div class="auth-input-control">
               <span class="auth-input-icon" aria-hidden="true">✧</span>
-              <input id="displayName" autocomplete="name" maxlength="80" placeholder="Your display name" type="text">
+              <input id="displayName" autocomplete="name" maxlength="80" placeholder="Your full name" type="text">
             </div>
           </label>
 
-          <label id="accountTypeField" class="auth-field" hidden>
-            <span>Account type</span>
+          <label id="usernameField" class="auth-field" hidden>
+            <span>Username</span>
             <div class="auth-input-control">
-              <span class="auth-input-icon" aria-hidden="true">◈</span>
-              <select id="accountType" class="auth-account-type" aria-label="Account type">
-                <option value="buyer">Buyer — explore and save work</option>
-                <option value="seller">Seller — publish digital work</option>
-              </select>
+              <span class="auth-input-icon" aria-hidden="true">@</span>
+              <input id="username" autocomplete="username" minlength="3" maxlength="30"
+                pattern="[A-Za-z0-9_]+" placeholder="your_username" type="text">
             </div>
+            <small class="auth-field-hint">3–30 characters. Letters, numbers, and underscores only.</small>
           </label>
 
           <label id="emailField" class="auth-field">
-            <span>Email</span>
+            <span id="identifierLabel">Email or username</span>
             <div class="auth-input-control">
-              <span class="auth-input-icon" aria-hidden="true">@</span>
-              <input id="email" autocomplete="email" inputmode="email" placeholder="name@example.com" required
-                type="email">
+              <span class="auth-input-icon" aria-hidden="true">◎</span>
+              <input id="email" autocomplete="username" autocapitalize="none" spellcheck="false"
+                placeholder="name@example.com or username" required type="text">
             </div>
           </label>
 
@@ -116,6 +115,11 @@
             </div>
           </label>
 
+          <label id="termsField" class="auth-terms" hidden>
+            <input id="acceptTerms" type="checkbox">
+            <span>I agree to the Gicomm Terms of Use and Privacy Policy.</span>
+          </label>
+
           <div class="auth-row">
             <span class="auth-session-note">Your session is stored securely.</span>
             <a href="#" id="forgot">Forgot password?</a>
@@ -136,8 +140,8 @@
         </section>
 
         <div class="auth-divider"><span></span><small>ACCOUNT ACCESS</small><span></span></div>
-        <p class="auth-note">Buyer and Seller accounts are available here. Admin access is assigned by platform
-          administrators and cannot be selected during registration.</p>
+        <p class="auth-note">New accounts are created as Buyers. Seller access is assigned separately by Gicomm
+          administrators.</p>
         <p class="auth-bottom"><span id="authBottomLabel">New to Gicomm?</span> <a href="#" id="signup">Create an
             account</a></p>
         <div class="auth-demo" id="demoAccount" role="button" tabindex="0">

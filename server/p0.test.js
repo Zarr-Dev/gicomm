@@ -93,22 +93,22 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   const adminCookie = adminLogin.cookie;
   assert.ok(adminCookie);
 
-  const sellerRegister = await jsonRequest("/api/auth/register", {
-    method: "POST",
-    body: { email: sellerEmail, password: sellerPassword, display_name: "Seller Test", account_type: "seller" },
-  });
-  assert.equal(sellerRegister.response.status, 201);
-  assert.equal(sellerRegister.payload.data.user.app_metadata.role, "seller");
-  const sellerId = sellerRegister.payload.data.user.id;
-  const sellerCookie = sellerRegister.cookie;
-
   const buyerRegister = await jsonRequest("/api/auth/register", {
     method: "POST",
-    body: { email: "buyer-test@example.test", password: "Gicomm-Buyer-Test-2026!", display_name: "Buyer Test", account_type: "admin" },
+    body: { email: "buyer-test@example.test", password: "Gicomm-Buyer-Test-2026!", display_name: "Buyer Test", username: "buyer_test" },
   });
   assert.equal(buyerRegister.response.status, 201);
   assert.equal(buyerRegister.payload.data.user.app_metadata.role, "buyer");
   const buyerCookie = buyerRegister.cookie;
+
+  const sellerLogin = await jsonRequest("/api/auth/login", {
+    method: "POST",
+    body: { email: "gicomm_demo", password: "GicommDemo!2026" },
+  });
+  assert.equal(sellerLogin.response.status, 200);
+  assert.equal(sellerLogin.payload.data.user.app_metadata.role, "seller");
+  const sellerId = sellerLogin.payload.data.user.id;
+  const sellerCookie = sellerLogin.cookie;
 
   const demoLogin = await jsonRequest("/api/auth/login", {
     method: "POST",
