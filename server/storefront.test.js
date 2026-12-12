@@ -1,0 +1,180 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const script = await readFile(new URL("../js/pages/marketplace.js", import.meta.url), "utf8");
+const css = await readFile(new URL("../css/style.css", import.meta.url), "utf8");
+const storefrontCss = await readFile(new URL("../css/storefront-refinement.css", import.meta.url), "utf8");
+const loginHtml = await readFile(new URL("../login.html", import.meta.url), "utf8");
+const authCss = await readFile(new URL("../css/auth-refinement.css", import.meta.url), "utf8");
+
+test("storefront module script has a complete closing tag before the document closes", () => {
+  assert.match(html, /<script type="module" src="js\/pages\/marketplace\.js"><\/script>/);
+  assert.equal((html.match(/<script\b/g) || []).length, (html.match(/<\/script>/g) || []).length);
+  assert.ok(html.indexOf("</script>") < html.indexOf("</body>"));
+});
+
+test("storefront has unique element IDs", () => {
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(new Set(ids).size, ids.length, "HTML contains duplicate IDs");
+});
+
+test("all marketplace JavaScript element lookups resolve in the storefront HTML", () => {
+  const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]));
+  const lookups = [...script.matchAll(/\bel\("([^"]+)"\)/g)].map((match) => match[1]);
+  const optionalLookups = new Set(["marketNavigation"]); // The primary tab navigation was intentionally removed.
+  const missing = [...new Set(lookups.filter((id) => !ids.has(id) && !optionalLookups.has(id)))];
+  assert.deepEqual(missing, [], "JavaScript references missing HTML IDs");
+});
+
+test("all in-page navigation links have a matching target", () => {
+  const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]));
+  const targets = [...html.matchAll(/\bhref="#([^"]+)"/g)].map((match) => match[1]);
+  const missing = [...new Set(targets.filter((id) => !ids.has(id)))];
+  assert.deepEqual(missing, [], "Navigation links have missing targets");
+});
+
+test("marketplace retains the required discovery and creator sections", () => {
+  for (const id of ["home", "categories", "catalog", "how-it-works", "creator", "faq"]) {
+    assert.match(html, new RegExp(`id="${id}"`), `Missing section: ${id}`);
+  }
+  for (const category of ["all", "fallback-applications", "fallback-ebooks", "fallback-games", "fallback-films-media"]) {
+    assert.match(html, new RegExp(`data-category="${category}"`), `Missing category shortcut: ${category}`);
+  }
+});
+
+test("storefront CSS protects hero contrast and illustration positioning", () => {
+  assert.match(css, /\.market-hero\s*\{[^}]*color:\s*#fff/s);
+  assert.match(css, /\.market-hero-art\s*\{[^}]*position:\s*relative/s);
+  assert.match(css, /\.market-hero-art\s+\.hero-tile\s*\{[^}]*position:\s*absolute/s);
+  assert.match(css, /\.market-hero h1\s*\{[^}]*color:\s*#fff/s);
+});
+
+test("storefront has responsive breakpoints and horizontal overflow protection", () => {
+  assert.match(css, /body\.storefront\s*\{[^}]*overflow-x:\s*clip/s);
+  assert.match(css, /@media\s*\(max-width:\s*1120px\)/);
+  assert.match(css, /@media\s*\(max-width:\s*760px\)/);
+  assert.match(css, /@media\s*\(max-width:\s*520px\)/);
+});
+
+test("category cards, grid/list catalog and footer layouts have explicit styling", () => {
+  assert.match(css, /\.market-category-grid\s*\{[^}]*grid-template-columns/s);
+  assert.match(css, /\.market-product-grid\[data-view="list"\]/);
+  assert.match(css, /\.market-footer-main\s*\{[^}]*display:\s*grid/s);
+  assert.match(html, /class="market-footer-bottom"/);
+});
+
+
+test("storefront removes the header divider and card outline while preserving card surfaces", () => {
+  assert.match(storefrontCss, /\.market-header-marketplace\s*\{[^}]*border:\s*0 !important/s);
+  assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*border:\s*0/s);
+  assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*background:\s*var\(--market-card\)/s);
+});
+
+test("search expansion is focus-aware and resets after submit animation", () => {
+  assert.match(script, /searchForm\.addEventListener\("focusin"/);
+  assert.match(script, /searchForm\.addEventListener\("focusout"/);
+  assert.match(script, /searchForm\.addEventListener\("animationend"/);
+  assert.match(script, /classList\.add\("is-submitting"\)/);
+  assert.match(storefrontCss, /\.market-search\.is-expanded\s*\{[^}]*scaleX\(1\.035\)/s);
+  assert.match(storefrontCss, /@keyframes gicomm-search-submit/);
+});
+
+test("search expansion respects reduced-motion preferences", () => {
+  assert.match(storefrontCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?\.market-search\.is-expanded\s*\{[^}]*transform:\s*none/s);
+  assert.match(storefrontCss, /\.market-search\.is-submitting\s*\{[^}]*animation:\s*none/s);
+});
+
+
+test("creator CTA has no Gicomm mark or decorative logo tile", () => {
+  assert.doesNotMatch(html, /class="creator-mark"/);
+  assert.match(html, /class="creator-action"[\s\S]*?Start selling/);
+});
+
+test("instruction cards have no border, outline, or shadow", () => {
+  assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*border:\s*0 !important/s);
+  assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*outline:\s*0 !important/s);
+  assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*box-shadow:\s*none !important/s);
+});
+
+test("storefront text scale is increased without changing header typography", () => {
+  assert.match(storefrontCss, /\.market-how-grid p\s*\{[^}]*font-size:\s*12px/s);
+  assert.match(storefrontCss, /\.market-product-info p\s*\{[^}]*font-size:\s*12px/s);
+  assert.match(storefrontCss, /\.market-hero p\s*\{[^}]*font-size:\s*14px/s);
+  assert.match(storefrontCss, /\.market-search\.is-expanded\s*\{[^}]*max-width:\s*850px/s);
+});
+
+test("login/signup page is viewport-locked with compact mobile layout", () => {
+  assert.match(loginHtml, /css\/auth-refinement\.css/);
+  assert.match(authCss, /body\.auth\s*\{[^}]*height:\s*auto/s);
+  assert.match(authCss, /body\.auth\s*\{[^}]*overflow-y:\s*auto/s);
+  assert.match(authCss, /\.auth-page\s*\{[^}]*max-height:\s*none/s);
+  assert.match(authCss, /@media\s*\(max-width:\s*900px\)/);
+  assert.match(authCss, /@media\s*\(max-height:\s*680px\)/);
+  assert.match(loginHtml, /id="loginForm"/);
+  assert.match(loginHtml, /id="confirmPasswordField"/);
+});
+
+
+test("the permanent generic hero is replaced by the campaign carousel", () => {
+  assert.match(html, /id="home" class="market-campaigns"/);
+  assert.doesNotMatch(html, /class="market-hero"/);
+  assert.doesNotMatch(html, /Semua karya digital\.<br>/);
+  assert.match(html, /id="campaignViewport"/);
+  assert.match(html, /id="campaignTrack"/);
+});
+
+test("campaign banners load from backend data and render image-only slides", () => {
+  assert.match(script, /platform\.from\("campaign_banners"\)/);
+  assert.match(script, /\.eq\("is_active",true\)/);
+  assert.match(script, /function loadCampaignBanners/);
+  assert.match(script, /class="market-campaign-image"/);
+  assert.doesNotMatch(script, /market-campaign-copy|campaign-art-window|campaign-art-chip/);
+  assert.match(script, /general-template/);
+  assert.match(script, /commercial-template/);
+});
+
+test("campaign carousel renders controls only for more than one slide", () => {
+  assert.match(script, /controls\.hidden=campaignBanners\.length<=1/);
+  assert.match(script, /controls\.hidden=slides\.length<=1/);
+  assert.match(script, /market-campaign-dot/);
+  assert.match(script, /campaignCounter/);
+});
+
+test("campaign carousel supports touch scrolling, desktop drag, arrows and keyboard", () => {
+  assert.match(storefrontCss, /scroll-snap-type:\s*x mandatory/);
+  assert.match(storefrontCss, /overflow-x:\s*auto/);
+  assert.match(script, /addEventListener\("pointerdown"/);
+  assert.match(script, /addEventListener\("pointermove"/);
+  assert.match(script, /addEventListener\("keydown"/);
+  assert.match(script, /ArrowLeft/);
+  assert.match(script, /ArrowRight/);
+});
+
+test("campaign carousel controls and motion remain accessible", () => {
+  assert.match(html, /aria-roledescription="carousel"/);
+  assert.match(script, /aria-pressed/);
+  assert.match(storefrontCss, /:focus-visible/);
+  assert.match(storefrontCss, /prefers-reduced-motion:\s*reduce/);
+});
+
+test("main storefront header has no primary tab navigation and exposes marketplace tools", () => {
+  assert.doesNotMatch(html, /<nav class="market-nav"/);
+  for (const id of ["searchForm","headerMessagesToggle","headerNotificationsToggle","accountMenuToggle","accountMenu","headerSignOut"]) {
+    assert.match(html, new RegExp('id="'+id+'"'));
+  }
+  assert.match(html, /market-store-link/);
+  assert.match(script, /headerMessagesToggle/);
+  assert.match(script, /headerNotificationsToggle/);
+  assert.match(html, /Gicomm account/);
+});
+
+test("all storefront regions share a wide liquid content frame", () => {
+  for (const selector of [".market-header-marketplace", ".market-campaigns", ".market-value-strip", ".market-category-section", ".market-catalog", ".market-how-section", ".market-creator", ".market-faq", ".market-footer-main", ".market-footer-bottom"]) {
+    assert.ok(storefrontCss.includes(selector), "Missing compact layout selector: "+selector);
+  }
+  assert.match(storefrontCss, /width:\s*min\(1480px,\s*calc\(100%\s*- 48px\)\)/);
+  assert.match(storefrontCss, /grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(storefrontCss, /radial-gradient/);
+});

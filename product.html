@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#7138D5">
+  <link rel="icon" type="image/png" href="/assets/gicomm-butterfly.png">
+  <meta name="description" content="Digital product details on Gicomm.">
+  <title>Product Details — Gicomm</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+  <link href="css/brand-system.css" rel="stylesheet">
+</head>
+<body class="product-detail-page">
+  <div class="market-topline">GICOMM · DIGITAL MARKETPLACE <span>Discover digital work from independent creators.</span></div>
+  <header class="market-header">
+    <a class="market-brand" href="index.html"><img class="market-brand-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true"><span>gicomm</span></a>
+    <div class="product-header-links"><a href="index.html">Explore products</a><a id="productSignIn" href="login.html">Sign in</a><a id="productAccount" href="dashboard.html" hidden>Account</a></div>
+  </header>
+  <main class="product-detail-wrap">
+    <nav class="product-breadcrumb" aria-label="Breadcrumb"><a href="index.html">Marketplace</a><span>›</span><span>Product details</span></nav>
+    <div id="productStatus" class="product-state" role="status" aria-live="polite">Loading product details...</div>
+    <article id="productDetail" class="product-detail-layout" data-reveal hidden>
+      <div class="product-detail-visual"><div id="productCover" class="product-detail-cover"><span>G</span></div><div class="product-safe-note"><span>✓</span> Curated digital work on Gicomm</div></div>
+      <section class="product-detail-info">
+        <div class="product-detail-tags"><span id="productType"></span><span id="productCategory"></span></div>
+        <h1 id="productTitle"></h1>
+        <p id="productSeller" class="product-detail-seller"></p>
+        <p id="productDescription" class="product-detail-description"></p>
+        <div class="product-detail-purchase">
+          <div><small>Price</small><strong id="productPrice"></strong></div>
+          <button id="saveProduct" type="button" class="product-save-button">♡ Save to wishlist</button>
+          <button type="button" class="product-buy-button" disabled>Buy now</button>
+          <p class="product-checkout-note">Checkout and payments are not enabled yet. Gicomm does not currently process orders or digital downloads.</p>
+        </div>
+        <a class="product-back-link" href="index.html">← Back to marketplace</a>
+      </section>
+    </article>
+  </main>
+  <footer class="market-footer"><a class="market-brand" href="index.html"><img class="market-brand-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true"><span>gicomm</span></a><span>© 2026 Gicomm. Digital marketplace.</span><div><a href="index.html">Marketplace</a><a href="login.html">Account</a></div></footer>
+  <script type="module" src="js/pages/product.js"></script>
+</body>
+</html>

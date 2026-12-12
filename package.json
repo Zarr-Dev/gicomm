@@ -1,0 +1,20 @@
+{
+  "name": "gicomm",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Gicomm digital marketplace application",
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "dev": "node --watch --env-file-if-exists=.env server/index.js",
+    "check": "node --check server/index.js && node --check server/db.js && node --check server/p0.test.js && node --check scripts/vercel-production-preflight.mjs && node --check js/adapters/api.js && node --check js/pages/dashboard.js && node --check js/pages/admin.js && node --check js/pages/auth.js && node --check js/pages/marketplace.js && node --check js/pages/product.js && node --check server/storefront.test.js && node --check server/auth-page.test.js && node --check server/admin-banner.test.js && node --check server/brand-identity.test.js && node --check server/vercel-production.test.js && node --check server/render-blueprint.test.js",
+    "test": "node --test",
+    "vercel:preflight": "node scripts/vercel-production-preflight.mjs"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.2.0"
+  }
+}
