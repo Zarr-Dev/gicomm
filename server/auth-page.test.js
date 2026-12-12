@@ -43,6 +43,15 @@ test("form controls expose interactive valid and invalid states", () => {
   assert.match(css, /\.auth-input-control\.is-invalid/);
 });
 
+test("native hidden fields stay hidden despite auth field display styling", () => {
+  assert.match(css, /body\.auth\s+\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
+  assert.match(html, /id="displayNameField" class="auth-field" hidden/);
+  assert.match(html, /id="usernameField" class="auth-field" hidden/);
+  assert.match(html, /id="confirmPasswordField" class="auth-field" hidden/);
+  assert.match(html, /id="termsField" class="auth-terms" hidden/);
+  assert.match(script, /demoAccount\.hidden = isSignup \|\| isRecovery \|\| isResetRequest/);
+});
+
 test("auth visual uses orbit, floating cards, sparkles and pointer parallax", () => {
   assert.match(html, /data-auth-art/);
   assert.match(html, /auth-art-orbit-c/);
@@ -95,7 +104,8 @@ test("sign-in accepts email or username while signup collects a unique username"
   assert.match(html, /Email or username/);
   assert.match(html, /id="username"/);
   assert.match(html, /id="acceptTerms"/);
-  assert.match(script, /emailInput\.autocomplete = isSignup \? "email" : "username"/);
+  assert.match(script, /emailInput\.autocomplete = emailOnlyMode \? "email" : "username"/);
+  assert.match(script, /const emailOnlyMode = isSignup \|\| isResetRequest/);
   assert.match(script, /usernameInput\.required = isSignup/);
   assert.match(script, /\/\^\[a-z0-9_\]\{3,30\}\$/);
 });

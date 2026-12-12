@@ -5,18 +5,52 @@ import { initMotion } from "../components/interactions.js";
 initMotion();
 
 const FALLBACK_CATEGORIES = [
-  { id:"fallback-applications", slug:"applications", name:"Applications", description:"Apps and software for productivity, creativity, and everyday needs." },
-  { id:"fallback-ebooks", slug:"ebooks", name:"E-books", description:"Digital books, guides, and learning resources from independent writers." },
-  { id:"fallback-games", slug:"games", name:"Games", description:"Games and interactive content from digital creators." },
-  { id:"fallback-films-media", slug:"films-media", name:"Films & Media", description:"Films, videos, audio, and other digital media." }
+  { id:"fallback-applications", slug:"applications", name:"Apps & Software", description:"Desktop, mobile, and web apps." },
+  { id:"fallback-ebooks", slug:"ebooks", name:"E-books & Guides", description:"Digital books, guides, and publications." },
+  { id:"fallback-games", slug:"games", name:"Games", description:"Digital games and interactive experiences." },
+  { id:"fallback-films-media", slug:"films-media", name:"Films & Media", description:"Films, video, audio, and digital media." },
+  { id:"fallback-online-courses", slug:"online-courses", name:"Online Courses", description:"Self-paced lessons and learning materials." },
+  { id:"fallback-design-assets", slug:"design-assets", name:"Design Assets", description:"Illustrations, graphics, and creative resources." },
+  { id:"fallback-templates-ui-kits", slug:"templates-ui-kits", name:"Templates & UI Kits", description:"Ready-to-use templates, components, and UI kits." },
+  { id:"fallback-fonts-icons", slug:"fonts-icons", name:"Fonts & Icons", description:"Typefaces, icon packs, and visual collections." },
+  { id:"fallback-photos-3d-assets", slug:"photos-3d-assets", name:"Photos & 3D Assets", description:"Photography, textures, models, and 3D assets." },
+  { id:"fallback-game-assets", slug:"game-assets", name:"Game Assets", description:"Characters, environments, sounds, and game tools." },
+  { id:"fallback-music-audio", slug:"music-audio", name:"Music & Audio", description:"Music, sound effects, and audio resources." },
+  { id:"fallback-video-motion", slug:"video-motion", name:"Video & Motion", description:"Video, animation, and motion graphics." },
+  { id:"fallback-plugins-extensions", slug:"plugins-extensions", name:"Plugins & Extensions", description:"Add-ons and extensions for digital tools." },
+  { id:"fallback-design-branding", slug:"design-branding", name:"Design & Branding", description:"Digital design, identity, and brand services." },
+  { id:"fallback-web-development", slug:"web-development", name:"Web & App Development", description:"Website, app, and software development services." },
+  { id:"fallback-writing-translation", slug:"writing-translation", name:"Writing & Translation", description:"Writing, editing, localization, and translation." },
+  { id:"fallback-marketing-social", slug:"marketing-social", name:"Marketing & Social Media", description:"Digital marketing, content, and social media services." },
+  { id:"fallback-consulting-coaching", slug:"consulting-coaching", name:"Consulting & Coaching", description:"Online consulting, mentoring, and coaching." },
+  { id:"fallback-other-digital-services", slug:"other-digital-services", name:"Other Digital Services", description:"Other services delivered entirely online." }
 ];
 
 const CATEGORY_VISUALS = {
-  applications:{icon:"⌘",detail:"Apps and software"},
-  ebooks:{icon:"▤",detail:"Digital books and guides"},
-  games:{icon:"◈",detail:"Games and interactive content"},
-  "films-media":{icon:"▷",detail:"Films and digital media"}
+  applications:{icon:"⌘"},
+  ebooks:{icon:"▤"},
+  games:{icon:"◈"},
+  "films-media":{icon:"▷"},
+  "online-courses":{icon:"▣"},
+  "design-assets":{icon:"✎"},
+  "templates-ui-kits":{icon:"▧"},
+  "fonts-icons":{icon:"Aa"},
+  "photos-3d-assets":{icon:"◉"},
+  "game-assets":{icon:"♟"},
+  "music-audio":{icon:"♫"},
+  "video-motion":{icon:"▶"},
+  "plugins-extensions":{icon:"⊞"},
+  "design-branding":{icon:"✦"},
+  "web-development":{icon:"⌘"},
+  "writing-translation":{icon:"✎"},
+  "marketing-social":{icon:"↗"},
+  "consulting-coaching":{icon:"◎"},
+  "other-digital-services":{icon:"✧"}
 };
+const SERVICE_CATEGORY_SLUGS = new Set([
+  "design-branding","web-development","writing-translation","marketing-social",
+  "consulting-coaching","other-digital-services"
+]);
 
 const state = {
   user:null,
@@ -233,31 +267,38 @@ async function loadIdentity() {
 
 function categoryVisual(category) {
   const slug=String(category.slug||"").toLowerCase();
-  return CATEGORY_VISUALS[slug]||{icon:"✧",detail:category.description||"Discover selected digital work"};
+  return CATEGORY_VISUALS[slug]||{icon:"✧"};
 }
 
 function renderCategories() {
-  const all=[
-    {id:"all",name:"All work",slug:"all",description:"Explore the full marketplace."},
-    ...state.categories
-  ];
-  el("categoryList").innerHTML=all.map((category)=>{
+  const renderButton=(category)=>{
     const visual=categoryVisual(category);
     const count=category.id==="all"
       ?state.products.length
       :state.products.filter((product)=>product.category_id===category.id).length;
-    const detail=state.products.length
-      ?count+" works"
-      :visual.detail;
+    const detail=count===1?"1 listing":count+" listings";
     const selected=state.category===category.id;
 
     return '<button type="button" class="market-category-card '+(selected?"active":"")+
-      '" data-category="'+escapeHTML(category.id)+'" aria-pressed="'+String(selected)+'">'+
+      '" data-category="'+escapeHTML(category.id)+'" aria-pressed="'+String(selected)+'" title="'+escapeHTML(category.description||category.name)+'">'+
       '<span class="market-category-icon">'+(category.id==="all"?"✦":visual.icon)+'</span>'+
       '<span class="market-category-copy"><strong>'+escapeHTML(category.name)+
       '</strong><small>'+escapeHTML(detail)+'</small></span>'+
-      '<span class="market-category-arrow" aria-hidden="true">↗</span></button>';
-  }).join("");
+      '</button>';
+  };
+  const allButton=renderButton({id:"all",name:"All digital work",slug:"all",description:"Browse every digital product and service."});
+  const groups=[
+    {title:"Digital products",categories:state.categories.filter((category)=>!SERVICE_CATEGORY_SLUGS.has(category.slug))},
+    {title:"Digital services",categories:state.categories.filter((category)=>SERVICE_CATEGORY_SLUGS.has(category.slug))}
+  ];
+  el("categoryList").innerHTML=
+    '<div class="market-category-all">'+allButton+'</div>'+
+    groups.filter((group)=>group.categories.length).map((group)=>
+      '<section class="market-category-group" aria-label="'+group.title+'">'+
+        '<h3>'+group.title+'</h3>'+
+        '<div class="market-category-group-grid">'+group.categories.map((category)=>renderButton(category)).join("")+'</div>'+
+      '</section>'
+    ).join("");
 }
 
 function visibleProducts() {

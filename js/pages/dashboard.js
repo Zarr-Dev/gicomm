@@ -165,7 +165,7 @@ async function renderSavedProducts() {
 async function renderSellerWorkspace() {
   if (role !== "seller") {
     showContent("Seller Studio","Creator tools are available for Seller accounts.",
-      "<div class='seller-empty'><b>Start as a creator</b><p>This account is registered as a Buyer. Sign out and create a Seller account with a different email address to manage digital products.</p><button type='button' data-create-seller-account>Sign out and create a Seller account ↗</button></div>");
+      "<div class='seller-empty'><b>Creator access is managed by Gicomm</b><p>All new accounts start as Buyers. Ask a Gicomm administrator to enable creator access; Seller Studio will be available here once approved.</p></div>");
     return;
   }
 
@@ -288,19 +288,6 @@ async function submitSellerProduct(event) {
 }
 
 activities.addEventListener("click",async(event)=>{
-  const createSeller=event.target.closest("[data-create-seller-account]");
-  if(createSeller) {
-    createSeller.disabled=true;
-    try {
-      await signOut();
-      window.location.replace("login.html?mode=creator");
-    } catch(error) {
-      createSeller.disabled=false;
-      window.alert(error.message||"Tidak dapat keluar dari akun.");
-    }
-    return;
-  }
-
   const edit=event.target.closest("[data-edit-product]");
   if(edit) {
     const product=sellerListings.find((item)=>item.id===edit.dataset.editProduct);

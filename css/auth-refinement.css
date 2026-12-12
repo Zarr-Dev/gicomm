@@ -237,6 +237,10 @@ body.dark.auth .auth-message {
 }
 
 /* Refined authentication controls: clear hierarchy, leading icons, and live field states. */
+body.auth [hidden] {
+  display: none !important;
+}
+
 .auth-card {
   max-width: 510px;
   margin-inline: auto;
@@ -607,6 +611,7 @@ body.dark.auth .auth-mode-switch button.active { background:#39324f;color:#d9d1f
   color: #4a3a91;
   cursor: pointer;
 }
+
 
 .auth-terms {
   display: flex !important;

@@ -162,28 +162,64 @@ const timestamp = () => new Date().toISOString();
 
 const seedCatalog = db.transaction(() => {
   const categories = [
-    ["applications","Aplikasi","Aplikasi dan perangkat lunak digital."],
-    ["ebooks","E-book","Buku elektronik dan publikasi digital."],
-    ["games","Game","Game dan konten digital untuk permainan."],
-    ["films-media","Film & Media","Film, video, audio, dan media digital."],
+    ["applications","Apps & Software","Desktop, mobile, and web apps."],
+    ["ebooks","E-books & Guides","Digital books, guides, and publications."],
+    ["games","Games","Digital games and interactive experiences."],
+    ["films-media","Films & Media","Films, video, audio, and digital media."],
+    ["online-courses","Online Courses","Self-paced lessons and digital learning materials."],
+    ["design-assets","Design Assets","Illustrations, graphics, and creative resources."],
+    ["templates-ui-kits","Templates & UI Kits","Ready-to-use templates, components, and UI kits."],
+    ["fonts-icons","Fonts & Icons","Typefaces, icon packs, and visual collections."],
+    ["photos-3d-assets","Photos & 3D Assets","Photography, textures, models, and 3D assets."],
+    ["game-assets","Game Assets","Characters, environments, sounds, and game tools."],
+    ["music-audio","Music & Audio","Music, sound effects, and audio resources."],
+    ["video-motion","Video & Motion","Video, animation, and motion graphics."],
+    ["plugins-extensions","Plugins & Extensions","Add-ons and extensions for digital tools."],
+    ["design-branding","Design & Branding","Digital design, identity, and brand services."],
+    ["web-development","Web & App Development","Website, app, and software development services."],
+    ["writing-translation","Writing & Translation","Writing, editing, localization, and translation."],
+    ["marketing-social","Marketing & Social Media","Digital marketing, content, and social media services."],
+    ["consulting-coaching","Consulting & Coaching","Online consulting, mentoring, and coaching."],
+    ["other-digital-services","Other Digital Services","Other services delivered entirely online."],
   ];
   const types = [
-    ["software","Aplikasi","Aplikasi dan software."],
-    ["ebooks","E-book","Buku elektronik."],
-    ["games","Game","Game dan konten game."],
-    ["media","Film & Media","Konten audiovisual dan media digital."],
+    ["software","Software","Applications, plugins, and digital tools."],
+    ["ebooks","E-books","Digital books and written publications."],
+    ["games","Games","Digital games and game resources."],
+    ["media","Media","Audio, video, and other digital media."],
+    ["online-courses","Online Courses","Digital classes and learning resources."],
+    ["creative-assets","Creative Assets","Design files, templates, and visual assets."],
+    ["digital-services","Digital Services","Services delivered online by independent creators."],
   ];
   const insertCategory = db.prepare("INSERT OR IGNORE INTO categories (id,name,slug,description,is_active,created_at,updated_at) VALUES (?,?,?,?,1,?,?)");
   const insertType = db.prepare("INSERT OR IGNORE INTO product_types (id,name,slug,description,is_active,created_at,updated_at) VALUES (?,?,?,?,1,?,?)");
   for (const [slug,name,description] of categories) {
     const id = db.prepare("SELECT id FROM categories WHERE slug=?").get(slug)?.id || randomUUID();
     insertCategory.run(id,name,slug,description,timestamp(),timestamp());
+    const legacyNames={applications:"Aplikasi",ebooks:"E-book",games:"Game","films-media":"Film & Media"};
+    if (legacyNames[slug]) {
+      db.prepare("UPDATE categories SET name=?,description=?,updated_at=? WHERE slug=? AND name=?")
+        .run(name,description,timestamp(),slug,legacyNames[slug]);
+    }
   }
   for (const [slug,name,description] of types) {
     const id = db.prepare("SELECT id FROM product_types WHERE slug=?").get(slug)?.id || randomUUID();
     insertType.run(id,name,slug,description,timestamp(),timestamp());
+    const legacyNames={software:"Aplikasi",ebooks:"E-book",games:"Game",media:"Film & Media"};
+    if (legacyNames[slug]) {
+      db.prepare("UPDATE product_types SET name=?,description=?,updated_at=? WHERE slug=? AND name=?")
+        .run(name,description,timestamp(),slug,legacyNames[slug]);
+    }
   }
-  const mappings = [["software","applications"],["ebooks","ebooks"],["games","games"],["media","films-media"]];
+  const mappings = [
+    ["software","applications"],["software","plugins-extensions"],
+    ["ebooks","ebooks"],["games","games"],["games","game-assets"],
+    ["media","films-media"],["media","music-audio"],["media","video-motion"],
+    ["online-courses","online-courses"],
+    ...["design-assets","templates-ui-kits","fonts-icons","photos-3d-assets"].map((category)=>["creative-assets",category]),
+    ...["design-branding","web-development","writing-translation","marketing-social","consulting-coaching","other-digital-services"]
+      .map((category)=>["digital-services",category]),
+  ];
   const insertMapping = db.prepare("INSERT OR IGNORE INTO product_type_categories (product_type_id,category_id) VALUES ((SELECT id FROM product_types WHERE slug=?),(SELECT id FROM categories WHERE slug=?))");
   for (const pair of mappings) insertMapping.run(...pair);
 });

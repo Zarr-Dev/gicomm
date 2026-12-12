@@ -95,11 +95,17 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
 
   const buyerRegister = await jsonRequest("/api/auth/register", {
     method: "POST",
-    body: { email: "buyer-test@example.test", password: "Gicomm-Buyer-Test-2026!", display_name: "Buyer Test", username: "buyer_test" },
+    body: { email: "buyer-test@example.test", password: "Gicomm-Buyer-Test-2026!", display_name: "Buyer Test", username: "buyer_test", account_type: "seller" },
   });
   assert.equal(buyerRegister.response.status, 201);
   assert.equal(buyerRegister.payload.data.user.app_metadata.role, "buyer");
   const buyerCookie = buyerRegister.cookie;
+  const duplicateUsername = await jsonRequest("/api/auth/register", {
+    method: "POST",
+    body: { email: "another-buyer@example.test", password: "Gicomm-Another-Buyer-2026!", display_name: "Another Buyer", username: "buyer_test" },
+  });
+  assert.equal(duplicateUsername.response.status, 409);
+  assert.equal(duplicateUsername.payload.error.code, "USERNAME_EXISTS");
 
   const sellerLogin = await jsonRequest("/api/auth/login", {
     method: "POST",
@@ -130,12 +136,51 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
     method: "POST",
     body: { action: "select", columns: "id,slug", filters: [{ column: "slug", op: "eq", value: "applications" }] },
   });
+  const allCategories = await jsonRequest("/api/data/categories", {
+    method: "POST",
+    body: { action: "select", columns: "id,slug", filters: [{ column: "is_active", op: "eq", value: 1 }] },
+  });
+  const booleanFilteredCategories = await jsonRequest("/api/data/categories", {
+    method: "POST",
+    body: { action: "select", columns: "id,slug", filters: [{ column: "is_active", op: "eq", value: true }] },
+  });
+  const invalidFilterValue = await jsonRequest("/api/data/categories", {
+    method: "POST",
+    body: { action: "select", columns: "id,slug", filters: [{ column: "slug", op: "eq", value: { unexpected: "object" } }] },
+  });
   const types = await jsonRequest("/api/data/product_types", {
     method: "POST",
     body: { action: "select", columns: "id,slug", filters: [{ column: "slug", op: "eq", value: "software" }] },
   });
+  const allTypes = await jsonRequest("/api/data/product_types", {
+    method: "POST",
+    body: { action: "select", columns: "id,slug", filters: [{ column: "is_active", op: "eq", value: 1 }] },
+  });
+  const typeCategoryMappings = await jsonRequest("/api/data/product_type_categories", {
+    method: "POST",
+    body: { action: "select", columns: "product_type_id,category_id" },
+  });
   assert.equal(categories.payload.data.length, 1);
+  assert.equal(booleanFilteredCategories.response.status, 200);
+  assert.equal(booleanFilteredCategories.payload.data.length, allCategories.payload.data.length);
+  assert.equal(invalidFilterValue.response.status, 400);
   assert.equal(types.payload.data.length, 1);
+  const categorySlugs = new Set(allCategories.payload.data.map((category) => category.slug));
+  for (const slug of ["applications","ebooks","games","films-media","online-courses","design-assets","templates-ui-kits","fonts-icons","photos-3d-assets","game-assets","music-audio","video-motion","plugins-extensions","design-branding","web-development","writing-translation","marketing-social","consulting-coaching","other-digital-services"]) {
+    assert.ok(categorySlugs.has(slug), "Missing digital marketplace category: " + slug);
+  }
+  const categoriesById = new Map(allCategories.payload.data.map((category) => [category.id,category.slug]));
+  const typesBySlug = new Map(allTypes.payload.data.map((type) => [type.slug,type.id]));
+  const mappedCategoryIds = new Set(typeCategoryMappings.payload.data.map((mapping) => mapping.category_id));
+  for (const [id,slug] of categoriesById) {
+    assert.ok(mappedCategoryIds.has(id), "Every marketplace category must be available to a product type: " + slug);
+  }
+  const mappedCategories = new Set(typeCategoryMappings.payload.data.map((mapping) =>
+    typesBySlug.get("digital-services") === mapping.product_type_id ? categoriesById.get(mapping.category_id) : null
+  ).filter(Boolean));
+  for (const slug of ["design-branding","web-development","writing-translation","marketing-social","consulting-coaching","other-digital-services"]) {
+    assert.ok(mappedCategories.has(slug), "Digital services must be available to sellers: " + slug);
+  }
 
   const product = await jsonRequest("/api/data/products", {
     method: "POST",

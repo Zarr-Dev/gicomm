@@ -8,6 +8,8 @@ const css = await readFile(new URL("../css/style.css", import.meta.url), "utf8")
 const storefrontCss = await readFile(new URL("../css/storefront-refinement.css", import.meta.url), "utf8");
 const loginHtml = await readFile(new URL("../login.html", import.meta.url), "utf8");
 const authCss = await readFile(new URL("../css/auth-refinement.css", import.meta.url), "utf8");
+const dashboardHtml = await readFile(new URL("../dashboard.html", import.meta.url), "utf8");
+const dashboardScript = await readFile(new URL("../js/pages/dashboard.js", import.meta.url), "utf8");
 
 test("storefront module script has a complete closing tag before the document closes", () => {
   assert.match(html, /<script type="module" src="js\/pages\/marketplace\.js"><\/script>/);
@@ -41,8 +43,11 @@ test("marketplace retains the required discovery and creator sections", () => {
   }
   assert.doesNotMatch(html, /id="how-it-works"/);
   assert.doesNotMatch(html, /Find work your way/);
-  for (const category of ["all", "fallback-applications", "fallback-ebooks", "fallback-games", "fallback-films-media"]) {
-    assert.match(html, new RegExp(`data-category="${category}"`), `Missing category shortcut: ${category}`);
+  assert.doesNotMatch(html, /market-value-strip|Digital first|Thoughtful curation/);
+  assert.match(script, /Digital products/);
+  assert.match(script, /Digital services/);
+  for (const category of ["applications","ebooks","games","films-media","online-courses","templates-ui-kits","design-branding","web-development","writing-translation","marketing-social"]) {
+    assert.match(script, new RegExp(`slug:"${category}"`), `Missing digital category: ${category}`);
   }
 });
 
@@ -62,6 +67,8 @@ test("storefront has responsive breakpoints and horizontal overflow protection",
 
 test("category cards, grid/list catalog and footer layouts have explicit styling", () => {
   assert.match(css, /\.market-category-grid\s*\{[^}]*grid-template-columns/s);
+  assert.match(storefrontCss, /\.market-category-group-grid\s*\{[^}]*grid-template-columns/s);
+  assert.match(storefrontCss, /@media \(max-width: 360px\)[\s\S]*?\.market-category-group-grid/);
   assert.match(css, /\.market-product-grid\[data-view="list"\]/);
   assert.match(css, /\.market-footer-main\s*\{[^}]*display:\s*grid/s);
   assert.match(html, /class="market-footer-bottom"/);
@@ -91,7 +98,11 @@ test("search expansion respects reduced-motion preferences", () => {
 
 test("creator CTA has no Gicomm mark or decorative logo tile", () => {
   assert.doesNotMatch(html, /class="creator-mark"/);
-  assert.match(html, /class="creator-action"[\s\S]*?Start selling/);
+  assert.match(html, /class="creator-action"[\s\S]*?Create an account/);
+  assert.match(html, /All new accounts start as Buyers/);
+  assert.doesNotMatch(dashboardScript, /create a Seller account with a different email address/);
+  assert.doesNotMatch(dashboardScript, /data-create-seller-account/);
+  assert.doesNotMatch(dashboardHtml, /index\.html#discover|NEXT PHASE|>Export</);
 });
 
 test("instruction cards have no border, outline, or shadow", () => {
@@ -107,7 +118,7 @@ test("storefront text scale is increased without changing header typography", ()
   assert.match(storefrontCss, /\.market-search\.is-expanded\s*\{[^}]*max-width:\s*850px/s);
 });
 
-test("login/signup page is viewport-locked with compact mobile layout", () => {
+test("login/signup page scrolls naturally on short and narrow screens", () => {
   assert.match(loginHtml, /css\/auth-refinement\.css/);
   assert.match(authCss, /body\.auth\s*\{[^}]*height:\s*auto/s);
   assert.match(authCss, /body\.auth\s*\{[^}]*overflow-y:\s*auto/s);
@@ -173,7 +184,7 @@ test("main storefront header has no primary tab navigation and exposes marketpla
 });
 
 test("all storefront regions share a wide liquid content frame", () => {
-  for (const selector of [".market-header-marketplace", ".market-campaigns", ".market-value-strip", ".market-category-section", ".market-catalog", ".market-how-section", ".market-creator", ".market-faq", ".market-footer-main", ".market-footer-bottom"]) {
+  for (const selector of [".market-header-marketplace", ".market-campaigns", ".market-category-section", ".market-catalog", ".market-how-section", ".market-creator", ".market-faq", ".market-footer-main", ".market-footer-bottom"]) {
     assert.ok(storefrontCss.includes(selector), "Missing compact layout selector: "+selector);
   }
   assert.match(storefrontCss, /width:\s*min\(1480px,\s*calc\(100%\s*- 48px\)\)/);

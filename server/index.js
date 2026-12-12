@@ -386,11 +386,17 @@ function columnsFor(table,columns,user) {
 }
 function filtersFor(table,filters=[]) {
   if(!Array.isArray(filters)||filters.length>20) throw new HttpError(400,"Filter tidak valid.");
+  const normalizeValue=(value)=>{
+    if(typeof value==="boolean") return Number(value);
+    if(value===null||typeof value==="string") return value;
+    if(typeof value==="number"&&Number.isFinite(value)) return value;
+    throw new HttpError(400,"Nilai filter tidak valid.","INVALID_FILTER");
+  };
   return filters.map(f=>{
     const column=String(f.column||"");
     if(!COLUMNS[table].has(column)) throw new HttpError(400,"Kolom filter tidak dikenal.");
-    if(f.op==="eq") return {column,op:"eq",value:f.value};
-    if(f.op==="in"&&Array.isArray(f.value)&&f.value.length<=200) return {column,op:"in",value:f.value};
+    if(f.op==="eq") return {column,op:"eq",value:normalizeValue(f.value)};
+    if(f.op==="in"&&Array.isArray(f.value)&&f.value.length<=200) return {column,op:"in",value:f.value.map(normalizeValue)};
     throw new HttpError(400,"Operator filter tidak didukung.");
   });
 }

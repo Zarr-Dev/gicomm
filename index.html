@@ -102,47 +102,16 @@
       </div>
     </section>
 
-    <section class="market-value-strip" aria-label="Gicomm highlights" data-reveal>
-      <div><span class="value-icon">◇</span><span><strong>Digital first</strong><small>Work without physical
-            limits</small></span></div>
-      <div><span class="value-icon">✧</span><span><strong>From creators</strong><small>Discover ideas and their
-            makers</small></span></div>
-      <div><span class="value-icon">♡</span><span><strong>Personal wishlist</strong><small>Save work you
-            love</small></span></div>
-      <div><span class="value-icon">◎</span><span><strong>Thoughtful curation</strong><small>Listings are reviewed
-            before release</small></span></div>
-    </section>
-
     <section class="market-category-section" id="categories" data-reveal>
       <div class="market-section-heading">
         <div>
           <span class="market-kicker">DISCOVER SOMETHING</span>
           <h2>Browse categories</h2>
-          <p>Find work that matches your needs and interests.</p>
+          <p>Explore digital products, creative assets, and online services.</p>
         </div>
         <a class="market-heading-link" href="#catalog">View the full marketplace <span>↗</span></a>
       </div>
-      <div class="market-category-grid" id="categoryList" aria-label="Choose a category">
-        <button type="button" class="market-category-card active" data-category="all" aria-pressed="true"><span
-            class="market-category-icon">✦</span><span class="market-category-copy"><strong>All
-              work</strong><small>Explore the full marketplace</small></span><span
-            class="market-category-arrow">↗</span></button>
-        <button type="button" class="market-category-card" data-category="fallback-applications"
-          aria-pressed="false"><span class="market-category-icon">⌘</span><span
-            class="market-category-copy"><strong>Applications</strong><small>Apps and software</small></span><span
-            class="market-category-arrow">↗</span></button>
-        <button type="button" class="market-category-card" data-category="fallback-ebooks" aria-pressed="false"><span
-            class="market-category-icon">▤</span><span
-            class="market-category-copy"><strong>E-books</strong><small>Digital books and guides</small></span><span
-            class="market-category-arrow">↗</span></button>
-        <button type="button" class="market-category-card" data-category="fallback-games" aria-pressed="false"><span
-            class="market-category-icon">◈</span><span class="market-category-copy"><strong>Games</strong><small>Games
-              and interactive content</small></span><span class="market-category-arrow">↗</span></button>
-        <button type="button" class="market-category-card" data-category="fallback-films-media"
-          aria-pressed="false"><span class="market-category-icon">▷</span><span
-            class="market-category-copy"><strong>Films &amp; Media</strong><small>Film and digital
-              media</small></span><span class="market-category-arrow">↗</span></button>
-      </div>
+      <div id="categoryList" aria-label="Choose a category"></div>
     </section>
 
     <section class="market-catalog" id="catalog" data-reveal>
@@ -190,7 +159,7 @@
         <span class="market-kicker">NEW MARKETPLACE</span>
         <h3>Space for the next digital work.</h3>
         <p>No products have been published yet. Listings that pass review will appear here.</p>
-        <a href="login.html?mode=creator">Have work to share? Start here <span>↗</span></a>
+        <a href="login.html?mode=signup">Have work to share? Create an account <span>↗</span></a>
       </div>
 
       <div class="market-empty market-search-empty" id="searchEmpty" hidden>
@@ -205,13 +174,12 @@
       <div class="creator-copy">
         <span class="market-kicker">FOR CREATORS</span>
         <h2>Have digital work to share?</h2>
-        <p>Build a storefront, introduce your work, and grow an audience with the Gicomm community.</p>
-        <div class="creator-points"><span>Manage your listings</span><span>Submit work for review</span><span>Build your
-            creator identity</span></div>
+        <p>Create an account first. Gicomm administrators can enable creator access to Seller Studio.</p>
+        <div class="creator-points"><span>Digital products and services</span><span>Listings reviewed before release</span><span>Creator access is managed separately</span></div>
       </div>
       <div class="creator-action">
-        <a href="login.html?mode=creator">Start selling <span>↗</span></a>
-        <small>Register as a Seller</small>
+        <a href="login.html?mode=signup">Create an account <span>↗</span></a>
+        <small>New accounts start as Buyers.</small>
       </div>
     </section>
 
@@ -221,8 +189,8 @@
       </div>
       <div class="market-faq-list">
         <details>
-          <summary>What products are available on Gicomm?</summary>
-          <p>Gicomm focuses on digital products: apps, ebooks, games, films, and digital media.</p>
+          <summary>What products and services are available on Gicomm?</summary>
+          <p>Browse apps, books, courses, design assets, templates, games, audio, video, and online services.</p>
         </details>
         <details>
           <summary>How do I save a product?</summary>
@@ -230,8 +198,7 @@
         </details>
         <details>
           <summary>How do I become a creator?</summary>
-          <p>Choose Start selling and create a Seller account. Submitted listings are reviewed before they appear in the
-            marketplace.</p>
+          <p>All new accounts start as Buyers. Gicomm administrators manage creator access; approved creators can add listings in Seller Studio.</p>
         </details>
         <details>
           <summary>Are purchases and downloads available?</summary>
@@ -257,8 +224,7 @@
       <div class="market-footer-column">
         <strong>For creators</strong>
         <a href="#creator">About Seller Studio</a>
-        <a href="login.html?mode=creator">Start selling</a>
-        <a href="login.html?mode=creator">Register as a creator</a>
+        <a href="login.html?mode=signup">Create an account</a>
       </div>
       <div class="market-footer-column">
         <strong>Account &amp; help</strong>

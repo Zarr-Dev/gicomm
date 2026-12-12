@@ -81,7 +81,7 @@ async function handleGoogleCredential(response) {
       user?.app_metadata?.role==="admin"?"admin.html":safeNext;
     window.location.assign(destination);
   } catch(error) {
-    setGoogleHint(error?.message||"Google Sign-In gagal. Coba metode email.");
+    setGoogleHint(error?.message||"Google Sign-In failed. Try signing in with email.");
     if(fallbackButton) fallbackButton.disabled=false;
   } finally {
     googleBusy=false;
@@ -185,6 +185,7 @@ function setMode(nextMode) {
   const isSignup = mode === "signup";
   const isRecovery = mode === "recovery";
   const isResetRequest = mode === "reset-request";
+  demoAccount.hidden = isSignup || isRecovery || isResetRequest;
   modeSwitcher.hidden=isRecovery||isResetRequest;
   signInModeButton.classList.toggle("active",!isSignup);
   signUpModeButton.classList.toggle("active",isSignup);
@@ -205,11 +206,12 @@ function setMode(nextMode) {
   document.querySelector("#usernameField").hidden = !isSignup;
   document.querySelector("#termsField").hidden = !isSignup;
   document.querySelector("#emailField").hidden = isRecovery;
-  document.querySelector("#identifierLabel").textContent = isSignup ? "Email" : "Email or username";
-  emailInput.autocomplete = isSignup ? "email" : "username";
-  emailInput.inputMode = isSignup ? "email" : "text";
-  emailInput.type = isSignup ? "email" : "text";
-  emailInput.placeholder = isSignup ? "name@example.com" : "name@example.com or username";
+  const emailOnlyMode = isSignup || isResetRequest;
+  document.querySelector("#identifierLabel").textContent = emailOnlyMode ? "Email" : "Email or username";
+  emailInput.autocomplete = emailOnlyMode ? "email" : "username";
+  emailInput.inputMode = emailOnlyMode ? "email" : "text";
+  emailInput.type = emailOnlyMode ? "email" : "text";
+  emailInput.placeholder = emailOnlyMode ? "name@example.com" : "name@example.com or username";
   document.querySelector("#passwordField").hidden = isResetRequest;
   document.querySelector("#confirmPasswordField").hidden = !(isSignup || isRecovery);
   document.querySelector("#confirmPasswordLabel").textContent =
