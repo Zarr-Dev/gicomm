@@ -1,19 +1,24 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#7138D5">
   <link rel="icon" type="image/png" href="/assets/gicomm-butterfly.png">
-  <meta name="description" content="Sign in or create a Gicomm account to explore digital products, save favorites, and manage your creator workspace.">
+  <meta name="description"
+    content="Sign in or create a Gicomm account to explore digital products, save favorites, and manage your creator workspace.">
   <title>Sign in / Sign up — Gicomm</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet">
   <link href="css/style.css" rel="stylesheet">
   <link href="css/auth-refinement.css" rel="stylesheet">
   <link href="css/brand-system.css" rel="stylesheet">
 </head>
+
 <body class="auth">
   <main class="auth-page">
     <section class="auth-visual" aria-label="About Gicomm">
@@ -84,7 +89,8 @@
             <span>Email</span>
             <div class="auth-input-control">
               <span class="auth-input-icon" aria-hidden="true">@</span>
-              <input id="email" autocomplete="email" inputmode="email" placeholder="name@example.com" required type="email">
+              <input id="email" autocomplete="email" inputmode="email" placeholder="name@example.com" required
+                type="email">
             </div>
           </label>
 
@@ -92,17 +98,21 @@
             <span id="passwordLabel">Password</span>
             <div class="auth-input-control auth-password-control">
               <span class="auth-input-icon" aria-hidden="true">⌑</span>
-              <input id="password" autocomplete="current-password" minlength="12" placeholder="At least 12 characters" required type="password">
-              <button id="togglePassword" class="auth-password-toggle" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+              <input id="password" autocomplete="current-password" minlength="12" placeholder="At least 12 characters"
+                required type="password">
+              <button id="togglePassword" class="auth-password-toggle" type="button" aria-label="Show password"
+                aria-pressed="false">Show</button>
             </div>
-            <small class="auth-field-hint" id="passwordHint">Use a strong, unique password with at least 12 characters.</small>
+            <small class="auth-field-hint" id="passwordHint">Use a strong, unique password with at least 12
+              characters.</small>
           </label>
 
           <label id="confirmPasswordField" class="auth-field" hidden>
             <span id="confirmPasswordLabel">Confirm password</span>
             <div class="auth-input-control">
               <span class="auth-input-icon" aria-hidden="true">✓</span>
-              <input id="confirmPassword" autocomplete="new-password" minlength="12" placeholder="Enter your password again" type="password">
+              <input id="confirmPassword" autocomplete="new-password" minlength="12"
+                placeholder="Enter your password again" type="password">
             </div>
           </label>
 
@@ -121,12 +131,15 @@
             <span class="auth-google-mark" aria-hidden="true">G</span>
             <span>Continue with Google</span>
           </button>
-          <small class="auth-google-hint" id="googleAuthHint" role="status">Checking Google Sign-In availability…</small>
+          <small class="auth-google-hint" id="googleAuthHint" role="status">Checking Google Sign-In
+            availability…</small>
         </section>
 
         <div class="auth-divider"><span></span><small>ACCOUNT ACCESS</small><span></span></div>
-        <p class="auth-note">Buyer and Seller accounts are available here. Admin access is assigned by platform administrators and cannot be selected during registration.</p>
-        <p class="auth-bottom"><span id="authBottomLabel">New to Gicomm?</span> <a href="#" id="signup">Create an account</a></p>
+        <p class="auth-note">Buyer and Seller accounts are available here. Admin access is assigned by platform
+          administrators and cannot be selected during registration.</p>
+        <p class="auth-bottom"><span id="authBottomLabel">New to Gicomm?</span> <a href="#" id="signup">Create an
+            account</a></p>
         <div class="auth-demo" id="demoAccount" role="button" tabindex="0">
           <span><b>Demo account</b><small>demo@gicomm.test · GicommDemo!2026</small></span>
           <button type="button">Use demo</button>
@@ -137,4 +150,5 @@
   </main>
   <script type="module" src="js/pages/auth.js"></script>
 </body>
+
 </html>

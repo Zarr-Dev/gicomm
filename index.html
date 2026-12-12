@@ -1,19 +1,24 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#7138D5">
   <link rel="icon" type="image/png" href="/assets/gicomm-butterfly.png">
-  <meta name="description" content="Gicomm — discover apps, ebooks, games, films, and digital work from independent creators.">
+  <meta name="description"
+    content="Gicomm — discover apps, ebooks, games, films, and digital work from independent creators.">
   <title>Gicomm — Digital Marketplace</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet">
   <link href="css/style.css" rel="stylesheet">
   <link href="css/storefront-refinement.css" rel="stylesheet">
   <link href="css/brand-system.css" rel="stylesheet">
 </head>
+
 <body class="storefront">
   <a class="market-skip-link" href="#mainContent">Skip to main content</a>
   <div class="market-topline">
@@ -33,26 +38,35 @@
       <span aria-hidden="true">⌕</span>
       <label class="sr-only" for="search">Search digital products</label>
       <input id="search" type="search" placeholder="Search apps, ebooks, games, films..." autocomplete="off">
-      <button id="clearSearchInput" class="market-search-clear" type="button" aria-label="Clear search" title="Clear search" hidden>×</button>
+      <button id="clearSearchInput" class="market-search-clear" type="button" aria-label="Clear search"
+        title="Clear search" hidden>×</button>
       <button id="searchBtn" type="submit">Search <span aria-hidden="true">↗</span></button>
     </form>
 
     <div class="market-header-tools">
-      <a class="market-header-action market-store-link" href="#catalog"><span aria-hidden="true">▦</span><small>Marketplace</small></a>
-      <a class="market-header-action" href="dashboard.html?tab=Saved" aria-label="Wishlist" title="Wishlist"><span aria-hidden="true">♡</span><small>Wishlist</small></a>
-      <button class="market-header-icon" id="headerMessagesToggle" type="button" aria-label="Messages" aria-expanded="false" title="Messages"><span aria-hidden="true">✉</span></button>
-      <button class="market-header-icon" id="headerNotificationsToggle" type="button" aria-label="Notifications" aria-expanded="false" title="Notifications"><span aria-hidden="true">♧</span></button>
-      <button class="market-icon-button theme-toggle" data-theme-toggle="true" type="button" aria-label="Change theme" title="Change theme">◐</button>
+      <a class="market-header-action market-store-link" href="#catalog"><span
+          aria-hidden="true">▦</span><small>Marketplace</small></a>
+      <a class="market-header-action" href="dashboard.html?tab=Saved" aria-label="Wishlist" title="Wishlist"><span
+          aria-hidden="true">♡</span><small>Wishlist</small></a>
+      <button class="market-header-icon" id="headerMessagesToggle" type="button" aria-label="Messages"
+        aria-expanded="false" title="Messages"><span aria-hidden="true">✉</span></button>
+      <button class="market-header-icon" id="headerNotificationsToggle" type="button" aria-label="Notifications"
+        aria-expanded="false" title="Notifications"><span aria-hidden="true">♧</span></button>
+      <button class="market-icon-button theme-toggle" data-theme-toggle="true" type="button" aria-label="Change theme"
+        title="Change theme">◐</button>
       <div class="market-account-area">
         <a class="market-login" id="signInLink" href="login.html">Sign in / Sign up</a>
         <div class="market-account-wrap" id="accountWrap" hidden>
-          <button class="market-account-trigger" id="accountMenuToggle" type="button" aria-expanded="false" aria-controls="accountMenu">
+          <button class="market-account-trigger" id="accountMenuToggle" type="button" aria-expanded="false"
+            aria-controls="accountMenu">
             <span class="market-account-avatar" id="headerAccountAvatar">G</span>
-            <span class="market-account-copy"><strong id="accountLink">Account</strong><small id="headerAccountRole">Member</small></span>
+            <span class="market-account-copy"><strong id="accountLink">Account</strong><small
+                id="headerAccountRole">Member</small></span>
             <span class="market-account-chevron" aria-hidden="true">⌄</span>
           </button>
           <div class="market-account-menu" id="accountMenu" hidden>
-            <div class="market-account-menu-identity"><strong id="headerAccountName">Gicomm account</strong><small id="headerAccountEmail"></small></div>
+            <div class="market-account-menu-identity"><strong id="headerAccountName">Gicomm account</strong><small
+                id="headerAccountEmail"></small></div>
             <a href="dashboard.html">Dashboard</a>
             <a href="dashboard.html?tab=Saved">My wishlist</a>
             <a href="dashboard.html?tab=Selling" id="headerSellerStudio" hidden>Seller Studio</a>
@@ -63,7 +77,8 @@
       </div>
     </div>
     <div class="market-header-popover" id="headerPopover" hidden>
-      <div class="market-header-popover-head"><strong id="headerPopoverTitle">Messages</strong><button id="headerPopoverClose" type="button" aria-label="Close">×</button></div>
+      <div class="market-header-popover-head"><strong id="headerPopoverTitle">Messages</strong><button
+          id="headerPopoverClose" type="button" aria-label="Close">×</button></div>
       <div id="headerPopoverContent" class="market-header-popover-content"></div>
     </div>
   </header>
@@ -72,24 +87,30 @@
 
   <main id="mainContent">
     <section id="home" class="market-campaigns" data-reveal aria-label="Gicomm information and promotions">
-      <div class="market-campaign-viewport" id="campaignViewport" role="region" aria-roledescription="carousel" aria-label="General and commercial banners" tabindex="0">
+      <div class="market-campaign-viewport" id="campaignViewport" role="region" aria-roledescription="carousel"
+        aria-label="General and commercial banners" tabindex="0">
         <div class="market-campaign-track" id="campaignTrack"></div>
       </div>
       <div class="market-campaign-controls" id="campaignControls" hidden>
         <span class="market-campaign-counter" id="campaignCounter" aria-live="polite">1 / 2</span>
         <div class="market-campaign-dots" id="campaignDots" role="group" aria-label="Choose a banner"></div>
         <div class="market-campaign-arrows">
-          <button type="button" id="campaignPrev" aria-label="Previous banner" title="Previous banner" disabled>←</button>
+          <button type="button" id="campaignPrev" aria-label="Previous banner" title="Previous banner"
+            disabled>←</button>
           <button type="button" id="campaignNext" aria-label="Next banner" title="Next banner">→</button>
         </div>
       </div>
     </section>
 
     <section class="market-value-strip" aria-label="Gicomm highlights" data-reveal>
-      <div><span class="value-icon">◇</span><span><strong>Digital first</strong><small>Work without physical limits</small></span></div>
-      <div><span class="value-icon">✧</span><span><strong>From creators</strong><small>Discover ideas and their makers</small></span></div>
-      <div><span class="value-icon">♡</span><span><strong>Personal wishlist</strong><small>Save work you love</small></span></div>
-      <div><span class="value-icon">◎</span><span><strong>Thoughtful curation</strong><small>Listings are reviewed before release</small></span></div>
+      <div><span class="value-icon">◇</span><span><strong>Digital first</strong><small>Work without physical
+            limits</small></span></div>
+      <div><span class="value-icon">✧</span><span><strong>From creators</strong><small>Discover ideas and their
+            makers</small></span></div>
+      <div><span class="value-icon">♡</span><span><strong>Personal wishlist</strong><small>Save work you
+            love</small></span></div>
+      <div><span class="value-icon">◎</span><span><strong>Thoughtful curation</strong><small>Listings are reviewed
+            before release</small></span></div>
     </section>
 
     <section class="market-category-section" id="categories" data-reveal>
@@ -102,11 +123,25 @@
         <a class="market-heading-link" href="#catalog">View the full marketplace <span>↗</span></a>
       </div>
       <div class="market-category-grid" id="categoryList" aria-label="Choose a category">
-        <button type="button" class="market-category-card active" data-category="all" aria-pressed="true"><span class="market-category-icon">✦</span><span class="market-category-copy"><strong>All work</strong><small>Explore the full marketplace</small></span><span class="market-category-arrow">↗</span></button>
-        <button type="button" class="market-category-card" data-category="fallback-applications" aria-pressed="false"><span class="market-category-icon">⌘</span><span class="market-category-copy"><strong>Applications</strong><small>Apps and software</small></span><span class="market-category-arrow">↗</span></button>
-        <button type="button" class="market-category-card" data-category="fallback-ebooks" aria-pressed="false"><span class="market-category-icon">▤</span><span class="market-category-copy"><strong>E-books</strong><small>Digital books and guides</small></span><span class="market-category-arrow">↗</span></button>
-        <button type="button" class="market-category-card" data-category="fallback-games" aria-pressed="false"><span class="market-category-icon">◈</span><span class="market-category-copy"><strong>Games</strong><small>Games and interactive content</small></span><span class="market-category-arrow">↗</span></button>
-        <button type="button" class="market-category-card" data-category="fallback-films-media" aria-pressed="false"><span class="market-category-icon">▷</span><span class="market-category-copy"><strong>Films &amp; Media</strong><small>Film and digital media</small></span><span class="market-category-arrow">↗</span></button>
+        <button type="button" class="market-category-card active" data-category="all" aria-pressed="true"><span
+            class="market-category-icon">✦</span><span class="market-category-copy"><strong>All
+              work</strong><small>Explore the full marketplace</small></span><span
+            class="market-category-arrow">↗</span></button>
+        <button type="button" class="market-category-card" data-category="fallback-applications"
+          aria-pressed="false"><span class="market-category-icon">⌘</span><span
+            class="market-category-copy"><strong>Applications</strong><small>Apps and software</small></span><span
+            class="market-category-arrow">↗</span></button>
+        <button type="button" class="market-category-card" data-category="fallback-ebooks" aria-pressed="false"><span
+            class="market-category-icon">▤</span><span
+            class="market-category-copy"><strong>E-books</strong><small>Digital books and guides</small></span><span
+            class="market-category-arrow">↗</span></button>
+        <button type="button" class="market-category-card" data-category="fallback-games" aria-pressed="false"><span
+            class="market-category-icon">◈</span><span class="market-category-copy"><strong>Games</strong><small>Games
+              and interactive content</small></span><span class="market-category-arrow">↗</span></button>
+        <button type="button" class="market-category-card" data-category="fallback-films-media"
+          aria-pressed="false"><span class="market-category-icon">▷</span><span
+            class="market-category-copy"><strong>Films &amp; Media</strong><small>Film and digital
+              media</small></span><span class="market-category-arrow">↗</span></button>
       </div>
     </section>
 
@@ -126,20 +161,28 @@
             <option value="price-high">Highest price</option>
           </select>
           <div class="catalog-view-switch" role="group" aria-label="Catalog view">
-            <button type="button" data-view="grid" aria-pressed="true" aria-label="Grid view" title="Grid view">▦</button>
-            <button type="button" data-view="list" aria-pressed="false" aria-label="List view" title="List view">☰</button>
+            <button type="button" data-view="grid" aria-pressed="true" aria-label="Grid view"
+              title="Grid view">▦</button>
+            <button type="button" data-view="list" aria-pressed="false" aria-label="List view"
+              title="List view">☰</button>
           </div>
         </div>
       </div>
 
       <div class="market-catalog-status" id="catalogStatus" role="status" aria-live="polite" hidden>
         <span class="catalog-status-icon">↻</span>
-        <div><strong>Connecting to the catalog service.</strong><p>The marketplace is ready, but the data service is not available at this address. Try again or return when the service is online.</p></div>
+        <div><strong>Connecting to the catalog service.</strong>
+          <p>The marketplace is ready, but the data service is not available at this address. Try again or return when
+            the service is online.</p>
+        </div>
         <button id="retryCatalog" type="button">Try again <span>↗</span></button>
       </div>
 
       <div class="market-product-grid" id="productGrid" aria-live="polite" aria-busy="true">
-        <div class="market-product-skeleton"></div><div class="market-product-skeleton"></div><div class="market-product-skeleton"></div><div class="market-product-skeleton"></div>
+        <div class="market-product-skeleton"></div>
+        <div class="market-product-skeleton"></div>
+        <div class="market-product-skeleton"></div>
+        <div class="market-product-skeleton"></div>
       </div>
 
       <div class="market-empty" id="emptyState" hidden>
@@ -160,12 +203,24 @@
 
     <section class="market-how-section" id="how-it-works" data-reveal>
       <div class="market-section-heading">
-        <div><span class="market-kicker">MADE FOR EXPLORERS</span><h2>Find work your way.</h2><p>A simple experience for discovering work and the creators behind it.</p></div>
+        <div><span class="market-kicker">MADE FOR EXPLORERS</span>
+          <h2>Find work your way.</h2>
+          <p>A simple experience for discovering work and the creators behind it.</p>
+        </div>
       </div>
       <div class="market-how-grid">
-        <article><span class="how-number">01</span><span class="how-icon">⌕</span><h3>Explore</h3><p>Use search and categories to find digital products that fit your needs.</p></article>
-        <article><span class="how-number">02</span><span class="how-icon">◇</span><h3>Meet the work</h3><p>Read product details, explore formats, and learn about the creator.</p></article>
-        <article><span class="how-number">03</span><span class="how-icon">♡</span><h3>Save your picks</h3><p>Sign in to keep interesting work in your personal wishlist.</p></article>
+        <article><span class="how-number">01</span><span class="how-icon">⌕</span>
+          <h3>Explore</h3>
+          <p>Use search and categories to find digital products that fit your needs.</p>
+        </article>
+        <article><span class="how-number">02</span><span class="how-icon">◇</span>
+          <h3>Meet the work</h3>
+          <p>Read product details, explore formats, and learn about the creator.</p>
+        </article>
+        <article><span class="how-number">03</span><span class="how-icon">♡</span>
+          <h3>Save your picks</h3>
+          <p>Sign in to keep interesting work in your personal wishlist.</p>
+        </article>
       </div>
     </section>
 
@@ -174,7 +229,8 @@
         <span class="market-kicker">FOR CREATORS</span>
         <h2>Have digital work to share?</h2>
         <p>Build a storefront, introduce your work, and grow an audience with the Gicomm community.</p>
-        <div class="creator-points"><span>Manage your listings</span><span>Submit work for review</span><span>Build your creator identity</span></div>
+        <div class="creator-points"><span>Manage your listings</span><span>Submit work for review</span><span>Build your
+            creator identity</span></div>
       </div>
       <div class="creator-action">
         <a href="login.html?mode=creator">Start selling <span>↗</span></a>
@@ -183,12 +239,27 @@
     </section>
 
     <section class="market-faq" id="faq" data-reveal>
-      <div class="market-faq-heading"><span class="market-kicker">GICOMM INFORMATION</span><h2>What you should know</h2></div>
+      <div class="market-faq-heading"><span class="market-kicker">GICOMM INFORMATION</span>
+        <h2>What you should know</h2>
+      </div>
       <div class="market-faq-list">
-        <details><summary>What products are available on Gicomm?</summary><p>Gicomm focuses on digital products: apps, ebooks, games, films, and digital media.</p></details>
-        <details><summary>How do I save a product?</summary><p>Sign in or create an account, then use the save button on any product you want in your wishlist.</p></details>
-        <details><summary>How do I become a creator?</summary><p>Choose Start selling and create a Seller account. Submitted listings are reviewed before they appear in the marketplace.</p></details>
-        <details><summary>Are purchases and downloads available?</summary><p>Checkout, payments, and digital-file delivery are not enabled at this stage.</p></details>
+        <details>
+          <summary>What products are available on Gicomm?</summary>
+          <p>Gicomm focuses on digital products: apps, ebooks, games, films, and digital media.</p>
+        </details>
+        <details>
+          <summary>How do I save a product?</summary>
+          <p>Sign in or create an account, then use the save button on any product you want in your wishlist.</p>
+        </details>
+        <details>
+          <summary>How do I become a creator?</summary>
+          <p>Choose Start selling and create a Seller account. Submitted listings are reviewed before they appear in the
+            marketplace.</p>
+        </details>
+        <details>
+          <summary>Are purchases and downloads available?</summary>
+          <p>Checkout, payments, and digital-file delivery are not enabled at this stage.</p>
+        </details>
       </div>
     </section>
   </main>
@@ -196,7 +267,8 @@
   <footer class="market-footer">
     <div class="market-footer-main">
       <div class="market-footer-brand">
-        <a class="market-brand" href="#home" aria-label="Back to home"><img class="market-brand-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true"><span>gicomm</span></a>
+        <a class="market-brand" href="#home" aria-label="Back to home"><img class="market-brand-icon"
+            src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true"><span>gicomm</span></a>
         <p>A place to discover digital work and support the creators behind it.</p>
         <span class="market-footer-tagline">Discover. Trade. Grow.</span>
       </div>
@@ -229,4 +301,5 @@
   <div class="market-toast" id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="js/pages/marketplace.js"></script>
 </body>
+
 </html>
