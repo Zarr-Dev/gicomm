@@ -10,9 +10,12 @@ const loginHtml = await readFile(new URL("../login.html", import.meta.url), "utf
 const authCss = await readFile(new URL("../css/auth-refinement.css", import.meta.url), "utf8");
 const dashboardHtml = await readFile(new URL("../dashboard.html", import.meta.url), "utf8");
 const dashboardScript = await readFile(new URL("../js/pages/dashboard.js", import.meta.url), "utf8");
+const adminHtml = await readFile(new URL("../admin.html", import.meta.url), "utf8");
+const adminScript = await readFile(new URL("../js/pages/admin.js", import.meta.url), "utf8");
+const dashboardMarketplaceCss = await readFile(new URL("../css/dashboard-marketplace.css", import.meta.url), "utf8");
 
 test("storefront module script has a complete closing tag before the document closes", () => {
-  assert.match(html, /<script type="module" src="js\/pages\/marketplace\.js"><\/script>/);
+  assert.match(html, /<script type="module" src="js\/pages\/marketplace\.js\?v=\d+"><\/script>/);
   assert.equal((html.match(/<script\b/g) || []).length, (html.match(/<\/script>/g) || []).length);
   assert.ok(html.indexOf("</script>") < html.indexOf("</body>"));
 });
@@ -46,9 +49,34 @@ test("marketplace retains the required discovery and creator sections", () => {
   assert.doesNotMatch(html, /market-value-strip|Digital first|Thoughtful curation/);
   assert.match(script, /Digital products/);
   assert.match(script, /Digital services/);
-  for (const category of ["applications","ebooks","games","films-media","online-courses","templates-ui-kits","design-branding","web-development","writing-translation","marketing-social"]) {
+  for (const category of ["applications","ebooks","design-assets","games","music-audio","films-media","design-branding","web-development","writing-translation","marketing-social","consulting-coaching","other-digital-services"]) {
     assert.match(script, new RegExp(`slug:"${category}"`), `Missing digital category: ${category}`);
   }
+});
+
+test("Buyer dashboard supports saved products, seller applications, and live profile completion", () => {
+  assert.match(dashboardHtml,/Welcome back<span id="accountWelcome"><\/span>/);
+  for(const id of ["dashboardStat0","dashboardStat1","dashboardStat2","dashboardStat3","profileCompletionPercent","profileCompletionBar","profileUsername"]) {
+    assert.match(dashboardHtml,new RegExp(`id="${id}"`));
+  }
+  assert.match(dashboardScript,/platform\.marketplace\.getMySellerApplication\(\)/);
+  assert.match(dashboardScript,/platform\.marketplace\.applyForSellerApplication/);
+  assert.match(dashboardScript,/Manage your digital listings and Seller Studio/);
+  assert.match(dashboardScript,/Open Seller Studio/);
+  assert.match(dashboardScript,/accepted_seller_policy:true/);
+  assert.match(dashboardScript,/Only after Admin approval|Admin approval/);
+  assert.match(dashboardMarketplaceCss,/seller-category-choice/);
+  assert.match(dashboardMarketplaceCss,/min-height:17px/);
+});
+
+test("Admin provides application review and editable digital marketplace policy settings", () => {
+  assert.equal((adminHtml.match(/pattern="\[A-Za-z0-9\._\\-\]\+"/g) || []).length,3);
+  for(const id of ["panel-applications","sellerApplicationRows","panel-settings","marketplaceSettingsForm","termsText","privacyText","sellerPolicyText","sellerApplicationsEnabled"]) {
+    assert.match(adminHtml,new RegExp(`id="${id}"`));
+  }
+  assert.match(adminScript,/review_seller_application/);
+  assert.match(adminScript,/update_marketplace_settings/);
+  assert.match(adminHtml,/Increment each version whenever its text changes/);
 });
 
 test("storefront CSS protects hero contrast and illustration positioning", () => {
@@ -68,7 +96,8 @@ test("storefront has responsive breakpoints and horizontal overflow protection",
 test("category cards, grid/list catalog and footer layouts have explicit styling", () => {
   assert.match(css, /\.market-category-grid\s*\{[^}]*grid-template-columns/s);
   assert.match(storefrontCss, /\.market-category-group-grid\s*\{[^}]*grid-template-columns/s);
-  assert.match(storefrontCss, /@media \(max-width: 360px\)[\s\S]*?\.market-category-group-grid/);
+  assert.match(storefrontCss, /@media \(max-width: 520px\)[\s\S]*?\.market-category-group-grid\s*\{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(storefrontCss, /\.market-category-group \.market-category-card \{\s*min-height: 64px/s);
   assert.match(css, /\.market-product-grid\[data-view="list"\]/);
   assert.match(css, /\.market-footer-main\s*\{[^}]*display:\s*grid/s);
   assert.match(html, /class="market-footer-bottom"/);

@@ -7,7 +7,7 @@ initMotion();
 const context = await requireAdmin();
 if (!context) throw new Error("Admin authorization required.");
 const currentUser = context.user;
-const state = { products:[], categories:[], types:[], mappings:[], revisions:[], users:[], banners:[], editingProduct:null, editingBanner:null };
+const state = { products:[], categories:[], types:[], mappings:[], revisions:[], users:[], banners:[], applications:[], editingProduct:null, editingBanner:null };
 const $ = (id) => document.getElementById(id);
 const esc = (v="") => String(v).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const slugify = (v="") => String(v).normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
@@ -34,18 +34,22 @@ function setPanel(name) {
   document.querySelectorAll(".admin-nav-item").forEach((button) => button.classList.toggle("active",button.dataset.panel===name));
   document.querySelectorAll(".admin-panel").forEach((panel) => panel.classList.toggle("active",panel.id==="panel-"+name));
   const labels = {
-    overview:["Ringkasan","Pantau katalog dan kelola operasional marketplace."],
-    banners:["Banner & Kampanye","Kelola gambar banner umum dan komersial di beranda."],
-    products:["Produk","Buat, edit, publikasikan, dan arsipkan produk digital."],
-    categories:["Kategori","Kelola kelompok produk yang tampil di etalase."],
-    types:["Jenis produk","Atur jenis produk digital dan pemetaan kategorinya."],
-    reviews:["Moderasi revisi","Periksa perubahan produk yang diajukan kreator."],
-    users:["Pengguna & Admin","Kelola role dan akses administratif."],
+    overview:["Overview","Monitor the catalog and manage marketplace operations."],
+    banners:["Banners & campaigns","Manage general and commercial banners on the storefront."],
+    products:["Products","Create, edit, publish, and archive digital products."],
+    categories:["Categories","Manage the groups shown in the marketplace."],
+    types:["Product types","Manage digital product types and their category mappings."],
+    reviews:["Revision review","Review product changes submitted by Sellers."],
+    applications:["Seller applications","Review Buyer applications and approve eligible Seller access."],
+    settings:["Marketplace settings","Manage account registration, Seller applications, and policy drafts."],
+    users:["Users & roles","Manage user roles and administrative access."],
   };
   $("adminPageTitle").textContent = labels[name][0];
   $("adminPageSubtitle").textContent = labels[name][1];
   if(name==="users") loadUsers();
   if(name==="reviews") loadReviews();
+  if(name==="applications") loadSellerApplications();
+  if(name==="settings") loadMarketplaceSettings();
   if(name==="banners") loadCampaignBanners();
 }
 document.querySelectorAll("[data-panel]").forEach((button) => button.addEventListener("click",() => setPanel(button.dataset.panel)));
@@ -92,28 +96,28 @@ function campaignBannerTemplate(type) {
 function renderCampaignBanners() {
   const rows=$("campaignBannerRows");
   rows.innerHTML=state.banners.length?state.banners.map((banner)=>{
-    const type=banner.type==="commercial"?"Komersial":"Umum";
-    const status=banner.is_active?"Aktif":"Nonaktif";
+    const type=banner.type==="commercial"?"Commercial":"General";
+    const status=banner.is_active?"Active":"Inactive";
     return '<article class="admin-campaign-banner-card">'+
       '<div class="admin-campaign-banner-image"><img src="'+esc(banner.image_url)+'" alt="'+esc(banner.alt_text||"Banner Gicomm")+'"></div>'+
       '<div class="admin-campaign-banner-meta">'+
         '<span class="admin-campaign-banner-type">'+type+'</span>'+
         '<strong>'+esc(banner.alt_text||"Banner tanpa deskripsi")+'</strong>'+
         '<small>'+status+' · Urutan '+Number(banner.sort_order||0)+'</small>'+
-        (banner.target_href?'<small>Tujuan: '+esc(banner.target_href)+'</small>':'<small>Tanpa tautan tujuan</small>')+
+        (banner.target_href?'<small>Destination: '+esc(banner.target_href)+'</small>':'<small>No click destination</small>')+
       '</div>'+
-      '<div class="admin-campaign-banner-actions"><button type="button" data-edit-campaign-banner="'+esc(banner.id)+'">Edit</button><button type="button" data-delete-campaign-banner="'+esc(banner.id)+'">Hapus</button></div>'+
+      '<div class="admin-campaign-banner-actions"><button type="button" data-edit-campaign-banner="'+esc(banner.id)+'">Edit</button><button type="button" data-delete-campaign-banner="'+esc(banner.id)+'">Delete</button></div>'+
     '</article>';
-  }).join(""):'<div class="admin-empty-state"><strong>Belum ada banner</strong><p>Tambahkan banner umum atau komersial untuk mulai mengisi slot kampanye beranda.</p></div>';
+  }).join(""):'<div class="admin-empty-state"><strong>No banners yet</strong><p>Add a general or commercial banner to fill a campaign slot on the storefront.</p></div>';
 }
 
 async function loadCampaignBanners() {
-  $("campaignBannerRows").innerHTML="<p>Memuat banner…</p>";
+  $("campaignBannerRows").innerHTML="<p>Loading banners…</p>";
   const {data,error}=await platform.from("campaign_banners")
     .select("id,type,image_url,alt_text,target_href,is_active,sort_order,created_at,updated_at")
     .order("sort_order",{ascending:true});
   if(error) {
-    $("campaignBannerRows").innerHTML='<div class="admin-empty-state"><strong>Banner tidak dapat dimuat</strong><p>'+esc(error.message)+'</p></div>';
+    $("campaignBannerRows").innerHTML='<div class="admin-empty-state"><strong>Banners could not be loaded</strong><p>'+esc(error.message)+'</p></div>';
     notify(error.message);
     return;
   }
@@ -133,7 +137,7 @@ function openCampaignBannerForm(banner=null) {
   $("campaignBannerActive").checked=banner?Boolean(banner.is_active):true;
   $("campaignBannerImage").value="";
   $("campaignBannerPreview").src=banner?.image_url||campaignBannerTemplate($("campaignBannerType").value);
-  $("campaignBannerPreview").alt=banner?.alt_text||"Pratinjau banner polos";
+  $("campaignBannerPreview").alt=banner?.alt_text||"Plain banner preview";
   $("campaignBannerForm").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function closeCampaignBannerForm() {
@@ -162,7 +166,7 @@ $("campaignBannerImage").addEventListener("change",()=>{
     return;
   }
   if(!["image/jpeg","image/png","image/webp","image/avif"].includes(file.type)||file.size>8*1024*1024) {
-    notify("Pilih JPG, PNG, WebP, atau AVIF dengan ukuran maksimal 8 MB.");
+    notify("Choose a JPG, PNG, WebP, or AVIF file up to 8 MB.");
     $("campaignBannerImage").value="";
     return;
   }
@@ -184,9 +188,9 @@ $("campaignBannerForm").addEventListener("submit",async(event)=>{
     sort_order:Number($("campaignBannerOrder").value),
     is_active:$("campaignBannerActive").checked
   };
-  if(!payload.alt_text||payload.alt_text.length<3) {notify("Isi teks alternatif banner.");return;}
-  if(!Number.isInteger(payload.sort_order)||payload.sort_order<0||payload.sort_order>9999) {notify("Urutan banner tidak valid.");return;}
-  button.disabled=true;button.textContent="Menyimpan…";
+  if(!payload.alt_text||payload.alt_text.length<3) {notify("Enter banner alt text.");return;}
+  if(!Number.isInteger(payload.sort_order)||payload.sort_order<0||payload.sort_order>9999) {notify("Banner order is invalid.");return;}
+  button.disabled=true;button.textContent="Saving…";
   try {
     let id=current?.id||"";
     if(id) {
@@ -208,11 +212,11 @@ $("campaignBannerForm").addEventListener("submit",async(event)=>{
     }
     closeCampaignBannerForm();
     await loadCampaignBanners();
-    notify("Banner berhasil disimpan.");
+    notify("Banner saved.");
   } catch(error) {
-    notify(error.message||"Banner gagal disimpan.");
+    notify(error.message||"Banner could not be saved.");
   } finally {
-    button.disabled=false;button.textContent="Simpan banner";
+    button.disabled=false;button.textContent="Save banner";
   }
 });
 $("campaignBannerRows").addEventListener("click",async(event)=>{
@@ -225,13 +229,13 @@ $("campaignBannerRows").addEventListener("click",async(event)=>{
   }
   if(remove) {
     const banner=state.banners.find((item)=>item.id===remove.dataset.deleteCampaignBanner);
-    if(!banner||!window.confirm("Hapus banner "+(banner.type==="general"?"Umum":"Komersial")+" ini secara permanen?")) return;
+    if(!banner||!window.confirm("Permanently delete this "+(banner.type==="general"?"General":"Commercial")+" banner?")) return;
     remove.disabled=true;
     const result=await platform.from("campaign_banners").delete().eq("id",banner.id);
     if(result.error) {notify(result.error.message);remove.disabled=false;return;}
     if(state.editingBanner?.id===banner.id) closeCampaignBannerForm();
     await loadCampaignBanners();
-    notify("Banner berhasil dihapus.");
+    notify("Banner deleted.");
   }
 });
 $("refreshCampaignBanners").addEventListener("click",loadCampaignBanners);
@@ -251,10 +255,10 @@ function renderProducts() {
     '<td><button data-edit-product="'+p.id+'">Edit</button>'+
     (p.status==="published"?'<button data-product-status="'+p.id+'" data-next-status="archived">Arsipkan</button>':
     p.status==="archived"?'<button data-product-status="'+p.id+'" data-next-status="draft">Pulihkan</button>':
-    p.status==="pending_review"?'<small>Menunggu moderasi</small>':
-    '<button data-product-status="'+p.id+'" data-next-status="published">Terbitkan</button>')+
+    p.status==="pending_review"?'<small>Awaiting review</small>':
+    '<button data-product-status="'+p.id+'" data-next-status="published">Publish</button>')+
     '</td></tr>'
-  ).join(""):'<tr><td colspan="5">Belum ada produk. Tambahkan produk pertama untuk mulai membangun katalog.</td></tr>';
+  ).join(""):'<tr><td colspan="5">No products yet. Add the first product to start building the catalog.</td></tr>';
 }
 
 function renderTaxonomy() {
@@ -268,13 +272,13 @@ function renderTaxonomy() {
   const catNames=new Map(state.categories.map((c)=>[c.id,c.name]));
   $("categoryRows").innerHTML=state.categories.map((c)=>
     '<tr><td><strong>'+esc(c.name)+'</strong><small>'+esc(c.description)+'</small></td><td>'+esc(c.slug)+'</td><td>'+statusBadge(c.is_active?"active":"inactive")+'</td><td><button data-category-toggle="'+c.id+'" data-active="'+c.is_active+'">'+(c.is_active?"Nonaktifkan":"Aktifkan")+'</button></td></tr>'
-  ).join("")||'<tr><td colspan="4">Belum ada kategori.</td></tr>';
+  ).join("")||'<tr><td colspan="4">No categories yet.</td></tr>';
   $("typeRows").innerHTML=state.types.map((t)=>
     '<tr><td><strong>'+esc(t.name)+'</strong><small>'+esc(t.description)+'</small></td><td>'+esc(t.slug)+'</td><td>'+statusBadge(t.is_active?"active":"inactive")+'</td><td><button data-type-toggle="'+t.id+'" data-active="'+t.is_active+'">'+(t.is_active?"Nonaktifkan":"Aktifkan")+'</button></td></tr>'
-  ).join("")||'<tr><td colspan="4">Belum ada jenis produk.</td></tr>';
+  ).join("")||'<tr><td colspan="4">No product types yet.</td></tr>';
   $("mappingRows").innerHTML=state.mappings.map((m)=>
-    '<tr><td>'+esc(typeNames.get(m.product_type_id)||"—")+'</td><td>'+esc(catNames.get(m.category_id)||"—")+'</td><td><button data-remove-mapping="'+m.product_type_id+'" data-category-id="'+m.category_id+'">Hapus hubungan</button></td></tr>'
-  ).join("")||'<tr><td colspan="3">Belum ada pemetaan.</td></tr>';
+    '<tr><td>'+esc(typeNames.get(m.product_type_id)||"—")+'</td><td>'+esc(catNames.get(m.category_id)||"—")+'</td><td><button data-remove-mapping="'+m.product_type_id+'" data-category-id="'+m.category_id+'">Remove mapping</button></td></tr>'
+  ).join("")||'<tr><td colspan="3">No mappings yet.</td></tr>';
 }
 
 function updateProductCategories() {
@@ -291,7 +295,7 @@ $("productType").addEventListener("change",updateProductCategories);
 function openProductForm(product=null) {
   state.editingProduct=product;
   $("productForm").hidden=false;
-  $("productFormTitle").textContent=product?"Edit produk":"Tambah produk";
+  $("productFormTitle").textContent=product?"Edit product":"Add product";
   $("productId").value=product?.id||"";
   $("productSlug").dataset.edited = "";
   $("productTitle").value=product?.title||"";
@@ -361,7 +365,7 @@ $("productForm").addEventListener("submit",async(event)=>{
     const title=$("productTitle").value.trim();
     const typeId=$("productType").value;
     const categoryId=$("productCategory").value;
-    if(!typeId||!categoryId) throw new Error("Jenis produk dan kategori harus memiliki pemetaan aktif.");
+    if(!typeId||!categoryId) throw new Error("The product type and category must have an active mapping.");
     const payload={product_type_id:typeId,category_id:categoryId,title,slug:slugify($("productSlug").value||title),description:$("productDescription").value.trim(),price:Number($("productPrice").value),currency:"IDR",status:$("productStatus").value};
     if(!Number.isFinite(payload.price)||payload.price<0) throw new Error("Harga tidak valid.");
     let saved;
@@ -379,9 +383,9 @@ $("productForm").addEventListener("submit",async(event)=>{
     $("productForm").hidden=true;
     state.editingProduct=null;
     await Promise.all([loadProducts(),loadOverview()]);
-    notify("Produk berhasil disimpan.");
-  }catch(error){notify(error.message||"Produk gagal disimpan.");}
-  finally{button.disabled=false;button.textContent="Simpan produk";}
+    notify("Product saved.");
+  }catch(error){notify(error.message||"Product could not be saved.");}
+  finally{button.disabled=false;button.textContent="Save product";}
 });
 
 $("productTitle").addEventListener("input",()=>{if(!$("productId").value||!$("productSlug").dataset.edited)$("productSlug").value=slugify($("productTitle").value);});
@@ -395,7 +399,7 @@ $("productRows").addEventListener("click",async(event)=>{
     const result=await platform.from("products").update({status:status.dataset.nextStatus}).eq("id",status.dataset.productStatus);
     if(result.error){notify(result.error.message);return;}
     await Promise.all([loadProducts(),loadOverview()]);
-    notify("Status produk diperbarui.");
+    notify("Product status updated.");
   }
 });
 
@@ -406,7 +410,7 @@ $("categoryForm").addEventListener("submit",async(event)=>{
   if(result.error){notify(result.error.message);return;}
   $("categoryForm").reset();
   await Promise.all([loadTaxonomy(),loadOverview()]);
-  notify("Kategori ditambahkan.");
+  notify("Category added.");
 });
 $("categoryRows").addEventListener("click",async(event)=>{
   const button=event.target.closest("[data-category-toggle]");
@@ -424,7 +428,7 @@ $("typeForm").addEventListener("submit",async(event)=>{
   if(result.error){notify(result.error.message);return;}
   $("typeForm").reset();
   await loadTaxonomy();
-  notify("Jenis produk ditambahkan.");
+  notify("Product type added.");
 });
 $("typeRows").addEventListener("click",async(event)=>{
   const button=event.target.closest("[data-type-toggle]");
@@ -432,7 +436,7 @@ $("typeRows").addEventListener("click",async(event)=>{
   const result=await platform.from("product_types").update({is_active:button.dataset.active!=="true"}).eq("id",button.dataset.typeToggle);
   if(result.error){notify(result.error.message);return;}
   await loadTaxonomy();
-  notify("Status jenis produk diperbarui.");
+  notify("Product type status updated.");
 });
 $("mappingForm").addEventListener("submit",async(event)=>{
   event.preventDefault();
@@ -443,14 +447,14 @@ $("mappingForm").addEventListener("submit",async(event)=>{
 $("mappingRows").addEventListener("click",async(event)=>{
   const button=event.target.closest("[data-remove-mapping]");
   if(!button)return;
-  if(!window.confirm("Hapus hubungan jenis dan kategori ini? Produk yang masih menggunakan hubungan tersebut dapat mencegah penghapusan."))return;
+  if(!window.confirm("Remove this type-to-category mapping? Existing products may prevent its deletion."))return;
   const result=await platform.from("product_type_categories").delete().eq("product_type_id",button.dataset.removeMapping).eq("category_id",button.dataset.categoryId);
   if(result.error){notify(result.error.message);return;}
-  await loadTaxonomy();notify("Pemetaan dihapus.");
+  await loadTaxonomy();notify("Mapping removed.");
 });
 
 async function loadReviews(){
-  $("reviewRows").innerHTML='<tr><td colspan="5">Memuat antrean...</td></tr>';
+  $("reviewRows").innerHTML='<tr><td colspan="5">Loading review queue…</td></tr>';
   const {data,error}=await platform.from("product_revisions").select("id,product_id,seller_id,proposed_title,proposed_slug,proposed_description,proposed_price,proposed_currency,seller_note,status,created_at").eq("status","pending_review").order("created_at",{ascending:true});
   if(error){$("reviewRows").innerHTML='<tr><td colspan="5">'+esc(error.message)+'</td></tr>';return;}
   state.revisions=data||[];
@@ -463,63 +467,162 @@ async function loadReviews(){
   const pmap=new Map((products.data||[]).map((p)=>[p.id,p.title]));
   const smap=new Map((profiles.data||[]).map((p)=>[p.id,p.display_name]));
   $("reviewRows").innerHTML=state.revisions.length?state.revisions.map((r)=>
-    '<tr><td><strong>'+esc(pmap.get(r.product_id)||"Produk")+'</strong><small>Usulan: '+esc(r.proposed_title)+' · '+esc(r.proposed_slug)+'</small></td>'+
-    '<td>'+esc(smap.get(r.seller_id)||"Kreator")+'</td><td>'+money(r.proposed_price,r.proposed_currency)+'</td>'+
-    '<td><input class="admin-review-note" data-review-note="'+r.id+'" maxlength="2000" placeholder="Catatan, wajib jika ditolak"></td>'+
-    '<td><button data-review="'+r.id+'" data-decision="approved">Setujui</button><button data-review="'+r.id+'" data-decision="rejected">Tolak</button></td></tr>'
-  ).join(""):'<tr><td colspan="5">Tidak ada revisi yang menunggu persetujuan.</td></tr>';
+    '<tr><td><strong>'+esc(pmap.get(r.product_id)||"Product")+'</strong><small>Proposal: '+esc(r.proposed_title)+' · '+esc(r.proposed_slug)+'</small></td>'+
+    '<td>'+esc(smap.get(r.seller_id)||"Seller")+'</td><td>'+money(r.proposed_price,r.proposed_currency)+'</td>'+
+    '<td><input class="admin-review-note" data-review-note="'+r.id+'" maxlength="2000" placeholder="Feedback (required to reject)"></td>'+
+    '<td><button data-review="'+r.id+'" data-decision="approved">Approve</button><button data-review="'+r.id+'" data-decision="rejected">Reject</button></td></tr>'
+  ).join(""):'<tr><td colspan="5">No product revisions are awaiting review.</td></tr>';
 }
 $("reviewRows").addEventListener("click",async(event)=>{
   const button=event.target.closest("[data-review]");
   if(!button)return;
   const revision=state.revisions.find((r)=>r.id===button.dataset.review);
   const note=document.querySelector('[data-review-note="'+button.dataset.review+'"]').value.trim();
-  if(button.dataset.decision==="rejected"&&!note){notify("Catatan wajib diisi saat menolak revisi.");return;}
+  if(button.dataset.decision==="rejected"&&!note){notify("Add a review note before rejecting a revision.");return;}
   const result=await platform.from("product_revisions").update({status:button.dataset.decision,review_note:note||null}).eq("id",button.dataset.review);
   if(result.error){notify(result.error.message);return;}
   await Promise.all([loadReviews(),loadProducts(),loadOverview()]);
-  notify(button.dataset.decision==="approved"?"Revisi disetujui.":"Revisi ditolak.");
+  notify(button.dataset.decision==="approved"?"Revision approved.":"Revision rejected.");
 });
 $("refreshReviews").addEventListener("click",loadReviews);
 
+async function loadSellerApplications() {
+  const rows=$("sellerApplicationRows");
+  rows.innerHTML='<tr><td colspan="5">Loading applications…</td></tr>';
+  const [applications,categories]=await Promise.all([
+    platform.functions.invoke("gicomm-admin",{body:{action:"list_seller_applications"}}),
+    platform.from("categories").select("id,name"),
+  ]);
+  if(applications.error||categories.error) {
+    const error=applications.error||categories.error;
+    rows.innerHTML='<tr><td colspan="5">'+esc(error.message)+'</td></tr>';
+    notify(error.message);
+    return;
+  }
+  state.applications=applications.data?.applications||[];
+  const names=new Map((categories.data||[]).map((category)=>[category.id,category.name]));
+  rows.innerHTML=state.applications.length?state.applications.map((application)=>{
+    const created=application.created_at?new Date(application.created_at).toLocaleDateString("en-US"):"—";
+    const categoryNames=(application.category_ids||[]).map((id)=>names.get(id)||"Inactive category").join(", ");
+    const pending=application.status==="pending";
+    return '<tr><td><strong>'+esc(application.store_name)+'</strong><small>'+esc(application.display_name)+' · '+esc(application.email)+' · @'+esc(application.username)+' · '+created+'</small></td>'+
+      '<td class="admin-application-description">'+esc(application.business_description)+(application.portfolio_url?'<small><a href="'+esc(application.portfolio_url)+'" target="_blank" rel="noopener">Portfolio ↗</a></small>':'')+'</td>'+
+      '<td>'+esc(categoryNames||"—")+'</td><td>'+statusBadge(application.status)+(application.review_note?'<small>'+esc(application.review_note)+'</small>':'')+'</td>'+
+      '<td>'+(pending?'<input class="admin-review-note" data-seller-note="'+esc(application.id)+'" maxlength="1000" placeholder="Feedback (required to reject)"><button data-seller-review="'+esc(application.id)+'" data-decision="approve">Approve</button><button data-seller-review="'+esc(application.id)+'" data-decision="reject">Reject</button>':'<small>Reviewed '+(application.reviewed_at?new Date(application.reviewed_at).toLocaleDateString("en-US"):"")+'</small>')+'</td></tr>';
+  }).join(""):'<tr><td colspan="5">No Seller applications have been submitted.</td></tr>';
+}
+$("refreshSellerApplications").addEventListener("click",loadSellerApplications);
+$("sellerApplicationRows").addEventListener("click",async(event)=>{
+  const button=event.target.closest("[data-seller-review]");
+  if(!button)return;
+  const note=document.querySelector('[data-seller-note="'+button.dataset.sellerReview+'"]')?.value.trim()||"";
+  if(button.dataset.decision==="reject"&&note.length<3) {
+    notify("Add at least three characters of feedback before rejecting.");
+    return;
+  }
+  if(button.dataset.decision==="approve"&&!window.confirm("Approve this application and grant Seller access?")) return;
+  button.disabled=true;
+  const result=await platform.functions.invoke("gicomm-admin",{body:{
+    action:"review_seller_application",
+    application_id:button.dataset.sellerReview,
+    decision:button.dataset.decision,
+    review_note:note,
+  }});
+  if(result.error) {
+    notify(result.error.message);
+    button.disabled=false;
+    return;
+  }
+  await Promise.all([loadSellerApplications(),loadUsers()]);
+  notify(button.dataset.decision==="approve"?"Application approved; Seller access granted.":"Application rejected with feedback.");
+});
+
+async function loadMarketplaceSettings() {
+  $("marketplaceSettingsMessage").textContent="Loading current settings…";
+  const {data,error}=await platform.functions.invoke("gicomm-admin",{body:{action:"get_marketplace_settings"}});
+  if(error) {
+    $("marketplaceSettingsMessage").textContent=error.message;
+    return;
+  }
+  $("buyerRegistrationEnabled").checked=Boolean(data.buyer_registration_enabled);
+  $("sellerApplicationsEnabled").checked=Boolean(data.seller_applications_enabled);
+  $("termsVersion").value=data.terms_version||"";
+  $("termsText").value=data.terms_text||"";
+  $("privacyVersion").value=data.privacy_version||"";
+  $("privacyText").value=data.privacy_text||"";
+  $("sellerPolicyVersion").value=data.seller_policy_version||"";
+  $("sellerPolicyText").value=data.seller_policy_text||"";
+  $("marketplaceSettingsMessage").textContent="Settings loaded. Policy text is shown publicly and its accepted version is recorded.";
+}
+$("marketplaceSettingsForm").addEventListener("submit",async(event)=>{
+  event.preventDefault();
+  const button=$("saveMarketplaceSettings");
+  const message=$("marketplaceSettingsMessage");
+  button.disabled=true;
+  message.textContent="Saving settings…";
+  try {
+    const {error}=await platform.functions.invoke("gicomm-admin",{body:{
+      action:"update_marketplace_settings",
+      buyer_registration_enabled:$("buyerRegistrationEnabled").checked,
+      seller_applications_enabled:$("sellerApplicationsEnabled").checked,
+      terms_version:$("termsVersion").value.trim(),
+      terms_text:$("termsText").value.trim(),
+      privacy_version:$("privacyVersion").value.trim(),
+      privacy_text:$("privacyText").value.trim(),
+      seller_policy_version:$("sellerPolicyVersion").value.trim(),
+      seller_policy_text:$("sellerPolicyText").value.trim(),
+    }});
+    if(error) throw error;
+    message.textContent="Marketplace settings saved.";
+    notify("Marketplace settings saved.");
+  } catch(error) {
+    message.textContent=error.message||"Marketplace settings could not be saved.";
+    notify(message.textContent);
+  } finally {
+    button.disabled=false;
+  }
+});
+
 async function loadUsers(){
-  $("userRows").innerHTML='<tr><td colspan="5">Memuat akun pengguna...</td></tr>';
+  $("userRows").innerHTML='<tr><td colspan="5">Loading user accounts…</td></tr>';
   const {data,error}=await platform.functions.invoke("gicomm-admin",{body:{action:"list_users"}});
-  if(error){$("userRows").innerHTML='<tr><td colspan="5">Direktori pengguna demo belum tersedia pada sesi ini.</td></tr>';notify(error.message);return;}
+  if(error){$("userRows").innerHTML='<tr><td colspan="5">The user directory could not be loaded.</td></tr>';notify(error.message);return;}
   state.users=data?.users||[];
   $("userRows").innerHTML=state.users.map((user)=>{
-    const role=user.role==="admin"?"admin":"member";
-    const created=user.created_at?new Date(user.created_at).toLocaleDateString("id-ID"):"—";
-    const last=user.last_sign_in_at?new Date(user.last_sign_in_at).toLocaleString("id-ID"):"Belum pernah";
+    const role=user.role||"buyer";
+    const roleLabel=role==="admin"?"Admin":role==="seller"?"Seller":"Buyer";
+    const created=user.created_at?new Date(user.created_at).toLocaleDateString("en-US"):"—";
+    const last=user.last_sign_in_at?new Date(user.last_sign_in_at).toLocaleString("en-US"):"Never";
     const roleAction = user.id === currentUser.id
-      ? '<small>Admin utama yang sedang digunakan</small>'
+      ? '<small>Current Admin account</small>'
       : role === "admin"
-        ? '<select data-user-role="'+user.id+'"><option value="admin" disabled selected>Admin utama / legacy</option><option value="member">Turunkan ke Member</option></select><button data-save-role="'+user.id+'">Turunkan role</button>'
-        : '<small>Role Member standar · tidak dapat dipromosikan menjadi Admin</small>';
-    return '<tr><td><strong>'+esc(user.email||"Tanpa email")+'</strong><small>'+esc(user.id)+'</small></td><td>'+created+'</td><td>'+last+'</td><td>'+statusBadge(role)+'</td><td>'+roleAction+'</td></tr>';
-  }).join("")||'<tr><td colspan="5">Belum ada akun.</td></tr>';
+        ? '<small>Admin access is managed through bootstrap configuration.</small>'
+        : role === "seller"
+          ? '<button data-demote-seller="'+user.id+'">Return to Buyer</button>'
+          : '<small>Buyer accounts become Sellers only through approved applications.</small>';
+    return '<tr><td><strong>'+esc(user.email||"No email")+'</strong><small>'+esc(user.id)+'</small></td><td>'+created+'</td><td>'+last+'</td><td>'+statusBadge(roleLabel.toLowerCase())+' '+esc(roleLabel)+'</td><td>'+roleAction+'</td></tr>';
+  }).join("")||'<tr><td colspan="5">No accounts found.</td></tr>';
 }
 $("refreshUsers").addEventListener("click",loadUsers);
 $("userRows").addEventListener("click",async(event)=>{
-  const button=event.target.closest("[data-save-role]");
+  const button=event.target.closest("[data-demote-seller]");
   if(!button)return;
-  const select=document.querySelector('[data-user-role="'+button.dataset.saveRole+'"]');
-  const result=await platform.functions.invoke("gicomm-admin",{body:{action:"set_role",user_id:button.dataset.saveRole,role:select.value}});
+  const result=await platform.functions.invoke("gicomm-admin",{body:{action:"set_role",user_id:button.dataset.demoteSeller,role:"buyer"}});
   if(result.error){notify(result.error.message);return;}
   if(result.data?.error){notify(result.data.error);return;}
-  await loadUsers();notify("Role pengguna berhasil diperbarui. Pengguna mungkin perlu masuk ulang agar token diperbarui.");
+  await loadUsers();notify("User role updated. The user may need to sign in again.");
 });
 
 $("adminLogout").addEventListener("click",async()=>{
   $("adminLogout").disabled=true;
   try{await signOut();window.location.replace("index.html");}
-  catch(error){$("adminLogout").disabled=false;notify(error.message||"Tidak dapat keluar.");}
+  catch(error){$("adminLogout").disabled=false;notify(error.message||"Could not sign out.");}
 });
 
 async function boot(){
   try{
     await Promise.all([loadProducts(),loadTaxonomy(),loadOverview()]);
-    notice("Backend Gicomm aktif. Role, kepemilikan listing, dan moderasi diperiksa di server. Upload file belum termasuk lingkup P0.");
-  }catch(error){notice("Sebagian data admin gagal dimuat: "+(error.message||"Unknown error"));}
+    notice("Gicomm backend is active. Roles, listing ownership, and moderation are enforced by the server. File uploads are not active yet.");
+  }catch(error){notice("Some Admin data could not be loaded: "+(error.message||"Unknown error"));}
 }
 await boot();

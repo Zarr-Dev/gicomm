@@ -22,6 +22,11 @@ const rateBuckets = new Map();
 const now = () => new Date().toISOString();
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const marketplaceSettingKeys=[
+  "buyer_registration_enabled","seller_applications_enabled",
+  "terms_version","terms_text","privacy_version","privacy_text",
+  "seller_policy_version","seller_policy_text",
+];
 
 class HttpError extends Error {
   constructor(status, message, code = "REQUEST_FAILED") {
@@ -136,6 +141,36 @@ function requireRole(user,roles) {
 }
 function audit(actor,action,type,id,detail={}) {
   auditAdminAction(actor.id,action,type,id,detail);
+}
+function marketplaceSetting(key) {
+  return db.prepare("SELECT value FROM app_meta WHERE key=?").get("marketplace_"+key)?.value||"";
+}
+function getMarketplaceSettings() {
+  return {
+    marketplace_name:"Gicomm",
+    buyer_registration_enabled:marketplaceSetting("buyer_registration_enabled")!=="0",
+    seller_applications_enabled:marketplaceSetting("seller_applications_enabled")!=="0",
+    terms_version:marketplaceSetting("terms_version"),
+    terms_text:marketplaceSetting("terms_text"),
+    privacy_version:marketplaceSetting("privacy_version"),
+    privacy_text:marketplaceSetting("privacy_text"),
+    seller_policy_version:marketplaceSetting("seller_policy_version"),
+    seller_policy_text:marketplaceSetting("seller_policy_text"),
+    currency:"IDR",
+    product_review_required:true,
+    payments_enabled:false,
+    digital_delivery_enabled:false,
+    category_limits:{products:6,services:6},
+  };
+}
+function validatePolicyConsent(body) {
+  const settings=getMarketplaceSettings();
+  if(body.accepted_terms!==true||body.accepted_privacy!==true||
+    String(body.terms_version||"")!==settings.terms_version||
+    String(body.privacy_version||"")!==settings.privacy_version) {
+    throw new HttpError(400,"Accept the current Terms of Use and Privacy Policy to continue.","POLICY_CONSENT_REQUIRED");
+  }
+  return settings;
 }
 function slugify(value) {
   return String(value||"").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,140);
@@ -286,7 +321,7 @@ function googleConfig(res) {
   return send(res,200,{enabled:true,client_id:clientId,nonce});
 }
 
-function signInGoogleUser(res,profile,accountType) {
+function signInGoogleUser(res,profile,body={}) {
   const created=now();
   let user=db.prepare("SELECT * FROM users WHERE google_sub=?").get(profile.sub);
   if(!user) {
@@ -296,16 +331,20 @@ function signInGoogleUser(res,profile,accountType) {
       if(!byEmail.google_sub) db.prepare("UPDATE users SET google_sub=? WHERE id=?").run(profile.sub,byEmail.id);
       user=db.prepare("SELECT * FROM users WHERE id=?").get(byEmail.id);
     } else {
+      if(marketplaceSetting("buyer_registration_enabled")==="0") throw new HttpError(503,"New account registration is currently closed.","REGISTRATION_CLOSED");
+      const settings=validatePolicyConsent(body);
       const id=randomUUID();
       const displayName=profile.name||profile.email.split("@")[0]||"Gicomm user";
       const username=slugify(profile.email.split("@")[0]).slice(0,28)+"-"+id.slice(0,6);
       const randomPassword=randomBytes(48).toString("base64url");
-      const role=accountType==="seller"?"seller":"buyer";
       db.transaction(()=>{
-        db.prepare("INSERT INTO users (id,email,password_hash,display_name,role,is_active,created_at,google_sub) VALUES (?,?,?,?,?,1,?,?)")
-          .run(id,profile.email,hashPassword(randomPassword),displayName,role,created,profile.sub);
+        db.prepare("INSERT INTO users (id,email,password_hash,display_name,role,is_active,created_at,google_sub) VALUES (?,?,?,?,'buyer',1,?,?)")
+          .run(id,profile.email,hashPassword(randomPassword),displayName,created,profile.sub);
         db.prepare("INSERT INTO profiles (id,username,display_name,bio,website_url,created_at,updated_at) VALUES (?,?,?,'','',?,?)")
           .run(id,username,displayName,created,created);
+        const accept=db.prepare("INSERT INTO policy_acceptances (user_id,policy_key,policy_version,accepted_at) VALUES (?,?,?,?)");
+        accept.run(id,"terms",settings.terms_version,created);
+        accept.run(id,"privacy",settings.privacy_version,created);
       })();
       user=db.prepare("SELECT * FROM users WHERE id=?").get(id);
     }
@@ -664,12 +703,14 @@ async function authRoute(req,res,url,user){
     if(!process.env.GOOGLE_CLIENT_ID) throw new HttpError(503,"Google Sign-In is not configured by the administrator.","GOOGLE_NOT_CONFIGURED");
     const body=await readBody(req);
     const profile=await verifyGoogleCredential(body.credential,body.nonce);
-    return signInGoogleUser(res,profile,"buyer");
+    return signInGoogleUser(res,profile,body);
   }
   if(req.method==="POST"&&url.pathname==="/api/auth/register"){
     sameOrigin(req);rateLimit(req,"register",5,3600_000);
     const body=await readBody(req),email=String(body.email||"").trim().toLowerCase(),password=String(body.password||""),displayName=String(body.display_name||"").trim(),username=String(body.username||"").trim().toLowerCase();
     const role="buyer";
+    if(marketplaceSetting("buyer_registration_enabled")==="0") throw new HttpError(503,"New account registration is currently closed.","REGISTRATION_CLOSED");
+    const settings=validatePolicyConsent(body);
     if(!emailPattern.test(email)) throw new HttpError(400,"Enter a valid email address.");
     if(password.length<12) throw new HttpError(400,"Use a password with at least 12 characters.");
     if(displayName.length<2||displayName.length>80) throw new HttpError(400,"Full name must be 2–80 characters.");
@@ -679,6 +720,9 @@ async function authRoute(req,res,url,user){
       db.transaction(()=>{
         db.prepare("INSERT INTO users (id,email,password_hash,display_name,role,is_active,created_at) VALUES (?,?,?,?,?,1,?)").run(id,email,hashPassword(password),displayName,role,created);
         db.prepare("INSERT INTO profiles (id,username,display_name,bio,website_url,created_at,updated_at) VALUES (?,?,?,'','',?,?)").run(id,username,displayName,created,created);
+        const accept=db.prepare("INSERT INTO policy_acceptances (user_id,policy_key,policy_version,accepted_at) VALUES (?,?,?,?)");
+        accept.run(id,"terms",settings.terms_version,created);
+        accept.run(id,"privacy",settings.privacy_version,created);
       })();
     }catch(error){
       if(String(error.message).includes("users.email")) throw new HttpError(409,"This email is already registered.","EMAIL_EXISTS");
@@ -724,9 +768,78 @@ async function authRoute(req,res,url,user){
 
 function adminFunction(res,user,body){
   requireRole(user,["admin"]);
+  if(body.action==="get_marketplace_settings") {
+    return send(res,200,{data:getMarketplaceSettings()});
+  }
+  if(body.action==="update_marketplace_settings") {
+    const current=getMarketplaceSettings();
+    const values={
+      buyer_registration_enabled:body.buyer_registration_enabled===true?"1":body.buyer_registration_enabled===false?"0":current.buyer_registration_enabled?"1":"0",
+      seller_applications_enabled:body.seller_applications_enabled===true?"1":body.seller_applications_enabled===false?"0":current.seller_applications_enabled?"1":"0",
+      terms_version:String(body.terms_version??current.terms_version).trim(),
+      terms_text:String(body.terms_text??current.terms_text).trim(),
+      privacy_version:String(body.privacy_version??current.privacy_version).trim(),
+      privacy_text:String(body.privacy_text??current.privacy_text).trim(),
+      seller_policy_version:String(body.seller_policy_version??current.seller_policy_version).trim(),
+      seller_policy_text:String(body.seller_policy_text??current.seller_policy_text).trim(),
+    };
+    if(values.buyer_registration_enabled===null||values.seller_applications_enabled===null) throw new HttpError(400,"Registration and seller-application switches must be set.");
+    for(const key of ["terms","privacy","seller_policy"]) {
+      const version=values[key+"_version"],text=values[key+"_text"];
+      if(!/^[a-zA-Z0-9._-]{1,32}$/.test(version)) throw new HttpError(400,"Policy versions may contain 1–32 letters, numbers, dots, underscores, or hyphens.");
+      if(text.length<30||text.length>20_000) throw new HttpError(400,"Policy text must be 30–20,000 characters.");
+      if(text!==current[key+"_text"]&&version===current[key+"_version"]) {
+        throw new HttpError(400,"Increment the policy version whenever its text changes.");
+      }
+    }
+    if(Object.keys(body).some((key)=>key!=="action"&&!marketplaceSettingKeys.includes(key))) throw new HttpError(400,"Unsupported marketplace setting.");
+    const save=db.prepare("INSERT INTO app_meta (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value");
+    db.transaction(()=>{
+      for(const key of marketplaceSettingKeys) save.run("marketplace_"+key,values[key]);
+    })();
+    auditAdminAction(user.id,"marketplace.settings_updated","marketplace","settings",{
+      changed_keys:marketplaceSettingKeys.filter((key)=>String(current[key])!==String(values[key]))
+    });
+    return send(res,200,{data:getMarketplaceSettings()});
+  }
+  if(body.action==="list_seller_applications") {
+    const rows=db.prepare(`
+      SELECT a.*,u.email,p.username,p.display_name,reviewer.email AS reviewer_email
+      FROM seller_applications a
+      JOIN users u ON u.id=a.user_id
+      JOIN profiles p ON p.id=a.user_id
+      LEFT JOIN users reviewer ON reviewer.id=a.reviewed_by
+      ORDER BY CASE a.status WHEN 'pending' THEN 0 ELSE 1 END,a.created_at DESC
+      LIMIT 500
+    `).all().map(row=>({...row,category_ids:JSON.parse(row.category_ids_json)}));
+    return send(res,200,{data:{applications:rows}});
+  }
+  if(body.action==="review_seller_application") {
+    const applicationId=String(body.application_id||"");
+    const decision=body.decision==="approve"?"approved":body.decision==="reject"?"rejected":"";
+    const reviewNote=String(body.review_note||"").trim();
+    if(!/^[a-f0-9-]{36}$/i.test(applicationId)||!decision) throw new HttpError(400,"Choose a valid Seller application and review decision.");
+    if(decision==="rejected"&&reviewNote.length<3) throw new HttpError(400,"Provide feedback of at least three characters when rejecting an application.");
+    if(reviewNote.length>1000) throw new HttpError(400,"Review note must be 1,000 characters or fewer.");
+    const application=db.prepare("SELECT * FROM seller_applications WHERE id=?").get(applicationId);
+    if(!application) throw new HttpError(404,"Seller application not found.");
+    if(application.status!=="pending") throw new HttpError(409,"This Seller application has already been reviewed.");
+    const applicant=db.prepare("SELECT role,is_active FROM users WHERE id=?").get(application.user_id);
+    if(decision==="approved"&&(!applicant||applicant.role!=="buyer"||!applicant.is_active)) {
+      throw new HttpError(409,"Only an active Buyer account can be approved as a Seller.");
+    }
+    const reviewedAt=now();
+    db.transaction(()=>{
+      db.prepare("UPDATE seller_applications SET status=?,review_note=?,reviewed_by=?,reviewed_at=?,updated_at=? WHERE id=? AND status='pending'")
+        .run(decision,reviewNote,user.id,reviewedAt,reviewedAt,applicationId);
+      if(decision==="approved") db.prepare("UPDATE users SET role='seller' WHERE id=?").run(application.user_id);
+    })();
+    auditAdminAction(user.id,"seller_application."+decision,"seller_application",applicationId,{user_id:application.user_id,review_note:reviewNote});
+    return send(res,200,{data:{success:true,status:decision}});
+  }
   if(body.action==="list_users"){
     const users=db.prepare("SELECT id,email,role,created_at,last_sign_in_at FROM users ORDER BY created_at DESC LIMIT 500").all().map(row=>({
-      id:row.id,email:row.email,role:row.role==="admin"?"admin":"member",created_at:row.created_at,last_sign_in_at:row.last_sign_in_at
+      id:row.id,email:row.email,role:row.role,created_at:row.created_at,last_sign_in_at:row.last_sign_in_at
     }));
     return send(res,200,{data:{users}});
   }
@@ -751,6 +864,49 @@ async function api(req,res,url){
   if(req.method==="GET"&&url.pathname==="/api/health"){
     db.prepare("SELECT 1").get();
     return send(res,200,{status:"ok",service:"gicomm-api",database:"connected",timestamp:now()});
+  }
+  if(req.method==="GET"&&url.pathname==="/api/marketplace/settings") {
+    return send(res,200,{data:getMarketplaceSettings()});
+  }
+  if(req.method==="GET"&&url.pathname==="/api/seller/application") {
+    const actor=requireUser(user);
+    const application=db.prepare("SELECT id,store_name,business_description,category_ids_json,portfolio_url,accepted_seller_policy_version,status,review_note,reviewed_at,created_at,updated_at FROM seller_applications WHERE user_id=? ORDER BY created_at DESC LIMIT 1").get(actor.id);
+    return send(res,200,{data:application?{...application,category_ids:JSON.parse(application.category_ids_json)}:null});
+  }
+  if(req.method==="POST"&&url.pathname==="/api/seller/application") {
+    sameOrigin(req);
+    const actor=requireRole(user,["buyer"]);
+    if(marketplaceSetting("seller_applications_enabled")==="0") throw new HttpError(503,"Seller applications are currently closed.","SELLER_APPLICATIONS_CLOSED");
+    const body=await readBody(req);
+    const settings=getMarketplaceSettings();
+    const storeName=String(body.store_name||"").trim();
+    const businessDescription=String(body.business_description||"").trim();
+    const portfolioUrl=String(body.portfolio_url||"").trim();
+    const categoryIds=Array.isArray(body.category_ids)?[...new Set(body.category_ids.map((value)=>String(value)))]:[];
+    if(storeName.length<3||storeName.length>80) throw new HttpError(400,"Store name must be 3–80 characters.");
+    if(businessDescription.length<30||businessDescription.length>1500) throw new HttpError(400,"Business description must be 30–1,500 characters.");
+    if(categoryIds.length<1||categoryIds.length>6) throw new HttpError(400,"Select between one and six digital marketplace categories.");
+    if(portfolioUrl&&!/^https:\/\/[^\s]+$/i.test(portfolioUrl)) throw new HttpError(400,"Portfolio link must use HTTPS.");
+    if(body.accepted_seller_policy!==true||String(body.seller_policy_version||"")!==settings.seller_policy_version) {
+      throw new HttpError(400,"Accept the current Seller Policy to continue.","SELLER_POLICY_CONSENT_REQUIRED");
+    }
+    const profile=db.prepare("SELECT username,display_name FROM profiles WHERE id=?").get(actor.id);
+    if(!profile?.username||!profile.display_name) throw new HttpError(400,"Complete your name and username before applying.");
+    const categoryRows=db.prepare("SELECT id FROM categories WHERE is_active=1 AND id IN ("+categoryIds.map(()=>"?").join(",")+")").all(...categoryIds);
+    if(categoryRows.length!==categoryIds.length) throw new HttpError(400,"Choose active marketplace categories only.");
+    if(db.prepare("SELECT 1 FROM seller_applications WHERE user_id=? AND status='pending'").get(actor.id)) {
+      throw new HttpError(409,"Your Seller application is already awaiting Admin review.");
+    }
+    const id=randomUUID(),created=now();
+    db.transaction(()=>{
+      db.prepare(`INSERT INTO seller_applications
+        (id,user_id,store_name,business_description,category_ids_json,portfolio_url,accepted_seller_policy_version,accepted_seller_policy_text,status,created_at,updated_at)
+        VALUES (?,?,?,?,?,?,?,?, 'pending',?,?)`)
+        .run(id,actor.id,storeName,businessDescription,JSON.stringify(categoryIds),portfolioUrl,settings.seller_policy_version,settings.seller_policy_text,created,created);
+      db.prepare("INSERT INTO policy_acceptances (user_id,policy_key,policy_version,accepted_at) VALUES (?,'seller',?,?) ON CONFLICT(user_id,policy_key,policy_version) DO UPDATE SET accepted_at=excluded.accepted_at")
+        .run(actor.id,settings.seller_policy_version,created);
+    })();
+    return send(res,201,{data:{id,status:"pending",store_name:storeName,created_at:created}});
   }
   const mediaMatch=url.pathname.match(/^\/api\/media\/campaign-banners\/([^/]+)$/);
   if(req.method==="GET"&&mediaMatch) return serveCampaignMedia(req,res,mediaMatch[1]);
@@ -806,7 +962,8 @@ function staticFile(req,res,url){
   if(file!==ROOT&&!file.startsWith(ROOT+sep)) throw new HttpError(403,"Path tidak diizinkan.");
   const ext=extname(file).toLowerCase();
   if(!MIME[ext]||!existsSync(file)||!statSync(file).isFile()) throw new HttpError(404,"File tidak ditemukan.");
-  res.writeHead(200,{"Content-Type":MIME[ext],"Cache-Control":ext===".html"?"no-cache":"public, max-age=3600","X-Content-Type-Options":"nosniff","Referrer-Policy":"same-origin","X-Frame-Options":"DENY",...(production?{"Strict-Transport-Security":"max-age=31536000; includeSubDomains"}:{})});
+  const cacheControl=[".html",".js",".css"].includes(ext)?"no-cache":"public, max-age=3600";
+  res.writeHead(200,{"Content-Type":MIME[ext],"Cache-Control":cacheControl,"X-Content-Type-Options":"nosniff","Referrer-Policy":"same-origin","X-Frame-Options":"DENY",...(production?{"Strict-Transport-Security":"max-age=31536000; includeSubDomains"}:{})});
   if(req.method==="HEAD") return res.end();
   createReadStream(file).pipe(res);
 }

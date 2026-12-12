@@ -100,6 +100,21 @@ test("Join page exposes explicit sign-in/sign-up without role selection", () => 
   assert.match(css, /\.auth-mode-switch/);
 });
 
+test("signup links versioned policy documents and sends consent versions to the backend", async () => {
+  const adapter=await readFile(new URL("../js/adapters/api.js",import.meta.url),"utf8");
+  const policyPage=await readFile(new URL("../policies.html",import.meta.url),"utf8");
+  const policyScript=await readFile(new URL("../js/pages/policies.js",import.meta.url),"utf8");
+  assert.match(html,/policies\.html#terms/);
+  assert.match(html,/policies\.html#privacy/);
+  assert.match(script,/platform\.marketplace\.getSettings\(\)/);
+  assert.match(adapter,/accepted_terms: options\.data\?\.accepted_terms === true/);
+  assert.match(adapter,/terms_version: options\.data\?\.terms_version \|\| ""/);
+  assert.match(policyPage,/Terms of Use/);
+  assert.match(policyPage,/Privacy Policy/);
+  assert.match(policyScript,/Starter policy drafts/);
+  assert.match(policyScript,/textContent=data\.terms_text/);
+});
+
 test("sign-in accepts email or username while signup collects a unique username", () => {
   assert.match(html, /Email or username/);
   assert.match(html, /id="username"/);

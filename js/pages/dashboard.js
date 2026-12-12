@@ -26,12 +26,23 @@ const $ = (selector) => document.querySelector(selector);
 const profileNameInput = $("#profileName");
 const profileBioInput = $("#profileBio");
 const profileWebsiteInput = $("#profileWebsite");
+const profileUsernameInput = $("#profileUsername");
 const profileSaveButton = $("#saveProfile");
 const profileMessage = $("#profileMessage");
 
 profileNameInput.value = displayName;
 profileBioInput.value = authContext.profile?.bio || "";
 profileWebsiteInput.value = authContext.profile?.website_url || "";
+profileUsernameInput.value = authContext.profile?.username || "";
+
+function updateProfileCompletion() {
+  const fields=[profileNameInput.value.trim(),profileUsernameInput.value.trim(),profileBioInput.value.trim(),profileWebsiteInput.value.trim()];
+  const percent=Math.round(fields.filter(Boolean).length/fields.length*100);
+  $("#profileCompletionPercent").textContent=percent+"%";
+  $("#profileCompletionBar").style.width=percent+"%";
+}
+updateProfileCompletion();
+[profileNameInput,profileBioInput,profileWebsiteInput].forEach((input)=>input.addEventListener("input",updateProfileCompletion));
 
 profileSaveButton.addEventListener("click", async () => {
   profileMessage.textContent = "";
@@ -47,6 +58,7 @@ profileSaveButton.addEventListener("click", async () => {
     const updatedInitials = profile.display_name.split(/\s+/).slice(0,2).map((part) => part[0]).join("").toUpperCase();
     document.querySelector("#dashboardAvatar").textContent = updatedInitials;
     document.querySelector("#profileAvatar").textContent = updatedInitials;
+    updateProfileCompletion();
     profileMessage.textContent = "Profile saved successfully.";
     profileMessage.dataset.kind = "success";
   } catch (error) {
@@ -62,6 +74,8 @@ const tabTitle = $("#tabTitle");
 const tabSubtitle = $("#tabSub");
 let sellerListings = [];
 let editingProductId = null;
+let sellerApplication=null;
+let marketplaceSettings=null;
 
 function escapeHTML(value = "") {
   return String(value).replace(/[&<>"']/g, (character) => ({
@@ -89,21 +103,21 @@ function setStat(index, label, value, note) {
   card.querySelector("span").textContent = note;
 }
 
-setStat(0,"Library","—","No purchases yet");
-setStat(1,"Saved","—","Loading wishlist");
-setStat(2,"Orders","—","Not enabled yet");
-setStat(3,role === "seller" ? "Listings" : "Workspace","—",role === "seller" ? "Creator products" : "Role-based access");
+setStat(0,"Saved","—","Loading saved products");
+setStat(1,"Library","0","Digital delivery is not active");
+setStat(2,"Orders","0","Checkout is not active");
+setStat(3,role === "seller" ? "Listings" : "Seller access","—",role === "seller" ? "Your digital products" : "Apply as a Buyer");
 
 const sections = {
   Overview:{
-    title:"Account overview",
-    subtitle:"Your Gicomm identity and digital marketplace activity.",
-    content:"<div><b>Gicomm account is active</b><p>Explore digital work, save favorites, or manage listings based on your account role.</p></div>",
+    title:role==="seller"?"Seller dashboard":"Buyer dashboard",
+    subtitle:role==="seller"?"Your account, listings, and marketplace activity.":"Your account, saved products, and marketplace activity.",
+    content:"<div class='seller-empty'><b>Your Gicomm account is active</b><p>"+(role==="seller"?"Manage your digital listings and Seller Studio.":"Browse digital products, keep a wishlist, and apply for Seller access when you are ready.")+"</p><button type='button' data-open-tab='Saved'>View saved products</button><button type='button' data-open-tab='Selling'>"+(role==="seller"?"Open Seller Studio":"Seller access")+"</button></div>",
   },
   "My Library":{
     title:"My library",
     subtitle:"The products you acquire will appear here.",
-    content:"<div class='seller-empty'><b>Library is not available yet</b><p>Purchase history and download access will appear after the transaction system is complete.</p><a href='index.html#catalog'>Explore products ↗</a></div>",
+    content:"<div class='seller-empty'><b>Digital library is not active yet</b><p>Purchases and secure downloads will appear here after checkout and digital delivery are enabled. No purchases are being processed yet.</p><a href='index.html#catalog'>Explore products ↗</a></div>",
   },
   Saved:{
     title:"Saved products",
@@ -116,16 +130,41 @@ const sections = {
     content:"<div class='seller-empty'><b>No order system yet</b><p>Gicomm does not accept or process payments at this stage.</p></div>",
   },
   Selling:{
-    title:"Seller Studio",
-    subtitle:"Manage digital product listings and submit them for review.",
+    title:"Seller access",
+    subtitle:role==="seller"?"Manage listings in Seller Studio.":"Apply to become a Seller after joining as a Buyer.",
     content:"",
   },
   Settings:{
     title:"Account settings",
     subtitle:"Your Gicomm account identity.",
-    content:"<div class='seller-empty'><b>Account profile</b><p>Name: "+escapeHTML(displayName)+"</p><p>Email: "+escapeHTML(user.email || "—")+"</p><p>Role: "+escapeHTML(role)+"</p></div>",
+    content:"<div class='seller-empty'><b>Account profile</b><p>Name: "+escapeHTML(displayName)+"</p><p>Username: @"+escapeHTML(authContext.profile?.username||"—")+"</p><p>Email: "+escapeHTML(user.email || "—")+"</p><p>Role: "+escapeHTML(role)+"</p><p><a href='policies.html'>Review Gicomm policies ↗</a></p></div>",
   },
 };
+
+async function loadBuyerSummary() {
+  const saved=await platform.from("saved_products").select("product_id");
+  if(saved.error) {
+    setStat(0,"Saved","—","Could not load saved products");
+  } else {
+    setStat(0,"Saved",String(saved.data?.length||0),"Products in your list");
+  }
+  if(role==="seller") {
+    const listings=await platform.from("products").select("id",{count:"exact",head:true}).eq("seller_id",user.id);
+    if(listings.error) setStat(3,"Listings","—","Could not load your listings");
+    else setStat(3,"Listings",String(listings.count||0),"Your digital products");
+    return;
+  }
+  if(role!=="buyer") return;
+  const result=await platform.marketplace.getMySellerApplication();
+  if(result.error) {
+    setStat(3,"Seller access","—","Application status unavailable");
+    return;
+  }
+  sellerApplication=result.data;
+  const status=sellerApplication?.status||"not applied";
+  const labels={pending:"Pending",approved:"Approved",rejected:"Update needed"};
+  setStat(3,"Seller access",labels[status]||"Not applied","Admin review required");
+}
 
 async function renderSavedProducts() {
   showContent("Saved products","Digital products you want to revisit.","<p class='muted'>Loading wishlist...</p>");
@@ -136,7 +175,7 @@ async function renderSavedProducts() {
     return;
   }
   const ids = (savedResult.data || []).map((row) => row.product_id);
-  setStat(1,"Saved",String(ids.length),"Products in wishlist");
+  setStat(0,"Saved",String(ids.length),"Products in your list");
   if (!ids.length) {
     activities.innerHTML = "<div class='seller-empty'><b>Your wishlist is empty</b><p>Save products from the marketplace to find them here later.</p><a href='index.html#catalog'>Explore products ↗</a></div>";
     return;
@@ -162,10 +201,109 @@ async function renderSavedProducts() {
     : "<div class='seller-empty'><b>Products are no longer available</b><p>Products removed from the marketplace are not shown in a public wishlist.</p></div>";
 }
 
+async function renderSellerApplication() {
+  showContent("Seller access","A Gicomm Admin reviews every Buyer-to-Seller application.","<p class='muted'>Loading Seller application…</p>");
+  if(role!=="buyer") {
+    activities.innerHTML="<div class='seller-empty'><b>Seller applications are for Buyer accounts</b><p>Administrator accounts do not use the Seller application flow.</p></div>";
+    return;
+  }
+  const [settingsResult,applicationResult]=await Promise.all([
+    platform.marketplace.getSettings(),
+    platform.marketplace.getMySellerApplication(),
+  ]);
+  const failure=settingsResult.error||applicationResult.error;
+  if(failure) {
+    activities.innerHTML="<div class='seller-empty'><b>Seller access could not be loaded</b><p>"+escapeHTML(failure.message)+"</p></div>";
+    setStat(3,"Seller access","—","Application status unavailable");
+    return;
+  }
+  marketplaceSettings=settingsResult.data;
+  sellerApplication=applicationResult.data;
+  const status=sellerApplication?.status||"not applied";
+  const labels={pending:"Pending",approved:"Approved",rejected:"Update needed"};
+  setStat(3,"Seller access",labels[status]||"Not applied","Admin review required");
+  if(sellerApplication?.status==="pending") {
+    activities.innerHTML="<div class='seller-empty'><b>Your application is awaiting review</b><p>"+escapeHTML(sellerApplication.store_name)+" was submitted "+escapeHTML(new Date(sellerApplication.created_at).toLocaleDateString())+". You remain a Buyer until an Admin approves your application.</p><p>Selected categories: "+sellerApplication.category_ids.length+"</p></div>";
+    return;
+  }
+  if(sellerApplication?.status==="approved") {
+    activities.innerHTML="<div class='seller-empty'><b>Seller access approved</b><p>Your account is now a Seller. Reload the page if Seller Studio does not appear yet.</p><a href='dashboard.html?tab=Selling'>Open Seller Studio ↗</a></div>";
+    return;
+  }
+  const categoriesResult=await platform.from("categories").select("id,name,slug").eq("is_active",true).order("name");
+  if(categoriesResult.error) {
+    activities.innerHTML="<div class='seller-empty'><b>Categories could not be loaded</b><p>"+escapeHTML(categoriesResult.error.message)+"</p></div>";
+    return;
+  }
+  const serviceSlugs=new Set(["design-branding","web-development","writing-translation","marketing-social","consulting-coaching","other-digital-services"]);
+  const categories=categoriesResult.data||[];
+  const productCategories=categories.filter((category)=>!serviceSlugs.has(category.slug));
+  const serviceCategories=categories.filter((category)=>serviceSlugs.has(category.slug));
+  const choiceGroup=(title,items)=>items.length
+    ?"<fieldset class='seller-category-group'><legend>"+title+"</legend><div class='seller-category-grid'>"+items.map((category)=>
+        "<label class='seller-category-choice'><input type='checkbox' name='sellerCategory' value='"+escapeHTML(category.id)+"'><span>"+escapeHTML(category.name)+"</span></label>"
+      ).join("")+"</div></fieldset>"
+    :"";
+  const previousReview=sellerApplication?.status==="rejected"
+    ?"<div class='seller-application-review'><b>Admin feedback</b><p>"+escapeHTML(sellerApplication.review_note||"Please review your application details and try again.")+"</p></div>"
+    :"";
+  if(!marketplaceSettings.seller_applications_enabled) {
+    activities.innerHTML="<div class='seller-empty'><b>Applications are temporarily closed</b><p>Seller applications are disabled by the marketplace administrator. Your Buyer account and saved products remain available.</p></div>";
+    return;
+  }
+  activities.innerHTML=previousReview+
+    "<form id='sellerApplicationForm' class='seller-workspace-form'>"+
+      "<div class='seller-form-heading'><span class='eyebrow'>BUYER FIRST</span><h3>Apply for Seller access</h3><p>Complete your digital business profile. Seller tools unlock only after Admin approval.</p></div>"+
+      "<label>Store name<input id='sellerStoreName' maxlength='80' minlength='3' required value='"+escapeHTML(sellerApplication?.store_name||"")+"' placeholder='Your digital store'></label>"+
+      "<label>Digital business description<textarea id='sellerBusinessDescription' maxlength='1500' minlength='30' rows='4' required placeholder='Describe what you create or provide, your audience, and how customers receive your digital work.'>"+escapeHTML(sellerApplication?.business_description||"")+"</textarea></label>"+
+      "<div class='seller-category-groups'>"+choiceGroup("Digital product categories",productCategories)+choiceGroup("Digital service categories",serviceCategories)+"</div>"+
+      "<small class='seller-application-hint'>Select at least one category and up to six total. Portfolio link is optional.</small>"+
+      "<label>Portfolio link (optional)<input id='sellerPortfolio' type='url' placeholder='https://example.com' value='"+escapeHTML(sellerApplication?.portfolio_url||"")+"'></label>"+
+      "<label class='seller-policy-consent'><input id='acceptSellerPolicy' type='checkbox' required><span>I accept the current <a href='policies.html#seller' target='_blank' rel='noopener'>Seller Policy</a> and confirm that my application details are accurate.</span></label>"+
+      "<p id='sellerApplicationMessage' class='profile-message' role='status' aria-live='polite'></p>"+
+      "<div class='seller-form-actions'><button type='submit' class='primary' id='submitSellerApplication'>Submit application</button><small>Seller role is granted only after Admin approval.</small></div>"+
+    "</form>";
+  $("#sellerApplicationForm").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    const categoryIds=[...document.querySelectorAll("input[name='sellerCategory']:checked")].map((input)=>input.value);
+    const message=$("#sellerApplicationMessage");
+    if(categoryIds.length<1||categoryIds.length>6) {
+      message.textContent="Select at least one and no more than six categories.";
+      message.dataset.kind="error";
+      return;
+    }
+    if(!$("#acceptSellerPolicy").checked) {
+      message.textContent="Accept the current Seller Policy before submitting.";
+      message.dataset.kind="error";
+      return;
+    }
+    const submitButton=$("#submitSellerApplication");
+    submitButton.disabled=true;
+    message.textContent="";
+    try {
+      const {data,error}=await platform.marketplace.applyForSellerApplication({
+        store_name:$("#sellerStoreName").value.trim(),
+        business_description:$("#sellerBusinessDescription").value.trim(),
+        category_ids:categoryIds,
+        portfolio_url:$("#sellerPortfolio").value.trim(),
+        accepted_seller_policy:true,
+        seller_policy_version:marketplaceSettings.seller_policy_version,
+      });
+      if(error) throw error;
+      sellerApplication=data;
+      await loadBuyerSummary();
+      await renderSellerApplication();
+    } catch(error) {
+      message.textContent=error.message||"Your Seller application could not be submitted.";
+      message.dataset.kind="error";
+      submitButton.disabled=false;
+    }
+  });
+}
+
 async function renderSellerWorkspace() {
   if (role !== "seller") {
-    showContent("Seller Studio","Creator tools are available for Seller accounts.",
-      "<div class='seller-empty'><b>Creator access is managed by Gicomm</b><p>All new accounts start as Buyers. Ask a Gicomm administrator to enable creator access; Seller Studio will be available here once approved.</p></div>");
+    await renderSellerApplication();
     return;
   }
 
@@ -192,7 +330,7 @@ async function renderSellerWorkspace() {
   const typeOptions=types.map((type)=>"<option value='"+escapeHTML(type.id)+"'>"+escapeHTML(type.name)+"</option>").join("");
   const categoryOptions=categories.map((category)=>"<option value='"+escapeHTML(category.id)+"'>"+escapeHTML(category.name)+"</option>").join("");
   const statusLabel=(status)=>({
-    draft:"Draft",pending_review:"Menunggu review",published:"Terbit",archived:"Diarsipkan",
+    draft:"Draft",pending_review:"Pending review",published:"Published",archived:"Archived",
   }[status]||status);
 
   activities.innerHTML =
@@ -281,13 +419,18 @@ async function submitSellerProduct(event) {
     if(result.error) throw result.error;
     await renderSellerWorkspace();
   } catch(error) {
-    window.alert(error.message||"Listing gagal disimpan.");
+    window.alert(error.message||"Listing could not be saved.");
   } finally {
     if(button.isConnected) button.disabled=false;
   }
 }
 
 activities.addEventListener("click",async(event)=>{
+  const openTab=event.target.closest("[data-open-tab]");
+  if(openTab) {
+    document.querySelector('[data-tab="'+openTab.dataset.openTab+'"]')?.click();
+    return;
+  }
   const edit=event.target.closest("[data-edit-product]");
   if(edit) {
     const product=sellerListings.find((item)=>item.id===edit.dataset.editProduct);
@@ -299,7 +442,7 @@ activities.addEventListener("click",async(event)=>{
     $("#sellerCategory").value=product.category_id;
     $("#sellerDescription").value=product.description||"";
     $("#sellerPrice").value=product.price;
-    $("#sellerFormTitle").textContent="Edit draft produk";
+    $("#sellerFormTitle").textContent="Edit product draft";
     $("#sellerSaveButton").textContent="Save changes";
     $("#sellerCancelEdit").hidden=false;
     $("#sellerProductForm").scrollIntoView({behavior:"smooth",block:"start"});
@@ -354,12 +497,13 @@ $("#logout").addEventListener("click",async()=>{
   } catch(error) {
     console.error("Gicomm sign-out failed:",error);
     button.disabled=false;
-    window.alert(error.message||"Tidak dapat keluar.");
+    window.alert(error.message||"Could not sign out.");
   }
 });
 
 document.body.classList.toggle("dark",getTheme()==="dark");
+void loadBuyerSummary();
 const initialTab=new URLSearchParams(window.location.search).get("tab");
-if(initialTab==="Saved"||initialTab==="Selling") {
-  document.querySelector('[data-tab="'+initialTab+'"]')?.click();
-}
+const initialTabButton=[...document.querySelectorAll("[data-tab]")].find((button)=>button.dataset.tab===initialTab)
+  ||document.querySelector('[data-tab="Overview"]');
+initialTabButton?.click();

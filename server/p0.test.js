@@ -14,7 +14,6 @@ const base = "http://127.0.0.1:" + port;
 const adminEmail = "admin-test@example.test";
 const adminPassword = "Gicomm-Admin-Test-2026!";
 const sellerEmail = "seller-test@example.test";
-const sellerPassword = "Gicomm-Seller-Test-2026!";
 let server;
 
 async function jsonRequest(path, { method = "GET", cookie = "", body } = {}) {
@@ -78,6 +77,9 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(health.payload.status, "ok");
   assert.equal(health.payload.database, "connected");
 
+  const staticScript = await fetch(base + "/js/pages/dashboard.js");
+  assert.equal(staticScript.headers.get("cache-control"), "no-cache");
+
   const renderHealth = await jsonRequest("/healthz");
   assert.equal(renderHealth.response.status, 200);
   assert.equal(renderHealth.payload.status, "ok");
@@ -93,35 +95,59 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   const adminCookie = adminLogin.cookie;
   assert.ok(adminCookie);
 
+  const marketplaceSettings=await jsonRequest("/api/marketplace/settings");
+  assert.equal(marketplaceSettings.response.status,200);
+  assert.equal(marketplaceSettings.payload.data.buyer_registration_enabled,true);
+  assert.equal(marketplaceSettings.payload.data.seller_applications_enabled,true);
+  assert.equal(marketplaceSettings.payload.data.currency,"IDR");
+  assert.equal(marketplaceSettings.payload.data.payments_enabled,false);
+  assert.match(marketplaceSettings.payload.data.terms_text,/DRAFT/);
+  const adminSettings=await jsonRequest("/api/functions/gicomm-admin",{
+    method:"POST",cookie:adminCookie,body:{action:"get_marketplace_settings"},
+  });
+  assert.equal(adminSettings.response.status,200);
+  assert.equal(adminSettings.payload.data.terms_version,marketplaceSettings.payload.data.terms_version);
+  const unchangedPolicyVersion=await jsonRequest("/api/functions/gicomm-admin",{
+    method:"POST",cookie:adminCookie,body:{
+      action:"update_marketplace_settings",
+      terms_version:marketplaceSettings.payload.data.terms_version,
+      terms_text:marketplaceSettings.payload.data.terms_text+" Revised wording.",
+    },
+  });
+  assert.equal(unchangedPolicyVersion.response.status,400);
+  const consent={
+    accepted_terms:true,
+    accepted_privacy:true,
+    terms_version:marketplaceSettings.payload.data.terms_version,
+    privacy_version:marketplaceSettings.payload.data.privacy_version,
+  };
+  const unconsentedRegister=await jsonRequest("/api/auth/register",{
+    method:"POST",
+    body:{email:"unconsented@example.test",password:"Gicomm-Unconsented-2026!",display_name:"No Consent",username:"no_consent"},
+  });
+  assert.equal(unconsentedRegister.response.status,400);
+  assert.equal(unconsentedRegister.payload.error.code,"POLICY_CONSENT_REQUIRED");
+
   const buyerRegister = await jsonRequest("/api/auth/register", {
     method: "POST",
-    body: { email: "buyer-test@example.test", password: "Gicomm-Buyer-Test-2026!", display_name: "Buyer Test", username: "buyer_test", account_type: "seller" },
+    body: { email: "buyer-test@example.test", password: "Gicomm-Buyer-Test-2026!", display_name: "Buyer Test", username: "buyer_test", account_type: "seller", ...consent },
   });
   assert.equal(buyerRegister.response.status, 201);
   assert.equal(buyerRegister.payload.data.user.app_metadata.role, "buyer");
   const buyerCookie = buyerRegister.cookie;
   const duplicateUsername = await jsonRequest("/api/auth/register", {
     method: "POST",
-    body: { email: "another-buyer@example.test", password: "Gicomm-Another-Buyer-2026!", display_name: "Another Buyer", username: "buyer_test" },
+    body: { email: "another-buyer@example.test", password: "Gicomm-Another-Buyer-2026!", display_name: "Another Buyer", username: "buyer_test", ...consent },
   });
   assert.equal(duplicateUsername.response.status, 409);
   assert.equal(duplicateUsername.payload.error.code, "USERNAME_EXISTS");
-
-  const sellerLogin = await jsonRequest("/api/auth/login", {
-    method: "POST",
-    body: { email: "gicomm_demo", password: "GicommDemo!2026" },
-  });
-  assert.equal(sellerLogin.response.status, 200);
-  assert.equal(sellerLogin.payload.data.user.app_metadata.role, "seller");
-  const sellerId = sellerLogin.payload.data.user.id;
-  const sellerCookie = sellerLogin.cookie;
 
   const demoLogin = await jsonRequest("/api/auth/login", {
     method: "POST",
     body: { email: "demo@gicomm.test", password: "GicommDemo!2026" },
   });
   assert.equal(demoLogin.response.status, 200);
-  assert.equal(demoLogin.payload.data.user.app_metadata.role, "seller");
+  assert.equal(demoLogin.payload.data.user.app_metadata.role, "buyer");
   const demoCookie = demoLogin.cookie;
 
   const demoProfileUpdate = await jsonRequest("/api/profile/" + demoLogin.payload.data.user.id, {
@@ -165,8 +191,9 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(booleanFilteredCategories.payload.data.length, allCategories.payload.data.length);
   assert.equal(invalidFilterValue.response.status, 400);
   assert.equal(types.payload.data.length, 1);
+  assert.equal(allCategories.payload.data.length,12,"The public marketplace must expose six product and six service categories.");
   const categorySlugs = new Set(allCategories.payload.data.map((category) => category.slug));
-  for (const slug of ["applications","ebooks","games","films-media","online-courses","design-assets","templates-ui-kits","fonts-icons","photos-3d-assets","game-assets","music-audio","video-motion","plugins-extensions","design-branding","web-development","writing-translation","marketing-social","consulting-coaching","other-digital-services"]) {
+  for (const slug of ["applications","ebooks","design-assets","games","music-audio","films-media","design-branding","web-development","writing-translation","marketing-social","consulting-coaching","other-digital-services"]) {
     assert.ok(categorySlugs.has(slug), "Missing digital marketplace category: " + slug);
   }
   const categoriesById = new Map(allCategories.payload.data.map((category) => [category.id,category.slug]));
@@ -181,6 +208,80 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   for (const slug of ["design-branding","web-development","writing-translation","marketing-social","consulting-coaching","other-digital-services"]) {
     assert.ok(mappedCategories.has(slug), "Digital services must be available to sellers: " + slug);
   }
+
+  const missingSellerConsent=await jsonRequest("/api/seller/application",{
+    method:"POST",
+    cookie:buyerCookie,
+    body:{
+      store_name:"Buyer Test Studio",
+      business_description:"We create original digital design resources and online creative services for small businesses.",
+      category_ids:[allCategories.payload.data[0].id],
+      accepted_seller_policy:true,
+      seller_policy_version:"stale-version",
+    },
+  });
+  assert.equal(missingSellerConsent.response.status,400);
+  const submittedApplication=await jsonRequest("/api/seller/application",{
+    method:"POST",
+    cookie:buyerCookie,
+    body:{
+      store_name:"Buyer Test Studio",
+      business_description:"We create original digital design resources and online creative services for small businesses.",
+      category_ids:[allCategories.payload.data[0].id],
+      accepted_seller_policy:true,
+      seller_policy_version:marketplaceSettings.payload.data.seller_policy_version,
+    },
+  });
+  assert.equal(submittedApplication.response.status,201);
+  assert.equal(submittedApplication.payload.data.status,"pending");
+  const pendingApplication=await jsonRequest("/api/seller/application",{cookie:buyerCookie});
+  assert.equal(pendingApplication.payload.data.status,"pending");
+  const duplicatePendingApplication=await jsonRequest("/api/seller/application",{
+    method:"POST",cookie:buyerCookie,body:{
+      store_name:"Buyer Test Studio",
+      business_description:"We create original digital design resources and online creative services for small businesses.",
+      category_ids:[allCategories.payload.data[0].id],
+      accepted_seller_policy:true,
+      seller_policy_version:marketplaceSettings.payload.data.seller_policy_version,
+    },
+  });
+  assert.equal(duplicatePendingApplication.response.status,409);
+  const pendingRole=await jsonRequest("/api/auth/me",{cookie:buyerCookie});
+  assert.equal(pendingRole.payload.user.app_metadata.role,"buyer");
+  const applicationList=await jsonRequest("/api/functions/gicomm-admin",{
+    method:"POST",cookie:adminCookie,body:{action:"list_seller_applications"},
+  });
+  assert.equal(applicationList.response.status,200);
+  assert.equal(applicationList.payload.data.applications.length,1);
+  const rejectedApplication=await jsonRequest("/api/functions/gicomm-admin",{
+    method:"POST",cookie:adminCookie,body:{
+      action:"review_seller_application",
+      application_id:submittedApplication.payload.data.id,
+      decision:"reject",
+      review_note:"Please clarify your digital delivery workflow.",
+    },
+  });
+  assert.equal(rejectedApplication.response.status,200);
+  const rejectedDetails=await jsonRequest("/api/seller/application",{cookie:buyerCookie});
+  assert.equal(rejectedDetails.payload.data.status,"rejected");
+  const reapply=await jsonRequest("/api/seller/application",{
+    method:"POST",cookie:buyerCookie,body:{
+      store_name:"Buyer Test Studio",
+      business_description:"We create original digital design resources and online creative services for small businesses.",
+      category_ids:[allCategories.payload.data[0].id],
+      accepted_seller_policy:true,
+      seller_policy_version:marketplaceSettings.payload.data.seller_policy_version,
+    },
+  });
+  assert.equal(reapply.response.status,201);
+  const approvedApplication=await jsonRequest("/api/functions/gicomm-admin",{
+    method:"POST",cookie:adminCookie,body:{action:"review_seller_application",application_id:reapply.payload.data.id,decision:"approve"},
+  });
+  assert.equal(approvedApplication.response.status,200);
+  const promotedUser=await jsonRequest("/api/auth/me",{cookie:buyerCookie});
+  assert.equal(promotedUser.payload.user.app_metadata.role,"seller");
+  const sellerId=buyerRegister.payload.data.user.id;
+  const sellerCookie=buyerCookie;
 
   const product = await jsonRequest("/api/data/products", {
     method: "POST",
@@ -219,7 +320,7 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
 
   const buyerAttempt = await jsonRequest("/api/data/products", {
     method: "POST",
-    cookie: buyerCookie,
+    cookie: demoCookie,
     body: { action: "update", payload: { status: "published" }, filters: [{ column: "id", op: "eq", value: productId }] },
   });
   assert.equal(buyerAttempt.response.status, 403);

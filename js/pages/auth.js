@@ -70,10 +70,23 @@ async function handleGoogleCredential(response) {
   setGoogleHint("Verifying your Google account…");
   try {
     if(!googleAuthConfig?.nonce||!response?.credential) throw new Error("The Google response is incomplete. Please try again.");
+    let consent={};
+    if(mode==="signup") {
+      if(!acceptTermsInput.checked) throw new Error("Accept the Terms of Use and Privacy Policy to continue.");
+      const {data:settings,error}=await platform.marketplace.getSettings();
+      if(error) throw error;
+      if(!settings?.buyer_registration_enabled) throw new Error("New account registration is currently closed.");
+      consent={
+        accepted_terms:true,
+        accepted_privacy:true,
+        terms_version:settings.terms_version,
+        privacy_version:settings.privacy_version,
+      };
+    }
     const result=await platform.auth.signInWithGoogleCredential({
       credential:response.credential,
       nonce:googleAuthConfig.nonce,
-      account_type:"buyer"
+      ...consent
     });
     if(result.error) throw result.error;
     const user=result.data?.user;
@@ -269,8 +282,19 @@ async function submit(event) {
       if (password.length < 12) throw new Error("Use a password with at least 12 characters.");
       if (password !== confirmPasswordInput.value) throw new Error("Passwords do not match.");
       if (!acceptTermsInput.checked) throw new Error("Accept the Terms of Use and Privacy Policy to continue.");
+      const {data:settings,error:settingsError}=await platform.marketplace.getSettings();
+      if(settingsError) throw settingsError;
+      if(!settings?.buyer_registration_enabled) throw new Error("New account registration is currently closed.");
       const { data, error } = await platform.auth.signUp({
-        email, password, options: { data: { display_name: displayName, username, account_type: "buyer" } },
+        email, password, options: { data: {
+          display_name: displayName,
+          username,
+          account_type: "buyer",
+          accepted_terms:true,
+          accepted_privacy:true,
+          terms_version:settings.terms_version,
+          privacy_version:settings.privacy_version,
+        } },
       });
       if (error) throw error;
       if (data.session) window.location.assign(safeNext);

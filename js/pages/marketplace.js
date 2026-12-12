@@ -6,18 +6,11 @@ initMotion();
 
 const FALLBACK_CATEGORIES = [
   { id:"fallback-applications", slug:"applications", name:"Apps & Software", description:"Desktop, mobile, and web apps." },
-  { id:"fallback-ebooks", slug:"ebooks", name:"E-books & Guides", description:"Digital books, guides, and publications." },
-  { id:"fallback-games", slug:"games", name:"Games", description:"Digital games and interactive experiences." },
-  { id:"fallback-films-media", slug:"films-media", name:"Films & Media", description:"Films, video, audio, and digital media." },
-  { id:"fallback-online-courses", slug:"online-courses", name:"Online Courses", description:"Self-paced lessons and learning materials." },
+  { id:"fallback-ebooks", slug:"ebooks", name:"Books & Learning", description:"E-books, courses, and digital learning materials." },
   { id:"fallback-design-assets", slug:"design-assets", name:"Design Assets", description:"Illustrations, graphics, and creative resources." },
-  { id:"fallback-templates-ui-kits", slug:"templates-ui-kits", name:"Templates & UI Kits", description:"Ready-to-use templates, components, and UI kits." },
-  { id:"fallback-fonts-icons", slug:"fonts-icons", name:"Fonts & Icons", description:"Typefaces, icon packs, and visual collections." },
-  { id:"fallback-photos-3d-assets", slug:"photos-3d-assets", name:"Photos & 3D Assets", description:"Photography, textures, models, and 3D assets." },
-  { id:"fallback-game-assets", slug:"game-assets", name:"Game Assets", description:"Characters, environments, sounds, and game tools." },
-  { id:"fallback-music-audio", slug:"music-audio", name:"Music & Audio", description:"Music, sound effects, and audio resources." },
-  { id:"fallback-video-motion", slug:"video-motion", name:"Video & Motion", description:"Video, animation, and motion graphics." },
-  { id:"fallback-plugins-extensions", slug:"plugins-extensions", name:"Plugins & Extensions", description:"Add-ons and extensions for digital tools." },
+  { id:"fallback-games", slug:"games", name:"Games & Game Assets", description:"Digital games, game assets, and interactive experiences." },
+  { id:"fallback-music-audio", slug:"music-audio", name:"Audio", description:"Music, sound effects, and digital audio." },
+  { id:"fallback-films-media", slug:"films-media", name:"Video & Motion", description:"Films, animation, and motion graphics." },
   { id:"fallback-design-branding", slug:"design-branding", name:"Design & Branding", description:"Digital design, identity, and brand services." },
   { id:"fallback-web-development", slug:"web-development", name:"Web & App Development", description:"Website, app, and software development services." },
   { id:"fallback-writing-translation", slug:"writing-translation", name:"Writing & Translation", description:"Writing, editing, localization, and translation." },
@@ -31,15 +24,8 @@ const CATEGORY_VISUALS = {
   ebooks:{icon:"▤"},
   games:{icon:"◈"},
   "films-media":{icon:"▷"},
-  "online-courses":{icon:"▣"},
   "design-assets":{icon:"✎"},
-  "templates-ui-kits":{icon:"▧"},
-  "fonts-icons":{icon:"Aa"},
-  "photos-3d-assets":{icon:"◉"},
-  "game-assets":{icon:"♟"},
   "music-audio":{icon:"♫"},
-  "video-motion":{icon:"▶"},
-  "plugins-extensions":{icon:"⊞"},
   "design-branding":{icon:"✦"},
   "web-development":{icon:"⌘"},
   "writing-translation":{icon:"✎"},
@@ -94,7 +80,7 @@ function toast(message) {
 function setThemeUI(theme) {
   document.body.classList.toggle("dark",theme==="dark");
   document.querySelectorAll("[data-theme-toggle]").forEach((button)=>{
-    const label=theme==="dark"?"Ganti ke tema terang":"Ganti ke tema gelap";
+    const label=theme==="dark"?"Switch to light mode":"Switch to dark mode";
     button.setAttribute("aria-label",label);
     button.title=label;
   });
@@ -253,9 +239,27 @@ async function loadIdentity() {
     el("headerAccountName").textContent=displayName;
     el("headerAccountEmail").textContent=user.email||"";
     el("headerAccountAvatar").textContent=initials;
-    el("headerAccountRole").textContent=role==="admin"?"Administrator":role==="seller"?"Seller":"Member";
-    el("headerSellerStudio").hidden=role!=="seller";
+    el("headerAccountRole").textContent=role==="admin"?"Administrator":role==="seller"?"Seller":"Buyer";
+    const sellerAccessLink=el("headerSellerStudio");
+    sellerAccessLink.hidden=role==="admin";
+    sellerAccessLink.textContent=role==="seller"?"Seller Studio":"Seller access";
+    sellerAccessLink.href="dashboard.html?tab=Selling";
     if(role==="admin") el("adminLink").hidden=false;
+    const creatorActionLink=el("creatorActionLink");
+    const creatorActionNote=el("creatorActionNote");
+    if(role==="buyer") {
+      creatorActionLink.href="dashboard.html?tab=Selling";
+      creatorActionLink.innerHTML="Apply for Seller access <span>↗</span>";
+      creatorActionNote.textContent="Your account stays Buyer until an Admin approves your application.";
+    } else if(role==="seller") {
+      creatorActionLink.href="dashboard.html?tab=Selling";
+      creatorActionLink.innerHTML="Open Seller Studio <span>↗</span>";
+      creatorActionNote.textContent="Manage digital listings and submit them for review.";
+    } else if(role==="admin") {
+      creatorActionLink.href="admin.html";
+      creatorActionLink.innerHTML="Open Admin tools <span>↗</span>";
+      creatorActionNote.textContent="Review Seller applications and marketplace operations.";
+    }
 
     const {data,error:savedError}=await platform.from("saved_products")
       .select("product_id").eq("user_id",user.id);
@@ -523,7 +527,7 @@ el("headerSignOut").addEventListener("click",async()=>{
     if(result.error) throw result.error;
     window.location.assign("index.html");
   } catch(error) {
-    notifyHeaderError(error.message||"Tidak dapat keluar dari akun.");
+    notifyHeaderError(error.message||"Could not sign out.");
   } finally {button.disabled=false;}
 });
 function notifyHeaderError(message) { toast(message); }

@@ -15,7 +15,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
     rel="stylesheet">
   <link href="css/style.css" rel="stylesheet">
-  <link href="css/storefront-refinement.css" rel="stylesheet">
+  <link href="css/storefront-refinement.css?v=2" rel="stylesheet">
   <link href="css/brand-system.css" rel="stylesheet">
 </head>
 
@@ -69,7 +69,7 @@
                 id="headerAccountEmail"></small></div>
             <a href="dashboard.html">Dashboard</a>
             <a href="dashboard.html?tab=Saved">My wishlist</a>
-            <a href="dashboard.html?tab=Selling" id="headerSellerStudio" hidden>Seller Studio</a>
+            <a href="dashboard.html?tab=Selling" id="headerSellerStudio" hidden>Seller access</a>
             <a href="admin.html" id="adminLink" hidden>Administrator</a>
             <button type="button" id="headerSignOut">Sign out</button>
           </div>
@@ -123,7 +123,7 @@
         </div>
         <div class="catalog-toolbar">
           <label class="catalog-sort-label" for="sort">Sort</label>
-          <select id="sort" aria-label="Urutkan produk">
+          <select id="sort" aria-label="Sort products">
             <option value="newest">Newest</option>
             <option value="title">Name A–Z</option>
             <option value="price-low">Lowest price</option>
@@ -174,12 +174,12 @@
       <div class="creator-copy">
         <span class="market-kicker">FOR CREATORS</span>
         <h2>Have digital work to share?</h2>
-        <p>Create an account first. Gicomm administrators can enable creator access to Seller Studio.</p>
-        <div class="creator-points"><span>Digital products and services</span><span>Listings reviewed before release</span><span>Creator access is managed separately</span></div>
+        <p>Join as a Buyer first, then apply for Seller access. An Admin reviews each application before Seller Studio unlocks.</p>
+        <div class="creator-points"><span>Six digital product categories</span><span>Six online service categories</span><span>Seller access requires Admin approval</span></div>
       </div>
       <div class="creator-action">
-        <a href="login.html?mode=signup">Create an account <span>↗</span></a>
-        <small>New accounts start as Buyers.</small>
+        <a id="creatorActionLink" href="login.html?mode=signup">Create an account <span>↗</span></a>
+        <small id="creatorActionNote">All new accounts start as Buyers.</small>
       </div>
     </section>
 
@@ -190,7 +190,7 @@
       <div class="market-faq-list">
         <details>
           <summary>What products and services are available on Gicomm?</summary>
-          <p>Browse apps, books, courses, design assets, templates, games, audio, video, and online services.</p>
+          <p>Browse Apps & Software, Books & Learning, Design Assets, Games & Game Assets, Audio, Video & Motion, and six digital service categories.</p>
         </details>
         <details>
           <summary>How do I save a product?</summary>
@@ -198,7 +198,7 @@
         </details>
         <details>
           <summary>How do I become a creator?</summary>
-          <p>All new accounts start as Buyers. Gicomm administrators manage creator access; approved creators can add listings in Seller Studio.</p>
+          <p>Create a Buyer account, complete your store name and digital-business description, select at least one category, accept the Seller Policy, and submit your application. An Admin must approve it before your account becomes a Seller.</p>
         </details>
         <details>
           <summary>Are purchases and downloads available?</summary>
@@ -230,6 +230,7 @@
         <strong>Account &amp; help</strong>
         <a href="login.html">Sign in / Sign up</a>
         <a href="dashboard.html">Dashboard</a>
+        <a href="policies.html">Terms &amp; policies</a>
         <a href="#faq">Common questions</a>
       </div>
     </div>
@@ -241,7 +242,7 @@
   </footer>
 
   <div class="market-toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="js/pages/marketplace.js"></script>
+  <script type="module" src="js/pages/marketplace.js?v=2"></script>
 </body>
 
 </html>

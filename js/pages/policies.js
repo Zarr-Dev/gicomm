@@ -1,0 +1,17 @@
+import { platform } from "../core/platform.js";
+
+const status=document.querySelector("#policyStatus");
+try {
+  const {data,error}=await platform.marketplace.getSettings();
+  if(error) throw error;
+  document.querySelector("#termsVersion").textContent="v"+data.terms_version;
+  document.querySelector("#privacyVersion").textContent="v"+data.privacy_version;
+  document.querySelector("#sellerPolicyVersion").textContent="v"+data.seller_policy_version;
+  document.querySelector("#termsText").textContent=data.terms_text;
+  document.querySelector("#privacyText").textContent=data.privacy_text;
+  document.querySelector("#sellerPolicyText").textContent=data.seller_policy_text;
+  status.textContent="Starter policy drafts — these documents require legal review before public launch.";
+} catch(error) {
+  status.textContent="Current policies could not be loaded: "+(error.message||"Backend unavailable.");
+  for(const id of ["termsText","privacyText","sellerPolicyText"]) document.querySelector("#"+id).textContent="Policy content is unavailable.";
+}

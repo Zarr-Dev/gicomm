@@ -18,6 +18,7 @@
         rel="stylesheet" />
     <link href="css/style.css" rel="stylesheet" />
     <link href="css/brand-system.css" rel="stylesheet" />
+    <link href="css/dashboard-marketplace.css?v=1" rel="stylesheet" />
 </head>
 
 <body class="account-dashboard">
@@ -46,10 +47,10 @@
                     YOUR ACCOUNT
                 </p>
                 <h1>
-                    Welcome back.<span id="accountWelcome"></span>
+                    Welcome back<span id="accountWelcome"></span>
                 </h1>
                 <p class="muted">
-                    Manage your account, wishlist, and creator workspace. Your profile changes are saved securely.
+                    Manage your profile, saved products, and Seller access. Your account data is saved securely.
                 </p>
             </div>
             <a class="primary" href="index.html#catalog">
@@ -62,7 +63,7 @@
                     ⌂ Overview
                 </button>
                 <button data-tab="My Library">
-                    &square; My Library
+                    &square; Library
                 </button>
                 <button data-tab="Saved">
                     ♡ Saved
@@ -71,7 +72,7 @@
                     &rdsh; Orders
                 </button>
                 <button data-tab="Selling">
-                    &nearrow; Selling
+                    &nearrow; Seller access
                 </button>
                 <button data-tab="Settings">
                     ⚙ Settings
@@ -83,40 +84,24 @@
             <section class="dash-content" data-reveal>
                 <div class="stats">
                     <div>
-                        <small>
-                            Library
-                        </small>
-                        <strong>—</strong>
-                        <span>
-                            not connected yet
-                        </span>
+                        <small>Saved</small>
+                        <strong id="dashboardStat0">—</strong>
+                        <span>Products in your list</span>
                     </div>
                     <div>
-                        <small>
-                            Saved
-                        </small>
-                        <strong>—</strong>
-                        <span>
-                            not connected yet
-                        </span>
+                        <small>Library</small>
+                        <strong id="dashboardStat1">—</strong>
+                        <span>Digital delivery not active</span>
                     </div>
                     <div>
-                        <small>
-                            Orders
-                        </small>
-                        <strong>—</strong>
-                        <span>
-                            not connected yet
-                        </span>
+                        <small>Orders</small>
+                        <strong id="dashboardStat2">—</strong>
+                        <span>Checkout not active</span>
                     </div>
                     <div>
-                        <small>
-                            Sales
-                        </small>
-                        <strong>—</strong>
-                        <span>
-                            not connected yet
-                        </span>
+                        <small>Seller access</small>
+                        <strong id="dashboardStat3">—</strong>
+                        <span>Buyer-first application</span>
                     </div>
                 </div>
                 <div class="dash-cols">
@@ -166,19 +151,17 @@
                         <div class="progress">
                             <div>
                                 <span>
-                                    Profile completion pending
+                                    Profile completeness
                                 </span>
-                                <b>
-                                    —
-                                </b>
+                                <b id="profileCompletionPercent">—</b>
                             </div>
                             <div class="line">
-                                <i>
-                                </i>
+                                <i id="profileCompletionBar"></i>
                             </div>
                         </div>
                         <div class="profile-settings">
                             <label>Display name<input id="profileName" maxlength="80" autocomplete="name"></label>
+                            <label>Username<input id="profileUsername" readonly></label>
                             <label>Bio<textarea id="profileBio" maxlength="500" rows="3"
                                     placeholder="Tell the Gicomm community about yourself"></textarea></label>
                             <label>Website<input id="profileWebsite" type="url"
@@ -191,7 +174,7 @@
             </section>
         </div>
     </main>
-    <script src="js/pages/dashboard.js" type="module">
+    <script src="js/pages/dashboard.js?v=2" type="module">
     </script>
 </body>
 

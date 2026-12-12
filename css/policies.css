@@ -1,0 +1,13 @@
+.policy-page { min-height:100vh;background:var(--page,#f7f6fb);color:var(--text,#25233a); }
+.policy-header { display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px max(20px,calc((100vw - 1060px)/2));border-bottom:1px solid var(--line,#e8e5f0);background:var(--surface,#fff); }
+.policy-header>a:last-child { color:var(--accent,#7138d5);font-size:13px;font-weight:700; }
+.policy-content { width:min(900px,calc(100% - 32px));margin:46px auto 80px; }
+.policy-content h1 { margin:8px 0 12px;font:800 clamp(32px,5vw,48px)/1.1 "Plus Jakarta Sans",sans-serif;letter-spacing:-.04em; }
+.policy-draft-note { padding:13px 15px;border:1px solid #e8d5a5;border-radius:10px;background:#fff7df;color:#76570d;font-size:13px;line-height:1.6; }
+.policy-nav { display:flex;flex-wrap:wrap;gap:9px;margin:20px 0; }
+.policy-nav a { padding:9px 13px;border:1px solid var(--line,#e8e5f0);border-radius:999px;background:var(--surface,#fff);color:var(--accent,#7138d5);font-size:12px;font-weight:700; }
+.policy-card { margin:14px 0;padding:24px;border:1px solid var(--line,#e8e5f0);border-radius:16px;background:var(--surface,#fff); }
+.policy-card h2 { display:flex;align-items:baseline;gap:10px;margin:0 0 14px;font:800 19px "Plus Jakarta Sans",sans-serif; }
+.policy-card h2 small { color:var(--muted,#77748a);font:600 11px "Inter",sans-serif; }
+.policy-text { margin:0;color:var(--muted,#5f5c70);font-size:14px;line-height:1.8;white-space:pre-line; }
+@media(max-width:600px) { .policy-content { margin:28px auto 55px; }.policy-card { padding:17px; }.policy-header { padding:15px 16px; } }

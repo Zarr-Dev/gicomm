@@ -1,0 +1,22 @@
+.admin-marketplace-settings { display:grid;gap:12px; }
+.admin-marketplace-settings>label:not(.admin-setting-toggle) { display:grid;gap:7px;color:var(--text,#29253a);font-size:11px;font-weight:700; }
+.admin-marketplace-settings input:not([type="checkbox"]),
+.admin-marketplace-settings textarea { width:100%;padding:11px 12px;border:1px solid var(--line,#e8e5f0);border-radius:9px;background:var(--surface,#fff);color:var(--text,#29253a);font:500 12px Inter,sans-serif; }
+.admin-marketplace-settings textarea { min-height:110px;resize:vertical;line-height:1.65; }
+.admin-marketplace-settings input:focus,
+.admin-marketplace-settings textarea:focus { outline:2px solid rgba(113,56,213,.2);border-color:#7138d5; }
+.admin-setting-toggle { display:flex;align-items:center;gap:10px;min-height:42px;padding:10px 12px;border:1px solid var(--line,#e8e5f0);border-radius:9px;background:var(--surface,#fff);font-size:12px;font-weight:700; }
+.admin-setting-toggle input { width:18px;height:18px;accent-color:#7138d5; }
+.admin-setting-facts { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px; }
+.admin-setting-facts>div { display:grid;gap:5px;min-width:0;padding:13px;border:1px solid var(--line,#e8e5f0);border-radius:10px;background:var(--surface,#fff); }
+.admin-setting-facts small,.admin-setting-facts span { color:var(--muted,#77748a);font-size:10px;line-height:1.5; }
+.admin-setting-facts strong { color:var(--text,#29253a);font-size:13px; }
+.admin-policy-warning { padding:12px 14px;border:1px solid #e8d5a5;border-radius:9px;background:#fff7df;color:#76570d;font-size:11px;line-height:1.6; }
+.admin-settings-message { margin:0;color:var(--muted,#77748a);font-size:11px; }
+.admin-settings-message:not(:empty) { min-height:18px; }
+.admin-application-description { max-width:280px;white-space:pre-wrap;overflow-wrap:anywhere; }
+.admin-application-description small,.admin-table td small { display:block;margin-top:5px; }
+#sellerApplicationRows [data-seller-note] { display:block;width:min(220px,100%);margin:0 0 7px;padding:8px;border:1px solid var(--line,#e8e5f0);border-radius:7px;font:500 11px Inter,sans-serif; }
+#sellerApplicationRows [data-seller-review] { margin:0 5px 4px 0; }
+@media(max-width:900px) { .admin-setting-facts { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:540px) { .admin-setting-facts { grid-template-columns:1fr 1fr; }.admin-marketplace-settings { padding:14px; } }

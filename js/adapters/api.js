@@ -132,7 +132,10 @@ const auth = {
         password,
         display_name: options.data?.display_name || "",
         username: options.data?.username || "",
-        account_type: "buyer",
+        accepted_terms: options.data?.accepted_terms === true,
+        accepted_privacy: options.data?.accepted_privacy === true,
+        terms_version: options.data?.terms_version || "",
+        privacy_version: options.data?.privacy_version || "",
       }),
     });
     if (error) return { data: null, error };
@@ -145,10 +148,10 @@ const auth = {
     return { data: payload || null, error };
   },
 
-  async signInWithGoogleCredential({ credential, nonce, account_type = "buyer" }) {
+  async signInWithGoogleCredential({ credential, nonce, accepted_terms = false, accepted_privacy = false, terms_version = "", privacy_version = "" }) {
     const { payload, error } = await request("/auth/google", {
       method: "POST",
-      body: JSON.stringify({ credential, nonce, account_type }),
+      body: JSON.stringify({ credential, nonce, accepted_terms, accepted_privacy, terms_version, privacy_version }),
     });
     return { data: payload?.data || null, error };
   },
@@ -230,6 +233,24 @@ const functions = {
   },
 };
 
+const marketplace = {
+  async getSettings() {
+    const { payload, error } = await request("/marketplace/settings");
+    return { data: payload?.data || null, error };
+  },
+  async getMySellerApplication() {
+    const { payload, error } = await request("/seller/application");
+    return { data: payload?.data || null, error };
+  },
+  async applyForSellerApplication(application) {
+    const { payload, error } = await request("/seller/application", {
+      method: "POST",
+      body: JSON.stringify(application),
+    });
+    return { data: payload?.data || null, error };
+  },
+};
+
 export const platform = {
   mode: "api",
   from(table) {
@@ -238,6 +259,7 @@ export const platform = {
   auth,
   storage,
   functions,
+  marketplace,
   campaignBanners,
   async getProfile(userId) {
     const { payload, error } = await request("/profile/" + encodeURIComponent(userId));

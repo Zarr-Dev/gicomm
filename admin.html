@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 
 <head>
   <meta charset="utf-8">
@@ -14,6 +14,7 @@
     rel="stylesheet">
   <link href="css/style.css" rel="stylesheet">
   <link href="css/admin-campaign-banners.css" rel="stylesheet">
+  <link href="css/admin-marketplace.css?v=1" rel="stylesheet">
   <link href="css/brand-system.css" rel="stylesheet">
 </head>
 
@@ -23,56 +24,56 @@
         aria-hidden="true"><span>gicomm</span></a>
     <div class="admin-topbar-center"><span class="admin-live-dot"></span> ADMIN CONTROL CENTER</div>
     <div class="admin-topbar-user"><span id="adminEmail">Admin</span><button id="adminLogout"
-        type="button">Keluar</button></div>
+        type="button">Sign out</button></div>
   </header>
   <div class="admin-layout">
     <aside class="admin-sidebar">
       <div class="admin-side-label">WORKSPACE</div>
-      <button class="admin-nav-item active" data-panel="overview"><span>◫</span> Ringkasan</button>
-      <button class="admin-nav-item" data-panel="banners"><span>▧</span> Banner & Kampanye</button>
-      <button class="admin-nav-item" data-panel="products"><span>▦</span> Produk</button>
-      <button class="admin-nav-item" data-panel="categories"><span>◇</span> Kategori</button>
-      <button class="admin-nav-item" data-panel="types"><span>▤</span> Jenis produk</button>
-      <button class="admin-nav-item" data-panel="reviews"><span>✓</span> Moderasi revisi</button>
-      <button class="admin-nav-item" data-panel="users"><span>◎</span> Pengguna & Admin</button>
-      <div class="admin-sidebar-bottom"><a href="index.html">← Kembali ke marketplace</a><small>Gicomm Admin ·
+      <button class="admin-nav-item active" data-panel="overview"><span>◫</span> Overview</button>
+      <button class="admin-nav-item" data-panel="banners"><span>▧</span> Banners & campaigns</button>
+      <button class="admin-nav-item" data-panel="products"><span>▦</span> Products</button>
+      <button class="admin-nav-item" data-panel="categories"><span>◇</span> Categories</button>
+      <button class="admin-nav-item" data-panel="types"><span>▤</span> Product types</button>
+      <button class="admin-nav-item" data-panel="reviews"><span>✓</span> Revision reviews</button>
+      <button class="admin-nav-item" data-panel="applications"><span>↗</span> Seller applications</button>
+      <button class="admin-nav-item" data-panel="settings"><span>⚙</span> Marketplace settings</button>
+      <button class="admin-nav-item" data-panel="users"><span>◎</span> Users & roles</button>
+      <div class="admin-sidebar-bottom"><a href="index.html">← Back to marketplace</a><small>Gicomm Admin ·
           Marketplace operations</small></div>
     </aside>
 
     <main class="admin-main">
       <div class="admin-page-heading" data-reveal>
         <div><span class="market-kicker">GICOMM / ADMINISTRATION</span>
-          <h1 id="adminPageTitle">Ringkasan</h1>
-          <p id="adminPageSubtitle">Pantau katalog dan kelola operasional marketplace.</p>
+          <h1 id="adminPageTitle">Overview</h1>
+          <p id="adminPageSubtitle">Monitor the catalog and manage marketplace operations.</p>
         </div><span class="admin-role-pill">ADMIN ACCESS</span>
       </div>
       <div id="adminNotice" class="admin-notice" role="status" aria-live="polite" hidden></div>
 
       <section class="admin-panel active" id="panel-overview" data-reveal>
         <div class="admin-stat-grid">
-          <article><span>SELURUH PRODUK</span><strong id="statProducts">—</strong><small>Draft, review, dan
-              terbit</small></article>
-          <article><span>PRODUK TERBIT</span><strong id="statPublished">—</strong><small>Tampil di marketplace</small>
+          <article><span>ALL PRODUCTS</span><strong id="statProducts">—</strong><small>Draft, review, and published</small></article>
+          <article><span>PUBLISHED PRODUCTS</span><strong id="statPublished">—</strong><small>Visible in the marketplace</small>
           </article>
-          <article><span>MENUNGGU REVIEW</span><strong id="statPending">—</strong><small>Antrean moderasi</small>
+          <article><span>AWAITING REVIEW</span><strong id="statPending">—</strong><small>Moderation queue</small>
           </article>
-          <article><span>KATEGORI AKTIF</span><strong id="statCategories">—</strong><small>Pengelompokan katalog</small>
+          <article><span>ACTIVE CATEGORIES</span><strong id="statCategories">—</strong><small>Catalog groupings</small>
           </article>
         </div>
         <div class="admin-overview-grid">
           <article class="admin-card">
             <div class="admin-card-heading">
               <div><span class="market-kicker">QUICK ACTIONS</span>
-                <h2>Kelola Gicomm</h2>
+                <h2>Manage Gicomm</h2>
               </div>
             </div>
-            <div class="admin-quick-actions"><button data-go="products">＋ Tambah produk</button><button
-                data-go="categories">＋ Tambah kategori</button><button data-go="reviews">Periksa revisi
-                produk</button><button data-go="users">Kelola role Admin</button></div>
+            <div class="admin-quick-actions"><button data-go="products">＋ Add product</button><button
+                data-go="categories">＋ Add category</button><button data-go="reviews">Review product changes</button><button data-go="users">Manage user roles</button></div>
           </article>
           <article class="admin-card"><span class="market-kicker">STATUS PLATFORM</span>
-            <h2>Backend marketplace aktif</h2>
-            <p>Identitas, akses berbasis role, katalog, taksonomi, dan moderasi diproses oleh layanan backend Gicomm.
+            <h2>Marketplace backend is active</h2>
+            <p>Identity, role-based access, catalog, taxonomy, and moderation are handled by the Gicomm backend.
             </p>
             <div class="admin-platform-status"><span><i></i> Server sessions</span><span><i></i> Marketplace
                 database</span><span><i></i> Role enforcement</span></div>
@@ -83,59 +84,58 @@
       <section class="admin-panel" id="panel-products">
         <div class="admin-section-toolbar">
           <div>
-            <h2>Manajemen produk</h2>
-            <p>Buat, edit, publikasikan, dan arsipkan produk digital.</p>
-          </div><button class="admin-primary" id="newProduct">＋ Produk baru</button>
+            <h2>Product management</h2>
+            <p>Create, edit, publish, and archive digital products.</p>
+          </div><button class="admin-primary" id="newProduct">＋ New product</button>
         </div>
         <form id="productForm" class="admin-card admin-form" hidden>
           <div class="admin-card-heading">
             <div><span class="market-kicker">PRODUCT EDITOR</span>
-              <h2 id="productFormTitle">Tambah produk</h2>
-            </div><button class="admin-quiet" type="button" id="cancelProduct">Tutup</button>
+              <h2 id="productFormTitle">Add product</h2>
+            </div><button class="admin-quiet" type="button" id="cancelProduct">Close</button>
           </div>
           <input id="productId" type="hidden">
           <div class="admin-form-grid">
-            <label>Nama produk<input id="productTitle" required minlength="3" maxlength="160"
-                placeholder="Contoh: Paket ikon minimalis"></label>
+            <label>Product name<input id="productTitle" required minlength="3" maxlength="160"
+                placeholder="Example: Minimal icon pack"></label>
             <label>Slug<input id="productSlug" required pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                placeholder="paket-ikon-minimalis"></label>
-            <label>Jenis produk<select id="productType" required></select></label>
-            <label>Kategori<select id="productCategory" required></select></label>
-            <label>Harga (IDR)<input id="productPrice" type="number" min="0" step="1" value="0" required></label>
+                placeholder="minimal-icon-pack"></label>
+            <label>Product type<select id="productType" required></select></label>
+            <label>Category<select id="productCategory" required></select></label>
+            <label>Price (IDR)<input id="productPrice" type="number" min="0" step="1" value="0" required></label>
             <label>Status<select id="productStatus">
                 <option value="draft">Draft</option>
-                <option value="published">Terbitkan</option>
-                <option value="archived">Arsipkan</option>
+                <option value="published">Publish</option>
+                <option value="archived">Archive</option>
               </select></label>
-            <label class="admin-span-2">Deskripsi<textarea id="productDescription" rows="3" maxlength="10000"
-                placeholder="Jelaskan isi, manfaat, dan format produk..."></textarea></label>
-            <label>Gambar sampul <small>Upload file belum termasuk lingkup P0</small><input id="productCover"
+            <label class="admin-span-2">Description<textarea id="productDescription" rows="3" maxlength="10000"
+                placeholder="Describe the contents, benefits, and format..."></textarea></label>
+            <label>Cover image <small>File upload is not available yet</small><input id="productCover"
                 type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled></label>
-            <label>File digital utama <small>Upload dinonaktifkan pada mode demo</small><input id="productFile"
+            <label>Primary digital file <small>Upload is disabled in this preview</small><input id="productFile"
                 type="file" accept=".pdf,.epub,.zip,.7z,.mp4,.mp3,.apk,.exe" disabled></label>
           </div>
-          <div class="admin-form-actions"><button class="admin-primary" type="submit" id="saveProduct">Simpan
-              produk</button><span id="productFormHint">Mode demo lokal: metadata disimpan sementara. Upload aset
-              dinonaktifkan sampai Storage backend diaktifkan.</span></div>
+          <div class="admin-form-actions"><button class="admin-primary" type="submit" id="saveProduct">Save
+              product</button><span id="productFormHint">Listing metadata is saved by the backend. Asset uploads remain disabled until storage is configured.</span></div>
         </form>
         <div class="admin-card">
           <div class="admin-table-heading">
-            <h2>Daftar produk</h2><input id="productFilter" type="search" placeholder="Cari produk...">
+            <h2>Product list</h2><input id="productFilter" type="search" placeholder="Search products...">
           </div>
           <div class="admin-table-wrap">
             <table class="admin-table">
               <thead>
                 <tr>
-                  <th>Produk</th>
-                  <th>Kategori</th>
-                  <th>Harga</th>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Price</th>
                   <th>Status</th>
-                  <th>Aksi</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="productRows">
                 <tr>
-                  <td colspan="5">Memuat produk...</td>
+                  <td colspan="5">Loading products…</td>
                 </tr>
               </tbody>
             </table>
@@ -146,23 +146,23 @@
       <section class="admin-panel" id="panel-categories">
         <div class="admin-section-toolbar">
           <div>
-            <h2>Kategori</h2>
-            <p>Atur kategori yang tampil pada marketplace.</p>
+            <h2>Categories</h2>
+            <p>Manage the categories available in the marketplace.</p>
           </div>
         </div>
-        <form id="categoryForm" class="admin-card admin-inline-form"><label>Nama kategori<input id="categoryName"
-              required minlength="2" maxlength="80" placeholder="Nama kategori"></label><label>Deskripsi<input
-              id="categoryDescription" maxlength="300" placeholder="Deskripsi singkat"></label><button
-            class="admin-primary" type="submit">Tambah kategori</button></form>
+        <form id="categoryForm" class="admin-card admin-inline-form"><label>Category name<input id="categoryName"
+              required minlength="2" maxlength="80" placeholder="Category name"></label><label>Description<input
+              id="categoryDescription" maxlength="300" placeholder="Short description"></label><button
+            class="admin-primary" type="submit">Add category</button></form>
         <div class="admin-card">
           <div class="admin-table-wrap">
             <table class="admin-table">
               <thead>
                 <tr>
-                  <th>Nama</th>
+                  <th>Name</th>
                   <th>Slug</th>
                   <th>Status</th>
-                  <th>Aksi</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="categoryRows"></tbody>
@@ -174,30 +174,30 @@
       <section class="admin-panel" id="panel-types">
         <div class="admin-section-toolbar">
           <div>
-            <h2>Jenis produk</h2>
-            <p>Kelola format utama produk digital dan hubungannya dengan kategori.</p>
+            <h2>Product types</h2>
+            <p>Manage digital product formats and their category mappings.</p>
           </div>
         </div>
-        <form id="typeForm" class="admin-card admin-inline-form"><label>Nama jenis<input id="typeName" required
-              minlength="2" maxlength="80" placeholder="Contoh: Template"></label><label>Deskripsi<input
-              id="typeDescription" maxlength="300" placeholder="Deskripsi singkat"></label><button class="admin-primary"
-            type="submit">Tambah jenis</button></form>
+        <form id="typeForm" class="admin-card admin-inline-form"><label>Type name<input id="typeName" required
+              minlength="2" maxlength="80" placeholder="Example: Template"></label><label>Description<input
+              id="typeDescription" maxlength="300" placeholder="Short description"></label><button class="admin-primary"
+            type="submit">Add type</button></form>
         <div class="admin-card">
           <div class="admin-card-heading">
             <div><span class="market-kicker">TAXONOMY</span>
-              <h2>Pemetaan jenis ↔ kategori</h2>
+              <h2>Type ↔ category mapping</h2>
             </div>
           </div>
-          <form id="mappingForm" class="admin-inline-form"><label>Jenis produk<select
-                id="mappingType"></select></label><label>Kategori<select id="mappingCategory"></select></label><button
-              class="admin-primary" type="submit">Hubungkan</button></form>
+          <form id="mappingForm" class="admin-inline-form"><label>Product type<select
+                id="mappingType"></select></label><label>Category<select id="mappingCategory"></select></label><button
+              class="admin-primary" type="submit">Connect</button></form>
           <div class="admin-table-wrap">
             <table class="admin-table">
               <thead>
                 <tr>
-                  <th>Jenis</th>
-                  <th>Kategori</th>
-                  <th>Aksi</th>
+                  <th>Type</th>
+                  <th>Category</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="mappingRows"></tbody>
@@ -209,10 +209,10 @@
             <table class="admin-table">
               <thead>
                 <tr>
-                  <th>Jenis produk</th>
+                  <th>Product type</th>
                   <th>Slug</th>
                   <th>Status</th>
-                  <th>Aksi</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="typeRows"></tbody>
@@ -224,20 +224,20 @@
       <section class="admin-panel" id="panel-reviews">
         <div class="admin-section-toolbar">
           <div>
-            <h2>Moderasi revisi</h2>
-            <p>Periksa usulan perubahan produk dari kreator.</p>
-          </div><button class="admin-secondary" id="refreshReviews">Muat ulang</button>
+            <h2>Revision review</h2>
+            <p>Review product changes submitted by Sellers.</p>
+          </div><button class="admin-secondary" id="refreshReviews">Refresh</button>
         </div>
         <div class="admin-card">
           <div class="admin-table-wrap">
             <table class="admin-table">
               <thead>
                 <tr>
-                  <th>Produk / Usulan</th>
-                  <th>Kreator</th>
-                  <th>Perubahan</th>
-                  <th>Catatan review</th>
-                  <th>Keputusan</th>
+                  <th>Product / proposal</th>
+                  <th>Seller</th>
+                  <th>Changes</th>
+                  <th>Review note</th>
+                  <th>Decision</th>
                 </tr>
               </thead>
               <tbody id="reviewRows"></tbody>
@@ -249,66 +249,64 @@
       <section class="admin-panel" id="panel-banners">
         <div class="admin-section-toolbar">
           <div>
-            <h2>Banner & kampanye</h2>
-            <p>Tambahkan, ganti, edit, nonaktifkan, atau hapus gambar banner umum dan komersial.</p>
+            <h2>Banners & campaigns</h2>
+            <p>Add, replace, edit, deactivate, or remove general and commercial banners.</p>
           </div>
-          <button class="admin-primary" id="newCampaignBanner" type="button">＋ Banner baru</button>
+          <button class="admin-primary" id="newCampaignBanner" type="button">＋ New banner</button>
         </div>
-        <div class="admin-banner-guidance"><strong>Template bawaan</strong><span>Gicomm menyediakan dua banner polos:
-            Umum dan Komersial. Unggah gambar pengganti untuk mengubah tampilannya. Banner tidak menampilkan teks atau
-            tombol otomatis.</span></div>
+        <div class="admin-banner-guidance"><strong>Default templates</strong><span>Gicomm provides two plain banner templates:
+            General and Commercial. Upload an image to replace a template. Banners do not add text or buttons automatically.</span></div>
         <form id="campaignBannerForm" class="admin-card admin-form campaign-banner-form" hidden>
           <div class="admin-card-heading">
             <div><span class="market-kicker">CAMPAIGN ASSET MANAGER</span>
-              <h2 id="campaignBannerFormTitle">Banner baru</h2>
-            </div><button class="admin-quiet" id="cancelCampaignBanner" type="button">Tutup</button>
+              <h2 id="campaignBannerFormTitle">New banner</h2>
+            </div><button class="admin-quiet" id="cancelCampaignBanner" type="button">Close</button>
           </div>
           <input id="campaignBannerId" type="hidden">
           <div class="campaign-banner-editor">
             <div class="campaign-banner-preview-wrap">
               <img id="campaignBannerPreview" src="/campaign-templates/general.svg" alt="Pratinjau banner polos"
                 class="campaign-banner-preview">
-              <span>Pratinjau gambar</span>
+              <span>Image preview</span>
             </div>
             <div class="campaign-banner-fields">
-              <label>Jenis banner
+              <label>Banner type
                 <select id="campaignBannerType" required>
-                  <option value="general">Umum</option>
-                  <option value="commercial">Komersial</option>
+                  <option value="general">General</option>
+                  <option value="commercial">Commercial</option>
                 </select>
               </label>
-              <label>Gambar banner
+              <label>Banner image
                 <input id="campaignBannerImage" type="file" accept="image/jpeg,image/png,image/webp,image/avif">
-                <small>JPG, PNG, WebP, atau AVIF · maksimal 8 MB. Kosongkan untuk tetap memakai gambar saat ini.</small>
+                <small>JPG, PNG, WebP, or AVIF · up to 8 MB. Leave empty to keep the current image.</small>
               </label>
-              <label>Teks alternatif
+              <label>Alt text
                 <input id="campaignBannerAlt" required minlength="3" maxlength="180"
-                  placeholder="Contoh: Banner kampanye umum Gicomm">
+                  placeholder="Example: Gicomm general campaign banner">
               </label>
-              <label>Tujuan klik (opsional)
+              <label>Click destination (optional)
                 <input id="campaignBannerTarget" maxlength="500" placeholder="/catalog, #categories, atau https://...">
               </label>
               <div class="campaign-banner-field-row">
-                <label>Urutan
+                <label>Order
                   <input id="campaignBannerOrder" type="number" min="0" max="9999" step="1" value="0" required>
                 </label>
                 <label class="campaign-banner-active-label"><input id="campaignBannerActive" type="checkbox" checked>
-                  Aktif di etalase</label>
+                  Active in storefront</label>
               </div>
             </div>
           </div>
           <div class="admin-form-actions">
-            <button class="admin-primary" id="saveCampaignBanner" type="submit">Simpan banner</button>
-            <span>Perubahan disimpan ke database backend dan file media pada disk persisten server.</span>
+            <button class="admin-primary" id="saveCampaignBanner" type="submit">Save banner</button>
+            <span>Changes are saved to the backend database and persistent server media storage.</span>
           </div>
         </form>
         <div class="admin-card">
           <div class="admin-table-heading">
-            <h2>Banner tersimpan</h2><button class="admin-secondary" id="refreshCampaignBanners" type="button">Muat
-              ulang</button>
+            <h2>Saved banners</h2><button class="admin-secondary" id="refreshCampaignBanners" type="button">Refresh</button>
           </div>
           <div class="admin-campaign-banner-list" id="campaignBannerRows">
-            <p>Memuat banner…</p>
+            <p>Loading banners…</p>
           </div>
         </div>
       </section>
@@ -316,37 +314,83 @@
       <section class="admin-panel" id="panel-users">
         <div class="admin-section-toolbar">
           <div>
-            <h2>Pengguna & Admin</h2>
-            <p>Role pengguna diverifikasi oleh backend. Promosi Admin tidak tersedia melalui panel publik.</p>
-          </div><button class="admin-secondary" id="refreshUsers">Muat ulang</button>
+            <h2>Users & roles</h2>
+            <p>User roles are verified by the backend. Admin promotion is not available in this panel.</p>
+          </div><button class="admin-secondary" id="refreshUsers">Refresh</button>
         </div>
-        <div class="admin-security-note"><strong>Kontrol keamanan:</strong> perubahan role hanya dilakukan melalui Edge
-          Function server-side. Role tidak dapat diubah dari form profil atau user_metadata.</div>
+        <div class="admin-security-note"><strong>Security:</strong> role changes are enforced by the server and cannot be changed through profile forms or user metadata.</div>
         <div class="admin-card">
           <div class="admin-table-wrap">
             <table class="admin-table">
               <thead>
                 <tr>
-                  <th>Akun</th>
-                  <th>Terdaftar</th>
-                  <th>Login terakhir</th>
+                  <th>Account</th>
+                  <th>Joined</th>
+                  <th>Last sign-in</th>
                   <th>Role</th>
-                  <th>Aksi</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="userRows">
                 <tr>
-                  <td colspan="5">Memuat pengguna...</td>
+                  <td colspan="5">Loading users…</td>
                 </tr>
               </tbody>
             </table>
           </div>
         </div>
       </section>
+
+      <section class="admin-panel" id="panel-applications">
+        <div class="admin-section-toolbar">
+          <div>
+            <h2>Seller applications</h2>
+            <p>Review Buyer applications. Seller access is granted only after Admin approval.</p>
+          </div><button class="admin-secondary" id="refreshSellerApplications" type="button">Refresh</button>
+        </div>
+        <div class="admin-security-note"><strong>Buyer-first access:</strong> applicants stay Buyers while pending or rejected. Approving an eligible application promotes the account to Seller.</div>
+        <div class="admin-card">
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Applicant & store</th><th>Business</th><th>Categories</th><th>Status</th><th>Review</th></tr></thead>
+              <tbody id="sellerApplicationRows"><tr><td colspan="5">Loading applications…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="admin-panel" id="panel-settings">
+        <div class="admin-section-toolbar">
+          <div>
+            <h2>Digital marketplace settings</h2>
+            <p>Manage registrations, Seller applications, and versioned policy drafts.</p>
+          </div>
+        </div>
+        <form id="marketplaceSettingsForm" class="admin-card admin-form admin-marketplace-settings">
+          <div class="admin-card-heading"><div><span class="market-kicker">MARKETPLACE OPERATIONS</span><h2>Availability</h2></div></div>
+          <label class="admin-setting-toggle"><input id="buyerRegistrationEnabled" type="checkbox"><span>Allow Buyer registration</span></label>
+          <label class="admin-setting-toggle"><input id="sellerApplicationsEnabled" type="checkbox"><span>Accept Seller applications</span></label>
+          <div class="admin-setting-facts">
+            <div><small>Currency</small><strong>IDR</strong><span>Fixed until payments are enabled</span></div>
+            <div><small>Product moderation</small><strong>Required</strong><span>Listings require Admin review</span></div>
+            <div><small>Checkout & delivery</small><strong>Not active</strong><span>No payments or downloads are processed</span></div>
+            <div><small>Default categories</small><strong>6 + 6</strong><span>Six products and six services</span></div>
+          </div>
+          <div class="admin-policy-warning">Policy content below is an editable starter draft and must receive legal review before public launch. Increment each version whenever its text changes.</div>
+          <label>Terms of Use version<input id="termsVersion" required maxlength="32" pattern="[A-Za-z0-9._\-]+"></label>
+          <label>Terms of Use draft<textarea id="termsText" required minlength="30" maxlength="20000" rows="6"></textarea></label>
+          <label>Privacy Policy version<input id="privacyVersion" required maxlength="32" pattern="[A-Za-z0-9._\-]+"></label>
+          <label>Privacy Policy draft<textarea id="privacyText" required minlength="30" maxlength="20000" rows="6"></textarea></label>
+          <label>Seller Policy version<input id="sellerPolicyVersion" required maxlength="32" pattern="[A-Za-z0-9._\-]+"></label>
+          <label>Seller Policy draft<textarea id="sellerPolicyText" required minlength="30" maxlength="20000" rows="6"></textarea></label>
+          <p id="marketplaceSettingsMessage" class="admin-settings-message" role="status" aria-live="polite"></p>
+          <div class="admin-form-actions"><button class="admin-primary" id="saveMarketplaceSettings" type="submit">Save marketplace settings</button></div>
+        </form>
+      </section>
     </main>
   </div>
   <div class="admin-toast" id="adminToast" role="status" aria-live="polite"></div>
-  <script type="module" src="js/pages/admin.js"></script>
+  <script type="module" src="js/pages/admin.js?v=2"></script>
 </body>
 
 </html>

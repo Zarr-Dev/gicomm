@@ -134,6 +134,29 @@ db.exec(`
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS policy_acceptances (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    policy_key TEXT NOT NULL CHECK(policy_key IN ('terms','privacy','seller')),
+    policy_version TEXT NOT NULL,
+    accepted_at TEXT NOT NULL,
+    PRIMARY KEY(user_id,policy_key,policy_version)
+  );
+  CREATE TABLE IF NOT EXISTS seller_applications (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    store_name TEXT NOT NULL,
+    business_description TEXT NOT NULL,
+    category_ids_json TEXT NOT NULL,
+    portfolio_url TEXT NOT NULL DEFAULT '',
+    accepted_seller_policy_version TEXT NOT NULL,
+    accepted_seller_policy_text TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+    review_note TEXT NOT NULL DEFAULT '',
+    reviewed_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+    reviewed_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS admin_audit_log (
     id TEXT PRIMARY KEY,
     actor_id TEXT NOT NULL REFERENCES users(id),
@@ -150,6 +173,9 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at);
   CREATE INDEX IF NOT EXISTS idx_saved_user ON saved_products(user_id,created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_campaign_banners_public ON campaign_banners(is_active,sort_order);
+  CREATE INDEX IF NOT EXISTS idx_seller_applications_queue ON seller_applications(status,created_at);
+  CREATE INDEX IF NOT EXISTS idx_seller_applications_user ON seller_applications(user_id,created_at DESC);
+  CREATE UNIQUE INDEX IF NOT EXISTS one_pending_seller_application ON seller_applications(user_id) WHERE status='pending';
 `);
 
 const legacyUserColumns = db.pragma("table_info(users)");
@@ -160,21 +186,30 @@ db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_
 
 const timestamp = () => new Date().toISOString();
 
+const defaultMarketplaceSettings={
+  buyer_registration_enabled:"1",
+  seller_applications_enabled:"1",
+  terms_version:"1.0-draft",
+  terms_text:"DRAFT — For legal review before public launch.\n\nGicomm provides a marketplace for digital products and services. Users must provide accurate account information, protect their credentials, and use the marketplace lawfully. Product availability, payments, refunds, and delivery are subject to features that Gicomm explicitly enables. Do not rely on this starter draft as legal advice.",
+  privacy_version:"1.0-draft",
+  privacy_text:"DRAFT — For legal review before public launch.\n\nGicomm stores account details, profile information, saved products, and marketplace activity to operate the service. Access is limited according to account roles. Users should not submit sensitive personal information in public profile or product content. This starter draft does not describe every legal obligation or data-processing practice.",
+  seller_policy_version:"1.0-draft",
+  seller_policy_text:"DRAFT — For legal review before public launch.\n\nSeller applicants must be active Gicomm Buyers, provide accurate identity and store information, describe their digital business, select at least one marketplace category, and accept this policy. Seller access is granted only after Admin approval. Sellers must own or have permission to distribute submitted content, describe products accurately, respect intellectual-property rights, and follow applicable law. Listings may be reviewed, rejected, or removed.",
+};
+const seedMarketplaceSettings=db.transaction(()=>{
+  const insert=db.prepare("INSERT OR IGNORE INTO app_meta (key,value) VALUES (?,?)");
+  for(const [key,value] of Object.entries(defaultMarketplaceSettings)) insert.run("marketplace_"+key,value);
+});
+seedMarketplaceSettings();
+
 const seedCatalog = db.transaction(() => {
   const categories = [
     ["applications","Apps & Software","Desktop, mobile, and web apps."],
-    ["ebooks","E-books & Guides","Digital books, guides, and publications."],
-    ["games","Games","Digital games and interactive experiences."],
-    ["films-media","Films & Media","Films, video, audio, and digital media."],
-    ["online-courses","Online Courses","Self-paced lessons and digital learning materials."],
+    ["ebooks","Books & Learning","E-books, courses, and digital learning materials."],
     ["design-assets","Design Assets","Illustrations, graphics, and creative resources."],
-    ["templates-ui-kits","Templates & UI Kits","Ready-to-use templates, components, and UI kits."],
-    ["fonts-icons","Fonts & Icons","Typefaces, icon packs, and visual collections."],
-    ["photos-3d-assets","Photos & 3D Assets","Photography, textures, models, and 3D assets."],
-    ["game-assets","Game Assets","Characters, environments, sounds, and game tools."],
-    ["music-audio","Music & Audio","Music, sound effects, and audio resources."],
-    ["video-motion","Video & Motion","Video, animation, and motion graphics."],
-    ["plugins-extensions","Plugins & Extensions","Add-ons and extensions for digital tools."],
+    ["games","Games & Game Assets","Digital games, game assets, and interactive experiences."],
+    ["music-audio","Audio","Music, sound effects, and digital audio."],
+    ["films-media","Video & Motion","Films, animation, and motion graphics."],
     ["design-branding","Design & Branding","Digital design, identity, and brand services."],
     ["web-development","Web & App Development","Website, app, and software development services."],
     ["writing-translation","Writing & Translation","Writing, editing, localization, and translation."],
@@ -193,14 +228,45 @@ const seedCatalog = db.transaction(() => {
   ];
   const insertCategory = db.prepare("INSERT OR IGNORE INTO categories (id,name,slug,description,is_active,created_at,updated_at) VALUES (?,?,?,?,1,?,?)");
   const insertType = db.prepare("INSERT OR IGNORE INTO product_types (id,name,slug,description,is_active,created_at,updated_at) VALUES (?,?,?,?,1,?,?)");
+  const legacyCategoryNames={
+    applications:["Aplikasi"],
+    ebooks:["E-book","E-books & Guides"],
+    games:["Game","Games"],
+    "films-media":["Film & Media","Films & Media"],
+    "design-assets":["Design Assets"],
+    "music-audio":["Music & Audio"],
+    "design-branding":["Design & Branding"],
+    "web-development":["Web & App Development"],
+    "writing-translation":["Writing & Translation"],
+    "marketing-social":["Marketing & Social Media"],
+    "consulting-coaching":["Consulting & Coaching"],
+    "other-digital-services":["Other Digital Services"]
+  };
   for (const [slug,name,description] of categories) {
     const id = db.prepare("SELECT id FROM categories WHERE slug=?").get(slug)?.id || randomUUID();
     insertCategory.run(id,name,slug,description,timestamp(),timestamp());
-    const legacyNames={applications:"Aplikasi",ebooks:"E-book",games:"Game","films-media":"Film & Media"};
-    if (legacyNames[slug]) {
-      db.prepare("UPDATE categories SET name=?,description=?,updated_at=? WHERE slug=? AND name=?")
-        .run(name,description,timestamp(),slug,legacyNames[slug]);
+    if (legacyCategoryNames[slug]) {
+      const placeholders=legacyCategoryNames[slug].map(()=>"?").join(",");
+      db.prepare("UPDATE categories SET name=?,description=?,updated_at=? WHERE slug=? AND name IN ("+placeholders+")")
+        .run(name,description,timestamp(),slug,...legacyCategoryNames[slug]);
     }
+  }
+  const retiredCategoryAliases={
+    "online-courses":"ebooks",
+    "templates-ui-kits":"design-assets",
+    "fonts-icons":"design-assets",
+    "photos-3d-assets":"design-assets",
+    "game-assets":"games",
+    "video-motion":"films-media",
+    "plugins-extensions":"applications"
+  };
+  for (const [retiredSlug,canonicalSlug] of Object.entries(retiredCategoryAliases)) {
+    const retired=db.prepare("SELECT id FROM categories WHERE slug=?").get(retiredSlug);
+    const canonical=db.prepare("SELECT id FROM categories WHERE slug=?").get(canonicalSlug);
+    if (!retired||!canonical) continue;
+    db.prepare("UPDATE products SET category_id=? WHERE category_id=?").run(canonical.id,retired.id);
+    db.prepare("DELETE FROM product_type_categories WHERE category_id=?").run(retired.id);
+    db.prepare("UPDATE categories SET is_active=0,updated_at=? WHERE id=?").run(timestamp(),retired.id);
   }
   for (const [slug,name,description] of types) {
     const id = db.prepare("SELECT id FROM product_types WHERE slug=?").get(slug)?.id || randomUUID();
@@ -212,11 +278,9 @@ const seedCatalog = db.transaction(() => {
     }
   }
   const mappings = [
-    ["software","applications"],["software","plugins-extensions"],
-    ["ebooks","ebooks"],["games","games"],["games","game-assets"],
-    ["media","films-media"],["media","music-audio"],["media","video-motion"],
-    ["online-courses","online-courses"],
-    ...["design-assets","templates-ui-kits","fonts-icons","photos-3d-assets"].map((category)=>["creative-assets",category]),
+    ["software","applications"],["ebooks","ebooks"],["online-courses","ebooks"],
+    ["games","games"],["media","films-media"],["media","music-audio"],
+    ["creative-assets","design-assets"],
     ...["design-branding","web-development","writing-translation","marketing-social","consulting-coaching","other-digital-services"]
       .map((category)=>["digital-services",category]),
   ];
@@ -224,6 +288,8 @@ const seedCatalog = db.transaction(() => {
   for (const pair of mappings) insertMapping.run(...pair);
 });
 seedCatalog();
+
+db.prepare("UPDATE users SET role='buyer' WHERE role='seller' AND id NOT IN (SELECT user_id FROM seller_applications WHERE status='approved')").run();
 
 const seedCampaignTemplates = db.transaction(() => {
   const seeded = db.prepare("SELECT value FROM app_meta WHERE key='campaign_templates_seeded'").get();
@@ -240,12 +306,21 @@ const seedDemoAccount = db.transaction(() => {
   const id = "00000000-0000-4000-8000-000000000001";
   const email = "demo@gicomm.test";
   const existing = db.prepare("SELECT id FROM users WHERE id=? OR email=?").get(id,email);
-  if (existing) return;
+  if (existing) {
+    db.prepare(`UPDATE users SET role=CASE
+        WHEN role='admin' THEN 'admin'
+        WHEN EXISTS (SELECT 1 FROM seller_applications WHERE user_id=? AND status='approved') THEN 'seller'
+        ELSE 'buyer' END,
+        display_name='Gicomm Demo Buyer' WHERE id=?`)
+      .run(existing.id,existing.id);
+    if(existing.id===id) db.prepare("UPDATE profiles SET display_name='Gicomm Demo Buyer',updated_at=? WHERE id=?").run(timestamp(),id);
+    return;
+  }
   const created = timestamp();
-  db.prepare("INSERT INTO users (id,email,password_hash,display_name,role,is_active,created_at) VALUES (?,?,?,?, 'seller',1,?)")
-    .run(id,email,hashPassword("GicommDemo!2026"),"Gicomm Demo Creator",created);
+  db.prepare("INSERT INTO users (id,email,password_hash,display_name,role,is_active,created_at) VALUES (?,?,?,?, 'buyer',1,?)")
+    .run(id,email,hashPassword("GicommDemo!2026"),"Gicomm Demo Buyer",created);
   db.prepare("INSERT INTO profiles (id,username,display_name,bio,website_url,created_at,updated_at) VALUES (?,?,?,?,?,?,?)")
-    .run(id,"gicomm_demo","Gicomm Demo Creator","Demo seller account for exploring Gicomm.","https://gicomm.test",created,created);
+    .run(id,"gicomm_demo","Gicomm Demo Buyer","Demo Buyer account for exploring Gicomm.","https://gicomm.test",created,created);
 });
 seedDemoAccount();
 
