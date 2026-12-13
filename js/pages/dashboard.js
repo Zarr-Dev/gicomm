@@ -1,5 +1,6 @@
 import { getTheme, setTheme } from "../components/storage.js";
 import { platform } from "../core/platform.js";
+import { migrateGuestWishlist } from "../components/wishlist.js";
 import { requireUser, signOut } from "../lib/auth.js";
 import { initMotion } from "../components/interactions.js";
 initMotion();
@@ -8,6 +9,10 @@ const authContext = await requireUser();
 if (!authContext) throw new Error("Redirecting to sign in.");
 
 const user = authContext.user;
+const guestWishlistMigration = await migrateGuestWishlist(platform, user);
+if (guestWishlistMigration.error) {
+  console.warn("Some guest wishlist items could not be moved to the account:", guestWishlistMigration.error);
+}
 const role = user.app_metadata?.role || "buyer";
 const displayName =
   authContext.profile?.display_name ||
@@ -175,8 +180,8 @@ async function renderSavedProducts() {
     return;
   }
   const ids = (savedResult.data || []).map((row) => row.product_id);
-  setStat(0,"Saved",String(ids.length),"Products in your list");
   if (!ids.length) {
+    setStat(0,"Saved","0","Products in your list");
     activities.innerHTML = "<div class='seller-empty'><b>Your wishlist is empty</b><p>Save products from the marketplace to find them here later.</p><a href='index.html#catalog'>Explore products ↗</a></div>";
     return;
   }
@@ -187,7 +192,9 @@ async function renderSavedProducts() {
     activities.innerHTML = "<div class='seller-empty'><b>Products could not be loaded</b><p>"+escapeHTML(productsResult.error.message)+"</p></div>";
     return;
   }
-  const products = productsResult.data || [];
+  const productsById = new Map((productsResult.data || []).map((product) => [product.id, product]));
+  const products = ids.map((id) => productsById.get(id)).filter(Boolean);
+  setStat(0,"Saved",String(products.length),"Available products in your list");
   const namesResult = await platform.from("categories").select("id,name");
   const categories = new Map((namesResult.data || []).map((row) => [row.id,row.name]));
   activities.innerHTML = products.length
@@ -197,7 +204,7 @@ async function renderSavedProducts() {
           "<span class='saved-product-copy'><b>"+escapeHTML(product.title)+"</b><small>"+escapeHTML(categories.get(product.category_id) || "Digital product")+" · "+money(product.price)+"</small></span>"+
           "<span class='saved-product-open'>View ↗</span>"+
         "</a>"
-      ).join("")+"</div>"
+      ).join("")+"</div><a class='primary saved-wishlist-open' href='wishlist.html'>Open full wishlist ↗</a>"
     : "<div class='seller-empty'><b>Products are no longer available</b><p>Products removed from the marketplace are not shown in a public wishlist.</p></div>";
 }
 

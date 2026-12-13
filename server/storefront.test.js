@@ -13,6 +13,9 @@ const dashboardScript = await readFile(new URL("../js/pages/dashboard.js", impor
 const adminHtml = await readFile(new URL("../admin.html", import.meta.url), "utf8");
 const adminScript = await readFile(new URL("../js/pages/admin.js", import.meta.url), "utf8");
 const dashboardMarketplaceCss = await readFile(new URL("../css/dashboard-marketplace.css", import.meta.url), "utf8");
+const wishlistHtml = await readFile(new URL("../wishlist.html", import.meta.url), "utf8");
+const wishlistScript = await readFile(new URL("../js/pages/wishlist.js", import.meta.url), "utf8");
+const wishlistCss = await readFile(new URL("../css/wishlist.css", import.meta.url), "utf8");
 
 test("storefront module script has a complete closing tag before the document closes", () => {
   assert.match(html, /<script type="module" src="js\/pages\/marketplace\.js\?v=\d+"><\/script>/);
@@ -67,6 +70,17 @@ test("Buyer dashboard supports saved products, seller applications, and live pro
   assert.match(dashboardScript,/Only after Admin approval|Admin approval/);
   assert.match(dashboardMarketplaceCss,/seller-category-choice/);
   assert.match(dashboardMarketplaceCss,/min-height:17px/);
+  assert.match(dashboardHtml,/href="wishlist\.html"/);
+});
+
+test("wishlist is available to guests and signed-in accounts with useful product filters", () => {
+  assert.match(html,/href="wishlist\.html"/);
+  assert.match(wishlistHtml,/data-wishlist-filter="all"/);
+  assert.match(wishlistHtml,/data-wishlist-filter="products"/);
+  assert.match(wishlistHtml,/data-wishlist-filter="services"/);
+  assert.match(wishlistScript,/migrateGuestWishlist/);
+  assert.match(wishlistScript,/saved_products/);
+  assert.match(wishlistCss,/grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
 });
 
 test("Admin provides application review and editable digital marketplace policy settings", () => {
@@ -107,10 +121,14 @@ test("category cards, grid/list catalog and footer layouts have explicit styling
 
 test("storefront header keeps a lightweight divider and card surfaces", () => {
   assert.match(storefrontCss, /\.market-header-marketplace\s*\{[^}]*border:\s*0 !important/s);
-  const headerFrame = storefrontCss.slice(storefrontCss.lastIndexOf(".market-header-marketplace {"));
-  assert.match(headerFrame, /width:\s*100%/);
-  assert.match(headerFrame, /backdrop-filter:\s*none/);
-  assert.match(headerFrame, /border-bottom:\s*1px solid var\(--market-line, #e8e4f1\) !important/);
+  assert.match(storefrontCss, /\.market-header-marketplace\s*\{[^}]*width:\s*100%/s);
+  assert.match(storefrontCss, /\.market-header-marketplace\s*\{[^}]*backdrop-filter:\s*none/s);
+  assert.match(storefrontCss, /\.market-header-marketplace\s*\{[^}]*border-bottom:\s*1px solid var\(--market-line, #e8e4f1\) !important/s);
+  assert.match(storefrontCss, /\.market-header-marketplace\.is-compact\s*\{[^}]*backdrop-filter:\s*saturate\(125%\) blur\(9px\)/s);
+  assert.match(storefrontCss, /position:\s*sticky/);
+  assert.match(script, /function initScrollHeader\(\)/);
+  assert.match(script, /header\.classList\.add\("is-compact"\)/);
+  assert.match(script, /header\.classList\.remove\("is-compact"\)/);
   assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*border:\s*0/s);
   assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*background:\s*var\(--market-card\)/s);
 });

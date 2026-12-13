@@ -25,9 +25,10 @@ test("sign-in and signup live on separate pages with unique form controls", () =
   assert.match(signupHtml, /data-auth-page="signup"/);
 });
 
-test("signup route is available through both the short Vercel path and static page", async () => {
+test("signup and wishlist routes are available through short Vercel paths", async () => {
   const config = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
   assert.ok(config.routes.some((route) => route.src === "/signup" && route.dest === "/signup.html"));
+  assert.ok(config.routes.some((route) => route.src === "/wishlist" && route.dest === "/wishlist.html"));
 });
 
 test("all credential fields use the refined input control", () => {
@@ -96,8 +97,13 @@ test("signup workspace scrolls naturally and adapts to narrow screens", () => {
   assert.match(css, /html:has\(body\.auth\)\s*\{[^}]*overflow-y:\s*auto/s);
   assert.match(css, /body\.auth\s*\{[^}]*height:\s*auto;[^}]*overflow:\s*visible/s);
   assert.match(css, /body\.auth-signup-workspace\s*\{[^}]*min-height:\s*100svh/);
-  assert.match(css, /\.signup-workspace-grid\s*\{[^}]*grid-template-columns:/);
-  assert.match(css, /@media\s*\(max-width:\s*760px\)[\s\S]*?\.signup-workspace-grid \.signup-chat-layout/);
+  assert.match(css, /\.signup-workspace-grid \.signup-chat-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s);
+  assert.match(css, /body\.auth-signup-workspace \.signup-workspace-grid \.signup-chat-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*!important/s);
+  assert.match(css, /@media\s*\(max-width:\s*760px\)[\s\S]*?\.signup-workspace-grid \.signup-chat-transcript/);
+  assert.doesNotMatch(signupHtml, /signup-workspace-aside/);
+  assert.match(signupHtml, /signup-chat-panel[\s\S]*signup-step-card/);
+  assert.match(script, /addSignupTypingIndicator/);
+  assert.match(css, /@keyframes signup-typing-dot/);
   assert.match(signupHtml, /class="signup-workspace-header"/);
   assert.match(signupHtml, /class="signup-workspace-footer"/);
 });
@@ -107,7 +113,7 @@ test("storefront provides a safe-area-aware bottom navigation on narrow screens"
   const storefrontCss = await readFile(new URL("../css/storefront-refinement.css", import.meta.url), "utf8");
   assert.match(storefront, /<nav class="market-mobile-nav" aria-label="Mobile navigation">/);
   assert.match(storefront, /href="#catalog"/);
-  assert.match(storefront, /href="dashboard\.html\?tab=Saved"/);
+  assert.match(storefront, /href="wishlist\.html"/);
   assert.match(storefrontCss, /\.market-mobile-nav\s*\{[^}]*position:\s*fixed/s);
   assert.match(storefrontCss, /env\(safe-area-inset-bottom\)/);
   assert.match(storefrontCss, /@media\s*\(max-width:\s*760px\)/);

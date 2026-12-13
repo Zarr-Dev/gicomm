@@ -1671,3 +1671,97 @@ body.dark.auth-signup-workspace .signup-workspace-grid .signup-chat-message:not(
   .signup-workspace-grid *,
   .signup-workspace-header nav a { transition: none !important; animation: none !important; }
 }
+
+.signup-workspace-grid {
+  display: block;
+}
+.signup-workspace-grid > .signup-chat {
+  width: min(100%, 900px);
+  margin-inline: auto;
+}
+.signup-workspace-grid .signup-chat-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+body.auth-signup-workspace .signup-workspace-grid .signup-chat-layout {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+.signup-workspace-grid .signup-chat-panel {
+  min-height: 0;
+  max-height: none !important;
+  overflow: hidden;
+  background: #fbfaff;
+}
+.signup-workspace-grid .signup-chat-transcript {
+  max-height: 190px !important;
+  min-height: 76px;
+}
+.signup-workspace-grid .signup-step-card {
+  min-height: 0;
+  display: grid;
+  gap: 16px;
+  padding: 18px clamp(15px, 3vw, 25px) 22px;
+  border: 0;
+  border-top: 1px solid #e9e5f1;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  animation: signup-answer-in .24s ease both;
+}
+.signup-workspace-grid .signup-step-panel {
+  animation: signup-question-in .3s ease both;
+}
+.signup-workspace-grid .signup-chat-message {
+  animation: signup-message-in .22s ease both;
+}
+.signup-chat-message.is-typing {
+  width: 52px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-block: 12px;
+}
+.signup-chat-message.is-typing span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #8876d9;
+  animation: signup-typing-dot .8s ease-in-out infinite alternate;
+}
+.signup-chat-message.is-typing span:nth-child(2) { animation-delay: .16s; }
+.signup-chat-message.is-typing span:nth-child(3) { animation-delay: .32s; }
+@keyframes signup-message-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes signup-question-in {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes signup-answer-in {
+  from { opacity: .7; }
+  to { opacity: 1; }
+}
+@keyframes signup-typing-dot {
+  from { opacity: .35; transform: translateY(1px); }
+  to { opacity: 1; transform: translateY(-2px); }
+}
+body.dark.auth-signup-workspace .signup-workspace-grid .signup-chat-panel {
+  border-color: #39344e;
+  background: #221f32;
+}
+body.dark.auth-signup-workspace .signup-workspace-grid .signup-step-card {
+  border-color: #39344e;
+  background: transparent;
+}
+@media (max-width: 760px) {
+  .signup-workspace-grid > .signup-chat { padding: 12px; }
+  .signup-workspace-grid .signup-chat-transcript { max-height: 150px !important; }
+  .signup-workspace-grid .signup-step-card { padding: 15px 12px 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signup-workspace-grid *,
+  .signup-chat-message.is-typing span {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -409,6 +409,30 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(wishlist.payload.data.length, 1);
   assert.equal(wishlist.payload.data[0].user_id, buyerRegister.payload.data.user.id);
 
+  const guestWishlist = await jsonRequest("/api/data/saved_products", {
+    method: "POST",
+    body: { action: "select", columns: "user_id,product_id" },
+  });
+  assert.equal(guestWishlist.response.status, 401);
+  const otherAccountCannotDeleteBuyerWishlist = await jsonRequest("/api/data/saved_products", {
+    method: "POST",
+    cookie: adminCookie,
+    body: {
+      action: "delete",
+      filters: [
+        { column: "user_id", op: "eq", value: buyerRegister.payload.data.user.id },
+        { column: "product_id", op: "eq", value: productId },
+      ],
+    },
+  });
+  assert.equal(otherAccountCannotDeleteBuyerWishlist.response.status, 200);
+  assert.equal(otherAccountCannotDeleteBuyerWishlist.payload.count, 0);
+  const buyerWishlistAfterCrossAccountDelete = await jsonRequest("/api/data/saved_products", {
+    method: "POST",
+    cookie: buyerCookie,
+    body: { action: "select", columns: "user_id,product_id" },
+  });
+  assert.equal(buyerWishlistAfterCrossAccountDelete.payload.data.length, 1);
 
   const campaignBanners = await jsonRequest("/api/data/campaign_banners", {
     method:"POST",

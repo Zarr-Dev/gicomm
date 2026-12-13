@@ -1,42 +1,38 @@
-# Gicomm primary Admin provisioning
+# Gicomm Admin account bootstrap
 
-Gicomm has one primary Admin account. Public Signup never accepts a role, and the
-application's Admin Edge Function cannot promote a second account.
+The active P0 runtime provisions its single primary Admin from the trusted Node.js
+backend environment. Public Signup never accepts an Admin role.
 
-## First-time setup
+## Configure the account
 
-1. Create the designated account through the normal Gicomm Signup page.
-2. Complete email confirmation.
-3. In the Supabase Dashboard for **Gicomm Butterfly**, open Authentication → Users
-   and select that account.
-4. Edit the account's **App Metadata** (not User Metadata) to include:
+1. Choose the Admin email and a unique password of at least 12 characters.
+2. Set `GICOMM_ADMIN_EMAIL` and `GICOMM_ADMIN_PASSWORD` in the **persistent backend
+   host's secret environment settings**. Do not put either value in source code,
+   `.env.example`, browser JavaScript, GitHub, or this document.
+3. Restart the backend so `server/db.js` can bootstrap the account in SQLite.
+4. Sign in with that email and password, then open `/admin.html`.
 
-   ```json
-   {
-     "role": "admin"
-   }
-   ```
+The bootstrap creates a new Admin when the email is absent. If the email already
+belongs to an account, startup promotes that account but deliberately does not
+change its existing password; use its current password to sign in. The database
+allows only one primary Admin. A second Admin bootstrap is rejected.
 
-5. Save the change, then sign out and sign in again so the session receives fresh
-   trusted app metadata.
-6. Open `/admin.html` and confirm the Admin Control Center loads.
+## Vercel Preview and Production
 
-Do not put the Admin role in `user_metadata`: users can edit their own user
-metadata. Never expose a Supabase service-role or secret key in browser code.
+Vercel is a static frontend and API gateway, not the database host. The selected
+Vercel environment must have `GICOMM_BACKEND_URL` and `GICOMM_PROXY_SECRET`
+configured, and the backend must be a persistent Node.js service with durable
+SQLite storage. For Preview, use a separate backend/database and set the Admin
+variables there if Preview needs an Admin account. Do not connect a Preview
+deployment to Production data for testing.
 
-## Enforcement
+If the API health route `/api/health` returns 404, the Preview has no working API
+connection; no Admin account can be created or authenticated there yet. Follow
+the [Vercel production runbook](./vercel-production-runbook.md) to connect the
+gateway to the backend.
 
-- The database trigger `gicomm_single_admin_role_guard` blocks creating or
-  promoting a second Admin, and prevents deleting or demoting the only Admin.
-- The `gicomm-admin` Edge Function re-checks the caller's trusted
-  `app_metadata.role` on every request and refuses a second Admin promotion.
-- Existing duplicate Admin accounts can be demoted until only one remains.
-- Admin transfer/replacement is intentionally an out-of-band maintenance
-  operation; there is no public or self-service transfer action.
+## Supabase status
 
-## Current validation state
-
-The Auth user table was empty when the guard was deployed, so no Admin account
-was automatically created. The first Admin must be provisioned using the steps
-above. Signup and role-protected routes should then be tested with one member
-account and the designated Admin account.
+The Supabase migrations and `gicomm-admin` Edge Function are retained as future
+integration material. They are not used by the active P0 runtime. Do not follow
+Supabase App Metadata instructions for the current Node/SQLite deployment.

@@ -46,6 +46,12 @@ Add these variables to the **Production** environment only:
 
 Do not create a Preview variable pointing to the Production database. A future Preview environment should have its own isolated backend and database.
 
+To make a Preview functional, provision that isolated backend first, then add
+`GICOMM_BACKEND_URL` and `GICOMM_PROXY_SECRET` to the Vercel **Preview** environment.
+Set the Admin bootstrap variables only on that Preview backend if an Admin is
+needed for testing. Without this connection `/api/health` returns 404 and auth,
+wishlist catalog data, and Admin tools are unavailable in Preview.
+
 The Vercel route overwrites the incoming `x-gicomm-proxy-secret` header with the encrypted value. The backend validates it using a timing-safe comparison and checks the forwarded public host. Direct API calls to the backend are rejected in Production.
 
 ## 3. Production gate

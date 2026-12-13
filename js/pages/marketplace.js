@@ -1,6 +1,7 @@
 import { platform } from "../core/platform.js";
 import { getTheme, setTheme } from "../components/storage.js";
 import { initMotion } from "../components/interactions.js";
+import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
 
 initMotion();
 
@@ -43,6 +44,8 @@ const state = {
   products:[],
   categories:FALLBACK_CATEGORIES,
   saved:new Set(),
+  accountSaved:new Set(),
+  guestSaved:new Set(),
   saving:new Set(),
   category:"all",
   query:"",
@@ -50,6 +53,12 @@ const state = {
   view:"grid",
   catalogError:false
 };
+const initialGuestWishlist = readGuestWishlist();
+if (initialGuestWishlist.error) {
+  console.warn("Temporary guest wishlist is unavailable:", initialGuestWishlist.error);
+}
+state.saved = new Set(initialGuestWishlist.items.map((item) => item.id));
+state.guestSaved = new Set(initialGuestWishlist.items.map((item) => item.id));
 
 const el = (id) => document.getElementById(id);
 const mobileNavLinks = [...document.querySelectorAll(".market-mobile-nav-link")];
@@ -240,9 +249,14 @@ function updateViewControls() {
 async function loadIdentity() {
   try {
     const {data:{user}= {},error}=await platform.auth.getUser();
-    if(error||!user) return;
+    if(error) throw error;
+    if(!user) return;
 
     state.user=user;
+    const migration=await migrateGuestWishlist(platform,user);
+    if(migration.error) {
+      console.warn("Some guest wishlist items could not be moved to the account:",migration.error);
+    }
     const displayName=user.user_metadata?.display_name||user.email?.split("@")[0]||"Account";
     const role=user.app_metadata?.role||"buyer";
     const initials=displayName.split(/\s+/).filter(Boolean).slice(0,2).map((part)=>part[0].toUpperCase()).join("")||"G";
@@ -276,7 +290,17 @@ async function loadIdentity() {
 
     const {data,error:savedError}=await platform.from("saved_products")
       .select("product_id").eq("user_id",user.id);
-    if(!savedError) state.saved=new Set((data||[]).map((row)=>row.product_id));
+    const guestWishlist=readGuestWishlist();
+    const guestIds=guestWishlist.items.map((item)=>item.id);
+    state.guestSaved=new Set(guestIds);
+    if(savedError) {
+      console.warn("Gicomm saved products could not be loaded:",savedError);
+      state.accountSaved=new Set();
+      state.saved=new Set(guestIds);
+    } else {
+      state.accountSaved=new Set((data||[]).map((row)=>row.product_id));
+      state.saved=new Set([...state.accountSaved,...guestIds]);
+    }
   } catch(error) {
     console.warn("Gicomm identity is not available:",error);
   }
@@ -449,10 +473,6 @@ async function loadCatalog() {
 }
 
 async function toggleSaved(productId,button) {
-  if(!state.user) {
-    window.location.href="login.html?next="+encodeURIComponent(window.location.pathname+window.location.search);
-    return;
-  }
   if(state.saving.has(productId)) return;
 
   state.saving.add(productId);
@@ -462,25 +482,86 @@ async function toggleSaved(productId,button) {
   }
 
   const exists=state.saved.has(productId);
+  const product=state.products.find((item)=>item.id===productId);
+  const category=product&&state.categories.find((item)=>item.id===product.category_id);
+  const snapshot=product?{
+    title:product.title,
+    description:product.description,
+    price:product.price,
+    currency:product.currency,
+    slug:product.slug,
+    category_id:product.category_id,
+    category_name:category?.name||"",
+    category_slug:category?.slug||"",
+    product_type_id:product.product_type_id,
+    product_type_name:product.type_name||""
+  }:null;
   try {
-    const result=exists
-      ?await platform.from("saved_products").delete().eq("user_id",state.user.id).eq("product_id",productId)
-      :await platform.from("saved_products").insert({user_id:state.user.id,product_id:productId});
-
-    if(result.error) {
-      toast(result.error.message);
-      return;
+    if(state.user) {
+      if(exists) {
+        if(state.accountSaved.has(productId)) {
+          const result=await platform.from("saved_products").delete()
+            .eq("user_id",state.user.id).eq("product_id",productId);
+          if(result.error) {
+            toast(result.error.message);
+            return;
+          }
+          state.accountSaved.delete(productId);
+        }
+        if(state.guestSaved.has(productId)) {
+          const result=removeGuestProduct(productId);
+          if(result.error) {
+            toast(result.error.message);
+            return;
+          }
+          state.guestSaved=new Set(result.items.map((item)=>item.id));
+        }
+      } else {
+        const result=await platform.from("saved_products").insert({user_id:state.user.id,product_id:productId});
+        if(result.error) {
+          toast(result.error.message);
+          return;
+        }
+        state.accountSaved.add(productId);
+      }
+      state.saved=new Set([...state.accountSaved,...state.guestSaved]);
+    } else {
+      const result=exists?removeGuestProduct(productId):saveGuestProduct(productId,snapshot);
+      if(result.error) {
+        toast(result.error.message);
+        return;
+      }
+      state.guestSaved=new Set(result.items.map((item)=>item.id));
+      state.saved=new Set(state.guestSaved);
     }
-
-    if(exists) state.saved.delete(productId);
-    else state.saved.add(productId);
-    toast(exists?"Product removed from wishlist.":"Product saved to wishlist.");
+    toast(exists?"Product removed from wishlist.":state.user
+      ?"Product saved to wishlist."
+      :"Saved on this device for 30 days.");
   } catch(error) {
     toast(error?.message||"Wishlist could not be updated.");
   } finally {
     state.saving.delete(productId);
     renderProducts();
   }
+}
+
+function initScrollHeader() {
+  const header=document.querySelector(".market-header-marketplace");
+  if(!header) return;
+  let previousY=window.scrollY;
+  let framePending=false;
+  window.addEventListener("scroll",()=>{
+    if(framePending) return;
+    framePending=true;
+    window.requestAnimationFrame(()=>{
+      const currentY=window.scrollY;
+      if(currentY<18) header.classList.remove("is-compact");
+      else if(currentY>previousY+4) header.classList.add("is-compact");
+      else if(currentY<previousY-4) header.classList.remove("is-compact");
+      previousY=currentY;
+      framePending=false;
+    });
+  },{passive:true});
 }
 
 
@@ -677,6 +758,7 @@ void loadCampaignBanners();
 renderCategories();
 updateViewControls();
 initSectionNavigation();
+initScrollHeader();
 
 try {
   await loadIdentity();

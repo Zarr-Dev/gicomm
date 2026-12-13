@@ -48,6 +48,7 @@ if (nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")) {
 }
 let mode = dedicatedSignupPage ? "signup" : params.get("mode") === "recovery" ? "recovery" : "signin";
 let signupStep = 0;
+let signupTransitioning = false;
 const completedSignupSteps = new Set();
 const signupStepNames = ["Profile", "Email", "Password", "Interests", "Discovery", "Finish"];
 
@@ -213,6 +214,30 @@ function addSignupChatMessage(text, sender = "bot") {
   signupTranscript.scrollTop = signupTranscript.scrollHeight;
 }
 
+function addSignupTypingIndicator() {
+  const indicator = document.createElement("p");
+  indicator.className = "signup-chat-message is-bot is-typing";
+  indicator.setAttribute("role", "status");
+  indicator.setAttribute("aria-label", "Your Gicomm buddy is typing");
+  for (let index = 0; index < 3; index += 1) {
+    const dot = document.createElement("span");
+    dot.setAttribute("aria-hidden", "true");
+    indicator.append(dot);
+  }
+  signupTranscript.append(indicator);
+  signupTranscript.scrollTop = signupTranscript.scrollHeight;
+  return indicator;
+}
+
+function setSignupTransitionBusy(busy) {
+  signupTransitioning = busy;
+  signupNextButton.disabled = busy;
+  signupBackButton.disabled = busy;
+  signupProgressButtons.forEach((button) => {
+    button.disabled = busy || Number(button.dataset.signupStep) >= signupStep;
+  });
+}
+
 function updateGoogleVisibility() {
   const googleSection = document.querySelector("#googleAuthSection");
   if (googleSection) {
@@ -297,16 +322,23 @@ function signupPromptForStep(step) {
 }
 
 function advanceSignupStep() {
+  if (signupTransitioning) return;
   if (!validateSignupStep()) return;
   addSignupChatMessage(signupAnswerForStep(signupStep), "user");
   completedSignupSteps.add(signupStep);
   const nextStep = signupStep + 1;
-  addSignupChatMessage(signupPromptForStep(nextStep));
-  renderSignupStep(nextStep);
+  const typing = addSignupTypingIndicator();
+  setSignupTransitionBusy(true);
+  window.setTimeout(() => {
+    typing.remove();
+    addSignupChatMessage(signupPromptForStep(nextStep));
+    renderSignupStep(nextStep);
+    setSignupTransitionBusy(false);
+  }, 360);
 }
 
 function signupStepBack() {
-  if (signupStep > 0) renderSignupStep(signupStep - 1);
+  if (!signupTransitioning && signupStep > 0) renderSignupStep(signupStep - 1);
 }
 
 function setSignupBusy(busy) {
@@ -560,7 +592,7 @@ signupBackButton?.addEventListener("click", signupStepBack);
 signupProgressButtons.forEach((button) => {
   button.addEventListener("click", () => {
     const target = Number(button.dataset.signupStep);
-    if (target < signupStep) renderSignupStep(target);
+    if (!signupTransitioning && target < signupStep) renderSignupStep(target);
   });
 });
 signupCategoryOptions?.addEventListener("change", (event) => {
