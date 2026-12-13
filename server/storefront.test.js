@@ -88,6 +88,7 @@ test("storefront CSS protects hero contrast and illustration positioning", () =>
 
 test("storefront has responsive breakpoints and horizontal overflow protection", () => {
   assert.match(css, /body\.storefront\s*\{[^}]*overflow-x:\s*clip/s);
+  assert.match(storefrontCss, /body\.storefront\s*\{[^}]*min-width:\s*0/s);
   assert.match(css, /@media\s*\(max-width:\s*1120px\)/);
   assert.match(css, /@media\s*\(max-width:\s*760px\)/);
   assert.match(css, /@media\s*\(max-width:\s*520px\)/);
@@ -104,8 +105,12 @@ test("category cards, grid/list catalog and footer layouts have explicit styling
 });
 
 
-test("storefront removes the header divider and card outline while preserving card surfaces", () => {
+test("storefront header keeps a lightweight divider and card surfaces", () => {
   assert.match(storefrontCss, /\.market-header-marketplace\s*\{[^}]*border:\s*0 !important/s);
+  const headerFrame = storefrontCss.slice(storefrontCss.lastIndexOf(".market-header-marketplace {"));
+  assert.match(headerFrame, /width:\s*100%/);
+  assert.match(headerFrame, /backdrop-filter:\s*none/);
+  assert.match(headerFrame, /border-bottom:\s*1px solid var\(--market-line, #e8e4f1\) !important/);
   assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*border:\s*0/s);
   assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*background:\s*var\(--market-card\)/s);
 });
@@ -217,6 +222,8 @@ test("all storefront regions share a wide liquid content frame", () => {
     assert.ok(storefrontCss.includes(selector), "Missing compact layout selector: "+selector);
   }
   assert.match(storefrontCss, /width:\s*min\(1480px,\s*calc\(100%\s*- 48px\)\)/);
+  assert.match(storefrontCss, /--gicomm-content-width:\s*1480px/);
+  assert.match(storefrontCss, /width:\s*min\(var\(--gicomm-content-width\),\s*calc\(100% - var\(--gicomm-content-gutter\)\)\)/);
   assert.match(storefrontCss, /grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
 });
 

@@ -1,6 +1,7 @@
 import { platform } from "../core/platform.js";
 import { initMotion } from "../components/interactions.js";
-initMotion();
+const dedicatedSignupPage = document.body.dataset.authPage === "signup";
+if (!dedicatedSignupPage) initMotion();
 
 
 const form = document.querySelector("#loginForm");
@@ -13,7 +14,7 @@ const confirmPasswordInput = document.querySelector("#confirmPassword");
 const recoveryConfirmPasswordInput = document.querySelector("#recoveryConfirmPassword");
 const acceptTermsInput = document.querySelector("#acceptTerms");
 const message = document.querySelector("#authMessage");
-const submitButton = form.querySelector('button[type="submit"], button:not([type])');
+const submitButton = form?.querySelector('button[type="submit"], button:not([type])');
 const signupSubmitButton = document.querySelector("#signupSubmitButton");
 const signupNextButton = document.querySelector("#signupNextButton");
 const signupBackButton = document.querySelector("#signupBackButton");
@@ -45,7 +46,7 @@ if (nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")) {
     // Keep the safe same-origin fallback.
   }
 }
-let mode = params.get("mode") === "recovery" ? "recovery" : "signin";
+let mode = dedicatedSignupPage ? "signup" : params.get("mode") === "recovery" ? "recovery" : "signin";
 let signupStep = 0;
 const completedSignupSteps = new Set();
 const signupStepNames = ["Profile", "Email", "Password", "Interests", "Discovery", "Finish"];
@@ -174,16 +175,21 @@ function syncAuthFieldState(input) {
 }
 
 function refreshAuthFieldStates() {
-  recoveryConfirmPasswordInput.setCustomValidity(
-    mode === "recovery" && recoveryConfirmPasswordInput.value !== passwordInput.value
-      ? "Passwords do not match."
-      : ""
-  );
-  confirmPasswordInput.setCustomValidity(
-    mode === "signup" && confirmPasswordInput.value !== document.querySelector("#signupPassword").value
-      ? "Passwords do not match."
-      : ""
-  );
+  if (recoveryConfirmPasswordInput) {
+    recoveryConfirmPasswordInput.setCustomValidity(
+      mode === "recovery" && recoveryConfirmPasswordInput.value !== passwordInput.value
+        ? "Passwords do not match."
+        : ""
+    );
+  }
+  const signupPassword = document.querySelector("#signupPassword");
+  if (confirmPasswordInput && signupPassword) {
+    confirmPasswordInput.setCustomValidity(
+      mode === "signup" && confirmPasswordInput.value !== signupPassword.value
+        ? "Passwords do not match."
+        : ""
+    );
+  }
   authInputs.forEach(syncAuthFieldState);
 }
 
@@ -265,8 +271,8 @@ function validateSignupStep() {
 
 function signupAnswerForStep(step) {
   if (step === 0) return `I’m ${displayNameInput.value.trim()} — @${usernameInput.value.trim()}.`;
-  if (step === 1) return "Email added. You can update it later in your account.";
-  if (step === 2) return "Password saved privately. You won’t see it in this chat.";
+  if (step === 1) return "Email added — nice!";
+  if (step === 2) return "Password tucked away safely. You won’t see it in this chat.";
   if (step === 3) {
     const categories = [...signupCategoryOptions.querySelectorAll('input[type="checkbox"]:checked')]
       .map((input) => input.closest("label").querySelector("span").textContent.trim());
@@ -284,10 +290,10 @@ function signupAnswerForStep(step) {
 
 function signupPromptForStep(step) {
   if (step === 1) return `Nice to meet you, ${displayNameInput.value.trim()}! What email should we use?`;
-  if (step === 2) return "Great! Now let’s make a password that only you know.";
-  if (step === 3) return "Password checked — and kept private. What kinds of digital things do you love?";
-  if (step === 4) return "One more fun question: where did you first hear about Gicomm?";
-  return `Lovely choices, ${displayNameInput.value.trim()}! Review the policies and you’re nearly in.`;
+  if (step === 2) return "Sweet. Let’s make a password that only you know.";
+  if (step === 3) return "Password sorted (and kept private 🔒). What kinds of digital things are you into?";
+  if (step === 4) return "Quick curiosity: where did you first spot Gicomm?";
+  return `Looking good, ${displayNameInput.value.trim()}! One tiny checkbox and you’re in.`;
 }
 
 function advanceSignupStep() {
@@ -373,6 +379,13 @@ async function submitSignup() {
       signupSubmitButton.hidden = true;
       signupContinueButton.hidden = false;
       signupContinueButton.addEventListener("click", () => window.location.assign(safeNext), { once: true });
+    } else if (dedicatedSignupPage) {
+      addSignupChatMessage("Check your inbox for a quick confirmation link. See you in there! 💌");
+      showMessage("Account created. Confirm your email, then sign in.", "success");
+      signupSubmitButton.hidden = true;
+      signupContinueButton.hidden = false;
+      signupContinueButton.textContent = "Back to sign in";
+      signupContinueButton.addEventListener("click", () => window.location.assign("login.html"), { once: true });
     } else {
       setMode("signin");
       showMessage("Account created. Check your email to confirm it, then sign in.", "success");
@@ -388,10 +401,20 @@ function setMode(nextMode) {
   mode = nextMode;
   document.body.dataset.authMode = mode;
   const isSignup = mode === "signup";
+  if (dedicatedSignupPage) {
+    if (!isSignup) {
+      window.location.assign("login.html");
+      return;
+    }
+    renderSignupStep(signupStep);
+    updateGoogleVisibility();
+    showMessage("");
+    return;
+  }
   const isRecovery = mode === "recovery";
   const isResetRequest = mode === "reset-request";
   form.hidden = isSignup;
-  signupForm.hidden = !isSignup;
+  if (signupForm) signupForm.hidden = !isSignup;
   modeSwitcher.hidden=isRecovery||isResetRequest;
   signInModeButton.classList.toggle("active",!isSignup);
   signUpModeButton.classList.toggle("active",isSignup);
@@ -436,11 +459,11 @@ function setMode(nextMode) {
     control?.classList.remove("is-touched", "is-invalid", "is-valid", "has-value");
   });
   document.querySelector(".auth-row").hidden = isRecovery || isResetRequest;
-  if (isSignup) renderSignupStep(signupStep);
   updateGoogleVisibility();
   forgotLink.hidden = isSignup || isRecovery || isResetRequest;
   signupLink.parentElement.hidden = isRecovery;
-  signupLink.textContent = isSignup ? "Sign in here" : isResetRequest ? "Back to sign in" : "Create an account";
+  signupLink.href = isRecovery || isResetRequest ? "#" : "signup.html";
+  signupLink.textContent = isRecovery || isResetRequest ? "Back to sign in" : "Create an account";
   bottomLabel.textContent = isSignup ? "Already have an account?" : isResetRequest ? "" : "New to Gicomm?";
   submitButton.textContent = isRecovery ? "Update password" :
     isResetRequest ? "Send recovery link" : "Continue";
@@ -517,8 +540,8 @@ authInputs.forEach((input) => {
   });
 });
 
-form.addEventListener("submit", submit);
-signupForm.addEventListener("submit", (event) => {
+form?.addEventListener("submit", submit);
+signupForm?.addEventListener("submit", (event) => {
   event.preventDefault();
   if (signupStep < signupStepPanels.length - 1) {
     advanceSignupStep();
@@ -532,26 +555,26 @@ signupForm.addEventListener("submit", (event) => {
   }
   void submitSignup();
 });
-signupNextButton.addEventListener("click", advanceSignupStep);
-signupBackButton.addEventListener("click", signupStepBack);
+signupNextButton?.addEventListener("click", advanceSignupStep);
+signupBackButton?.addEventListener("click", signupStepBack);
 signupProgressButtons.forEach((button) => {
   button.addEventListener("click", () => {
     const target = Number(button.dataset.signupStep);
     if (target < signupStep) renderSignupStep(target);
   });
 });
-signupCategoryOptions.addEventListener("change", (event) => {
+signupCategoryOptions?.addEventListener("change", (event) => {
   if (event.target.type !== "checkbox") return;
   const selected = signupCategoryOptions.querySelectorAll('input[type="checkbox"]:checked');
   if (selected.length > 3) {
     event.target.checked = false;
-    showSignupStepMessage("Choose up to three favorite categories.");
+    showSignupStepMessage("Three is the limit—pick your top favorites!");
     return;
   }
   showSignupStepMessage("");
 });
-void loadSignupCategories();
-togglePasswordButton.addEventListener("click", () => {
+if (signupCategoryOptions) void loadSignupCategories();
+togglePasswordButton?.addEventListener("click", () => {
   const reveal = passwordInput.type === "password";
   passwordInput.type = reveal ? "text" : "password";
   togglePasswordButton.textContent = reveal ? "Hide" : "Show";
@@ -560,7 +583,7 @@ togglePasswordButton.addEventListener("click", () => {
   passwordInput.closest(".auth-input-control")?.classList.add("is-touched");
   syncAuthFieldState(passwordInput);
 });
-toggleSignupPasswordButton.addEventListener("click", () => {
+toggleSignupPasswordButton?.addEventListener("click", () => {
   const signupPassword = document.querySelector("#signupPassword");
   const reveal = signupPassword.type === "password";
   signupPassword.type = reveal ? "text" : "password";
@@ -570,13 +593,14 @@ toggleSignupPasswordButton.addEventListener("click", () => {
   signupPassword.closest(".auth-input-control")?.classList.add("is-touched");
   refreshAuthFieldStates();
 });
-signInModeButton.addEventListener("click",()=>setMode("signin"));
-signUpModeButton.addEventListener("click",()=>setMode("signup"));
-signupLink.addEventListener("click", (event) => {
+signInModeButton?.addEventListener("click",()=>setMode("signin"));
+signUpModeButton?.addEventListener("click",()=>window.location.assign(signUpModeButton.dataset.href || "signup.html"));
+signupLink?.addEventListener("click", (event) => {
+  if (mode !== "recovery" && mode !== "reset-request") return;
   event.preventDefault();
-  setMode(mode === "signup" || mode === "reset-request" ? "signin" : "signup");
+  setMode("signin");
 });
-forgotLink.addEventListener("click", (event) => {
+forgotLink?.addEventListener("click", (event) => {
   event.preventDefault();
   setMode("reset-request");
 });
@@ -616,8 +640,13 @@ if (authVisual && authArt && !reduceAuthMotion.matches) {
   });
 }
 
-if (mode === "recovery") setMode("recovery");
-else if (params.get("mode") === "signup" || params.get("mode") === "creator") setMode("signup");
+if (dedicatedSignupPage) setMode("signup");
+else if (params.get("mode") === "signup" || params.get("mode") === "creator") {
+  const signupUrl = new URL("signup.html", window.location.href);
+  if (nextPath) signupUrl.searchParams.set("next", safeNext);
+  window.location.replace(signupUrl);
+}
+else if (mode === "recovery") setMode("recovery");
 else setMode("signin");
 void initializeGoogleSignIn();
 

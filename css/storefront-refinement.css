@@ -25,7 +25,7 @@ body.dark.storefront {
 body.storefront {
   width: 100%;
   max-width: 100%;
-  min-width: 320px;
+  min-width: 0;
   margin: 0;
   overflow-x: clip;
   background:
@@ -2421,7 +2421,7 @@ body.dark.storefront .market-how-grid article {
 
 /* Unified compact marketplace frame — header, image banner, content and footer. */
 :root {
-  --gicomm-content-width: 1160px;
+  --gicomm-content-width: 1480px;
   --gicomm-content-gutter: 48px;
 }
 .market-header-marketplace,
@@ -2439,6 +2439,21 @@ body.dark.storefront .market-how-grid article {
   box-sizing: border-box;
   margin-left: auto;
   margin-right: auto;
+}
+/* The sticky header fills the viewport while its contents share the page frame. */
+.market-header-marketplace {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: max(calc(var(--gicomm-content-gutter) / 2), calc((100% - var(--gicomm-content-width)) / 2));
+  box-sizing: border-box;
+  background: var(--market-bg, #fff);
+  border-bottom: 1px solid var(--market-line, #e8e4f1);
+  backdrop-filter: none;
+}
+.market-mobile-nav {
+  background: var(--market-card, #fff);
+  backdrop-filter: none;
 }
 .market-header-marketplace {
   min-height: 72px;
@@ -2745,6 +2760,58 @@ body.dark.storefront .market-how-grid article {
   .market-header-marketplace {
     width:min(1480px,calc(100% - 48px));
     max-width:1480px;
+  }
+}
+
+/* Keep every marketplace section on the same fluid frame at each breakpoint. */
+.market-campaigns,
+.market-value-strip,
+.market-category-section,
+.market-catalog,
+.market-how-section,
+.market-creator,
+.market-faq,
+.market-footer-main,
+.market-footer-bottom {
+  width: min(var(--gicomm-content-width), calc(100% - var(--gicomm-content-gutter)));
+  max-width: var(--gicomm-content-width);
+  box-sizing: border-box;
+  margin-left: auto;
+  margin-right: auto;
+}
+.market-header-marketplace {
+  width: 100%;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+  padding-inline: max(calc(var(--gicomm-content-gutter) / 2), calc((100% - var(--gicomm-content-width)) / 2));
+  box-sizing: border-box;
+  background: var(--market-bg, #fff);
+  border-bottom: 1px solid var(--market-line, #e8e4f1) !important;
+  backdrop-filter: none;
+}
+.market-mobile-nav {
+  background: var(--market-card, #fff);
+  backdrop-filter: none;
+}
+.campaign-art-window { backdrop-filter: none; }
+@media (max-width: 760px) {
+  .campaign-art-orbit,
+  .campaign-art-window,
+  .campaign-art-star {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .campaign-art-orbit,
+  .campaign-art-window,
+  .campaign-art-star,
+  .market-search,
+  .market-header-marketplace,
+  .market-mobile-nav {
+    animation: none !important;
+    transition: none !important;
   }
 }
 @media (min-width: 761px) {

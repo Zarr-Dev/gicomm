@@ -3,26 +3,41 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../login.html", import.meta.url), "utf8");
+const signupHtml = await readFile(new URL("../signup.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../css/auth-refinement.css", import.meta.url), "utf8");
 const script = await readFile(new URL("../js/pages/auth.js", import.meta.url), "utf8");
 
-test("authentication page has unique IDs and all core form controls", () => {
+test("sign-in and signup live on separate pages with unique form controls", () => {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length, "Login page contains duplicate IDs");
-  for (const id of [
-    "loginForm", "displayName", "username", "email", "password", "confirmPassword", "acceptTerms",
-    "togglePassword", "authMessage", "signup", "forgot"
-  ]) {
+  for (const id of ["loginForm", "email", "password", "togglePassword", "authMessage", "signup", "forgot"]) {
     assert.ok(ids.includes(id), "Missing authentication control: " + id);
   }
+  assert.doesNotMatch(html, /id="signupForm"|id="signupPassword"|id="acceptTerms"/);
+  assert.match(html, /href="signup\.html" id="signup"/);
+  assert.match(html, /data-href="signup\.html"/);
+
+  const signupIds = [...signupHtml.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(new Set(signupIds).size, signupIds.length, "Signup page contains duplicate IDs");
+  for (const id of ["signupForm", "displayName", "username", "signupEmail", "signupPassword", "confirmPassword", "acceptTerms"]) {
+    assert.ok(signupIds.includes(id), "Missing signup control: " + id);
+  }
+  assert.match(signupHtml, /data-auth-page="signup"/);
+});
+
+test("signup route is available through both the short Vercel path and static page", async () => {
+  const config = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
+  assert.ok(config.routes.some((route) => route.src === "/signup" && route.dest === "/signup.html"));
 });
 
 test("all credential fields use the refined input control", () => {
-  assert.match(html, /class="auth-input-control"[\s\S]*?id="displayName"/);
-  assert.match(html, /class="auth-input-control"[\s\S]*?id="username"/);
   assert.match(html, /class="auth-input-control"[\s\S]*?id="email"/);
   assert.match(html, /class="auth-input-control auth-password-control"[\s\S]*?id="password"/);
-  assert.match(html, /class="auth-input-control"[\s\S]*?id="confirmPassword"/);
+  assert.match(signupHtml, /class="auth-input-control"[\s\S]*?id="displayName"/);
+  assert.match(signupHtml, /class="auth-input-control"[\s\S]*?id="username"/);
+  assert.match(signupHtml, /class="auth-input-control"[\s\S]*?id="signupEmail"/);
+  assert.match(signupHtml, /class="auth-input-control auth-password-control"[\s\S]*?id="signupPassword"/);
+  assert.match(signupHtml, /class="auth-input-control"[\s\S]*?id="confirmPassword"/);
   assert.match(html, /class="auth-input-icon"/);
   assert.match(html, /class="auth-password-toggle"/);
 });
@@ -30,10 +45,10 @@ test("all credential fields use the refined input control", () => {
 test("signup wizard validates matching twelve-character passwords and mandatory policy consent", () => {
   assert.match(script, /setCustomValidity\(/);
   assert.match(script, /Passwords do not match/);
-  assert.match(html, /id="signupPassword" autocomplete="new-password" minlength="12"/);
+  assert.match(signupHtml, /id="signupPassword" autocomplete="new-password" minlength="12"/);
   assert.match(script, /if \(signupStep === 2\) refreshAuthFieldStates\(\)/);
   assert.match(script, /if \(!validateSignupStep\(\)\) return/);
-  assert.match(html, /id="acceptTerms" type="checkbox" required/);
+  assert.match(signupHtml, /id="acceptTerms" type="checkbox" required/);
 });
 
 test("form controls expose interactive valid and invalid states", () => {
@@ -47,14 +62,14 @@ test("form controls expose interactive valid and invalid states", () => {
 
 test("signup wizard exposes distinct steps while sign-in and recovery controls remain separate", () => {
   assert.match(css, /body\.auth\s+\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
-  assert.match(html, /id="signupForm" class="signup-chat" hidden/);
-  assert.match(html, /data-signup-panel="0"/);
-  assert.match(html, /data-signup-panel="4" hidden/);
-  assert.match(html, /data-signup-panel="5" hidden/);
-  assert.match(html, /data-signup-step="5" aria-label="Step 6: Finish"/);
-  assert.match(html, /id="signupProgress"/);
-  assert.match(html, /id="signupChatTranscript"/);
-  assert.match(html, /id="signupCategoryOptions"/);
+  assert.match(signupHtml, /id="signupForm" class="signup-chat" novalidate/);
+  assert.match(signupHtml, /data-signup-panel="0"/);
+  assert.match(signupHtml, /data-signup-panel="4" hidden/);
+  assert.match(signupHtml, /data-signup-panel="5" hidden/);
+  assert.match(signupHtml, /data-signup-step="5" aria-label="Step 6: Finish"/);
+  assert.match(signupHtml, /id="signupProgress"/);
+  assert.match(signupHtml, /id="signupChatTranscript"/);
+  assert.match(signupHtml, /id="signupCategoryOptions"/);
   assert.match(html, /id="confirmPasswordField" class="auth-field" hidden/);
   assert.match(html, /id="recoveryConfirmPassword"/);
 });
@@ -77,16 +92,14 @@ test("auth visual and field motion respect reduced-motion preference", () => {
   assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?animation:\s*none !important/);
 });
 
-test("Join layout scrolls naturally and never clips signup on short or narrow screens", () => {
+test("signup workspace scrolls naturally and adapts to narrow screens", () => {
   assert.match(css, /html:has\(body\.auth\)\s*\{[^}]*overflow-y:\s*auto/s);
   assert.match(css, /body\.auth\s*\{[^}]*height:\s*auto;[^}]*overflow:\s*visible/s);
-  assert.match(css, /\.auth-page\s*\{[^}]*max-height:\s*none;[^}]*overflow:\s*visible/s);
-  assert.match(css, /\.auth-card\s*\{[^}]*padding:/s);
-  assert.match(css, /@media\s*\(max-width:\s*520px\)/);
-  assert.match(css, /@media\s*\(max-width:\s*520px\)\s*and\s*\(max-height:\s*700px\)/);
-  assert.match(css, /body\.auth\[data-auth-mode="signup"\]/);
-  assert.match(css, /grid-template-areas:[\s\S]*?"name username"[\s\S]*?"submit submit"/);
-  assert.match(css, /body\.auth\[data-auth-mode="signup"\]\s+\.auth-visual\s*\{\s*display:\s*none;/);
+  assert.match(css, /body\.auth-signup-workspace\s*\{[^}]*min-height:\s*100svh/);
+  assert.match(css, /\.signup-workspace-grid\s*\{[^}]*grid-template-columns:/);
+  assert.match(css, /@media\s*\(max-width:\s*760px\)[\s\S]*?\.signup-workspace-grid \.signup-chat-layout/);
+  assert.match(signupHtml, /class="signup-workspace-header"/);
+  assert.match(signupHtml, /class="signup-workspace-footer"/);
 });
 
 test("storefront provides a safe-area-aware bottom navigation on narrow screens", async () => {
@@ -129,8 +142,8 @@ test("signup links versioned policy documents and sends consent versions to the 
   const adapter=await readFile(new URL("../js/adapters/api.js",import.meta.url),"utf8");
   const policyPage=await readFile(new URL("../policies.html",import.meta.url),"utf8");
   const policyScript=await readFile(new URL("../js/pages/policies.js",import.meta.url),"utf8");
-  assert.match(html,/policies\.html#terms/);
-  assert.match(html,/policies\.html#privacy/);
+  assert.match(signupHtml,/policies\.html#terms/);
+  assert.match(signupHtml,/policies\.html#privacy/);
   assert.match(script,/platform\.marketplace\.getSettings\(\)/);
   assert.match(adapter,/accepted_terms: options\.data\?\.accepted_terms === true/);
   assert.match(adapter,/terms_version: options\.data\?\.terms_version \|\| ""/);
@@ -142,19 +155,19 @@ test("signup links versioned policy documents and sends consent versions to the 
 
 test("sign-in accepts email or username while signup collects a unique username", () => {
   assert.match(html, /Email or username/);
-  assert.match(html, /id="username"/);
-  assert.match(html, /id="acceptTerms"/);
+  assert.match(signupHtml, /id="username"/);
+  assert.match(signupHtml, /id="acceptTerms"/);
   assert.match(script, /emailInput\.autocomplete = emailOnlyMode \? "email" : "username"/);
   assert.match(script, /const emailOnlyMode = isResetRequest/);
   assert.match(script, /platform\.auth\.signUp\(/);
   assert.match(script, /favorite_categories: favoriteCategories/);
   assert.match(script, /discovery_source: discoverySource/);
-  assert.match(html, /pattern="\[A-Za-z0-9_\]\+"/);
+  assert.match(signupHtml, /pattern="\[A-Za-z0-9_\]\+"/);
 });
 
 test("login page does not disclose a shared demo account credential", async () => {
   const backend = await readFile(new URL("./db.js", import.meta.url), "utf8");
-  assert.doesNotMatch(html, /demo@gicomm\.test|GicommDemo!2026/);
+  assert.doesNotMatch(html + signupHtml, /demo@gicomm\.test|GicommDemo!2026/);
   assert.doesNotMatch(script, /demo@gicomm\.test|GicommDemo!2026/);
   assert.doesNotMatch(backend, /demo@gicomm\.test|GicommDemo!2026/);
 });

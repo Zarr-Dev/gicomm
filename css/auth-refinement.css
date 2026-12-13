@@ -1,4 +1,4 @@
-/* Gicomm authentication — one-viewport layout for sign-in, signup and recovery. */
+/* Gicomm sign-in and recovery layout; signup uses its own scrollable workspace below. */
 html:has(body.auth) {
   height: 100%;
   overflow: hidden;
@@ -1384,4 +1384,290 @@ body.dark.auth .signup-progress-steps::before { background:#46405d; }
   body.auth[data-auth-mode="signup"] .auth-google-section { display:none !important; }
   body.auth[data-auth-mode="signup"] .signup-chat-panel { max-height:145px; }
   body.auth[data-auth-mode="signup"] .signup-chat-transcript { max-height:68px; }
+}
+
+/* Standalone signup workspace: roomy on desktop, naturally scrollable on phones. */
+html:has(body.auth-signup-workspace) {
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+body.auth-signup-workspace {
+  min-height: 100vh;
+  min-height: 100svh;
+  background: #f7f6fc;
+  color: #29243d;
+}
+body.dark.auth-signup-workspace {
+  background: #11101b;
+  color: #f4f1ff;
+}
+.signup-workspace-shell {
+  width: min(1480px, calc(100% - 48px));
+  min-height: 100vh;
+  min-height: 100svh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.signup-workspace-header {
+  min-height: 74px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  border-bottom: 1px solid #e8e4f1;
+}
+.signup-workspace-header .market-brand {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #29243d;
+  font: 800 21px "Plus Jakarta Sans", sans-serif;
+}
+.signup-workspace-header .market-brand img {
+  width: 35px;
+  height: 35px;
+  object-fit: contain;
+}
+.signup-workspace-header nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2vw, 25px);
+}
+.signup-workspace-header nav a {
+  color: #6d6680;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.signup-workspace-header nav .signup-workspace-signin {
+  padding: 10px 15px;
+  border: 1px solid #ded8ef;
+  border-radius: 11px;
+  background: #fff;
+  color: #5e49bd;
+}
+.signup-workspace-intro {
+  max-width: 820px;
+  padding: clamp(25px, 4vw, 48px) 0 clamp(20px, 3vw, 34px);
+}
+.signup-workspace-kicker {
+  color: #755dd1;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .13em;
+}
+.signup-workspace-intro h1 {
+  margin: 11px 0 9px;
+  color: #29243d;
+  font: 800 clamp(30px, 4.1vw, 52px)/1.12 "Plus Jakarta Sans", sans-serif;
+  letter-spacing: -.045em;
+}
+.signup-workspace-intro p {
+  max-width: 640px;
+  margin: 0;
+  color: #777188;
+  font-size: clamp(13px, 1.35vw, 16px);
+  line-height: 1.65;
+}
+.signup-workspace-grid {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(210px, .28fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: clamp(14px, 2vw, 26px);
+}
+.signup-workspace-aside {
+  min-width: 0;
+  padding: clamp(20px, 2.4vw, 30px);
+  border: 1px solid #e7e2f1;
+  border-radius: 20px;
+  background: linear-gradient(155deg, #f1edff, #fff 75%);
+}
+.signup-workspace-aside-mark {
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #7058d0;
+  color: #fff;
+  font-size: 20px;
+}
+.signup-workspace-aside h2 {
+  margin: 22px 0 12px;
+  color: #30294b;
+  font: 800 clamp(18px, 2vw, 25px)/1.3 "Plus Jakarta Sans", sans-serif;
+}
+.signup-workspace-aside h2 span { color: #7058d0; }
+.signup-workspace-aside > p {
+  margin: 0;
+  color: #777188;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.signup-workspace-aside ul {
+  display: grid;
+  gap: 11px;
+  margin: 24px 0 19px;
+  padding: 0;
+  list-style: none;
+}
+.signup-workspace-aside li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #514a66;
+  font-size: 12px;
+  font-weight: 700;
+}
+.signup-workspace-aside li span {
+  color: #8876d9;
+  font-size: 10px;
+  font-weight: 800;
+}
+.signup-workspace-aside > small {
+  display: block;
+  padding-top: 15px;
+  border-top: 1px solid #e6e1f1;
+  color: #817a94;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.signup-workspace-grid > .signup-chat {
+  min-width: 0;
+  align-content: start;
+  padding: clamp(14px, 2vw, 24px);
+  border: 1px solid #e7e2f1;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 12px 36px rgba(34, 25, 82, .055);
+}
+.signup-workspace-grid .signup-chat-layout {
+  grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+  align-items: stretch;
+  gap: 14px;
+}
+.signup-workspace-grid .signup-chat-panel,
+.signup-workspace-grid .signup-step-card {
+  border-color: #e9e5f1;
+  border-radius: 15px;
+}
+.signup-workspace-grid .signup-chat-panel {
+  min-height: 315px;
+  background: #f8f6ff;
+}
+.signup-workspace-grid .signup-chat-transcript { max-height: 240px; }
+.signup-workspace-grid .signup-chat-message {
+  font-size: 12px;
+  border: 1px solid #efecf5;
+}
+.signup-workspace-grid .signup-chat-message.is-user { border-color: #7058d0; }
+.signup-workspace-grid .signup-step-card {
+  min-height: 315px;
+  align-content: space-between;
+  gap: 18px;
+  padding: clamp(18px, 2.2vw, 28px);
+}
+.signup-workspace-grid .signup-step-panel { gap: 13px; }
+.signup-workspace-grid .signup-step-panel h2 { font-size: clamp(17px, 1.55vw, 21px); }
+.signup-workspace-grid .signup-step-panel > p { font-size: 12px; }
+.signup-workspace-grid .signup-step-panel .auth-field { font-size: 12px; }
+.signup-workspace-grid .signup-step-panel .auth-input-control input { height: 48px; }
+.signup-workspace-grid .signup-preference-status { font-size: 11px; }
+.signup-workspace-grid .signup-category-option,
+.signup-workspace-grid .signup-discovery-options label { font-size: 10px; }
+.signup-workspace-grid .signup-terms { font-size: 12px !important; }
+.signup-workspace-grid .signup-privacy-note { font-size: 11px !important; }
+.signup-workspace-grid .signup-step-message,
+.signup-workspace-grid .auth-message { font-size: 11px; }
+.signup-workspace-footer {
+  min-height: 64px;
+  margin-top: auto;
+  padding: 18px 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #89839b;
+  font-size: 10px;
+}
+body.dark.auth-signup-workspace .signup-workspace-header { border-color: #343149; }
+body.dark.auth-signup-workspace .signup-workspace-header .market-brand,
+body.dark.auth-signup-workspace .signup-workspace-intro h1 { color: #f4f1ff; }
+body.dark.auth-signup-workspace .signup-workspace-header nav a { color: #c2bdd3; }
+body.dark.auth-signup-workspace .signup-workspace-header nav .signup-workspace-signin,
+body.dark.auth-signup-workspace .signup-workspace-grid > .signup-chat {
+  border-color: #39344e;
+  background: #1d1a2b;
+}
+body.dark.auth-signup-workspace .signup-workspace-intro p,
+body.dark.auth-signup-workspace .signup-workspace-aside > p,
+body.dark.auth-signup-workspace .signup-workspace-aside > small,
+body.dark.auth-signup-workspace .signup-workspace-footer { color: #aaa4bd; }
+body.dark.auth-signup-workspace .signup-workspace-aside {
+  border-color: #39344e;
+  background: linear-gradient(155deg, #252139, #1d1a2b 75%);
+}
+body.dark.auth-signup-workspace .signup-workspace-aside h2,
+body.dark.auth-signup-workspace .signup-workspace-aside li { color: #eeeaff; }
+body.dark.auth-signup-workspace .signup-workspace-aside > small { border-color: #39344e; }
+body.dark.auth-signup-workspace .signup-workspace-grid .signup-chat-panel {
+  border-color: #39344e;
+  background: #221f32;
+}
+body.dark.auth-signup-workspace .signup-workspace-grid .signup-step-card {
+  border-color: #39344e;
+  background: #1d1a2b;
+}
+body.dark.auth-signup-workspace .signup-workspace-grid .signup-chat-message:not(.is-user) {
+  border-color: #3c3653;
+  background: #28243a;
+  color: #d6d1e6;
+}
+@media (max-width: 900px) {
+  .signup-workspace-shell { width: min(calc(100% - 36px), 760px); }
+  .signup-workspace-header { min-height: 64px; }
+  .signup-workspace-intro { padding-block: 25px 20px; }
+  .signup-workspace-grid { grid-template-columns: minmax(0, 1fr); }
+  .signup-workspace-aside { display: none; }
+  .signup-workspace-grid .signup-chat-layout {
+    grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+  }
+}
+@media (max-width: 760px) {
+  .signup-workspace-shell { width: min(calc(100% - 28px), 620px); }
+  .signup-workspace-grid > .signup-chat { padding: 12px; }
+  .signup-workspace-grid .signup-chat-layout { grid-template-columns: minmax(0, 1fr); }
+  .signup-workspace-grid .signup-chat-panel { min-height: 0; max-height: 195px; }
+  .signup-workspace-grid .signup-chat-transcript { max-height: 120px; }
+  .signup-workspace-grid .signup-step-card { min-height: 0; padding: 17px; }
+  .signup-workspace-grid .signup-category-options { max-height: 160px; }
+}
+@media (max-width: 480px) {
+  .signup-workspace-shell { width: min(calc(100% - 24px), 440px); }
+  .signup-workspace-header { min-height: 58px; }
+  .signup-workspace-header .market-brand { font-size: 18px; }
+  .signup-workspace-header .market-brand img { width: 31px; height: 31px; }
+  .signup-workspace-header nav { gap: 9px; }
+  .signup-workspace-header nav a:first-child { display: none; }
+  .signup-workspace-header nav a { font-size: 10px; }
+  .signup-workspace-header nav .signup-workspace-signin { padding: 8px 10px; white-space: nowrap; }
+  .signup-workspace-header nav .signup-workspace-signin span { display: none; }
+  .signup-workspace-intro { padding-block: 22px 16px; }
+  .signup-workspace-intro h1 { font-size: clamp(27px, 8vw, 34px); }
+  .signup-workspace-intro p { font-size: 12px; }
+  .signup-workspace-grid .signup-chat-heading { min-height: 50px; }
+  .signup-workspace-grid .signup-chat-message { font-size: 10px; }
+  .signup-workspace-grid .signup-step-card { padding: 14px; }
+  .signup-workspace-grid .signup-step-panel h2 { font-size: 16px; }
+  .signup-workspace-grid .signup-step-panel > p { font-size: 10px; }
+  .signup-workspace-grid .signup-step-panel .auth-input-control input { height: 44px; }
+  .signup-workspace-grid .signup-discovery-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .signup-workspace-footer { flex-direction: column; font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signup-workspace-grid *,
+  .signup-workspace-header nav a { transition: none !important; animation: none !important; }
 }
