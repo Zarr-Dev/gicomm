@@ -49,7 +49,6 @@ test("native hidden fields stay hidden despite auth field display styling", () =
   assert.match(html, /id="usernameField" class="auth-field" hidden/);
   assert.match(html, /id="confirmPasswordField" class="auth-field" hidden/);
   assert.match(html, /id="termsField" class="auth-terms" hidden/);
-  assert.match(script, /demoAccount\.hidden = isSignup \|\| isRecovery \|\| isResetRequest/);
 });
 
 test("auth visual uses orbit, floating cards, sparkles and pointer parallax", () => {
@@ -72,11 +71,26 @@ test("auth visual and field motion respect reduced-motion preference", () => {
 
 test("Join layout scrolls naturally and never clips signup on short or narrow screens", () => {
   assert.match(css, /html:has\(body\.auth\)\s*\{[^}]*overflow-y:\s*auto/s);
-  assert.match(css, /body\.auth\s*\{[^}]*height:\s*auto;[^}]*overflow-y:\s*auto/s);
+  assert.match(css, /body\.auth\s*\{[^}]*height:\s*auto;[^}]*overflow:\s*visible/s);
   assert.match(css, /\.auth-page\s*\{[^}]*max-height:\s*none;[^}]*overflow:\s*visible/s);
   assert.match(css, /\.auth-card\s*\{[^}]*padding:/s);
   assert.match(css, /@media\s*\(max-width:\s*520px\)/);
+  assert.match(css, /@media\s*\(max-width:\s*520px\)\s*and\s*\(max-height:\s*700px\)/);
   assert.match(css, /body\.auth\[data-auth-mode="signup"\]/);
+});
+
+test("storefront provides a safe-area-aware bottom navigation on narrow screens", async () => {
+  const storefront = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const storefrontCss = await readFile(new URL("../css/storefront-refinement.css", import.meta.url), "utf8");
+  assert.match(storefront, /<nav class="market-mobile-nav" aria-label="Mobile navigation">/);
+  assert.match(storefront, /href="#catalog"/);
+  assert.match(storefront, /href="dashboard\.html\?tab=Saved"/);
+  assert.match(storefrontCss, /\.market-mobile-nav\s*\{[^}]*position:\s*fixed/s);
+  assert.match(storefrontCss, /env\(safe-area-inset-bottom\)/);
+  assert.match(storefrontCss, /@media\s*\(max-width:\s*760px\)/);
+  const marketplaceScript = await readFile(new URL("../js/pages/marketplace.js", import.meta.url), "utf8");
+  assert.match(marketplaceScript, /syncMobileNavigation/);
+  assert.match(marketplaceScript, /addEventListener\("hashchange"/);
 });
 
 test("Google sign-in integration requests a server nonce and posts a credential", () => {
@@ -125,12 +139,11 @@ test("sign-in accepts email or username while signup collects a unique username"
   assert.match(script, /\/\^\[a-z0-9_\]\{3,30\}\$/);
 });
 
-test("login offers a persistent demo account that fills the credential fields", () => {
-  assert.match(html, /id="demoAccount"/);
-  assert.match(html, /demo@gicomm\.test/);
-  assert.match(html, /GicommDemo!2026/);
-  assert.match(script, /fillDemoAccount/);
-  assert.match(css, /\.auth-demo/);
+test("login page does not disclose a shared demo account credential", async () => {
+  const backend = await readFile(new URL("./db.js", import.meta.url), "utf8");
+  assert.doesNotMatch(html, /demo@gicomm\.test|GicommDemo!2026/);
+  assert.doesNotMatch(script, /demo@gicomm\.test|GicommDemo!2026/);
+  assert.doesNotMatch(backend, /demo@gicomm\.test|GicommDemo!2026/);
 });
 
 test("backend login throttling uses visitor IP behind the trusted Vercel gateway", async () => {

@@ -1,39 +1,30 @@
-# Gicomm P0 provider-neutral architecture
+# Gicomm backend and Supabase integration readiness
 
 ## Goal
 
-Build the first marketplace foundation without activating a backend vendor. The application must keep UI modules separate from authentication, database, storage, and privileged-function providers so a production backend can be introduced later without rewriting each page.
+Keep UI modules separate from authentication, database, storage, and privileged-function providers. The active P0 runtime uses the Node.js API and SQLite; Supabase can be introduced behind the same boundary without rewriting page modules.
 
-## Current runtime boundary
+## Active runtime
 
-\`js/core/platform.js\` is the single provider-selection point. It currently selects \`js/adapters/local-demo.js\`. Pages import the platform boundary, not the Supabase SDK.
+\`js/core/platform.js\` is the single provider-selection point. The current runtime selects \`js/adapters/api.js\`, which calls the same-origin Node.js API. The API uses SQLite and enforces authentication, ownership, and roles on the server. Page modules must continue to use the platform boundary.
 
-\`js/core/contracts.js\` documents the required provider surface. A future production adapter must preserve the application-facing behavior while enforcing server-side security.
+\`js/core/contracts.js\` and the API adapter define the application-facing provider surface. The previous browser-only local-demo description is historical and does not describe the active runtime.
 
-## P0 domains
+## Current domains
 
 1. **Identity:** Buyer/Seller registration, sign-in, session read, sign-out, profile context.
 2. **Authorization:** Buyer, Seller, and Admin experiences; public registration cannot create an Admin.
 3. **Catalog:** published product list, category/type taxonomy, filters, search, sorting.
 4. **Product detail:** only published products are visible to public visitors.
-5. **Seller identity:** explicit Seller account type; Seller Studio creates seller-owned draft product records and submits drafts to the review queue.
-6. **Admin foundation:** product create/edit/status, taxonomy management, user directory, role safety constraints.
-7. **Security design:** provider isolation, no secret keys in browser code, production authorization requirements and test matrix.
+5. **Seller access:** Buyers apply for Seller access; Admin review controls promotion.
+6. **Admin foundation:** product moderation, taxonomy, banner and policy settings, user directory, audit events, and single-Admin provisioning.
+7. **Security:** the Node API owns authorization and data filtering; no service-role or secret key belongs in browser code.
 
-## Local demo limitations
+## Current limitations
 
-The active adapter is intentionally browser-only:
+Checkout, payment, email recovery, private downloads, and product-file uploads are not active. The app needs the persistent SQLite volume and trusted proxy configuration described in \`p0-backend.md\` and \`vercel-production-runbook.md\`.
 
-- Data lives in \`sessionStorage\` and is isolated to the current tab session.
-- The seeded Admin account is public demo data.
-- Client-side password hashing is only a demonstration convenience; it does not make browser authentication secure.
-- Route checks and the demo role claim are not security boundaries.
-- File upload, email recovery, payment, and downloads are disabled.
-- Never enter real personal credentials or customer data.
-
-This mode is unsuitable for production, public account creation, payments, or handling private files.
-
-## Future Supabase adapter mapping
+## Supabase integration plan
 
 | Application concern | Planned Supabase responsibility |
 |---|---|
@@ -47,9 +38,11 @@ This mode is unsuitable for production, public account creation, payments, or ha
 | Binary assets | Private Storage buckets with short-lived authorized URLs |
 | Privileged Admin operations | Edge Functions or an equivalent trusted server |
 
-Supabase must not be imported into page modules. Provider configuration, SDK initialization, network calls, and error normalization belong inside the future adapter.
+The existing \`config/supabase.js\` contains the project's URL and public publishable key; these are browser-visible identifiers, not service credentials. Supabase is not contacted by the active app. SQL files under \`supabase/migrations\` are an existing migration history, not an instruction to replay it.
 
-## Security requirements before production
+When switching providers, implement and test the Supabase adapter behind \`js/core/platform.js\` and preserve the current port. Keep SDK initialization, config loading, network calls, and error normalization inside that adapter. Verify the live schema, migration ledger, grants, RLS, Storage policies, Auth callbacks, and edge functions first. Never apply the historical migrations to the existing project again; add only reviewed, forward-only migrations when a proven schema change is needed.
+
+## Security requirements
 
 - Enforce authorization on the server/database, not by hiding links or checking JavaScript role fields.
 - Use trusted claims for Admin authorization; never derive Admin privileges from public signup fields or user-editable metadata.
@@ -57,24 +50,23 @@ Supabase must not be imported into page modules. Provider configuration, SDK ini
 - Keep service-role/secret keys out of frontend code and Git.
 - Enforce ownership, status transitions, slug uniqueness, and input constraints on trusted paths.
 - Protect the sole/primary Admin bootstrap and audit all privileged operations.
-- Add rate limits, email verification, password recovery, session revocation, abuse monitoring, and an incident/rollback plan.
+- Configure and test rate limits, email verification, password recovery, session revocation, abuse monitoring, and an incident/rollback plan.
 - Validate actual file signatures and scan untrusted uploads before accepting public Seller files.
 
 ## Migration safety
 
 The repository contains historical migrations 001–008 (including 004.1). Treat them as immutable. Before future integration, compare the actual live schema, grants, RLS policies, storage policies, and migration ledger. Add a new forward-only migration only when a specific schema gap is proven.
 
-## P0 acceptance checklist
+## Verification checklist
 
-- [ ] Buyer registration and sign-in work in local demo mode.
-- [ ] Seller registration creates Seller identity, not Admin.
+- [ ] Buyer registration and sign-in use the trusted Node API.
+- [ ] Public registration cannot create an Admin.
 - [ ] Signed-out visitors can browse only published products.
 - [ ] Product detail rejects missing, invalid, unpublished, and unknown IDs.
 - [ ] Wishlist requires a signed-in user.
-- [ ] Dashboard requires a session.
-- [ ] Seller can create a draft listing and submit it for Admin review.
-- [ ] Admin UI requires the demo Admin identity and is clearly marked non-production.
-- [ ] Admin can manage products and taxonomy in the demo adapter.
+- [ ] Dashboard requires a server-validated session.
+- [ ] Seller application and Admin review enforce role transitions.
+- [ ] Admin is provisioned only through operator-controlled configuration.
 - [ ] Admin cannot promote a second Admin or change its own role.
-- [ ] No active page imports or initializes the Supabase SDK; the dormant client file is absent from this branch.
+- [ ] Supabase adapter is not active until the provider mapping and live policies are verified.
 - [ ] No checkout, payment, download, or file-upload workflow is advertised as active.

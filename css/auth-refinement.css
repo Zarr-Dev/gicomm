@@ -839,3 +839,87 @@ body.dark.auth .auth-card {
   .auth-note { display:flex; }
   .auth-note { display:block; }
 }
+
+/* Keep one document scroll owner so short mobile viewports never clip the form. */
+html:has(body.auth) {
+  height: auto;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+body.auth {
+  height: auto;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: visible;
+  overscroll-behavior-y: auto;
+}
+.auth-page {
+  width: min(1240px,100%);
+  height: auto;
+  min-height: 100vh;
+  min-height: 100svh;
+  max-height: none;
+  grid-template-columns: minmax(0,1fr) minmax(380px,.92fr);
+  align-items: center;
+  overflow: visible;
+}
+.auth-visual {
+  min-height: min(650px,calc(100svh - 64px));
+  background: linear-gradient(145deg,#39266f,#6249c6 58%,#8a6be8);
+}
+.auth-visual-copy {
+  max-width: 490px;
+  margin: auto;
+  padding: 28px 0;
+}
+.auth-visual-art {
+  display: none;
+}
+@media (max-width: 900px) {
+  .auth-page {
+    width: min(100%,620px);
+    min-height: 100vh;
+    min-height: 100svh;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  .auth-visual {
+    min-height: 44px;
+    background: transparent;
+  }
+  .auth-main {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+}
+@media (max-height: 760px) {
+  .auth-visual { min-height: 0; }
+  .auth-visual-copy { padding-block: 14px; }
+  .auth-visual-copy h2 { font-size: clamp(28px,3.8vw,42px); }
+  .auth-card { padding-block: 20px; }
+}
+@media (max-width: 520px) and (max-height: 700px) {
+  .auth-page { padding-block: 8px; }
+  .auth-visual { flex-basis: 34px; height: 34px; min-height: 34px; }
+  .auth-card { padding: 14px; }
+  .auth-card-top { margin-bottom: 8px; }
+  .auth-heading h1 { font-size: 26px; }
+  .auth-heading > .muted { margin: 4px 0 8px; font-size: 11px; }
+  .auth-mode-switch { margin-bottom: 8px; }
+  .auth-form { gap: 7px; }
+  .auth-field { gap: 4px; }
+  .auth-input-control input { height: 40px; }
+  .auth-submit { height: 41px; }
+  .auth-google-section { margin-top: 5px; }
+  .auth-google-section .auth-divider { margin: 6px 0 5px; }
+  .auth-google-button { min-height: 38px; }
+  .auth-google-hint,
+  .auth-divider,
+  .auth-note,
+  .auth-footer { display: none !important; }
+  .auth-bottom { margin-top: 7px; }
+}

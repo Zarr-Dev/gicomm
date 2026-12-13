@@ -291,6 +291,16 @@ seedCatalog();
 
 db.prepare("UPDATE users SET role='buyer' WHERE role='seller' AND id NOT IN (SELECT user_id FROM seller_applications WHERE status='approved')").run();
 
+const disableLegacyDemoAccount = db.transaction(() => {
+  const result = db.prepare("UPDATE users SET is_active=0 WHERE id=? AND role<>'admin'")
+    .run("00000000-0000-4000-8000-000000000001");
+  if (result.changes) {
+    db.prepare("DELETE FROM sessions WHERE user_id=?")
+      .run("00000000-0000-4000-8000-000000000001");
+  }
+});
+disableLegacyDemoAccount();
+
 const seedCampaignTemplates = db.transaction(() => {
   const seeded = db.prepare("SELECT value FROM app_meta WHERE key='campaign_templates_seeded'").get();
   if (seeded) return;
@@ -301,28 +311,6 @@ const seedCampaignTemplates = db.transaction(() => {
   db.prepare("INSERT INTO app_meta (key,value) VALUES ('campaign_templates_seeded','1')").run();
 });
 seedCampaignTemplates();
-
-const seedDemoAccount = db.transaction(() => {
-  const id = "00000000-0000-4000-8000-000000000001";
-  const email = "demo@gicomm.test";
-  const existing = db.prepare("SELECT id FROM users WHERE id=? OR email=?").get(id,email);
-  if (existing) {
-    db.prepare(`UPDATE users SET role=CASE
-        WHEN role='admin' THEN 'admin'
-        WHEN EXISTS (SELECT 1 FROM seller_applications WHERE user_id=? AND status='approved') THEN 'seller'
-        ELSE 'buyer' END,
-        display_name='Gicomm Demo Buyer' WHERE id=?`)
-      .run(existing.id,existing.id);
-    if(existing.id===id) db.prepare("UPDATE profiles SET display_name='Gicomm Demo Buyer',updated_at=? WHERE id=?").run(timestamp(),id);
-    return;
-  }
-  const created = timestamp();
-  db.prepare("INSERT INTO users (id,email,password_hash,display_name,role,is_active,created_at) VALUES (?,?,?,?, 'buyer',1,?)")
-    .run(id,email,hashPassword("GicommDemo!2026"),"Gicomm Demo Buyer",created);
-  db.prepare("INSERT INTO profiles (id,username,display_name,bio,website_url,created_at,updated_at) VALUES (?,?,?,?,?,?,?)")
-    .run(id,"gicomm_demo","Gicomm Demo Buyer","Demo Buyer account for exploring Gicomm.","https://gicomm.test",created,created);
-});
-seedDemoAccount();
 
 export function hashPassword(password) {
   const salt = randomBytes(16);

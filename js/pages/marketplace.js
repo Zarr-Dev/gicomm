@@ -52,6 +52,19 @@ const state = {
 };
 
 const el = (id) => document.getElementById(id);
+const mobileNavLinks = [...document.querySelectorAll(".market-mobile-nav-link")];
+function syncMobileNavigation() {
+  const activeHash = window.location.hash || "#home";
+  mobileNavLinks.forEach((link) => {
+    const active = link.getAttribute("href") === activeHash;
+    link.classList.toggle("is-active", active);
+    if (active) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+}
+window.addEventListener("hashchange", syncMobileNavigation);
+syncMobileNavigation();
+
 const normalizeSearch=(value="")=>String(value).normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("id-ID").replace(/\s+/g," ").trim();
 const escapeHTML = (value="") => String(value).replace(/[&<>"']/g,(c)=>({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"

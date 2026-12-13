@@ -94,6 +94,11 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(adminLogin.payload.data.user.app_metadata.role, "admin");
   const adminCookie = adminLogin.cookie;
   assert.ok(adminCookie);
+  const removedSharedDemo = await jsonRequest("/api/auth/login", {
+    method: "POST",
+    body: { email: "demo@gicomm.test", password: "GicommDemo!2026" },
+  });
+  assert.equal(removedSharedDemo.response.status, 401);
 
   const marketplaceSettings=await jsonRequest("/api/marketplace/settings");
   assert.equal(marketplaceSettings.response.status,200);
@@ -142,21 +147,22 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(duplicateUsername.response.status, 409);
   assert.equal(duplicateUsername.payload.error.code, "USERNAME_EXISTS");
 
-  const demoLogin = await jsonRequest("/api/auth/login", {
+  const buyerProfileLogin = await jsonRequest("/api/auth/login", {
     method: "POST",
-    body: { email: "demo@gicomm.test", password: "GicommDemo!2026" },
+    body: { email: "buyer-test@example.test", password: "Gicomm-Buyer-Test-2026!" },
   });
-  assert.equal(demoLogin.response.status, 200);
-  assert.equal(demoLogin.payload.data.user.app_metadata.role, "buyer");
-  const demoCookie = demoLogin.cookie;
+  assert.equal(buyerProfileLogin.response.status, 200);
+  assert.equal(buyerProfileLogin.payload.data.user.app_metadata.role, "buyer");
+  assert.equal(buyerProfileLogin.payload.data.user.email, "buyer-test@example.test");
+  const buyerLoginCookie = buyerProfileLogin.cookie;
 
-  const demoProfileUpdate = await jsonRequest("/api/profile/" + demoLogin.payload.data.user.id, {
+  const buyerProfileUpdate = await jsonRequest("/api/profile/" + buyerProfileLogin.payload.data.user.id, {
     method: "PATCH",
-    cookie: demoCookie,
-    body: { display_name: "Gicomm Demo Creator", bio: "Persistent demo profile.", website_url: "https://example.test" },
+    cookie: buyerLoginCookie,
+    body: { display_name: "Buyer Test", bio: "Profile update through an authenticated session.", website_url: "https://example.test" },
   });
-  assert.equal(demoProfileUpdate.response.status, 200);
-  assert.equal(demoProfileUpdate.payload.data.bio, "Persistent demo profile.");
+  assert.equal(buyerProfileUpdate.response.status, 200);
+  assert.equal(buyerProfileUpdate.payload.data.bio, "Profile update through an authenticated session.");
 
   const categories = await jsonRequest("/api/data/categories", {
     method: "POST",
@@ -318,9 +324,15 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   });
   assert.equal(beforeApproval.payload.data.length, 0);
 
+  const catalogBuyer = await jsonRequest("/api/auth/register", {
+    method: "POST",
+    body: { email: "catalog-buyer@example.test", password: "Gicomm-Catalog-Buyer-2026!", display_name: "Catalog Buyer", username: "catalog_buyer", ...consent },
+  });
+  assert.equal(catalogBuyer.response.status, 201);
+
   const buyerAttempt = await jsonRequest("/api/data/products", {
     method: "POST",
-    cookie: demoCookie,
+    cookie: catalogBuyer.cookie,
     body: { action: "update", payload: { status: "published" }, filters: [{ column: "id", op: "eq", value: productId }] },
   });
   assert.equal(buyerAttempt.response.status, 403);

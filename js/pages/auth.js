@@ -146,24 +146,6 @@ async function initializeGoogleSignIn() {
 
 const authInputs = [...form.querySelectorAll(".auth-input-control input")];
 
-const demoAccount = document.querySelector("#demoAccount");
-if (demoAccount) {
-  const fillDemoAccount = () => {
-    emailInput.value = "demo@gicomm.test";
-    passwordInput.value = "GicommDemo!2026";
-    syncAuthFieldState(emailInput);
-    syncAuthFieldState(passwordInput);
-    showMessage("Demo account credentials filled. Continue to sign in.", "success");
-  };
-  demoAccount.addEventListener("click", fillDemoAccount);
-  demoAccount.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      fillDemoAccount();
-    }
-  });
-}
-
 function syncAuthFieldState(input) {
   const control = input.closest(".auth-input-control");
   if (!control) return;
@@ -198,7 +180,6 @@ function setMode(nextMode) {
   const isSignup = mode === "signup";
   const isRecovery = mode === "recovery";
   const isResetRequest = mode === "reset-request";
-  demoAccount.hidden = isSignup || isRecovery || isResetRequest;
   modeSwitcher.hidden=isRecovery||isResetRequest;
   signInModeButton.classList.toggle("active",!isSignup);
   signUpModeButton.classList.toggle("active",isSignup);
