@@ -34,6 +34,12 @@ db.exec(`
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS user_onboarding (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    favorite_categories_json TEXT NOT NULL DEFAULT '[]',
+    discovery_source TEXT NOT NULL DEFAULT '',
+    completed_at TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS categories (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,

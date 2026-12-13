@@ -172,6 +172,30 @@ function validatePolicyConsent(body) {
   }
   return settings;
 }
+function validateOnboardingPreferences(body) {
+  const favoriteCategories=body.favorite_categories===undefined?[]:body.favorite_categories;
+  if(!Array.isArray(favoriteCategories)||favoriteCategories.length>3||
+    favoriteCategories.some((slug)=>typeof slug!=="string"||!/^[a-z0-9-]{1,80}$/.test(slug))) {
+    throw new HttpError(400,"Choose up to three valid favorite categories.","INVALID_ONBOARDING_PREFERENCES");
+  }
+  const uniqueFavoriteCategories=[...new Set(favoriteCategories)];
+  if(uniqueFavoriteCategories.length!==favoriteCategories.length) {
+    throw new HttpError(400,"Favorite categories must not contain duplicates.","INVALID_ONBOARDING_PREFERENCES");
+  }
+  if(uniqueFavoriteCategories.length) {
+    const placeholders=uniqueFavoriteCategories.map(()=>"?").join(",");
+    const activeCategories=db.prepare("SELECT slug FROM categories WHERE is_active=1 AND slug IN ("+placeholders+")")
+      .all(...uniqueFavoriteCategories).map((category)=>category.slug);
+    if(activeCategories.length!==uniqueFavoriteCategories.length) {
+      throw new HttpError(400,"Choose active marketplace categories only.","INVALID_ONBOARDING_PREFERENCES");
+    }
+  }
+  const discoverySource=body.discovery_source===undefined?"":body.discovery_source;
+  if(typeof discoverySource!=="string"||!["","search_engine","social_media","friend","creator","other"].includes(discoverySource)) {
+    throw new HttpError(400,"Choose a valid discovery source.","INVALID_ONBOARDING_PREFERENCES");
+  }
+  return {favoriteCategories:uniqueFavoriteCategories,discoverySource};
+}
 function slugify(value) {
   return String(value||"").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,140);
 }
@@ -333,6 +357,7 @@ function signInGoogleUser(res,profile,body={}) {
     } else {
       if(marketplaceSetting("buyer_registration_enabled")==="0") throw new HttpError(503,"New account registration is currently closed.","REGISTRATION_CLOSED");
       const settings=validatePolicyConsent(body);
+      const {favoriteCategories,discoverySource}=validateOnboardingPreferences(body);
       const id=randomUUID();
       const displayName=profile.name||profile.email.split("@")[0]||"Gicomm user";
       const username=slugify(profile.email.split("@")[0]).slice(0,28)+"-"+id.slice(0,6);
@@ -342,6 +367,8 @@ function signInGoogleUser(res,profile,body={}) {
           .run(id,profile.email,hashPassword(randomPassword),displayName,created,profile.sub);
         db.prepare("INSERT INTO profiles (id,username,display_name,bio,website_url,created_at,updated_at) VALUES (?,?,?,'','',?,?)")
           .run(id,username,displayName,created,created);
+        db.prepare("INSERT INTO user_onboarding (user_id,favorite_categories_json,discovery_source,completed_at) VALUES (?,?,?,?)")
+          .run(id,JSON.stringify(favoriteCategories),discoverySource,created);
         const accept=db.prepare("INSERT INTO policy_acceptances (user_id,policy_key,policy_version,accepted_at) VALUES (?,?,?,?)");
         accept.run(id,"terms",settings.terms_version,created);
         accept.run(id,"privacy",settings.privacy_version,created);
@@ -715,11 +742,14 @@ async function authRoute(req,res,url,user){
     if(password.length<12) throw new HttpError(400,"Use a password with at least 12 characters.");
     if(displayName.length<2||displayName.length>80) throw new HttpError(400,"Full name must be 2–80 characters.");
     if(!/^[a-z0-9_]{3,30}$/.test(username)) throw new HttpError(400,"Username must be 3–30 characters and may contain only letters, numbers, or underscores.");
+    const {favoriteCategories,discoverySource}=validateOnboardingPreferences(body);
     const id=randomUUID(),created=now();
     try{
       db.transaction(()=>{
         db.prepare("INSERT INTO users (id,email,password_hash,display_name,role,is_active,created_at) VALUES (?,?,?,?,?,1,?)").run(id,email,hashPassword(password),displayName,role,created);
         db.prepare("INSERT INTO profiles (id,username,display_name,bio,website_url,created_at,updated_at) VALUES (?,?,?,'','',?,?)").run(id,username,displayName,created,created);
+        db.prepare("INSERT INTO user_onboarding (user_id,favorite_categories_json,discovery_source,completed_at) VALUES (?,?,?,?)")
+          .run(id,JSON.stringify(favoriteCategories),discoverySource,created);
         const accept=db.prepare("INSERT INTO policy_acceptances (user_id,policy_key,policy_version,accepted_at) VALUES (?,?,?,?)");
         accept.run(id,"terms",settings.terms_version,created);
         accept.run(id,"privacy",settings.privacy_version,created);
@@ -918,7 +948,13 @@ async function api(req,res,url){
     requireUser(user);
     const id=url.pathname.slice("/api/profile/".length);
     if(id!==user.id&&user.role!=="admin") throw new HttpError(403,"Profil pribadi hanya dapat dibaca pemiliknya.");
-    const data=db.prepare("SELECT id,username,display_name,avatar_path,bio,website_url,created_at,updated_at FROM profiles WHERE id=?").get(id);
+    const profile=db.prepare("SELECT id,username,display_name,avatar_path,bio,website_url,created_at,updated_at FROM profiles WHERE id=?").get(id);
+    const onboarding=db.prepare("SELECT favorite_categories_json,discovery_source FROM user_onboarding WHERE user_id=?").get(id);
+    const data=profile?{
+      ...profile,
+      favorite_categories:onboarding?JSON.parse(onboarding.favorite_categories_json):[],
+      discovery_source:onboarding?.discovery_source||"",
+    }:null;
     return send(res,200,{data:data||null});
   }
   const profileUpdateMatch=url.pathname.match(/^\/api\/profile\/([a-z0-9-]{1,80})$/i);

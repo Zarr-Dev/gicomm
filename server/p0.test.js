@@ -133,13 +133,41 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(unconsentedRegister.response.status,400);
   assert.equal(unconsentedRegister.payload.error.code,"POLICY_CONSENT_REQUIRED");
 
+  const invalidOnboardingRegister=await jsonRequest("/api/auth/register",{
+    method:"POST",
+    body:{
+      email:"invalid-onboarding@example.test",
+      password:"Gicomm-Invalid-Onboarding-2026!",
+      display_name:"Invalid Onboarding",
+      username:"invalid_onboarding",
+      favorite_categories:["not-a-real-category"],
+      discovery_source:"unknown",
+      ...consent,
+    },
+  });
+  assert.equal(invalidOnboardingRegister.response.status,400);
+  assert.equal(invalidOnboardingRegister.payload.error.code,"INVALID_ONBOARDING_PREFERENCES");
+
   const buyerRegister = await jsonRequest("/api/auth/register", {
     method: "POST",
-    body: { email: "buyer-test@example.test", password: "Gicomm-Buyer-Test-2026!", display_name: "Buyer Test", username: "buyer_test", account_type: "seller", ...consent },
+    body: {
+      email: "buyer-test@example.test",
+      password: "Gicomm-Buyer-Test-2026!",
+      display_name: "Buyer Test",
+      username: "buyer_test",
+      account_type: "seller",
+      favorite_categories:["applications","design-assets"],
+      discovery_source:"social_media",
+      ...consent,
+    },
   });
   assert.equal(buyerRegister.response.status, 201);
   assert.equal(buyerRegister.payload.data.user.app_metadata.role, "buyer");
   const buyerCookie = buyerRegister.cookie;
+  const buyerOnboarding=await jsonRequest("/api/profile/"+buyerRegister.payload.data.user.id,{cookie:buyerCookie});
+  assert.equal(buyerOnboarding.response.status,200);
+  assert.deepEqual(buyerOnboarding.payload.data.favorite_categories,["applications","design-assets"]);
+  assert.equal(buyerOnboarding.payload.data.discovery_source,"social_media");
   const duplicateUsername = await jsonRequest("/api/auth/register", {
     method: "POST",
     body: { email: "another-buyer@example.test", password: "Gicomm-Another-Buyer-2026!", display_name: "Another Buyer", username: "buyer_test", ...consent },
@@ -329,6 +357,8 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
     body: { email: "catalog-buyer@example.test", password: "Gicomm-Catalog-Buyer-2026!", display_name: "Catalog Buyer", username: "catalog_buyer", ...consent },
   });
   assert.equal(catalogBuyer.response.status, 201);
+  const privateOnboarding=await jsonRequest("/api/profile/"+buyerRegister.payload.data.user.id,{cookie:catalogBuyer.cookie});
+  assert.equal(privateOnboarding.response.status,403);
 
   const buyerAttempt = await jsonRequest("/api/data/products", {
     method: "POST",

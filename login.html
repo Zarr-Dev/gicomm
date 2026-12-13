@@ -66,24 +66,6 @@
         <p id="authMessage" class="auth-message" role="status" aria-live="polite" hidden></p>
 
         <form id="loginForm" class="auth-form">
-          <label id="displayNameField" class="auth-field" hidden>
-            <span>Full name</span>
-            <div class="auth-input-control">
-              <span class="auth-input-icon" aria-hidden="true">✧</span>
-              <input id="displayName" autocomplete="name" maxlength="80" placeholder="Your full name" type="text">
-            </div>
-          </label>
-
-          <label id="usernameField" class="auth-field" hidden>
-            <span>Username</span>
-            <div class="auth-input-control">
-              <span class="auth-input-icon" aria-hidden="true">@</span>
-              <input id="username" autocomplete="username" minlength="3" maxlength="30"
-                pattern="[A-Za-z0-9_]+" placeholder="your_username" type="text">
-            </div>
-            <small class="auth-field-hint">3–30 characters. Letters, numbers, and underscores only.</small>
-          </label>
-
           <label id="emailField" class="auth-field">
             <span id="identifierLabel">Email or username</span>
             <div class="auth-input-control">
@@ -110,15 +92,9 @@
             <span id="confirmPasswordLabel">Confirm password</span>
             <div class="auth-input-control">
               <span class="auth-input-icon" aria-hidden="true">✓</span>
-              <input id="confirmPassword" autocomplete="new-password" minlength="12"
+              <input id="recoveryConfirmPassword" autocomplete="new-password" minlength="12"
                 placeholder="Enter your password again" type="password">
             </div>
-          </label>
-
-          <label id="termsField" class="auth-terms" hidden>
-            <input id="acceptTerms" type="checkbox">
-            <span>I agree to the current <a href="policies.html#terms" target="_blank" rel="noopener">Terms of Use</a>
-              and <a href="policies.html#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span>
           </label>
 
           <div class="auth-row">
@@ -127,6 +103,136 @@
           </div>
 
           <button class="auth-submit" type="submit">Continue <span>↗</span></button>
+        </form>
+
+        <form id="signupForm" class="signup-chat" hidden novalidate>
+          <div class="signup-progress">
+            <div class="signup-progress-steps" id="signupProgress" aria-label="Signup steps">
+              <button type="button" data-signup-step="0" aria-label="Step 1: Profile">1</button>
+              <button type="button" data-signup-step="1" aria-label="Step 2: Email" disabled>2</button>
+              <button type="button" data-signup-step="2" aria-label="Step 3: Password" disabled>3</button>
+              <button type="button" data-signup-step="3" aria-label="Step 4: Interests" disabled>4</button>
+              <button type="button" data-signup-step="4" aria-label="Step 5: Discovery" disabled>5</button>
+              <button type="button" data-signup-step="5" aria-label="Step 6: Finish" disabled>6</button>
+            </div>
+            <p id="signupStepLabel">Step 1 of 6 · Profile</p>
+          </div>
+
+          <div class="signup-chat-layout">
+            <section class="signup-chat-panel" aria-label="Signup chat">
+              <div class="signup-chat-heading">
+                <span class="signup-chat-avatar" aria-hidden="true">✦</span>
+                <span><strong>Gicomm guide</strong><small>Here to make joining easy</small></span>
+              </div>
+              <div class="signup-chat-transcript" id="signupChatTranscript" aria-live="polite" aria-relevant="additions">
+                <p class="signup-chat-message is-bot">Hi! Let’s create your account one friendly step at a time. 🎈</p>
+                <p class="signup-chat-message is-bot">First, what should we call you?</p>
+              </div>
+            </section>
+
+            <div class="signup-step-card">
+              <section class="signup-step-panel" data-signup-panel="0">
+                <h2>Let’s meet you</h2>
+                <p>A name and a unique username are all we need to start.</p>
+                <label class="auth-field">
+                  <span>Full name</span>
+                  <div class="auth-input-control">
+                    <span class="auth-input-icon" aria-hidden="true">✧</span>
+                    <input id="displayName" autocomplete="name" maxlength="80" minlength="2"
+                      placeholder="Your name" required type="text">
+                  </div>
+                </label>
+                <label class="auth-field">
+                  <span>Username</span>
+                  <div class="auth-input-control">
+                    <span class="auth-input-icon" aria-hidden="true">@</span>
+                    <input id="username" autocomplete="username" minlength="3" maxlength="30"
+                      pattern="[A-Za-z0-9_]+" placeholder="your_username" required type="text">
+                  </div>
+                  <small class="auth-field-hint">3–30 letters, numbers, or underscores.</small>
+                </label>
+              </section>
+
+              <section class="signup-step-panel" data-signup-panel="1" hidden>
+                <h2>Where can we reach you?</h2>
+                <p>Your email is used for account access and important updates.</p>
+                <label class="auth-field">
+                  <span>Email address</span>
+                  <div class="auth-input-control">
+                    <span class="auth-input-icon" aria-hidden="true">◎</span>
+                    <input id="signupEmail" autocomplete="email" autocapitalize="none" spellcheck="false"
+                      placeholder="name@example.com" required type="email">
+                  </div>
+                </label>
+              </section>
+
+              <section class="signup-step-panel" data-signup-panel="2" hidden>
+                <h2>Create a password</h2>
+                <p>Keep it unique and private. We’ll never show it in this chat.</p>
+                <label class="auth-field">
+                  <span>Password</span>
+                  <div class="auth-input-control auth-password-control">
+                    <span class="auth-input-icon" aria-hidden="true">⌑</span>
+                    <input id="signupPassword" autocomplete="new-password" minlength="12"
+                      placeholder="At least 12 characters" required type="password">
+                    <button id="toggleSignupPassword" class="auth-password-toggle" type="button"
+                      aria-label="Show password" aria-pressed="false">Show</button>
+                  </div>
+                  <small class="auth-field-hint">Use at least 12 characters.</small>
+                </label>
+                <label class="auth-field">
+                  <span>Confirm password</span>
+                  <div class="auth-input-control">
+                    <span class="auth-input-icon" aria-hidden="true">✓</span>
+                    <input id="confirmPassword" autocomplete="new-password" minlength="12"
+                      placeholder="Enter it one more time" required type="password">
+                  </div>
+                </label>
+              </section>
+
+              <section class="signup-step-panel" data-signup-panel="3" hidden>
+                <h2>Make Gicomm yours</h2>
+                <p>Pick up to three favorite categories. These are optional and can be changed later.</p>
+                <div class="signup-preference-status" id="signupPreferencesStatus" role="status"></div>
+                <div class="signup-category-options" id="signupCategoryOptions" aria-label="Favorite categories"></div>
+              </section>
+
+              <section class="signup-step-panel" data-signup-panel="4" hidden>
+                <h2>How did you find us?</h2>
+                <p>This optional answer helps us make Gicomm easier to discover.</p>
+                <fieldset class="signup-discovery">
+                  <div class="signup-discovery-options">
+                    <label><input type="radio" name="discoverySource" value="search_engine"><span>Search</span></label>
+                    <label><input type="radio" name="discoverySource" value="social_media"><span>Social media</span></label>
+                    <label><input type="radio" name="discoverySource" value="friend"><span>Friends</span></label>
+                    <label><input type="radio" name="discoverySource" value="creator"><span>A creator</span></label>
+                    <label><input type="radio" name="discoverySource" value="other"><span>Somewhere else</span></label>
+                  </div>
+                </fieldset>
+              </section>
+
+              <section class="signup-step-panel" data-signup-panel="5" hidden>
+                <h2>One last thing</h2>
+                <p>Let’s agree on the basics before we get started.</p>
+                <label class="auth-terms signup-terms">
+                  <input id="acceptTerms" type="checkbox" required>
+                  <span>I agree to the current <a href="policies.html#terms" target="_blank" rel="noopener">Terms of Use</a>
+                    and <a href="policies.html#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+                </label>
+                <p class="signup-privacy-note">Your account starts as a Buyer. Your password is never included in the chat.</p>
+              </section>
+
+              <p class="signup-step-message" id="signupStepMessage" role="alert" hidden></p>
+              <div class="signup-step-actions">
+                <button class="signup-back" id="signupBackButton" type="button" hidden>← Back</button>
+                <button class="signup-next" id="signupNextButton" type="button">Let’s go →</button>
+                <button class="auth-submit signup-submit" id="signupSubmitButton" type="submit" hidden>
+                  Create my account <span>↗</span>
+                </button>
+                <button class="signup-next" id="signupContinueButton" type="button" hidden>Open my dashboard →</button>
+              </div>
+            </div>
+          </div>
         </form>
 
         <section class="auth-google-section" id="googleAuthSection" aria-label="Sign in with Google">

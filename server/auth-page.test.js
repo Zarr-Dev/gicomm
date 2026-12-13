@@ -27,11 +27,13 @@ test("all credential fields use the refined input control", () => {
   assert.match(html, /class="auth-password-toggle"/);
 });
 
-test("signup and recovery enforce matching twelve-character passwords", () => {
-  assert.match(script, /confirmPasswordInput\.minLength = isSignup \|\| isRecovery \? 12 : 0/);
+test("signup wizard validates matching twelve-character passwords and mandatory policy consent", () => {
   assert.match(script, /setCustomValidity\(/);
   assert.match(script, /Passwords do not match/);
-  assert.match(script, /password\.length < 12/);
+  assert.match(html, /id="signupPassword" autocomplete="new-password" minlength="12"/);
+  assert.match(script, /if \(signupStep === 2\) refreshAuthFieldStates\(\)/);
+  assert.match(script, /if \(!validateSignupStep\(\)\) return/);
+  assert.match(html, /id="acceptTerms" type="checkbox" required/);
 });
 
 test("form controls expose interactive valid and invalid states", () => {
@@ -43,12 +45,18 @@ test("form controls expose interactive valid and invalid states", () => {
   assert.match(css, /\.auth-input-control\.is-invalid/);
 });
 
-test("native hidden fields stay hidden despite auth field display styling", () => {
+test("signup wizard exposes distinct steps while sign-in and recovery controls remain separate", () => {
   assert.match(css, /body\.auth\s+\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
-  assert.match(html, /id="displayNameField" class="auth-field" hidden/);
-  assert.match(html, /id="usernameField" class="auth-field" hidden/);
+  assert.match(html, /id="signupForm" class="signup-chat" hidden/);
+  assert.match(html, /data-signup-panel="0"/);
+  assert.match(html, /data-signup-panel="4" hidden/);
+  assert.match(html, /data-signup-panel="5" hidden/);
+  assert.match(html, /data-signup-step="5" aria-label="Step 6: Finish"/);
+  assert.match(html, /id="signupProgress"/);
+  assert.match(html, /id="signupChatTranscript"/);
+  assert.match(html, /id="signupCategoryOptions"/);
   assert.match(html, /id="confirmPasswordField" class="auth-field" hidden/);
-  assert.match(html, /id="termsField" class="auth-terms" hidden/);
+  assert.match(html, /id="recoveryConfirmPassword"/);
 });
 
 test("auth visual uses orbit, floating cards, sparkles and pointer parallax", () => {
@@ -100,6 +108,7 @@ test("Google sign-in integration requests a server nonce and posts a credential"
   assert.match(html, /googleSignInUnavailable/);
   assert.match(script, /getGoogleSignInConfig/);
   assert.match(script, /signInWithGoogleCredential/);
+  assert.match(script, /favorite_categories:\[\.\.\.signupCategoryOptions\.querySelectorAll/);
   assert.match(script, /nonce:data\.nonce/);
   assert.match(script, /ux_mode:"popup"/);
 });
@@ -136,9 +145,11 @@ test("sign-in accepts email or username while signup collects a unique username"
   assert.match(html, /id="username"/);
   assert.match(html, /id="acceptTerms"/);
   assert.match(script, /emailInput\.autocomplete = emailOnlyMode \? "email" : "username"/);
-  assert.match(script, /const emailOnlyMode = isSignup \|\| isResetRequest/);
-  assert.match(script, /usernameInput\.required = isSignup/);
-  assert.match(script, /\/\^\[a-z0-9_\]\{3,30\}\$/);
+  assert.match(script, /const emailOnlyMode = isResetRequest/);
+  assert.match(script, /platform\.auth\.signUp\(/);
+  assert.match(script, /favorite_categories: favoriteCategories/);
+  assert.match(script, /discovery_source: discoverySource/);
+  assert.match(html, /pattern="\[A-Za-z0-9_\]\+"/);
 });
 
 test("login page does not disclose a shared demo account credential", async () => {

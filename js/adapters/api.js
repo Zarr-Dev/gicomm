@@ -136,6 +136,8 @@ const auth = {
         accepted_privacy: options.data?.accepted_privacy === true,
         terms_version: options.data?.terms_version || "",
         privacy_version: options.data?.privacy_version || "",
+        favorite_categories: options.data?.favorite_categories || [],
+        discovery_source: options.data?.discovery_source || "",
       }),
     });
     if (error) return { data: null, error };
@@ -148,10 +150,10 @@ const auth = {
     return { data: payload || null, error };
   },
 
-  async signInWithGoogleCredential({ credential, nonce, accepted_terms = false, accepted_privacy = false, terms_version = "", privacy_version = "" }) {
+  async signInWithGoogleCredential({ credential, nonce, accepted_terms = false, accepted_privacy = false, terms_version = "", privacy_version = "", favorite_categories = [], discovery_source = "" }) {
     const { payload, error } = await request("/auth/google", {
       method: "POST",
-      body: JSON.stringify({ credential, nonce, accepted_terms, accepted_privacy, terms_version, privacy_version }),
+      body: JSON.stringify({ credential, nonce, accepted_terms, accepted_privacy, terms_version, privacy_version, favorite_categories, discovery_source }),
     });
     return { data: payload?.data || null, error };
   },

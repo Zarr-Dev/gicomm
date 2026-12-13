@@ -4,18 +4,30 @@ initMotion();
 
 
 const form = document.querySelector("#loginForm");
+const signupForm = document.querySelector("#signupForm");
 const emailInput = document.querySelector("#email");
 const passwordInput = document.querySelector("#password");
 const displayNameInput = document.querySelector("#displayName");
 const usernameInput = document.querySelector("#username");
 const confirmPasswordInput = document.querySelector("#confirmPassword");
+const recoveryConfirmPasswordInput = document.querySelector("#recoveryConfirmPassword");
 const acceptTermsInput = document.querySelector("#acceptTerms");
 const message = document.querySelector("#authMessage");
 const submitButton = form.querySelector('button[type="submit"], button:not([type])');
+const signupSubmitButton = document.querySelector("#signupSubmitButton");
+const signupNextButton = document.querySelector("#signupNextButton");
+const signupBackButton = document.querySelector("#signupBackButton");
+const signupContinueButton = document.querySelector("#signupContinueButton");
+const signupStepMessage = document.querySelector("#signupStepMessage");
+const signupStepPanels = [...document.querySelectorAll("[data-signup-panel]")];
+const signupProgressButtons = [...document.querySelectorAll("[data-signup-step]")];
+const signupTranscript = document.querySelector("#signupChatTranscript");
+const signupCategoryOptions = document.querySelector("#signupCategoryOptions");
 const signupLink = document.querySelector("#signup");
 const forgotLink = document.querySelector("#forgot");
 const bottomLabel = document.querySelector("#authBottomLabel");
 const togglePasswordButton = document.querySelector("#togglePassword");
+const toggleSignupPasswordButton = document.querySelector("#toggleSignupPassword");
 const modeSwitcher = document.querySelector("#authModeSwitcher");
 const signInModeButton = document.querySelector("#authModeSignin");
 const signUpModeButton = document.querySelector("#authModeSignup");
@@ -34,6 +46,9 @@ if (nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")) {
   }
 }
 let mode = params.get("mode") === "recovery" ? "recovery" : "signin";
+let signupStep = 0;
+const completedSignupSteps = new Set();
+const signupStepNames = ["Profile", "Email", "Password", "Interests", "Discovery", "Finish"];
 
 
 let googleAuthConfig=null;
@@ -81,6 +96,8 @@ async function handleGoogleCredential(response) {
         accepted_privacy:true,
         terms_version:settings.terms_version,
         privacy_version:settings.privacy_version,
+        favorite_categories:[...signupCategoryOptions.querySelectorAll('input[type="checkbox"]:checked')].map((input)=>input.value),
+        discovery_source:document.querySelector('input[name="discoverySource"]:checked')?.value||"",
       };
     }
     const result=await platform.auth.signInWithGoogleCredential({
@@ -144,7 +161,7 @@ async function initializeGoogleSignIn() {
   }
 }
 
-const authInputs = [...form.querySelectorAll(".auth-input-control input")];
+const authInputs = [...document.querySelectorAll(".auth-input-control input")];
 
 function syncAuthFieldState(input) {
   const control = input.closest(".auth-input-control");
@@ -157,13 +174,16 @@ function syncAuthFieldState(input) {
 }
 
 function refreshAuthFieldStates() {
-  if (confirmPasswordInput.value && (mode === "signup" || mode === "recovery")) {
-    confirmPasswordInput.setCustomValidity(
-      confirmPasswordInput.value === passwordInput.value ? "" : "Passwords do not match."
-    );
-  } else {
-    confirmPasswordInput.setCustomValidity("");
-  }
+  recoveryConfirmPasswordInput.setCustomValidity(
+    mode === "recovery" && recoveryConfirmPasswordInput.value !== passwordInput.value
+      ? "Passwords do not match."
+      : ""
+  );
+  confirmPasswordInput.setCustomValidity(
+    mode === "signup" && confirmPasswordInput.value !== document.querySelector("#signupPassword").value
+      ? "Passwords do not match."
+      : ""
+  );
   authInputs.forEach(syncAuthFieldState);
 }
 
@@ -174,12 +194,204 @@ function showMessage(text, kind = "info") {
   message.dataset.kind = kind;
 }
 
+function showSignupStepMessage(text = "") {
+  signupStepMessage.hidden = !text;
+  signupStepMessage.textContent = text;
+}
+
+function addSignupChatMessage(text, sender = "bot") {
+  const bubble = document.createElement("p");
+  bubble.className = `signup-chat-message is-${sender}`;
+  bubble.textContent = text;
+  signupTranscript.append(bubble);
+  signupTranscript.scrollTop = signupTranscript.scrollHeight;
+}
+
+function updateGoogleVisibility() {
+  const googleSection = document.querySelector("#googleAuthSection");
+  if (googleSection) {
+    googleSection.hidden = mode === "recovery" || mode === "reset-request" ||
+      (mode === "signup" && signupStep !== signupStepPanels.length - 1);
+  }
+}
+
+function renderSignupStep(nextStep) {
+  signupStep = nextStep;
+  signupStepPanels.forEach((panel, index) => {
+    panel.hidden = index !== signupStep;
+  });
+  signupProgressButtons.forEach((button, index) => {
+    button.disabled = index >= signupStep;
+    if (index === signupStep) button.setAttribute("aria-current", "step");
+    else button.removeAttribute("aria-current");
+  });
+  document.querySelector("#signupStepLabel").textContent =
+    `Step ${signupStep + 1} of ${signupStepPanels.length} · ${signupStepNames[signupStep]}`;
+  signupBackButton.hidden = signupStep === 0;
+  signupNextButton.hidden = signupStep === signupStepPanels.length - 1;
+  signupNextButton.textContent = signupStep === 0 ? "Let’s go →" :
+    signupStep === signupStepPanels.length - 2 ? "Ready →" : "Continue →";
+  signupSubmitButton.hidden = signupStep !== signupStepPanels.length - 1;
+  updateGoogleVisibility();
+}
+
+function validateSignupStep() {
+  const fields = {
+    0: [displayNameInput, usernameInput],
+    1: [document.querySelector("#signupEmail")],
+    2: [document.querySelector("#signupPassword"), confirmPasswordInput],
+    3: [],
+    4: [],
+    5: [acceptTermsInput],
+  }[signupStep];
+  if (signupStep === 0) {
+    const name = displayNameInput.value.trim();
+    displayNameInput.setCustomValidity(name.length >= 2 && name.length <= 80 ? "" : "Enter a name between 2 and 80 characters.");
+    usernameInput.setCustomValidity(/^[a-z0-9_]{3,30}$/.test(usernameInput.value.trim().toLowerCase())
+      ? ""
+      : "Use 3–30 letters, numbers, or underscores for your username.");
+  }
+  if (signupStep === 2) refreshAuthFieldStates();
+  for (const field of fields) {
+    if (!field.reportValidity()) return false;
+  }
+  if (signupStep === 3 && signupCategoryOptions.querySelectorAll('input[type="checkbox"]:checked').length > 3) {
+    showSignupStepMessage("Choose up to three favorite categories, or skip this optional question.");
+    return false;
+  }
+  showSignupStepMessage("");
+  return true;
+}
+
+function signupAnswerForStep(step) {
+  if (step === 0) return `I’m ${displayNameInput.value.trim()} — @${usernameInput.value.trim()}.`;
+  if (step === 1) return "Email added. You can update it later in your account.";
+  if (step === 2) return "Password saved privately. You won’t see it in this chat.";
+  if (step === 3) {
+    const categories = [...signupCategoryOptions.querySelectorAll('input[type="checkbox"]:checked')]
+      .map((input) => input.closest("label").querySelector("span").textContent.trim());
+    const interests = categories.length ? categories.join(", ") : "No categories yet";
+    return `${interests}.`;
+  }
+  if (step === 4) {
+    const discovery = document.querySelector('input[name="discoverySource"]:checked');
+    return discovery
+      ? `I found Gicomm through ${discovery.closest("label").querySelector("span").textContent.trim()}.`
+      : "I’ll skip the discovery question for now.";
+  }
+  return "I agree to the current Terms of Use and Privacy Policy.";
+}
+
+function signupPromptForStep(step) {
+  if (step === 1) return `Nice to meet you, ${displayNameInput.value.trim()}! What email should we use?`;
+  if (step === 2) return "Great! Now let’s make a password that only you know.";
+  if (step === 3) return "Password checked — and kept private. What kinds of digital things do you love?";
+  if (step === 4) return "One more fun question: where did you first hear about Gicomm?";
+  return `Lovely choices, ${displayNameInput.value.trim()}! Review the policies and you’re nearly in.`;
+}
+
+function advanceSignupStep() {
+  if (!validateSignupStep()) return;
+  addSignupChatMessage(signupAnswerForStep(signupStep), "user");
+  completedSignupSteps.add(signupStep);
+  const nextStep = signupStep + 1;
+  addSignupChatMessage(signupPromptForStep(nextStep));
+  renderSignupStep(nextStep);
+}
+
+function signupStepBack() {
+  if (signupStep > 0) renderSignupStep(signupStep - 1);
+}
+
+function setSignupBusy(busy) {
+  signupSubmitButton.disabled = busy;
+  signupNextButton.disabled = busy;
+  signupBackButton.disabled = busy;
+  if (busy) signupSubmitButton.textContent = "Creating your account…";
+  else signupSubmitButton.innerHTML = 'Create my account <span>↗</span>';
+}
+
+async function loadSignupCategories() {
+  const status = document.querySelector("#signupPreferencesStatus");
+  try {
+    const { data, error } = await platform.from("categories")
+      .select("slug,name")
+      .eq("is_active", true)
+      .order("name");
+    if (error) throw error;
+    if (!Array.isArray(data)) throw new Error("Category list was not returned by the marketplace.");
+    signupCategoryOptions.replaceChildren();
+    const fragment = document.createDocumentFragment();
+    for (const category of data) {
+      const label = document.createElement("label");
+      label.className = "signup-category-option";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.name = "favoriteCategories";
+      input.value = category.slug;
+      const name = document.createElement("span");
+      name.textContent = category.name;
+      label.append(input, name);
+      fragment.append(label);
+    }
+    signupCategoryOptions.append(fragment);
+    status.textContent = data.length ? "Choose up to 3 (optional)." : "No categories are available right now; you can skip this step.";
+  } catch (error) {
+    status.textContent = `Favorite categories could not load: ${error?.message || "please try again later."} You can continue without them.`;
+  }
+}
+
+async function submitSignup() {
+  showMessage("");
+  showSignupStepMessage("");
+  setSignupBusy(true);
+  try {
+    const { data: settings, error: settingsError } = await platform.marketplace.getSettings();
+    if (settingsError) throw settingsError;
+    if (!settings?.buyer_registration_enabled) throw new Error("New account registration is currently closed.");
+    const favoriteCategories = [...signupCategoryOptions.querySelectorAll('input[type="checkbox"]:checked')]
+      .map((input) => input.value);
+    const discoverySource = document.querySelector('input[name="discoverySource"]:checked')?.value || "";
+    const { data, error } = await platform.auth.signUp({
+      email: document.querySelector("#signupEmail").value.trim(),
+      password: document.querySelector("#signupPassword").value,
+      options: { data: {
+        display_name: displayNameInput.value.trim(),
+        username: usernameInput.value.trim().toLowerCase(),
+        account_type: "buyer",
+        accepted_terms: true,
+        accepted_privacy: true,
+        terms_version: settings.terms_version,
+        privacy_version: settings.privacy_version,
+        favorite_categories: favoriteCategories,
+        discovery_source: discoverySource,
+      } },
+    });
+    if (error) throw error;
+    if (data.session) {
+      addSignupChatMessage(`You’re in, ${displayNameInput.value.trim()}! Your Gicomm journey starts now.`, "bot");
+      signupSubmitButton.hidden = true;
+      signupContinueButton.hidden = false;
+      signupContinueButton.addEventListener("click", () => window.location.assign(safeNext), { once: true });
+    } else {
+      setMode("signin");
+      showMessage("Account created. Check your email to confirm it, then sign in.", "success");
+    }
+  } catch (error) {
+    showMessage(error?.message || "We couldn’t create your account. Please try again.", "error");
+  } finally {
+    setSignupBusy(false);
+  }
+}
+
 function setMode(nextMode) {
   mode = nextMode;
   document.body.dataset.authMode = mode;
   const isSignup = mode === "signup";
   const isRecovery = mode === "recovery";
   const isResetRequest = mode === "reset-request";
+  form.hidden = isSignup;
+  signupForm.hidden = !isSignup;
   modeSwitcher.hidden=isRecovery||isResetRequest;
   signInModeButton.classList.toggle("active",!isSignup);
   signUpModeButton.classList.toggle("active",isSignup);
@@ -196,46 +408,41 @@ function setMode(nextMode) {
     isRecovery ? "Choose a new password for your Gicomm account." :
     isResetRequest ? "Enter your account email and we will send a recovery link." :
     "Access your library, saved products, and dashboard.";
-  document.querySelector("#displayNameField").hidden = !isSignup;
-  document.querySelector("#usernameField").hidden = !isSignup;
-  document.querySelector("#termsField").hidden = !isSignup;
   document.querySelector("#emailField").hidden = isRecovery;
-  const emailOnlyMode = isSignup || isResetRequest;
+  const emailOnlyMode = isResetRequest;
   document.querySelector("#identifierLabel").textContent = emailOnlyMode ? "Email" : "Email or username";
   emailInput.autocomplete = emailOnlyMode ? "email" : "username";
   emailInput.inputMode = emailOnlyMode ? "email" : "text";
   emailInput.type = emailOnlyMode ? "email" : "text";
   emailInput.placeholder = emailOnlyMode ? "name@example.com" : "name@example.com or username";
   document.querySelector("#passwordField").hidden = isResetRequest;
-  document.querySelector("#confirmPasswordField").hidden = !(isSignup || isRecovery);
+  document.querySelector("#confirmPasswordField").hidden = !isRecovery;
   document.querySelector("#confirmPasswordLabel").textContent =
-    isRecovery ? "Confirm new password" : "Confirm password";
+    "Confirm new password";
   document.querySelector("#passwordLabel").textContent =
     isRecovery ? "New password" : "Password";
-  document.querySelector("#passwordHint").hidden = !isSignup && !isRecovery;
+  document.querySelector("#passwordHint").hidden = !isRecovery;
   togglePasswordButton.hidden = isResetRequest;
-  passwordInput.autocomplete = isRecovery || isSignup ? "new-password" : "current-password";
+  passwordInput.autocomplete = isRecovery ? "new-password" : "current-password";
   passwordInput.required = !isResetRequest;
-  passwordInput.minLength = isSignup || isRecovery ? 12 : 0;
+  passwordInput.minLength = isRecovery ? 12 : 0;
   emailInput.required = !isRecovery;
-  usernameInput.required = isSignup;
-  acceptTermsInput.required = isSignup;
-  confirmPasswordInput.required = isSignup || isRecovery;
-  confirmPasswordInput.minLength = isSignup || isRecovery ? 12 : 0;
-  confirmPasswordInput.value = "";
-  confirmPasswordInput.setCustomValidity("");
+  recoveryConfirmPasswordInput.required = isRecovery;
+  recoveryConfirmPasswordInput.minLength = isRecovery ? 12 : 0;
+  recoveryConfirmPasswordInput.value = "";
+  recoveryConfirmPasswordInput.setCustomValidity("");
   authInputs.forEach((input) => {
     const control = input.closest(".auth-input-control");
     control?.classList.remove("is-touched", "is-invalid", "is-valid", "has-value");
   });
-  document.querySelector(".auth-row").hidden = isSignup || isRecovery || isResetRequest;
-  const googleSection=document.querySelector("#googleAuthSection");
-  if(googleSection) googleSection.hidden=isRecovery||isResetRequest;
+  document.querySelector(".auth-row").hidden = isRecovery || isResetRequest;
+  if (isSignup) renderSignupStep(signupStep);
+  updateGoogleVisibility();
   forgotLink.hidden = isSignup || isRecovery || isResetRequest;
   signupLink.parentElement.hidden = isRecovery;
   signupLink.textContent = isSignup ? "Sign in here" : isResetRequest ? "Back to sign in" : "Create an account";
   bottomLabel.textContent = isSignup ? "Already have an account?" : isResetRequest ? "" : "New to Gicomm?";
-  submitButton.textContent = isSignup ? "Create account" : isRecovery ? "Update password" :
+  submitButton.textContent = isRecovery ? "Update password" :
     isResetRequest ? "Send recovery link" : "Continue";
   showMessage("");
   refreshAuthFieldStates();
@@ -244,7 +451,7 @@ function setMode(nextMode) {
 function setBusy(busy) {
   submitButton.disabled = busy;
   submitButton.textContent = busy ? "Please wait…" :
-    mode === "signup" ? "Create account" : mode === "recovery" ? "Update password" :
+    mode === "recovery" ? "Update password" :
     mode === "reset-request" ? "Send recovery link" : "Continue";
 }
 
@@ -255,36 +462,6 @@ async function submit(event) {
   try {
     const email = emailInput.value.trim();
     const password = passwordInput.value;
-    if (mode === "signup") {
-      const displayName = displayNameInput.value.trim();
-      const username = usernameInput.value.trim().toLowerCase();
-      if (!displayName) throw new Error("Enter your display name first.");
-      if (!/^[a-z0-9_]{3,30}$/.test(username)) throw new Error("Use a username with 3–30 letters, numbers, or underscores.");
-      if (password.length < 12) throw new Error("Use a password with at least 12 characters.");
-      if (password !== confirmPasswordInput.value) throw new Error("Passwords do not match.");
-      if (!acceptTermsInput.checked) throw new Error("Accept the Terms of Use and Privacy Policy to continue.");
-      const {data:settings,error:settingsError}=await platform.marketplace.getSettings();
-      if(settingsError) throw settingsError;
-      if(!settings?.buyer_registration_enabled) throw new Error("New account registration is currently closed.");
-      const { data, error } = await platform.auth.signUp({
-        email, password, options: { data: {
-          display_name: displayName,
-          username,
-          account_type: "buyer",
-          accepted_terms:true,
-          accepted_privacy:true,
-          terms_version:settings.terms_version,
-          privacy_version:settings.privacy_version,
-        } },
-      });
-      if (error) throw error;
-      if (data.session) window.location.assign(safeNext);
-      else {
-        setMode("signin");
-        showMessage("Account created successfully. Welcome to Gicomm.", "success");
-      }
-      return;
-    }
     if (mode === "signin") {
       const { error } = await platform.auth.signInWithPassword({ email, password });
       if (error) throw error;
@@ -304,7 +481,7 @@ async function submit(event) {
       return;
     }
     if (mode === "recovery") {
-      if (password !== confirmPasswordInput.value) throw new Error("The passwords do not match.");
+      if (password !== recoveryConfirmPasswordInput.value) throw new Error("The passwords do not match.");
       if (password.length < 12) throw new Error("Use a password with at least 12 characters.");
       const { error } = await platform.auth.updateUser({ password });
       if (error) throw error;
@@ -322,7 +499,8 @@ async function submit(event) {
 authInputs.forEach((input) => {
   syncAuthFieldState(input);
   input.addEventListener("input", () => {
-    if (input === passwordInput || input === confirmPasswordInput) {
+    if (input === passwordInput || input === recoveryConfirmPasswordInput ||
+        input === document.querySelector("#signupPassword") || input === confirmPasswordInput) {
       refreshAuthFieldStates();
     } else {
       syncAuthFieldState(input);
@@ -330,7 +508,8 @@ authInputs.forEach((input) => {
   });
   input.addEventListener("blur", () => {
     input.closest(".auth-input-control")?.classList.add("is-touched");
-    if (input === passwordInput || input === confirmPasswordInput) {
+    if (input === passwordInput || input === recoveryConfirmPasswordInput ||
+        input === document.querySelector("#signupPassword") || input === confirmPasswordInput) {
       refreshAuthFieldStates();
     } else {
       syncAuthFieldState(input);
@@ -339,6 +518,39 @@ authInputs.forEach((input) => {
 });
 
 form.addEventListener("submit", submit);
+signupForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (signupStep < signupStepPanels.length - 1) {
+    advanceSignupStep();
+    return;
+  }
+  if (!validateSignupStep()) return;
+  if (!completedSignupSteps.has(signupStep)) {
+    addSignupChatMessage(signupAnswerForStep(signupStep), "user");
+    addSignupChatMessage(`All set, ${displayNameInput.value.trim()}! Create your account when you’re ready.`);
+    completedSignupSteps.add(signupStep);
+  }
+  void submitSignup();
+});
+signupNextButton.addEventListener("click", advanceSignupStep);
+signupBackButton.addEventListener("click", signupStepBack);
+signupProgressButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    const target = Number(button.dataset.signupStep);
+    if (target < signupStep) renderSignupStep(target);
+  });
+});
+signupCategoryOptions.addEventListener("change", (event) => {
+  if (event.target.type !== "checkbox") return;
+  const selected = signupCategoryOptions.querySelectorAll('input[type="checkbox"]:checked');
+  if (selected.length > 3) {
+    event.target.checked = false;
+    showSignupStepMessage("Choose up to three favorite categories.");
+    return;
+  }
+  showSignupStepMessage("");
+});
+void loadSignupCategories();
 togglePasswordButton.addEventListener("click", () => {
   const reveal = passwordInput.type === "password";
   passwordInput.type = reveal ? "text" : "password";
@@ -347,6 +559,16 @@ togglePasswordButton.addEventListener("click", () => {
   togglePasswordButton.setAttribute("aria-pressed", String(reveal));
   passwordInput.closest(".auth-input-control")?.classList.add("is-touched");
   syncAuthFieldState(passwordInput);
+});
+toggleSignupPasswordButton.addEventListener("click", () => {
+  const signupPassword = document.querySelector("#signupPassword");
+  const reveal = signupPassword.type === "password";
+  signupPassword.type = reveal ? "text" : "password";
+  toggleSignupPasswordButton.textContent = reveal ? "Hide" : "Show";
+  toggleSignupPasswordButton.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+  toggleSignupPasswordButton.setAttribute("aria-pressed", String(reveal));
+  signupPassword.closest(".auth-input-control")?.classList.add("is-touched");
+  refreshAuthFieldStates();
 });
 signInModeButton.addEventListener("click",()=>setMode("signin"));
 signUpModeButton.addEventListener("click",()=>setMode("signup"));

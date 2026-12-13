@@ -31,7 +31,7 @@ The Admin email is the value of GICOMM_ADMIN_EMAIL; when the account is first cr
 
 - Authentication: register, sign in, sign out, current identity, password update endpoint.
 - Authorization: server-side Buyer, Seller, and Admin checks.
-- Profiles: private owner profile lookup and limited public creator display names.
+- Profiles: private owner profile lookup and limited public creator display names. Signup onboarding preferences are stored separately and returned only through the authenticated owner/admin profile endpoint.
 - Catalog: published product reads, category/type taxonomy, search/filter/sort query operations.
 - Product detail: published listing lookup.
 - Wishlist: owner-scoped saved products.

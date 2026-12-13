@@ -218,5 +218,14 @@ test("all storefront regions share a wide liquid content frame", () => {
   }
   assert.match(storefrontCss, /width:\s*min\(1480px,\s*calc\(100%\s*- 48px\)\)/);
   assert.match(storefrontCss, /grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
+});
+
+test("marketplace header uses a single wide row and collapses cleanly on narrow screens", () => {
+  assert.match(storefrontCss, /@media \(max-width: 1180px\)[\s\S]*?\.market-header-marketplace\s*\{[^}]*display:\s*grid/s);
+  assert.match(storefrontCss, /\.market-header-marketplace \.market-search\s*\{[^}]*grid-column:\s*1 \/ -1/s);
+  assert.match(storefrontCss, /@media \(max-width: 520px\)[\s\S]*?\.market-header-tools \.market-header-action,[\s\S]*?display:none !important/s);
+  assert.match(storefrontCss, /market-header-marketplace \.market-search input \{ font-size:16px; \}/);
+  assert.match(storefrontCss, /@media \(min-width: 1181px\)[\s\S]*?\.market-header-marketplace\s*\{[^}]*max-width:1480px/s);
+  assert.match(storefrontCss, /@media \(min-width: 761px\)\s*\{\s*\.market-mobile-nav \{ display:none; \}/);
   assert.match(storefrontCss, /radial-gradient/);
 });

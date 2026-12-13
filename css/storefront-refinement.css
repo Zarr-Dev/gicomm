@@ -2679,3 +2679,74 @@ body.dark.storefront .market-how-grid article {
   .market-category-group .market-category-card { min-height: 64px;padding: 8px 6px; }
   .market-category-group .market-category-copy strong { font-size: 9px; }
 }
+
+@media (max-width: 1180px) {
+  .market-header-marketplace {
+    width: min(1480px,calc(100% - 40px));
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+    gap: 10px 14px;
+    padding-block: 10px;
+  }
+  .market-header-marketplace .market-brand { grid-column:1;grid-row:1; }
+  .market-header-marketplace .market-search {
+    grid-column:1 / -1;
+    grid-row:2;
+    width:100%;
+    max-width:none;
+    margin:0;
+  }
+  .market-header-tools {
+    grid-column:2;
+    grid-row:1;
+    max-width:100%;
+    gap:clamp(5px,.8vw,10px);
+  }
+  .market-account-copy strong { max-width:88px; }
+}
+@media (max-width: 760px) {
+  .market-header-marketplace {
+    width:calc(100% - 28px);
+    gap:8px 10px;
+  }
+  .market-header-marketplace .market-brand { font-size:19px; }
+  .market-header-marketplace .market-brand-mark { width:34px;height:34px; }
+  .market-header-tools { gap:5px; }
+  .market-header-action { min-width:35px; }
+  .market-header-icon { width:34px;height:34px; }
+  .market-account-trigger { gap:6px;max-width:150px; }
+  .market-account-avatar { width:32px;height:32px;flex-basis:32px; }
+  .market-login { min-height:36px;padding-inline:8px;font-size:10px; }
+  .market-header-popover { right:0; }
+}
+@media (max-width: 520px) {
+  .market-header-marketplace {
+    width:calc(100% - 24px);
+    gap:7px 8px;
+    padding-block:8px;
+  }
+  .market-header-marketplace .market-brand { gap:6px;font-size:18px; }
+  .market-header-marketplace .market-brand-mark { width:31px;height:31px; }
+  .market-header-tools { gap:7px; }
+  .market-header-tools .market-header-action,
+  .market-header-tools .market-header-icon { display:none !important; }
+  .market-header-tools .theme-toggle { width:32px;height:32px; }
+  .market-login { min-height:34px;padding-inline:5px;font-size:9px; }
+  .market-account-trigger { gap:0;padding:2px; }
+  .market-account-copy,
+  .market-account-chevron { display:none; }
+  .market-account-avatar { width:30px;height:30px;flex-basis:30px; }
+  .market-header-marketplace .market-search { height:42px; }
+  .market-header-marketplace .market-search input { font-size:16px; }
+  .market-header-marketplace .market-search button { min-height:32px;padding-inline:10px;font-size:9px; }
+}
+@media (min-width: 1181px) {
+  .market-header-marketplace {
+    width:min(1480px,calc(100% - 48px));
+    max-width:1480px;
+  }
+}
+@media (min-width: 761px) {
+  .market-mobile-nav { display:none; }
+}

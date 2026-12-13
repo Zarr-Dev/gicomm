@@ -12,7 +12,7 @@ Keep UI modules separate from authentication, database, storage, and privileged-
 
 ## Current domains
 
-1. **Identity:** Buyer/Seller registration, sign-in, session read, sign-out, profile context.
+1. **Identity:** Buyer registration, interactive onboarding preferences and policy consent, sign-in, session read, sign-out, profile context.
 2. **Authorization:** Buyer, Seller, and Admin experiences; public registration cannot create an Admin.
 3. **Catalog:** published product list, category/type taxonomy, filters, search, sorting.
 4. **Product detail:** only published products are visible to public visitors.
@@ -30,6 +30,7 @@ Checkout, payment, email recovery, private downloads, and product-file uploads a
 |---|---|
 | Identity and sessions | Supabase Auth |
 | User profile | \`public.profiles\` |
+| Signup interests and discovery source | Owner-only \`public.user_onboarding\` table with a forward-only migration |
 | Public catalog | \`public.products\` filtered to published rows |
 | Taxonomy | \`public.categories\`, \`public.product_types\`, \`public.product_type_categories\` |
 | Wishlist | \`public.saved_products\` with owner-only RLS |
@@ -60,6 +61,7 @@ The repository contains historical migrations 001–008 (including 004.1). Treat
 ## Verification checklist
 
 - [ ] Buyer registration and sign-in use the trusted Node API.
+- [ ] Registration stores only active favorite categories and an allow-listed discovery source with the account.
 - [ ] Public registration cannot create an Admin.
 - [ ] Signed-out visitors can browse only published products.
 - [ ] Product detail rejects missing, invalid, unpublished, and unknown IDs.
