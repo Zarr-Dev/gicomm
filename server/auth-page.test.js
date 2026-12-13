@@ -77,6 +77,8 @@ test("Join layout scrolls naturally and never clips signup on short or narrow sc
   assert.match(css, /@media\s*\(max-width:\s*520px\)/);
   assert.match(css, /@media\s*\(max-width:\s*520px\)\s*and\s*\(max-height:\s*700px\)/);
   assert.match(css, /body\.auth\[data-auth-mode="signup"\]/);
+  assert.match(css, /grid-template-areas:[\s\S]*?"name username"[\s\S]*?"submit submit"/);
+  assert.match(css, /body\.auth\[data-auth-mode="signup"\]\s+\.auth-visual\s*\{\s*display:\s*none;/);
 });
 
 test("storefront provides a safe-area-aware bottom navigation on narrow screens", async () => {
