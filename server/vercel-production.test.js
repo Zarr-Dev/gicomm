@@ -82,6 +82,7 @@ test("Vercel config injects a secret into the API gateway and suppresses work-br
   assert.equal(config.buildCommand, "npm run vercel:preflight");
   assert.equal(config.outputDirectory, ".");
   assert.equal(config.git.deploymentEnabled["work/p0-provider-neutral"], false);
+  assert.ok(config.routes[2].src.includes("README\\.bak\\.md"));
   const apiRoute = config.routes[0];
   assert.equal(apiRoute.src, "/api/(.*)");
   assert.equal(apiRoute.dest, "${GICOMM_BACKEND_URL}/api/$1");

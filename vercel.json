@@ -42,7 +42,7 @@
       "status": 404
     },
     {
-      "src": "/(\\.env.*|package(-lock)?\\.json|Dockerfile|\\.gitignore)",
+      "src": "/(README\\.bak\\.md|\\.env.*|package(-lock)?\\.json|Dockerfile|\\.gitignore)",
       "status": 404
     },
     {
