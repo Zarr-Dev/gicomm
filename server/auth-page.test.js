@@ -186,3 +186,34 @@ test("backend login throttling uses visitor IP behind the trusted Vercel gateway
   assert.match(backend, /isIP\(candidate\)/);
   assert.match(backend, /const ip=clientAddress\(req\)/);
 });
+
+test("dedicated signup page exposes the Google controls expected by the auth module", () => {
+  for (const id of ["googleAuthSection", "googleSignInButtonHost", "googleSignInUnavailable", "googleAuthHint"]) {
+    assert.ok(signupHtml.includes('id="' + id + '"'), "Missing Google signup control: " + id);
+  }
+  assert.match(script, /if\(!section\|\|!host\|\|!fallback\) return/);
+  assert.match(script, /mode === "signup" && signupStep !== signupStepPanels.length - 1/);
+});
+
+test("authentication submissions prevent duplicate requests and map known backend errors", () => {
+  assert.match(script, /let authSubmitting = false/);
+  assert.match(script, /let signupSubmitting = false/);
+  assert.match(script, /if \(authSubmitting\) return/);
+  assert.match(script, /if \(signupSubmitting\) return/);
+  assert.match(script, /EMAIL_SERVICE_NOT_CONFIGURED/);
+  assert.match(script, /INVALID_CREDENTIALS/);
+  assert.match(script, /signupForm\?\.setAttribute\("aria-busy"/);
+  assert.match(script, /form\?\.setAttribute\("aria-busy"/);
+});
+
+test("all Gicomm pages load the shared experience layer", async () => {
+  for (const path of ["index.html", "login.html", "signup.html", "dashboard.html", "admin.html", "product.html", "wishlist.html", "policies.html"]) {
+    const page = await readFile(new URL("../" + path, import.meta.url), "utf8");
+    assert.match(page, /css\/gicomm-experience\.css\?v=1/);
+    assert.match(page, /name="theme-color" content="#171717"/);
+  }
+  const experience = await readFile(new URL("../css/gicomm-experience.css", import.meta.url), "utf8");
+  assert.match(experience, /--gicomm-accent:\s*#c43b46/);
+  assert.match(experience, /prefers-reduced-motion:\s*reduce/);
+  assert.match(experience, /:focus-visible/);
+});
