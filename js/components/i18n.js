@@ -213,6 +213,9 @@ function localizeTree(root = document.body) {
 function setTheme(theme) {
   const isDark = theme === "dark";
   document.body.classList.toggle("dark", isDark);
+  document.documentElement.style.colorScheme = isDark ? "dark" : "light";
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  if (themeColor) themeColor.setAttribute("content", isDark ? "#100d19" : "#f7f6ff");
   document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
     const label = translate(isDark ? "Switch to light mode" : "Switch to dark mode", activeLanguage);
     button.setAttribute("aria-label", label);
