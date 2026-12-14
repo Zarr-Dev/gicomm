@@ -210,7 +210,7 @@ test("all Gicomm pages load the shared experience layer", async () => {
   for (const path of ["index.html", "login.html", "signup.html", "dashboard.html", "admin.html", "product.html", "wishlist.html", "policies.html"]) {
     const page = await readFile(new URL("../" + path, import.meta.url), "utf8");
     assert.match(page, /css\/gicomm-experience\.css\?v=1/);
-    assert.match(page, /name="theme-color" content="#171717"/);
+    assert.match(page, /name="theme-color" content="#f7f6ff"/);
   }
   const experience = await readFile(new URL("../css/gicomm-experience.css", import.meta.url), "utf8");
   assert.match(experience, /--gicomm-accent:\s*#7554f6/);
