@@ -213,7 +213,29 @@ test("all Gicomm pages load the shared experience layer", async () => {
     assert.match(page, /name="theme-color" content="#171717"/);
   }
   const experience = await readFile(new URL("../css/gicomm-experience.css", import.meta.url), "utf8");
-  assert.match(experience, /--gicomm-accent:\s*#c43b46/);
+  assert.match(experience, /--gicomm-accent:\s*#7554f6/);
   assert.match(experience, /prefers-reduced-motion:\s*reduce/);
   assert.match(experience, /:focus-visible/);
+});
+
+
+test("liquid design system uses one purple palette across light and dark themes", async () => {
+  const experience = await readFile(new URL("../css/gicomm-experience.css", import.meta.url), "utf8");
+  const preferences = await readFile(new URL("../js/components/i18n.js", import.meta.url), "utf8");
+  assert.match(experience, /--gicomm-accent:\s*#7554f6/);
+  assert.match(experience, /body\.dark\s*\{[\s\S]*?--gicomm-accent:\s*#a994ff/);
+  assert.match(experience, /backdrop-filter:\s*blur\(18px\)/);
+  assert.match(experience, /prefers-reduced-motion:\s*reduce/);
+  assert.match(experience, /grid-template-columns:\s*minmax\(190px,\s*\.27fr\)\s+minmax\(0,\s*1fr\)/);
+  assert.match(preferences, /document\.documentElement\.style\.colorScheme/);
+  assert.match(preferences, /themeColor\.setAttribute\("content", isDark \? "#100d19" : "#f7f6ff"\)/);
+});
+
+test("responsive account and admin navigation reserve space instead of overlapping content", async () => {
+  const experience = await readFile(new URL("../css/gicomm-experience.css", import.meta.url), "utf8");
+  assert.match(experience, /\.admin-sidebar\s*\{[\s\S]*?overflow-x:\s*auto/);
+  assert.match(experience, /\.dash-tab-list\s*\{[\s\S]*?overflow-x:\s*auto/);
+  assert.match(experience, /\.admin-table-wrap\s*\{\s*overflow-x:\s*auto/);
+  assert.match(experience, /max-width:\s*calc\(100vw - 20px\)/);
+  assert.match(experience, /scroll-padding-top:\s*92px/);
 });
