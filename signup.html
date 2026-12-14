@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#171717">
+  <link rel="icon" type="image/png" href="/assets/gicomm-butterfly.png">
+  <meta name="description"
+    content="Join Gicomm with a quick, friendly chat and discover digital products made for you.">
+  <title>Join Gicomm — Create your account</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+  <link href="css/auth-refinement.css" rel="stylesheet">
+  <link href="css/brand-system.css" rel="stylesheet">
+  <link href="css/gicomm-experience.css?v=1" rel="stylesheet">
+</head>
+
+<body class="auth auth-signup-workspace" data-auth-page="signup">
+  <div class="signup-workspace-shell">
+    <header class="signup-workspace-header">
+      <a class="market-brand" href="index.html" aria-label="Gicomm home">
+        <img class="market-brand-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true">
+        <span>gicomm</span>
+      </a>
+      <nav aria-label="Account navigation">
+        <a href="index.html">Marketplace</a>
+        <a class="signup-workspace-signin" href="login.html"><span>Already a member? </span>Sign in</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="signup-workspace-intro">
+        <span class="signup-workspace-kicker">YOUR GICOMM ACCOUNT</span>
+        <h1>Let’s get your Gicomm corner ready.</h1>
+        <p>Just a few quick questions, then you’re free to explore. No stiff forms, promise. ✨</p>
+      </section>
+
+      <section class="signup-workspace-grid" aria-label="Create your Gicomm account">
+        <form id="signupForm" class="signup-chat" novalidate>
+          <div class="signup-progress">
+            <div class="signup-progress-steps" id="signupProgress" aria-label="Signup steps">
+              <button type="button" data-signup-step="0" aria-label="Step 1: Profile">1</button>
+              <button type="button" data-signup-step="1" aria-label="Step 2: Email" disabled>2</button>
+              <button type="button" data-signup-step="2" aria-label="Step 3: Password" disabled>3</button>
+              <button type="button" data-signup-step="3" aria-label="Step 4: Interests" disabled>4</button>
+              <button type="button" data-signup-step="4" aria-label="Step 5: Discovery" disabled>5</button>
+              <button type="button" data-signup-step="5" aria-label="Step 6: Finish" disabled>6</button>
+            </div>
+            <p id="signupStepLabel">Step 1 of 6 · Profile</p>
+          </div>
+
+          <div class="signup-chat-layout">
+            <section class="signup-chat-panel" aria-label="Signup chat">
+              <div class="signup-chat-heading">
+                <span class="signup-chat-avatar" aria-hidden="true">✦</span>
+                <span><strong>Your Gicomm buddy</strong><small>Let’s make this easy</small></span>
+              </div>
+              <div class="signup-chat-transcript" id="signupChatTranscript" aria-live="polite" aria-relevant="additions">
+                <p class="signup-chat-message is-bot">Hey, welcome to Gicomm! 🎉 This is quick, fun, and password-safe.</p>
+              </div>
+
+            <div class="signup-step-card" role="group" aria-label="Your signup response">
+              <section class="signup-step-panel" data-signup-panel="0">
+                <h2>First up, what should we call you?</h2>
+                <p>Pick a name and a username that feels like you.</p>
+                <label class="auth-field">
+                  <span>Your name</span>
+                  <div class="auth-input-control">
+                    <span class="auth-input-icon" aria-hidden="true">✧</span>
+                    <input id="displayName" autocomplete="name" maxlength="80" minlength="2"
+                      placeholder="What friends call you" required type="text">
+                  </div>
+                </label>
+                <label class="auth-field">
+                  <span>Username</span>
+                  <div class="auth-input-control">
+                    <span class="auth-input-icon" aria-hidden="true">@</span>
+                    <input id="username" autocomplete="username" minlength="3" maxlength="30"
+                      pattern="[A-Za-z0-9_]+" placeholder="your_username" required type="text">
+                  </div>
+                  <small class="auth-field-hint">3–30 letters, numbers, or underscores.</small>
+                </label>
+              </section>
+
+              <section class="signup-step-panel" data-signup-panel="1" hidden>
+                <h2>Where can we send a hello?</h2>
+                <p>Your email keeps your account yours. We won’t put it on the chat screen.</p>
+                <label class="auth-field">
+                  <span>Email address</span>
+                  <div class="auth-input-control">
+                    <span class="auth-input-icon" aria-hidden="true">◎</span>
+                    <input id="signupEmail" autocomplete="email" autocapitalize="none" spellcheck="false"
+                      placeholder="name@example.com" required type="email">
+                  </div>
+                </label>
+              </section>
+
+              <section class="signup-step-panel" data-signup-panel="2" hidden>
+                <h2>Make a password only you know.</h2>
+                <p>At least 12 characters. It stays private—always.</p>
+                <label class="auth-field">
+                  <span>Password</span>
+                  <div class="auth-input-control auth-password-control">
+                    <span class="auth-input-icon" aria-hidden="true">⌑</span>
+                    <input id="signupPassword" autocomplete="new-password" minlength="12"
+                      placeholder="At least 12 characters" required type="password">
+                    <button id="toggleSignupPassword" class="auth-password-toggle" type="button"
+                      aria-label="Show password" aria-pressed="false">Show</button>
+                  </div>
+                </label>
+                <label class="auth-field">
+                  <span>One more time</span>
+                  <div class="auth-input-control">
+                    <span class="auth-input-icon" aria-hidden="true">✓</span>
+                    <input id="confirmPassword" autocomplete="new-password" minlength="12"
+                      placeholder="Type it again" required type="password">
+                  </div>
+                </label>
+              </section>
+
+              <section class="signup-step-panel" data-signup-panel="3" hidden>
+                <h2>What kind of stuff are you into?</h2>
+                <p>Pick up to three favorites—or skip this one. You can change them anytime.</p>
+                <div class="signup-preference-status" id="signupPreferencesStatus" role="status"></div>
+                <div class="signup-category-options" id="signupCategoryOptions" aria-label="Favorite categories"></div>
+              </section>
+
+              <section class="signup-step-panel" data-signup-panel="4" hidden>
+                <h2>Where did you first spot Gicomm?</h2>
+                <p>Just curious. This one’s totally optional.</p>
+                <fieldset class="signup-discovery">
+                  <legend class="sr-only">Where did you find Gicomm?</legend>
+                  <div class="signup-discovery-options">
+                    <label><input type="radio" name="discoverySource" value="search_engine"><span>Search</span></label>
+                    <label><input type="radio" name="discoverySource" value="social_media"><span>Social media</span></label>
+                    <label><input type="radio" name="discoverySource" value="friend"><span>A friend</span></label>
+                    <label><input type="radio" name="discoverySource" value="creator"><span>A creator</span></label>
+                    <label><input type="radio" name="discoverySource" value="other"><span>Somewhere else</span></label>
+                  </div>
+                </fieldset>
+              </section>
+
+              <section class="signup-step-panel" data-signup-panel="5" hidden>
+                <h2>One tiny checkbox and you’re in.</h2>
+                <p>Give the basics a quick look, then we’re good to go.</p>
+                <label class="auth-terms signup-terms">
+                  <input id="acceptTerms" type="checkbox" required>
+                  <span>I agree to the current <a href="policies.html#terms" target="_blank" rel="noopener">Terms of Use</a>
+                    and <a href="policies.html#privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+                </label>
+                <p class="signup-privacy-note">Starting out as a Buyer is easy. Seller access can come later.</p>
+              </section>
+
+              <p class="signup-step-message" id="signupStepMessage" role="alert" hidden></p>
+              <p id="authMessage" class="auth-message" role="status" aria-live="polite" hidden></p>
+              <div class="signup-step-actions">
+                <button class="signup-back" id="signupBackButton" type="button" hidden>← Back</button>
+                <button class="signup-next" id="signupNextButton" type="button">Let’s go →</button>
+                <button class="auth-submit signup-submit" id="signupSubmitButton" type="submit" hidden>
+                  Create my account <span>↗</span>
+                </button>
+                <button class="signup-next" id="signupContinueButton" type="button" hidden>Open my dashboard →</button>
+              </div>
+              <section class="auth-google-section" id="googleAuthSection" aria-label="Create an account with Google" hidden>
+                <div class="auth-divider"><span></span><small>OR CONTINUE WITH</small><span></span></div>
+                <div id="googleSignInButtonHost" class="auth-google-button-host" hidden></div>
+                <button class="auth-google-button" id="googleSignInUnavailable" type="button" disabled>
+                  <span class="auth-google-mark" aria-hidden="true">G</span>
+                  <span>Continue with Google</span>
+                </button>
+                <small class="auth-google-hint" id="googleAuthHint" role="status">Checking Google Sign-In availability…</small>
+              </section>
+            </div>
+            </section>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <footer class="signup-workspace-footer">
+      <span>© 2026 Gicomm</span>
+      <span>Made for curious people and creative finds.</span>
+    </footer>
+  </div>
+  <script type="module" src="js/pages/auth.js?v=3"></script>
+</body>
+
+</html>

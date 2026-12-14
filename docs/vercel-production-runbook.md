@@ -46,6 +46,12 @@ Add these variables to the **Production** environment only:
 
 Do not create a Preview variable pointing to the Production database. A future Preview environment should have its own isolated backend and database.
 
+To make a Preview functional, provision that isolated backend first, then add
+`GICOMM_BACKEND_URL` and `GICOMM_PROXY_SECRET` to the Vercel **Preview** environment.
+Set the Admin bootstrap variables only on that Preview backend if an Admin is
+needed for testing. Without this connection `/api/health` returns 404 and auth,
+wishlist catalog data, and Admin tools are unavailable in Preview.
+
 The Vercel route overwrites the incoming `x-gicomm-proxy-secret` header with the encrypted value. The backend validates it using a timing-safe comparison and checks the forwarded public host. Direct API calls to the backend are rejected in Production.
 
 ## 3. Production gate
@@ -99,7 +105,8 @@ The Vercel project currently has no database/backend integration and no environm
 
 ## 8. Authentication behavior and release verification
 
-- Email/password signup creates a Buyer or Seller account, initializes the profile, and issues a seven-day HttpOnly session cookie. Admin is never selectable through public signup.
+- `login.html` and `/login` provide sign-in; `signup.html` and `/signup` host the separate guided signup flow.
+- Email/password signup creates a Buyer account, initializes the profile, and issues a seven-day HttpOnly session cookie. Seller access requires a separate application and Admin approval; Admin is never selectable through public signup.
 - Login validates the stored password hash, updates last sign-in time, and issues a new session. Logout revokes the server-side session and clears the cookie.
 - Session checks are performed through `/api/auth/me`. Password changes revoke existing sessions and require a fresh login.
 - Password reset-by-email is not active in this phase because no transactional email provider has been configured. The UI surfaces that limitation rather than claiming that an email was sent.

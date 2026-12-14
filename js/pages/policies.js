@@ -1,5 +1,7 @@
 import { platform } from "../core/platform.js";
+import { initSitePreferences } from "../components/i18n.js";
 
+initSitePreferences();
 const status=document.querySelector("#policyStatus");
 try {
   const {data,error}=await platform.marketplace.getSettings();

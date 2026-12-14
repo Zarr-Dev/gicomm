@@ -1,6 +1,9 @@
 import { platform } from "../core/platform.js";
 import { initMotion } from "../components/interactions.js";
-initMotion();
+import { initSitePreferences } from "../components/i18n.js";
+initSitePreferences();
+const dedicatedSignupPage = document.body.dataset.authPage === "signup";
+if (!dedicatedSignupPage) initMotion();
 
 
 const form = document.querySelector("#loginForm");
@@ -13,7 +16,7 @@ const confirmPasswordInput = document.querySelector("#confirmPassword");
 const recoveryConfirmPasswordInput = document.querySelector("#recoveryConfirmPassword");
 const acceptTermsInput = document.querySelector("#acceptTerms");
 const message = document.querySelector("#authMessage");
-const submitButton = form.querySelector('button[type="submit"], button:not([type])');
+const submitButton = form?.querySelector('button[type="submit"], button:not([type])');
 const signupSubmitButton = document.querySelector("#signupSubmitButton");
 const signupNextButton = document.querySelector("#signupNextButton");
 const signupBackButton = document.querySelector("#signupBackButton");
@@ -45,8 +48,9 @@ if (nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")) {
     // Keep the safe same-origin fallback.
   }
 }
-let mode = params.get("mode") === "recovery" ? "recovery" : "signin";
+let mode = dedicatedSignupPage ? "signup" : params.get("mode") === "recovery" ? "recovery" : "signin";
 let signupStep = 0;
+let signupTransitioning = false;
 const completedSignupSteps = new Set();
 const signupStepNames = ["Profile", "Email", "Password", "Interests", "Discovery", "Finish"];
 
@@ -54,6 +58,24 @@ const signupStepNames = ["Profile", "Email", "Password", "Interests", "Discovery
 let googleAuthConfig=null;
 let googleScriptPromise=null;
 let googleBusy=false;
+let authSubmitting = false;
+let signupSubmitting = false;
+
+const AUTH_ERROR_MESSAGES = {
+  INVALID_CREDENTIALS: "The email/username or password is incorrect. Check your details and try again.",
+  EMAIL_EXISTS: "An account with this email already exists. Sign in instead.",
+  USERNAME_EXISTS: "That username is already taken. Choose another one.",
+  REGISTRATION_CLOSED: "New account registration is temporarily closed.",
+  EMAIL_SERVICE_NOT_CONFIGURED: "Password recovery is not available yet because Gicomm’s email delivery service has not been configured.",
+  GOOGLE_NOT_CONFIGURED: "Google Sign-In has not been configured by the administrator yet.",
+  UNTRUSTED_PROXY: "This preview is not connected to the trusted Gicomm backend. Please try again on the configured site.",
+};
+
+function authErrorMessage(error, fallback) {
+  const code = String(error?.code || "");
+  if (AUTH_ERROR_MESSAGES[code]) return AUTH_ERROR_MESSAGES[code];
+  return String(error?.message || "").trim() || fallback;
+}
 
 function setGoogleHint(text) {
   const hint=document.querySelector("#googleAuthHint");
@@ -111,7 +133,7 @@ async function handleGoogleCredential(response) {
       user?.app_metadata?.role==="admin"?"admin.html":safeNext;
     window.location.assign(destination);
   } catch(error) {
-    setGoogleHint(error?.message||"Google Sign-In failed. Try signing in with email.");
+    setGoogleHint(authErrorMessage(error, "Google Sign-In failed. Try signing in with email."));
     if(fallbackButton) fallbackButton.disabled=false;
   } finally {
     googleBusy=false;
@@ -174,16 +196,21 @@ function syncAuthFieldState(input) {
 }
 
 function refreshAuthFieldStates() {
-  recoveryConfirmPasswordInput.setCustomValidity(
-    mode === "recovery" && recoveryConfirmPasswordInput.value !== passwordInput.value
-      ? "Passwords do not match."
-      : ""
-  );
-  confirmPasswordInput.setCustomValidity(
-    mode === "signup" && confirmPasswordInput.value !== document.querySelector("#signupPassword").value
-      ? "Passwords do not match."
-      : ""
-  );
+  if (recoveryConfirmPasswordInput) {
+    recoveryConfirmPasswordInput.setCustomValidity(
+      mode === "recovery" && recoveryConfirmPasswordInput.value !== passwordInput.value
+        ? "Passwords do not match."
+        : ""
+    );
+  }
+  const signupPassword = document.querySelector("#signupPassword");
+  if (confirmPasswordInput && signupPassword) {
+    confirmPasswordInput.setCustomValidity(
+      mode === "signup" && confirmPasswordInput.value !== signupPassword.value
+        ? "Passwords do not match."
+        : ""
+    );
+  }
   authInputs.forEach(syncAuthFieldState);
 }
 
@@ -205,6 +232,30 @@ function addSignupChatMessage(text, sender = "bot") {
   bubble.textContent = text;
   signupTranscript.append(bubble);
   signupTranscript.scrollTop = signupTranscript.scrollHeight;
+}
+
+function addSignupTypingIndicator() {
+  const indicator = document.createElement("p");
+  indicator.className = "signup-chat-message is-bot is-typing";
+  indicator.setAttribute("role", "status");
+  indicator.setAttribute("aria-label", "Your Gicomm buddy is typing");
+  for (let index = 0; index < 3; index += 1) {
+    const dot = document.createElement("span");
+    dot.setAttribute("aria-hidden", "true");
+    indicator.append(dot);
+  }
+  signupTranscript.append(indicator);
+  signupTranscript.scrollTop = signupTranscript.scrollHeight;
+  return indicator;
+}
+
+function setSignupTransitionBusy(busy) {
+  signupTransitioning = busy;
+  signupNextButton.disabled = busy;
+  signupBackButton.disabled = busy;
+  signupProgressButtons.forEach((button) => {
+    button.disabled = busy || Number(button.dataset.signupStep) >= signupStep;
+  });
 }
 
 function updateGoogleVisibility() {
@@ -265,8 +316,8 @@ function validateSignupStep() {
 
 function signupAnswerForStep(step) {
   if (step === 0) return `I’m ${displayNameInput.value.trim()} — @${usernameInput.value.trim()}.`;
-  if (step === 1) return "Email added. You can update it later in your account.";
-  if (step === 2) return "Password saved privately. You won’t see it in this chat.";
+  if (step === 1) return "Email added — nice!";
+  if (step === 2) return "Password tucked away safely. You won’t see it in this chat.";
   if (step === 3) {
     const categories = [...signupCategoryOptions.querySelectorAll('input[type="checkbox"]:checked')]
       .map((input) => input.closest("label").querySelector("span").textContent.trim());
@@ -284,26 +335,34 @@ function signupAnswerForStep(step) {
 
 function signupPromptForStep(step) {
   if (step === 1) return `Nice to meet you, ${displayNameInput.value.trim()}! What email should we use?`;
-  if (step === 2) return "Great! Now let’s make a password that only you know.";
-  if (step === 3) return "Password checked — and kept private. What kinds of digital things do you love?";
-  if (step === 4) return "One more fun question: where did you first hear about Gicomm?";
-  return `Lovely choices, ${displayNameInput.value.trim()}! Review the policies and you’re nearly in.`;
+  if (step === 2) return "Sweet. Let’s make a password that only you know.";
+  if (step === 3) return "Password sorted (and kept private 🔒). What kinds of digital things are you into?";
+  if (step === 4) return "Quick curiosity: where did you first spot Gicomm?";
+  return `Looking good, ${displayNameInput.value.trim()}! One tiny checkbox and you’re in.`;
 }
 
 function advanceSignupStep() {
+  if (signupTransitioning) return;
   if (!validateSignupStep()) return;
   addSignupChatMessage(signupAnswerForStep(signupStep), "user");
   completedSignupSteps.add(signupStep);
   const nextStep = signupStep + 1;
-  addSignupChatMessage(signupPromptForStep(nextStep));
-  renderSignupStep(nextStep);
+  const typing = addSignupTypingIndicator();
+  setSignupTransitionBusy(true);
+  window.setTimeout(() => {
+    typing.remove();
+    addSignupChatMessage(signupPromptForStep(nextStep));
+    renderSignupStep(nextStep);
+    setSignupTransitionBusy(false);
+  }, 360);
 }
 
 function signupStepBack() {
-  if (signupStep > 0) renderSignupStep(signupStep - 1);
+  if (!signupTransitioning && signupStep > 0) renderSignupStep(signupStep - 1);
 }
 
 function setSignupBusy(busy) {
+  signupForm?.setAttribute("aria-busy", String(busy));
   signupSubmitButton.disabled = busy;
   signupNextButton.disabled = busy;
   signupBackButton.disabled = busy;
@@ -342,6 +401,8 @@ async function loadSignupCategories() {
 }
 
 async function submitSignup() {
+  if (signupSubmitting) return;
+  signupSubmitting = true;
   showMessage("");
   showSignupStepMessage("");
   setSignupBusy(true);
@@ -373,14 +434,22 @@ async function submitSignup() {
       signupSubmitButton.hidden = true;
       signupContinueButton.hidden = false;
       signupContinueButton.addEventListener("click", () => window.location.assign(safeNext), { once: true });
+    } else if (dedicatedSignupPage) {
+      addSignupChatMessage("Check your inbox for a quick confirmation link. See you in there! 💌");
+      showMessage("Account created. Confirm your email, then sign in.", "success");
+      signupSubmitButton.hidden = true;
+      signupContinueButton.hidden = false;
+      signupContinueButton.textContent = "Back to sign in";
+      signupContinueButton.addEventListener("click", () => window.location.assign("login.html"), { once: true });
     } else {
       setMode("signin");
       showMessage("Account created. Check your email to confirm it, then sign in.", "success");
     }
   } catch (error) {
-    showMessage(error?.message || "We couldn’t create your account. Please try again.", "error");
+    showMessage(authErrorMessage(error, "We couldn’t create your account. Please try again."), "error");
   } finally {
     setSignupBusy(false);
+    signupSubmitting = false;
   }
 }
 
@@ -388,10 +457,20 @@ function setMode(nextMode) {
   mode = nextMode;
   document.body.dataset.authMode = mode;
   const isSignup = mode === "signup";
+  if (dedicatedSignupPage) {
+    if (!isSignup) {
+      window.location.assign("login.html");
+      return;
+    }
+    renderSignupStep(signupStep);
+    updateGoogleVisibility();
+    showMessage("");
+    return;
+  }
   const isRecovery = mode === "recovery";
   const isResetRequest = mode === "reset-request";
   form.hidden = isSignup;
-  signupForm.hidden = !isSignup;
+  if (signupForm) signupForm.hidden = !isSignup;
   modeSwitcher.hidden=isRecovery||isResetRequest;
   signInModeButton.classList.toggle("active",!isSignup);
   signUpModeButton.classList.toggle("active",isSignup);
@@ -436,11 +515,11 @@ function setMode(nextMode) {
     control?.classList.remove("is-touched", "is-invalid", "is-valid", "has-value");
   });
   document.querySelector(".auth-row").hidden = isRecovery || isResetRequest;
-  if (isSignup) renderSignupStep(signupStep);
   updateGoogleVisibility();
   forgotLink.hidden = isSignup || isRecovery || isResetRequest;
   signupLink.parentElement.hidden = isRecovery;
-  signupLink.textContent = isSignup ? "Sign in here" : isResetRequest ? "Back to sign in" : "Create an account";
+  signupLink.href = isRecovery || isResetRequest ? "#" : "signup.html";
+  signupLink.textContent = isRecovery || isResetRequest ? "Back to sign in" : "Create an account";
   bottomLabel.textContent = isSignup ? "Already have an account?" : isResetRequest ? "" : "New to Gicomm?";
   submitButton.textContent = isRecovery ? "Update password" :
     isResetRequest ? "Send recovery link" : "Continue";
@@ -449,6 +528,7 @@ function setMode(nextMode) {
 }
 
 function setBusy(busy) {
+  form?.setAttribute("aria-busy", String(busy));
   submitButton.disabled = busy;
   submitButton.textContent = busy ? "Please wait…" :
     mode === "recovery" ? "Update password" :
@@ -457,6 +537,8 @@ function setBusy(busy) {
 
 async function submit(event) {
   event.preventDefault();
+  if (authSubmitting) return;
+  authSubmitting = true;
   showMessage("");
   setBusy(true);
   try {
@@ -490,9 +572,10 @@ async function submit(event) {
       showMessage("Password updated. You can now sign in with your new password.", "success");
     }
   } catch (error) {
-    showMessage(error?.message || "Authentication failed. Please try again.", "error");
+    showMessage(authErrorMessage(error, "Authentication failed. Please try again."), "error");
   } finally {
     setBusy(false);
+    authSubmitting = false;
   }
 }
 
@@ -517,8 +600,8 @@ authInputs.forEach((input) => {
   });
 });
 
-form.addEventListener("submit", submit);
-signupForm.addEventListener("submit", (event) => {
+form?.addEventListener("submit", submit);
+signupForm?.addEventListener("submit", (event) => {
   event.preventDefault();
   if (signupStep < signupStepPanels.length - 1) {
     advanceSignupStep();
@@ -532,26 +615,26 @@ signupForm.addEventListener("submit", (event) => {
   }
   void submitSignup();
 });
-signupNextButton.addEventListener("click", advanceSignupStep);
-signupBackButton.addEventListener("click", signupStepBack);
+signupNextButton?.addEventListener("click", advanceSignupStep);
+signupBackButton?.addEventListener("click", signupStepBack);
 signupProgressButtons.forEach((button) => {
   button.addEventListener("click", () => {
     const target = Number(button.dataset.signupStep);
-    if (target < signupStep) renderSignupStep(target);
+    if (!signupTransitioning && target < signupStep) renderSignupStep(target);
   });
 });
-signupCategoryOptions.addEventListener("change", (event) => {
+signupCategoryOptions?.addEventListener("change", (event) => {
   if (event.target.type !== "checkbox") return;
   const selected = signupCategoryOptions.querySelectorAll('input[type="checkbox"]:checked');
   if (selected.length > 3) {
     event.target.checked = false;
-    showSignupStepMessage("Choose up to three favorite categories.");
+    showSignupStepMessage("Three is the limit—pick your top favorites!");
     return;
   }
   showSignupStepMessage("");
 });
-void loadSignupCategories();
-togglePasswordButton.addEventListener("click", () => {
+if (signupCategoryOptions) void loadSignupCategories();
+togglePasswordButton?.addEventListener("click", () => {
   const reveal = passwordInput.type === "password";
   passwordInput.type = reveal ? "text" : "password";
   togglePasswordButton.textContent = reveal ? "Hide" : "Show";
@@ -560,7 +643,7 @@ togglePasswordButton.addEventListener("click", () => {
   passwordInput.closest(".auth-input-control")?.classList.add("is-touched");
   syncAuthFieldState(passwordInput);
 });
-toggleSignupPasswordButton.addEventListener("click", () => {
+toggleSignupPasswordButton?.addEventListener("click", () => {
   const signupPassword = document.querySelector("#signupPassword");
   const reveal = signupPassword.type === "password";
   signupPassword.type = reveal ? "text" : "password";
@@ -570,13 +653,14 @@ toggleSignupPasswordButton.addEventListener("click", () => {
   signupPassword.closest(".auth-input-control")?.classList.add("is-touched");
   refreshAuthFieldStates();
 });
-signInModeButton.addEventListener("click",()=>setMode("signin"));
-signUpModeButton.addEventListener("click",()=>setMode("signup"));
-signupLink.addEventListener("click", (event) => {
+signInModeButton?.addEventListener("click",()=>setMode("signin"));
+signUpModeButton?.addEventListener("click",()=>window.location.assign(signUpModeButton.dataset.href || "signup.html"));
+signupLink?.addEventListener("click", (event) => {
+  if (mode !== "recovery" && mode !== "reset-request") return;
   event.preventDefault();
-  setMode(mode === "signup" || mode === "reset-request" ? "signin" : "signup");
+  setMode("signin");
 });
-forgotLink.addEventListener("click", (event) => {
+forgotLink?.addEventListener("click", (event) => {
   event.preventDefault();
   setMode("reset-request");
 });
@@ -616,8 +700,13 @@ if (authVisual && authArt && !reduceAuthMotion.matches) {
   });
 }
 
-if (mode === "recovery") setMode("recovery");
-else if (params.get("mode") === "signup" || params.get("mode") === "creator") setMode("signup");
+if (dedicatedSignupPage) setMode("signup");
+else if (params.get("mode") === "signup" || params.get("mode") === "creator") {
+  const signupUrl = new URL("signup.html", window.location.href);
+  if (nextPath) signupUrl.searchParams.set("next", safeNext);
+  window.location.replace(signupUrl);
+}
+else if (mode === "recovery") setMode("recovery");
 else setMode("signin");
 void initializeGoogleSignIn();
 

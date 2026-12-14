@@ -11,6 +11,36 @@
 .account-dashboard .seller-workspace-form .seller-category-choice:has(input:checked) {
   border-color:var(--accent);background:var(--band);
 }
+.account-dashboard .dash-tab-list { display:flex;flex-direction:column;gap:4px; }
+.account-dashboard .dash-tab-list [role="tab"] { position:relative;text-align:left; }
+.account-dashboard .dash-tab-list [role="tab"][aria-selected="true"]::before {
+  position:absolute;inset:10px auto 10px 0;width:3px;border-radius:4px;
+  background:var(--accent);content:"";
+}
+.account-dashboard .dash-tab-list [role="tab"]:focus-visible {
+  outline:2px solid var(--accent);outline-offset:2px;
+}
+.account-dashboard .activities.tab-content-enter { animation:dashboard-tab-enter .2s ease both; }
+@keyframes dashboard-tab-enter {
+  from { opacity:.45;transform:translateY(5px); }
+  to { opacity:1;transform:translateY(0); }
+}
+.account-dashboard .account-status-card {
+  display:flex;align-items:center;gap:12px;padding:14px;margin-bottom:14px;
+  border:1px solid var(--line);border-radius:12px;background:var(--surface);
+}
+.account-dashboard .account-status-dot {
+  width:10px;height:10px;flex:none;border-radius:50%;background:#20a36a;
+  box-shadow:0 0 0 4px rgba(32,163,106,.12);
+}
+.account-dashboard .account-status-card b { color:var(--text);font-size:11px; }
+.account-dashboard .account-status-card p { margin:4px 0 0;color:var(--muted);font-size:9px; }
+.account-dashboard .account-preferences-form { margin-top:12px; }
+.account-dashboard .account-preferences-form select {
+  min-height:40px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;
+  background:var(--surface);color:var(--text);font:500 11px "Inter",sans-serif;
+}
+.account-dashboard .account-preferences-form > p:last-child { margin:0;font-size:10px; }
 .account-dashboard .seller-workspace-form .seller-category-choice input[type="checkbox"],
 .account-dashboard .seller-workspace-form .seller-policy-consent input[type="checkbox"] {
   width:17px;min-width:17px;min-height:17px;height:17px;margin:1px 0 0;accent-color:var(--accent);
@@ -28,4 +58,15 @@
 .account-dashboard .progress .line i { display:block;height:100%;width:0;border-radius:inherit;transition:width .25s ease; }
 @media(max-width:620px) {
   .account-dashboard .seller-category-grid { grid-template-columns:1fr; }
+}
+@media(max-width:900px) {
+  .account-dashboard .dash-tab-list { flex-direction:row;gap:4px; }
+}
+@media(max-width:620px) {
+  .account-dashboard .dash-tab-list [role="tab"][aria-selected="true"]::before {
+    inset:auto 12px 3px;height:3px;width:auto;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .account-dashboard .activities.tab-content-enter { animation:none; }
 }

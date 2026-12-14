@@ -1,0 +1,147 @@
+/* Gicomm experience layer
+   Shared interaction, accessibility, and brand accents across every public workspace. */
+:root {
+  --gicomm-accent: #c43b46;
+  --gicomm-accent-strong: #a92e39;
+  --gicomm-accent-soft: #f8e9eb;
+  --gicomm-ease: cubic-bezier(.2,.72,.25,1);
+  --gicomm-fast: 160ms;
+  --gicomm-medium: 240ms;
+  accent-color: var(--gicomm-accent);
+}
+
+html { scroll-behavior: smooth; }
+::selection { background: #c43b4630; color: inherit; }
+[hidden] { display: none !important; }
+
+a[href], button, input, select, textarea, summary {
+  -webkit-tap-highlight-color: transparent;
+}
+
+a[href], button, input, select, textarea, summary,
+.market-product-card, .market-product, .wishlist-card, .wishlist-item,
+.panel, .dash-content, .auth-card, .signup-chat, .policy-card,
+.product-detail-purchase, .admin-card, .admin-panel {
+  transition:
+    color var(--gicomm-fast) var(--gicomm-ease),
+    background-color var(--gicomm-fast) var(--gicomm-ease),
+    border-color var(--gicomm-fast) var(--gicomm-ease),
+    box-shadow var(--gicomm-medium) var(--gicomm-ease),
+    transform var(--gicomm-medium) var(--gicomm-ease);
+}
+
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--gicomm-accent) 58%, transparent);
+  outline-offset: 3px;
+}
+
+button:not(:disabled) { cursor: pointer; }
+button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+button:not(:disabled):active { transform: translateY(1px) scale(.99); }
+button:disabled { opacity: .62; }
+
+input:not([type="checkbox"]):not([type="radio"]):focus,
+select:focus, textarea:focus {
+  border-color: var(--gicomm-accent);
+}
+
+.market-header-marketplace,
+.dash-header,
+.admin-topbar,
+.wishlist-header,
+.signup-workspace-header,
+.policy-header {
+  backdrop-filter: saturate(125%) blur(12px);
+}
+
+body.storefront {
+  --market-purple: var(--gicomm-accent);
+  --market-purple-dark: var(--gicomm-accent-strong);
+  --market-soft: var(--gicomm-accent-soft);
+}
+body.dark.storefront {
+  --market-purple: #ef8991;
+  --market-purple-dark: #ffabb1;
+  --market-soft: #352126;
+}
+.admin-shell { --admin-purple: var(--gicomm-accent); }
+.account-dashboard { --accent: var(--gicomm-accent); }
+body.dark.account-dashboard { --accent: #ef8991; }
+
+.auth-submit,
+.signup-submit,
+.market-search button,
+.market-hero-cta,
+.market-creator > a,
+.admin-primary,
+.product-buy-button:not(:disabled) {
+  background: linear-gradient(135deg, var(--gicomm-accent), var(--gicomm-accent-strong));
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--gicomm-accent) 18%, transparent);
+}
+.auth-submit:hover,
+.signup-submit:hover,
+.market-search button:hover,
+.market-hero-cta:hover,
+.market-creator > a:hover,
+.admin-primary:hover {
+  filter: brightness(1.045);
+  box-shadow: 0 11px 25px color-mix(in srgb, var(--gicomm-accent) 24%, transparent);
+  transform: translateY(-1px);
+}
+.auth-mode-switch button.active { color: var(--gicomm-accent); }
+.auth-input-control:focus-within {
+  border-color: color-mix(in srgb, var(--gicomm-accent) 72%, white);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--gicomm-accent) 12%, transparent);
+}
+.signup-progress-steps button[aria-current="step"] {
+  background: var(--gicomm-accent);
+  border-color: var(--gicomm-accent);
+  color: #fff;
+}
+.market-kicker, .product-breadcrumb a, .product-back-link,
+.market-nav a.active, .market-nav a:hover {
+  color: var(--gicomm-accent);
+}
+
+.market-product-card:hover, .market-product:hover,
+.wishlist-card:hover, .wishlist-item:hover,
+.policy-card:hover, .product-detail-purchase:hover {
+  border-color: color-mix(in srgb, var(--gicomm-accent) 26%, var(--market-line, #e5e5e5));
+  box-shadow: 0 16px 36px rgba(22, 18, 20, .075);
+  transform: translateY(-2px);
+}
+body.dark .market-product-card:hover,
+body.dark .market-product:hover,
+body.dark .wishlist-card:hover,
+body.dark .wishlist-item:hover,
+body.dark .policy-card:hover,
+body.dark .product-detail-purchase:hover {
+  box-shadow: 0 18px 38px rgba(0, 0, 0, .24);
+}
+
+.auth-message, .signup-step-message { overflow-wrap: anywhere; }
+.auth-form[aria-busy="true"], .signup-chat[aria-busy="true"] { cursor: progress; }
+.auth-submit:disabled, .signup-submit:disabled { filter: saturate(.55); }
+
+@media (hover: hover) and (pointer: fine) {
+  .market-product-card:hover, .market-product:hover,
+  .wishlist-card:hover, .wishlist-item:hover,
+  .policy-card:hover, .product-detail-purchase:hover {
+    transform: translateY(-3px);
+  }
+}
+@media (max-width: 760px) {
+  .market-header-marketplace, .dash-header, .admin-topbar,
+  .wishlist-header, .signup-workspace-header, .policy-header {
+    backdrop-filter: saturate(110%) blur(7px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

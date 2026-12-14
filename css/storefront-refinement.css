@@ -2,34 +2,34 @@
    Applies a consistent marketplace visual system without altering API contracts. */
 :root {
   color-scheme: light;
-  --market-bg: #f7f6fc;
+  --market-bg: #f5f5f2;
   --market-card: #ffffff;
-  --market-text: #211d33;
-  --market-muted: #77728d;
-  --market-line: #e9e5f3;
-  --market-purple: #6b55dc;
-  --market-purple-dark: #563fc1;
-  --market-soft: #f0edff;
+  --market-text: #151515;
+  --market-muted: #64625d;
+  --market-line: #e1e1dc;
+  --market-purple: #171717;
+  --market-purple-dark: #3a3a3a;
+  --market-soft: #ecece8;
 }
 body.dark.storefront {
   color-scheme: dark;
-  --market-bg: #11101b;
-  --market-card: #1c1a2b;
-  --market-text: #f6f4ff;
-  --market-muted: #aaa5c0;
-  --market-line: #343149;
-  --market-purple: #a99cff;
-  --market-purple-dark: #9282f0;
-  --market-soft: #292540;
+  --market-bg: #0e0e0d;
+  --market-card: #181817;
+  --market-text: #f3f1eb;
+  --market-muted: #b0afa7;
+  --market-line: #343430;
+  --market-purple: #f3f1eb;
+  --market-purple-dark: #d7d2c6;
+  --market-soft: #252523;
 }
 body.storefront {
   width: 100%;
   max-width: 100%;
-  min-width: 320px;
+  min-width: 0;
   margin: 0;
   overflow-x: clip;
   background:
-    radial-gradient(circle at 10% 0%, rgba(107,85,220,.055), transparent 28rem),
+    radial-gradient(circle at 10% 0%, rgba(0,0,0,.045), transparent 28rem),
     var(--market-bg);
   color: var(--market-text);
   font-family: "DM Sans", sans-serif;
@@ -45,8 +45,8 @@ body.storefront {
   justify-content: center;
   gap: 9px;
   padding: 7px 18px;
-  background: linear-gradient(90deg, #211941, #35266f 54%, #211941);
-  color: #f3efff;
+  background: linear-gradient(90deg, #171717, #3a3a3a 54%, #171717);
+  color: #fff;
   font-size: 10px;
   line-height: 1.3;
   letter-spacing: .025em;
@@ -62,7 +62,7 @@ body.storefront {
   font: 800 10px "Plus Jakarta Sans", sans-serif;
 }
 .market-topline-separator {
-  color: #bcb2f7;
+  color: #d1d1d1;
 }
 .market-topline-tail {
   margin-left: 12px;
@@ -2421,7 +2421,7 @@ body.dark.storefront .market-how-grid article {
 
 /* Unified compact marketplace frame — header, image banner, content and footer. */
 :root {
-  --gicomm-content-width: 1160px;
+  --gicomm-content-width: 1480px;
   --gicomm-content-gutter: 48px;
 }
 .market-header-marketplace,
@@ -2439,6 +2439,21 @@ body.dark.storefront .market-how-grid article {
   box-sizing: border-box;
   margin-left: auto;
   margin-right: auto;
+}
+/* The sticky header fills the viewport while its contents share the page frame. */
+.market-header-marketplace {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: max(calc(var(--gicomm-content-gutter) / 2), calc((100% - var(--gicomm-content-width)) / 2));
+  box-sizing: border-box;
+  background: var(--market-bg, #fff);
+  border-bottom: 1px solid var(--market-line, #e8e4f1);
+  backdrop-filter: none;
+}
+.market-mobile-nav {
+  background: var(--market-card, #fff);
+  backdrop-filter: none;
 }
 .market-header-marketplace {
   min-height: 72px;
@@ -2746,6 +2761,108 @@ body.dark.storefront .market-how-grid article {
     width:min(1480px,calc(100% - 48px));
     max-width:1480px;
   }
+}
+
+/* Keep every marketplace section on the same fluid frame at each breakpoint. */
+.market-campaigns,
+.market-value-strip,
+.market-category-section,
+.market-catalog,
+.market-how-section,
+.market-creator,
+.market-faq,
+.market-footer-main,
+.market-footer-bottom {
+  width: min(var(--gicomm-content-width), calc(100% - var(--gicomm-content-gutter)));
+  max-width: var(--gicomm-content-width);
+  box-sizing: border-box;
+  margin-left: auto;
+  margin-right: auto;
+}
+.market-header-marketplace {
+  width: 100%;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+  padding-inline: max(calc(var(--gicomm-content-gutter) / 2), calc((100% - var(--gicomm-content-width)) / 2));
+  box-sizing: border-box;
+  background: var(--market-bg, #fff);
+  border-bottom: 1px solid var(--market-line, #e8e4f1) !important;
+  backdrop-filter: none;
+}
+.market-mobile-nav {
+  background: var(--market-card, #fff);
+  backdrop-filter: none;
+}
+.campaign-art-window { backdrop-filter: none; }
+@media (max-width: 760px) {
+  .campaign-art-orbit,
+  .campaign-art-window,
+  .campaign-art-star {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .campaign-art-orbit,
+  .campaign-art-window,
+  .campaign-art-star,
+  .market-search,
+  .market-header-marketplace,
+  .market-mobile-nav {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.market-header-marketplace {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  transition: min-height .2s ease, padding .2s ease, background-color .2s ease, box-shadow .2s ease;
+}
+.market-header-marketplace.is-compact {
+  min-height: 56px;
+  padding-block: 5px;
+  background: color-mix(in srgb, var(--market-card) 82%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--market-line) 72%, transparent) !important;
+  box-shadow: 0 5px 20px rgba(34, 25, 82, .07);
+  backdrop-filter: saturate(125%) blur(9px);
+}
+.market-header-marketplace.is-compact .market-brand-icon {
+  width: 30px;
+  height: 30px;
+}
+.market-header-marketplace.is-compact .market-search {
+  height: 38px;
+}
+.market-header-marketplace.is-compact .market-header-icon,
+.market-header-marketplace.is-compact .market-icon-button {
+  width: 32px;
+  height: 32px;
+}
+@media (max-width: 760px) {
+  .market-header-marketplace.is-compact {
+    min-height: 48px;
+    padding-block: 2px !important;
+    row-gap: 3px;
+    backdrop-filter: saturate(115%) blur(5px);
+  }
+  .market-header-marketplace.is-compact .market-search {
+    height: 32px;
+    min-height: 32px;
+    padding-block: 2px;
+  }
+  .market-header-marketplace.is-compact .market-header-icon,
+  .market-header-marketplace.is-compact .market-icon-button {
+    width: 28px;
+    height: 28px;
+    min-height: 28px;
+  }
+  .market-header-marketplace.is-compact .market-login { padding-block: 3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .market-header-marketplace { transition: none !important; }
 }
 @media (min-width: 761px) {
   .market-mobile-nav { display:none; }

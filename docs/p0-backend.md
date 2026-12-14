@@ -34,12 +34,12 @@ The Admin email is the value of GICOMM_ADMIN_EMAIL; when the account is first cr
 - Profiles: private owner profile lookup and limited public creator display names. Signup onboarding preferences are stored separately and returned only through the authenticated owner/admin profile endpoint.
 - Catalog: published product reads, category/type taxonomy, search/filter/sort query operations.
 - Product detail: published listing lookup.
-- Wishlist: owner-scoped saved products.
+- Wishlist: guest saves are stored only in that browser for 30 days; signed-in saves use owner-scoped backend records. Guest records migrate to the account after sign-in and stay locally available if a migration request fails.
 - Seller: own draft listing create/edit and submission for moderation.
 - Admin: product/taxonomy management, moderation decisions, limited user directory, role downgrade guard, and audit events.
 - Health: /api/health.
 
-All query identifiers and columns are allowlisted by the server. SQL values are parameterized. Seller ownership, public product visibility, wishlist ownership, and Admin operations are enforced on the server, not by frontend visibility alone.
+All query identifiers and columns are allowlisted by the server. SQL values are parameterized. Seller ownership, public product visibility, wishlist ownership, and Admin operations are enforced on the server, not by frontend visibility alone. Guest browser storage contains product IDs and timestamps only; it is not an authenticated or permanent backup.
 
 ## P0 exclusions
 

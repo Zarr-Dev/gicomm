@@ -312,8 +312,8 @@ const seedCampaignTemplates = db.transaction(() => {
   if (seeded) return;
   const created = timestamp();
   const insert = db.prepare("INSERT OR IGNORE INTO campaign_banners (id,type,image_url,alt_text,target_href,is_active,sort_order,created_at,updated_at) VALUES (?,?,?,?,?,1,?,?,?)");
-  insert.run("general-template","general","/campaign-templates/general.svg","Template banner umum Gicomm","",10,created,created);
-  insert.run("commercial-template","commercial","/campaign-templates/commercial.svg","Template banner komersial Gicomm","",20,created,created);
+  insert.run("general-template","general","/campaign-templates/general.svg","General Gicomm banner","",10,created,created);
+  insert.run("commercial-template","commercial","/campaign-templates/commercial.svg","Gicomm commercial banner","",20,created,created);
   db.prepare("INSERT INTO app_meta (key,value) VALUES ('campaign_templates_seeded','1')").run();
 });
 seedCampaignTemplates();
@@ -340,14 +340,14 @@ export function bootstrapAdminFromEnvironment() {
   const email = String(process.env.GICOMM_ADMIN_EMAIL || "").trim().toLowerCase();
   const password = String(process.env.GICOMM_ADMIN_PASSWORD || "");
   if (!email && !password) return { configured:false };
-  if (!email || !password) throw new Error("GICOMM_ADMIN_EMAIL dan GICOMM_ADMIN_PASSWORD harus diisi bersama.");
-  if (password.length < 12) throw new Error("Password bootstrap Admin harus minimal 12 karakter.");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("GICOMM_ADMIN_EMAIL tidak valid.");
+  if (!email || !password) throw new Error("GICOMM_ADMIN_EMAIL and GICOMM_ADMIN_PASSWORD must be set together.");
+  if (password.length < 12) throw new Error("The bootstrap Admin password must be at least 12 characters.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("GICOMM_ADMIN_EMAIL is invalid.");
 
   const existingAdmin = db.prepare("SELECT id FROM users WHERE role='admin'").get();
   const existingUser = db.prepare("SELECT id FROM users WHERE email=?").get(email);
   if (existingAdmin && existingAdmin.id !== existingUser?.id) {
-    throw new Error("Satu Admin utama sudah ada. Bootstrap kedua ditolak.");
+    throw new Error("A primary Admin already exists. A second bootstrap was rejected.");
   }
 
   const provision = db.transaction(() => {
@@ -376,6 +376,7 @@ export function publicUser(user) {
     email:user.email,
     user_metadata:{display_name:user.display_name},
     app_metadata:{role:user.role},
+    is_active:Boolean(user.is_active),
     created_at:user.created_at,
     last_sign_in_at:user.last_sign_in_at,
   };

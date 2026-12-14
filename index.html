@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#7138D5">
+  <meta name="theme-color" content="#171717">
   <link rel="icon" type="image/png" href="/assets/gicomm-butterfly.png">
   <meta name="description"
     content="Gicomm — discover apps, ebooks, games, films, and digital work from independent creators.">
@@ -17,6 +17,7 @@
   <link href="css/style.css" rel="stylesheet">
   <link href="css/storefront-refinement.css?v=2" rel="stylesheet">
   <link href="css/brand-system.css" rel="stylesheet">
+  <link href="css/gicomm-experience.css?v=1" rel="stylesheet">
 </head>
 
 <body class="storefront">
@@ -46,7 +47,7 @@
     <div class="market-header-tools">
       <a class="market-header-action market-store-link" href="#catalog"><span
           aria-hidden="true">▦</span><small>Marketplace</small></a>
-      <a class="market-header-action" href="dashboard.html?tab=Saved" aria-label="Wishlist" title="Wishlist"><span
+      <a class="market-header-action" href="wishlist.html" aria-label="Wishlist" title="Wishlist"><span
           aria-hidden="true">♡</span><small>Wishlist</small></a>
       <button class="market-header-icon" id="headerMessagesToggle" type="button" aria-label="Messages"
         aria-expanded="false" title="Messages"><span aria-hidden="true">✉</span></button>
@@ -68,7 +69,7 @@
             <div class="market-account-menu-identity"><strong id="headerAccountName">Gicomm account</strong><small
                 id="headerAccountEmail"></small></div>
             <a href="dashboard.html">Dashboard</a>
-            <a href="dashboard.html?tab=Saved">My wishlist</a>
+            <a href="wishlist.html">My wishlist</a>
             <a href="dashboard.html?tab=Selling" id="headerSellerStudio" hidden>Seller access</a>
             <a href="admin.html" id="adminLink" hidden>Administrator</a>
             <button type="button" id="headerSignOut">Sign out</button>
@@ -159,7 +160,7 @@
         <span class="market-kicker">NEW MARKETPLACE</span>
         <h3>Space for the next digital work.</h3>
         <p>No products have been published yet. Listings that pass review will appear here.</p>
-        <a href="login.html?mode=signup">Have work to share? Create an account <span>↗</span></a>
+        <a href="signup.html">Have work to share? Create an account <span>↗</span></a>
       </div>
 
       <div class="market-empty market-search-empty" id="searchEmpty" hidden>
@@ -178,7 +179,7 @@
         <div class="creator-points"><span>Six digital product categories</span><span>Six online service categories</span><span>Seller access requires Admin approval</span></div>
       </div>
       <div class="creator-action">
-        <a id="creatorActionLink" href="login.html?mode=signup">Create an account <span>↗</span></a>
+        <a id="creatorActionLink" href="signup.html">Create an account <span>↗</span></a>
         <small id="creatorActionNote">All new accounts start as Buyers.</small>
       </div>
     </section>
@@ -224,11 +225,11 @@
       <div class="market-footer-column">
         <strong>For creators</strong>
         <a href="#creator">About Seller Studio</a>
-        <a href="login.html?mode=signup">Create an account</a>
+        <a href="signup.html">Create an account</a>
       </div>
       <div class="market-footer-column">
         <strong>Account &amp; help</strong>
-        <a href="login.html">Sign in / Sign up</a>
+        <a href="login.html">Sign in</a>
         <a href="dashboard.html">Dashboard</a>
         <a href="policies.html">Terms &amp; policies</a>
         <a href="#faq">Common questions</a>
@@ -248,7 +249,7 @@
     <a class="market-mobile-nav-link" href="#catalog">
       <span aria-hidden="true">⌕</span><small>Explore</small>
     </a>
-    <a class="market-mobile-nav-link" href="dashboard.html?tab=Saved">
+    <a class="market-mobile-nav-link" href="wishlist.html">
       <span aria-hidden="true">♡</span><small>Saved</small>
     </a>
     <a class="market-mobile-nav-link" href="dashboard.html">
