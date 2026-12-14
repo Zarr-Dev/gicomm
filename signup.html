@@ -166,6 +166,15 @@
                 </button>
                 <button class="signup-next" id="signupContinueButton" type="button" hidden>Open my dashboard →</button>
               </div>
+              <section class="auth-google-section" id="googleAuthSection" aria-label="Create an account with Google" hidden>
+                <div class="auth-divider"><span></span><small>OR CONTINUE WITH</small><span></span></div>
+                <div id="googleSignInButtonHost" class="auth-google-button-host" hidden></div>
+                <button class="auth-google-button" id="googleSignInUnavailable" type="button" disabled>
+                  <span class="auth-google-mark" aria-hidden="true">G</span>
+                  <span>Continue with Google</span>
+                </button>
+                <small class="auth-google-hint" id="googleAuthHint" role="status">Checking Google Sign-In availability…</small>
+              </section>
             </div>
             </section>
           </div>
