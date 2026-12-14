@@ -71,6 +71,14 @@ test("Buyer dashboard supports saved products, seller applications, and live pro
   assert.match(dashboardMarketplaceCss,/seller-category-choice/);
   assert.match(dashboardMarketplaceCss,/min-height:17px/);
   assert.match(dashboardHtml,/href="wishlist\.html"/);
+  assert.match(dashboardHtml,/role="tablist" aria-label="Account sections"/);
+  assert.match(dashboardHtml,/role="tabpanel" aria-labelledby="tabOverview"/);
+  assert.match(dashboardScript,/ArrowRight.*ArrowDown/);
+  assert.match(dashboardScript,/aria-selected/);
+  assert.match(dashboardScript,/favorite_categories:selected/);
+  assert.match(dashboardScript,/renderAccountSettings/);
+  assert.match(dashboardMarketplaceCss,/dashboard-tab-enter/);
+  assert.match(dashboardMarketplaceCss,/prefers-reduced-motion:reduce/);
 });
 
 test("wishlist is available to guests and signed-in accounts with useful product filters", () => {

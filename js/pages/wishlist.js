@@ -1,12 +1,13 @@
 import { platform } from "../core/platform.js";
-import { getTheme } from "../components/storage.js";
 import {
   clearGuestWishlist,
   migrateGuestWishlist,
   readGuestWishlist,
   removeGuestProduct,
 } from "../components/wishlist.js";
+import { initSitePreferences } from "../components/i18n.js";
 
+initSitePreferences();
 const $ = (id) => document.getElementById(id);
 const serviceCategories = new Set([
   "design-branding", "web-development", "writing-translation",
@@ -288,8 +289,6 @@ $("wishlistGrid").addEventListener("click", (event) => {
   if (button) void removeSavedProduct(button.dataset.removeWishlist);
 });
 $("clearWishlistButton").addEventListener("click", () => void clearWishlist());
-document.body.classList.toggle("dark", getTheme() === "dark");
-
 try {
   await loadWishlist();
 } catch (error) {

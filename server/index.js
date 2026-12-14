@@ -964,13 +964,18 @@ async function api(req,res,url){
     const id=profileUpdateMatch[1];
     if(id!==actor.id&&actor.role!=="admin") throw new HttpError(403,"You can only update your own profile.");
     const body=await readBody(req);
-    const allowed=new Set(["display_name","bio","website_url"]);
+    const allowed=new Set(["display_name","bio","website_url","favorite_categories","discovery_source"]);
     if(Object.keys(body).some((key)=>!allowed.has(key))) throw new HttpError(400,"Unsupported profile field.");
     const existing=db.prepare("SELECT * FROM profiles WHERE id=?").get(id);
     if(!existing) throw new HttpError(404,"Profile not found.");
     const displayName=String(body.display_name??existing.display_name).trim();
     const bio=String(body.bio??existing.bio).trim();
     const websiteUrl=String(body.website_url??existing.website_url).trim();
+    const currentOnboarding=db.prepare("SELECT favorite_categories_json,discovery_source FROM user_onboarding WHERE user_id=?").get(id);
+    const preferences=validateOnboardingPreferences({
+      favorite_categories:body.favorite_categories??(currentOnboarding?JSON.parse(currentOnboarding.favorite_categories_json):[]),
+      discovery_source:body.discovery_source??currentOnboarding?.discovery_source??"",
+    });
     if(displayName.length<2||displayName.length>80) throw new HttpError(400,"Display name must be 2–80 characters.");
     if(bio.length>500) throw new HttpError(400,"Bio must be 500 characters or fewer.");
     if(websiteUrl&&!/^https:\/\/[^\s]+$/i.test(websiteUrl)) throw new HttpError(400,"Website URL must use HTTPS.");
@@ -979,8 +984,17 @@ async function api(req,res,url){
       db.prepare("UPDATE users SET display_name=? WHERE id=?").run(displayName,id);
       db.prepare("UPDATE profiles SET display_name=?,bio=?,website_url=?,updated_at=? WHERE id=?")
         .run(displayName,bio,websiteUrl,updated,id);
+      db.prepare(`INSERT INTO user_onboarding (user_id,favorite_categories_json,discovery_source,completed_at)
+        VALUES (?,?,?,?)
+        ON CONFLICT(user_id) DO UPDATE SET
+          favorite_categories_json=excluded.favorite_categories_json,
+          discovery_source=excluded.discovery_source,
+          completed_at=excluded.completed_at`)
+        .run(id,JSON.stringify(preferences.favoriteCategories),preferences.discoverySource,updated);
     })();
     const data=db.prepare("SELECT id,username,display_name,avatar_path,bio,website_url,created_at,updated_at FROM profiles WHERE id=?").get(id);
+    data.favorite_categories=preferences.favoriteCategories;
+    data.discovery_source=preferences.discoverySource;
     return send(res,200,{data});
   }
   if(req.method==="POST"&&url.pathname==="/api/functions/gicomm-admin"){

@@ -1,8 +1,9 @@
 import { platform } from "../core/platform.js";
-import { getTheme, setTheme } from "../components/storage.js";
 import { initMotion } from "../components/interactions.js";
 import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
+import { initSitePreferences } from "../components/i18n.js";
 
+initSitePreferences();
 initMotion();
 
 const FALLBACK_CATEGORIES = [
@@ -99,15 +100,6 @@ function toast(message) {
   toastTimer=setTimeout(()=>node.classList.remove("show"),2600);
 }
 
-function setThemeUI(theme) {
-  document.body.classList.toggle("dark",theme==="dark");
-  document.querySelectorAll("[data-theme-toggle]").forEach((button)=>{
-    const label=theme==="dark"?"Switch to light mode":"Switch to dark mode";
-    button.setAttribute("aria-label",label);
-    button.title=label;
-  });
-}
-
 function syncSearchControls() {
   const clear=el("clearSearchInput");
   if(clear) clear.hidden=!el("search").value;
@@ -155,8 +147,8 @@ async function loadCampaignBanners() {
   } catch(error) {
     console.warn("Gicomm campaign banner service unavailable; showing blank templates:",error);
     renderCampaignCarousel([
-      {id:"general-template",type:"general",image_url:"/campaign-templates/general.svg",alt_text:"Banner umum Gicomm"},
-      {id:"commercial-template",type:"commercial",image_url:"/campaign-templates/commercial.svg",alt_text:"Banner komersial Gicomm"}
+      {id:"general-template",type:"general",image_url:"/campaign-templates/general.svg",alt_text:"General Gicomm banner"},
+      {id:"commercial-template",type:"commercial",image_url:"/campaign-templates/commercial.svg",alt_text:"Gicomm commercial banner"}
     ]);
   }
 }
@@ -721,14 +713,6 @@ el("retryCatalog").addEventListener("click",async()=>{
   }
 });
 
-document.querySelectorAll("[data-theme-toggle]").forEach((button)=>{
-  button.addEventListener("click",()=>{
-    const next=document.body.classList.contains("dark")?"light":"dark";
-    setTheme(next);
-    setThemeUI(next);
-  });
-});
-
 function initSectionNavigation() {
   const nav=el("marketNavigation");
   if(!nav) return;
@@ -751,7 +735,6 @@ function initSectionNavigation() {
   sections.forEach((section)=>observer.observe(section));
 }
 
-setThemeUI(getTheme());
 syncSearchControls();
 initCampaignCarousel();
 void loadCampaignBanners();

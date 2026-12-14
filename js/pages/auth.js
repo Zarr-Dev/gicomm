@@ -1,5 +1,7 @@
 import { platform } from "../core/platform.js";
 import { initMotion } from "../components/interactions.js";
+import { initSitePreferences } from "../components/i18n.js";
+initSitePreferences();
 const dedicatedSignupPage = document.body.dataset.authPage === "signup";
 if (!dedicatedSignupPage) initMotion();
 

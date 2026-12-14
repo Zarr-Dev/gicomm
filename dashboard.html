@@ -61,30 +61,32 @@
             </a>
         </div>
         <div class="dash-layout" data-reveal>
-            <aside class="dash-nav">
-                <button class="active" data-tab="Overview">
+            <aside class="dash-nav" aria-label="Account navigation">
+                <div class="dash-tab-list" role="tablist" aria-label="Account sections" aria-orientation="vertical">
+                <button id="tabOverview" class="active" role="tab" aria-selected="true" aria-controls="dashboardPanel" data-tab="Overview">
                     ⌂ Overview
                 </button>
-                <button data-tab="My Library">
+                <button id="tabLibrary" role="tab" aria-selected="false" aria-controls="dashboardPanel" data-tab="My Library">
                     &square; Library
                 </button>
-                <button data-tab="Saved">
+                <button id="tabSaved" role="tab" aria-selected="false" aria-controls="dashboardPanel" data-tab="Saved">
                     ♡ Saved
                 </button>
-                <button data-tab="Orders">
+                <button id="tabOrders" role="tab" aria-selected="false" aria-controls="dashboardPanel" data-tab="Orders">
                     &rdsh; Orders
                 </button>
-                <button data-tab="Selling">
+                <button id="tabSelling" role="tab" aria-selected="false" aria-controls="dashboardPanel" data-tab="Selling">
                     &nearrow; Seller access
                 </button>
-                <button data-tab="Settings">
+                <button id="tabSettings" role="tab" aria-selected="false" aria-controls="dashboardPanel" data-tab="Settings">
                     ⚙ Settings
                 </button>
+                </div>
                 <button id="logout">
                     &rarrhk; Sign out
                 </button>
             </aside>
-            <section class="dash-content" data-reveal>
+            <section class="dash-content" id="dashboardPanel" role="tabpanel" aria-labelledby="tabOverview" tabindex="0" data-reveal>
                 <div class="stats">
                     <div>
                         <small>Saved</small>

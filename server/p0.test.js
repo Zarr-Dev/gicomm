@@ -191,6 +191,26 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   });
   assert.equal(buyerProfileUpdate.response.status, 200);
   assert.equal(buyerProfileUpdate.payload.data.bio, "Profile update through an authenticated session.");
+  assert.deepEqual(buyerProfileUpdate.payload.data.favorite_categories,["applications","design-assets"]);
+  const preferenceUpdate=await jsonRequest("/api/profile/"+buyerProfileLogin.payload.data.user.id,{
+    method:"PATCH",cookie:buyerLoginCookie,
+    body:{favorite_categories:["ebooks","games"],discovery_source:"friend"},
+  });
+  assert.equal(preferenceUpdate.response.status,200);
+  assert.deepEqual(preferenceUpdate.payload.data.favorite_categories,["ebooks","games"]);
+  assert.equal(preferenceUpdate.payload.data.discovery_source,"friend");
+  const persistedPreferences=await jsonRequest("/api/profile/"+buyerProfileLogin.payload.data.user.id,{cookie:buyerLoginCookie});
+  assert.deepEqual(persistedPreferences.payload.data.favorite_categories,["ebooks","games"]);
+  assert.equal(persistedPreferences.payload.data.discovery_source,"friend");
+  const invalidPreferenceUpdate=await jsonRequest("/api/profile/"+buyerProfileLogin.payload.data.user.id,{
+    method:"PATCH",cookie:buyerLoginCookie,
+    body:{favorite_categories:["ebooks","games","applications","design-assets"]},
+  });
+  assert.equal(invalidPreferenceUpdate.response.status,400);
+  assert.equal(invalidPreferenceUpdate.payload.error.code,"INVALID_ONBOARDING_PREFERENCES");
+  const unchangedPreferences=await jsonRequest("/api/profile/"+buyerProfileLogin.payload.data.user.id,{cookie:buyerLoginCookie});
+  assert.deepEqual(unchangedPreferences.payload.data.favorite_categories,["ebooks","games"]);
+  assert.equal(unchangedPreferences.payload.data.discovery_source,"friend");
 
   const categories = await jsonRequest("/api/data/categories", {
     method: "POST",

@@ -1,8 +1,9 @@
-import { getTheme, setTheme } from "../components/storage.js";
 import { platform } from "../core/platform.js";
 import { migrateGuestWishlist } from "../components/wishlist.js";
 import { requireUser, signOut } from "../lib/auth.js";
 import { initMotion } from "../components/interactions.js";
+import { initSitePreferences } from "../components/i18n.js";
+initSitePreferences();
 initMotion();
 
 const authContext = await requireUser();
@@ -98,6 +99,8 @@ function showContent(title, subtitle, content) {
   tabTitle.textContent = title;
   tabSubtitle.textContent = subtitle;
   activities.innerHTML = content;
+  activities.classList.remove("tab-content-enter");
+  requestAnimationFrame(()=>activities.classList.add("tab-content-enter"));
 }
 
 function setStat(index, label, value, note) {
@@ -141,10 +144,81 @@ const sections = {
   },
   Settings:{
     title:"Account settings",
-    subtitle:"Your Gicomm account identity.",
-    content:"<div class='seller-empty'><b>Account profile</b><p>Name: "+escapeHTML(displayName)+"</p><p>Username: @"+escapeHTML(authContext.profile?.username||"—")+"</p><p>Email: "+escapeHTML(user.email || "—")+"</p><p>Role: "+escapeHTML(role)+"</p><p><a href='policies.html'>Review Gicomm policies ↗</a></p></div>",
+    subtitle:"Manage your account status and marketplace preferences.",
+    content:"<p class='muted'>Loading account settings…</p>",
   },
 };
+
+async function renderAccountSettings() {
+  showContent(sections.Settings.title,sections.Settings.subtitle,"<p class='muted'>Loading account settings…</p>");
+  const categoriesResult=await platform.from("categories").select("slug,name").eq("is_active",true).order("name");
+  if($("#tabSettings").getAttribute("aria-selected")!=="true") return;
+  if(categoriesResult.error) {
+    activities.innerHTML="<div class='seller-empty'><b>Account settings could not be loaded</b><p>"+escapeHTML(categoriesResult.error.message)+"</p></div>";
+    return;
+  }
+  const profile=authContext.profile||{};
+  const favoriteCategories=new Set(profile.favorite_categories||[]);
+  const categoryChoices=(categoriesResult.data||[]).map((category)=>
+    "<label class='seller-category-choice'><input type='checkbox' name='accountFavoriteCategory' value='"+escapeHTML(category.slug)+"'"+(favoriteCategories.has(category.slug)?" checked":"")+"><span>"+escapeHTML(category.name)+"</span></label>"
+  ).join("");
+  const discoveryOptions=[
+    ["","Choose if you like (optional)"],["search_engine","Search"],["social_media","Social media"],
+    ["friend","A friend"],["creator","A creator"],["other","Somewhere else"],
+  ].map(([value,label])=>"<option value='"+value+"'"+(profile.discovery_source===value?" selected":"")+">"+label+"</option>").join("");
+  const status=user.is_active===false?"Inactive":"Active";
+  activities.innerHTML=
+    "<div class='account-status-card'><span class='account-status-dot' aria-hidden='true'></span><div><b>Account "+status+"</b><p>Email: "+escapeHTML(user.email||"—")+" · Role: "+escapeHTML(role)+"</p></div></div>"+
+    "<form id='accountPreferencesForm' class='seller-workspace-form account-preferences-form'>"+
+      "<div class='seller-form-heading'><span class='eyebrow'>YOUR PREFERENCES</span><h3>Make Gicomm yours</h3><p>Choose up to three favorite categories. You can update these anytime.</p></div>"+
+      "<fieldset class='seller-category-group'><legend>Favorite categories</legend><div class='seller-category-grid'>"+(categoryChoices||"<p class='muted'>No active categories are available.</p>")+"</div></fieldset>"+
+      "<label>Where did you find Gicomm?<select id='accountDiscoverySource'>"+discoveryOptions+"</select></label>"+
+      "<p id='accountPreferencesMessage' class='profile-message' role='status' aria-live='polite'></p>"+
+      "<button type='submit' class='primary' id='saveAccountPreferences'>Save preferences</button>"+
+      "<p><a href='policies.html'>Review Gicomm policies ↗</a></p>"+
+    "</form>";
+  $("#accountPreferencesForm").addEventListener("change",(event)=>{
+    if(event.target.name!=="accountFavoriteCategory") return;
+    const checked=[...activities.querySelectorAll("input[name='accountFavoriteCategory']:checked")];
+    if(checked.length>3) {
+      event.target.checked=false;
+      const message=$("#accountPreferencesMessage");
+      message.textContent="Choose up to three favorite categories.";
+      message.dataset.kind="error";
+    } else {
+      $("#accountPreferencesMessage").textContent="";
+    }
+  });
+  $("#accountPreferencesForm").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    const button=$("#saveAccountPreferences"),message=$("#accountPreferencesMessage");
+    const selected=[...activities.querySelectorAll("input[name='accountFavoriteCategory']:checked")].map((input)=>input.value);
+    if(selected.length>3) {
+      message.textContent="Choose up to three favorite categories.";
+      message.dataset.kind="error";
+      return;
+    }
+    button.disabled=true;
+    message.textContent="";
+    try {
+      const updated=await platform.updateProfile(user.id,{
+        display_name:profileNameInput.value.trim(),
+        bio:profileBioInput.value.trim(),
+        website_url:profileWebsiteInput.value.trim(),
+        favorite_categories:selected,
+        discovery_source:$("#accountDiscoverySource").value,
+      });
+      authContext.profile={...profile,...updated};
+      message.textContent="Your account preferences are saved.";
+      message.dataset.kind="success";
+    } catch(error) {
+      message.textContent=error.message||"Your preferences could not be saved.";
+      message.dataset.kind="error";
+    } finally {
+      button.disabled=false;
+    }
+  });
+}
 
 async function loadBuyerSummary() {
   const saved=await platform.from("saved_products").select("product_id");
@@ -469,10 +543,34 @@ activities.addEventListener("click",async(event)=>{
   await renderSellerWorkspace();
 });
 
-document.querySelectorAll("[data-tab]").forEach((button)=>{
+const tabButtons=[...document.querySelectorAll('[data-tab][role="tab"]')];
+const dashboardPanel=$("#dashboardPanel");
+
+document.querySelector(".dash-tab-list").addEventListener("keydown",(event)=>{
+  const current=tabButtons.indexOf(document.activeElement);
+  if(current<0) return;
+  let next;
+  if(event.key==="ArrowRight"||event.key==="ArrowDown") next=(current+1)%tabButtons.length;
+  else if(event.key==="ArrowLeft"||event.key==="ArrowUp") next=(current-1+tabButtons.length)%tabButtons.length;
+  else if(event.key==="Home") next=0;
+  else if(event.key==="End") next=tabButtons.length-1;
+  else return;
+  event.preventDefault();
+  tabButtons[next].focus();
+  tabButtons[next].click();
+});
+
+tabButtons.forEach((button)=>{
   button.addEventListener("click",()=>{
-    document.querySelectorAll("[data-tab]").forEach((item)=>item.classList.remove("active"));
+    tabButtons.forEach((item)=>{
+      item.classList.remove("active");
+      item.setAttribute("aria-selected","false");
+      item.tabIndex=-1;
+    });
     button.classList.add("active");
+    button.setAttribute("aria-selected","true");
+    button.tabIndex=0;
+    dashboardPanel.setAttribute("aria-labelledby",button.id);
     const data=sections[button.dataset.tab];
     if(!data) return;
     if(button.dataset.tab==="Selling") {
@@ -481,17 +579,11 @@ document.querySelectorAll("[data-tab]").forEach((button)=>{
     } else if(button.dataset.tab==="Saved") {
       showContent(data.title,data.subtitle,"");
       void renderSavedProducts();
+    } else if(button.dataset.tab==="Settings") {
+      void renderAccountSettings();
     } else {
       showContent(data.title,data.subtitle,data.content);
     }
-  });
-});
-
-document.querySelectorAll("[data-theme-toggle]").forEach((button)=>{
-  button.addEventListener("click",()=>{
-    const next=document.body.classList.contains("dark")?"light":"dark";
-    setTheme(next);
-    document.body.classList.toggle("dark",next==="dark");
   });
 });
 
@@ -508,7 +600,7 @@ $("#logout").addEventListener("click",async()=>{
   }
 });
 
-document.body.classList.toggle("dark",getTheme()==="dark");
+tabButtons.forEach((button)=>{button.tabIndex=button.classList.contains("active")?0:-1;});
 void loadBuyerSummary();
 const initialTab=new URLSearchParams(window.location.search).get("tab");
 const initialTabButton=[...document.querySelectorAll("[data-tab]")].find((button)=>button.dataset.tab===initialTab)

@@ -1,7 +1,8 @@
 import { platform } from "../core/platform.js";
-import { getTheme, setTheme } from "../components/storage.js";
 import { initMotion } from "../components/interactions.js";
 import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
+import { initSitePreferences } from "../components/i18n.js";
+initSitePreferences();
 initMotion();
 
 
@@ -20,8 +21,6 @@ const money = (value, currency = "IDR") => {
   }
 };
 
-document.body.classList.toggle("dark", getTheme() === "dark");
-
 async function loadIdentity() {
   const { data: { user }, error } = await platform.auth.getUser();
   if (error) throw error;
@@ -33,12 +32,12 @@ async function loadIdentity() {
   }
   $("productSignIn").hidden = true;
   $("productAccount").hidden = false;
-  $("productAccount").textContent = user.user_metadata?.display_name || user.email?.split("@")[0] || "Akun";
+  $("productAccount").textContent = user.user_metadata?.display_name || user.email?.split("@")[0] || "Account";
 }
 
 async function loadProduct() {
   if (!productId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId)) {
-    throw new Error("Tautan produk tidak valid.");
+    throw new Error("This product link is invalid.");
   }
 
   const { data: product, error } = await platform
@@ -48,7 +47,7 @@ async function loadProduct() {
     .eq("status", "published")
     .maybeSingle();
   if (error) throw error;
-  if (!product) throw new Error("Produk tidak ditemukan atau belum dipublikasikan.");
+  if (!product) throw new Error("This product was not found or is not published.");
 
   const [category, type, seller, asset] = await Promise.all([
     platform.from("categories").select("name,slug").eq("id", product.category_id).maybeSingle(),
@@ -58,11 +57,11 @@ async function loadProduct() {
   ]);
 
   $("productTitle").textContent = product.title;
-  $("productDescription").textContent = product.description || "Kreator belum menambahkan deskripsi untuk produk ini.";
+  $("productDescription").textContent = product.description || "The creator has not added a description for this product.";
   $("productPrice").textContent = money(product.price, product.currency);
-  $("productType").textContent = type.data?.name || "Produk digital";
+  $("productType").textContent = type.data?.name || "Digital product";
   $("productCategory").textContent = category.data?.name || "Digital";
-  $("productSeller").textContent = "Dibuat oleh " + (seller.data?.display_name || "Kreator Gicomm");
+  $("productSeller").textContent = "Created by " + (seller.data?.display_name || "Gicomm creator");
 
   if (asset.data?.asset_path) {
     const { data: signed, error: signedError } = await platform.storage
@@ -76,7 +75,7 @@ async function loadProduct() {
     ...product,
     category_name: category.data?.name || "Digital",
     category_slug: category.data?.slug || "",
-    product_type_name: type.data?.name || "Produk digital",
+    product_type_name: type.data?.name || "Digital product",
   };
   const guestWishlist = readGuestWishlist();
   if (guestWishlist.error) console.warn("Temporary guest wishlist is unavailable:", guestWishlist.error);
@@ -154,14 +153,6 @@ async function toggleSaved() {
 }
 
 $("saveProduct").addEventListener("click", toggleSaved);
-document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
-  button.addEventListener("click", () => {
-    const next = document.body.classList.contains("dark") ? "light" : "dark";
-    setTheme(next);
-    document.body.classList.toggle("dark", next === "dark");
-  });
-});
-
 try {
   await loadIdentity();
   await loadProduct();

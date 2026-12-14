@@ -39,3 +39,7 @@ Terms of Use, Privacy Policy, and Seller Policy are editable starter drafts and 
 We believe digital creativity should be easier to discover and more rewarding to share. Gicomm brings discovery, creators, and digital communities closer together.
 
 **Gicomm — a home for digital discovery.**
+
+## Language and appearance
+
+The interface starts in English and includes selectable English, Indonesian, Spanish, French, German, Portuguese, Japanese, Mandarin Chinese, Arabic, and Hindi labels. Language and light/dark appearance preferences are stored locally in the browser. Creator listings and administrator-authored policy text remain in their original language.

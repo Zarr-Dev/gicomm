@@ -1,6 +1,8 @@
 import { platform } from "../core/platform.js";
 import { requireAdmin, signOut } from "../lib/auth.js";
 import { initMotion } from "../components/interactions.js";
+import { initSitePreferences } from "../components/i18n.js";
+initSitePreferences();
 initMotion();
 
 
@@ -367,7 +369,7 @@ $("productForm").addEventListener("submit",async(event)=>{
     const categoryId=$("productCategory").value;
     if(!typeId||!categoryId) throw new Error("The product type and category must have an active mapping.");
     const payload={product_type_id:typeId,category_id:categoryId,title,slug:slugify($("productSlug").value||title),description:$("productDescription").value.trim(),price:Number($("productPrice").value),currency:"IDR",status:$("productStatus").value};
-    if(!Number.isFinite(payload.price)||payload.price<0) throw new Error("Harga tidak valid.");
+    if(!Number.isFinite(payload.price)||payload.price<0) throw new Error("The price is invalid.");
     let saved;
     if($("productId").value){
       const result=await platform.from("products").update(payload).eq("id",$("productId").value).select().single();
