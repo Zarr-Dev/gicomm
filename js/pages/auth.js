@@ -58,6 +58,24 @@ const signupStepNames = ["Profile", "Email", "Password", "Interests", "Discovery
 let googleAuthConfig=null;
 let googleScriptPromise=null;
 let googleBusy=false;
+let authSubmitting = false;
+let signupSubmitting = false;
+
+const AUTH_ERROR_MESSAGES = {
+  INVALID_CREDENTIALS: "The email/username or password is incorrect. Check your details and try again.",
+  EMAIL_EXISTS: "An account with this email already exists. Sign in instead.",
+  USERNAME_EXISTS: "That username is already taken. Choose another one.",
+  REGISTRATION_CLOSED: "New account registration is temporarily closed.",
+  EMAIL_SERVICE_NOT_CONFIGURED: "Password recovery is not available yet because Gicomm’s email delivery service has not been configured.",
+  GOOGLE_NOT_CONFIGURED: "Google Sign-In has not been configured by the administrator yet.",
+  UNTRUSTED_PROXY: "This preview is not connected to the trusted Gicomm backend. Please try again on the configured site.",
+};
+
+function authErrorMessage(error, fallback) {
+  const code = String(error?.code || "");
+  if (AUTH_ERROR_MESSAGES[code]) return AUTH_ERROR_MESSAGES[code];
+  return String(error?.message || "").trim() || fallback;
+}
 
 function setGoogleHint(text) {
   const hint=document.querySelector("#googleAuthHint");
@@ -115,7 +133,7 @@ async function handleGoogleCredential(response) {
       user?.app_metadata?.role==="admin"?"admin.html":safeNext;
     window.location.assign(destination);
   } catch(error) {
-    setGoogleHint(error?.message||"Google Sign-In failed. Try signing in with email.");
+    setGoogleHint(authErrorMessage(error, "Google Sign-In failed. Try signing in with email."));
     if(fallbackButton) fallbackButton.disabled=false;
   } finally {
     googleBusy=false;
@@ -344,6 +362,7 @@ function signupStepBack() {
 }
 
 function setSignupBusy(busy) {
+  signupForm?.setAttribute("aria-busy", String(busy));
   signupSubmitButton.disabled = busy;
   signupNextButton.disabled = busy;
   signupBackButton.disabled = busy;
@@ -382,6 +401,8 @@ async function loadSignupCategories() {
 }
 
 async function submitSignup() {
+  if (signupSubmitting) return;
+  signupSubmitting = true;
   showMessage("");
   showSignupStepMessage("");
   setSignupBusy(true);
@@ -425,9 +446,10 @@ async function submitSignup() {
       showMessage("Account created. Check your email to confirm it, then sign in.", "success");
     }
   } catch (error) {
-    showMessage(error?.message || "We couldn’t create your account. Please try again.", "error");
+    showMessage(authErrorMessage(error, "We couldn’t create your account. Please try again."), "error");
   } finally {
     setSignupBusy(false);
+    signupSubmitting = false;
   }
 }
 
@@ -506,6 +528,7 @@ function setMode(nextMode) {
 }
 
 function setBusy(busy) {
+  form?.setAttribute("aria-busy", String(busy));
   submitButton.disabled = busy;
   submitButton.textContent = busy ? "Please wait…" :
     mode === "recovery" ? "Update password" :
@@ -514,6 +537,8 @@ function setBusy(busy) {
 
 async function submit(event) {
   event.preventDefault();
+  if (authSubmitting) return;
+  authSubmitting = true;
   showMessage("");
   setBusy(true);
   try {
@@ -547,9 +572,10 @@ async function submit(event) {
       showMessage("Password updated. You can now sign in with your new password.", "success");
     }
   } catch (error) {
-    showMessage(error?.message || "Authentication failed. Please try again.", "error");
+    showMessage(authErrorMessage(error, "Authentication failed. Please try again."), "error");
   } finally {
     setBusy(false);
+    authSubmitting = false;
   }
 }
 
