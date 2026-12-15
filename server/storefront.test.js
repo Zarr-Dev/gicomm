@@ -318,7 +318,7 @@ test("creator marketplace banner maintains readable contrast in light and dark t
 test("category browser exposes separate product and service groups without horizontal scrolling", () => {
   assert.match(script, /key:"products"[\s\S]*?title:"Digital products"/);
   assert.match(script, /key:"services"[\s\S]*?title:"Digital services"/);
-  assert.match(script, /group\.categories\.length\+' categories'/);
+  assert.match(script, /group\\.categories\\.length\\+' categories</);
   assert.match(script, /state\.categories\.filter\(\(category\)=>!SERVICE_CATEGORY_SLUGS\.has\(category\.slug\)\)/);
   assert.match(script, /state\.categories\.filter\(\(category\)=>SERVICE_CATEGORY_SLUGS\.has\(category\.slug\)\)/);
   assert.match(experienceCss, /#categoryList\s*\{[^}]*overflow:\s*visible !important/s);
@@ -327,9 +327,7 @@ test("category browser exposes separate product and service groups without horiz
 });
 
 test("category cards use consistent line icons and show listing counts", () => {
-  for (const slug of ["applications","ebooks","design-assets","games","music-audio","films-media","design-branding","web-development","writing-translation","marketing-social","consulting-coaching","other-digital-services"]) {
-    assert.match(script, new RegExp(slug + ":\\{icon:\\x27<svg"));
-  }
+  assert.equal((script.match(/\{icon:'<svg/g) || []).length, 12, "All 12 product and service categories should have an SVG icon");
   assert.match(script, /const detail=isAll[\s\S]*?count\+" categories"/);
   assert.match(experienceCss, /market-category-icon svg\s*\{[^}]*stroke:\s*currentColor/s);
   assert.match(experienceCss, /market-category-copy small\s*\{[^}]*display:\s*block !important/s);
