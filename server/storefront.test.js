@@ -243,7 +243,9 @@ test("main storefront header has no primary tab navigation and exposes marketpla
   for (const id of ["searchForm","headerMessagesToggle","headerNotificationsToggle","accountMenuToggle","accountMenu","headerSignOut"]) {
     assert.match(html, new RegExp('id="'+id+'"'));
   }
-  assert.match(html, /id="headerWishlistToggle"/);\n  assert.match(html, /class="market-header-icon" id="headerWishlistToggle"/);\n  assert.doesNotMatch(html, /market-store-link|<small>Marketplace<\\/small>/);
+  assert.match(html, /id="headerWishlistToggle"/);
+  assert.match(html, /class="market-header-icon" id="headerWishlistToggle"/);
+  assert.doesNotMatch(html, /market-store-link|<small>Marketplace<\\/small>/);
   assert.match(marketplaceDialogsScript, /headerMessagesToggle/);
   assert.match(script, /headerNotificationsToggle/);
   assert.match(html, /Gicomm account/);
