@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
+import { platform } from "../js/core/platform.js";
 import {
   getDemoProfile,
   getDemoUser,
@@ -150,4 +151,53 @@ test("demo password update invalidates the current session and accepts the new p
     password: "Another-strong-demo-password-2026",
   });
   assert.equal(next.user.email, "student@example.test");
+});
+
+
+test("API adapter creates a local demo account when the backend route is unavailable, then signs in again", async () => {
+  memory.clear();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    error: { code: "NOT_FOUND", message: "Backend route is not deployed in this preview." },
+  }), {
+    status: 404,
+    headers: { "content-type": "application/json" },
+  });
+
+  try {
+    const data = registration();
+    const created = await platform.auth.signUp({
+      email: data.email,
+      password: data.password,
+      options: { data: {
+        display_name: data.display_name,
+        username: data.username,
+        accepted_terms: data.accepted_terms,
+        accepted_privacy: data.accepted_privacy,
+        terms_version: data.terms_version,
+        privacy_version: data.privacy_version,
+        favorite_categories: data.favorite_categories,
+        discovery_source: data.discovery_source,
+      } },
+    });
+    assert.equal(created.error, null);
+    assert.equal(created.data.demo, true);
+    assert.equal(platform.auth.getUser instanceof Function, true);
+    assert.equal((await platform.auth.getUser()).data.user.id, created.data.user.id);
+
+    const signedOut = await platform.auth.signOut();
+    assert.equal(signedOut.error, null);
+    assert.equal((await platform.auth.getUser()).data.user, null);
+
+    const signedIn = await platform.auth.signInWithPassword({
+      email: "demo_student",
+      password: data.password,
+    });
+    assert.equal(signedIn.error, null);
+    assert.equal(signedIn.data.user.id, created.data.user.id);
+    assert.equal(signedIn.data.demo, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+    memory.clear();
+  }
 });
