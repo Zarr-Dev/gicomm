@@ -17,8 +17,8 @@ export const DEMO_PRODUCTS = [
       { kind: "image", src: "/assets/demo-products/focusflow-dashboard.svg", alt: "FocusFlow dashboard interface preview" },
       { kind: "motion", src: "/assets/demo-products/focusflow-motion.svg", poster: "/assets/demo-products/focusflow-dashboard.svg", alt: "Animated FocusFlow interface preview" }
     ],
-    rating: 4.9,
-    review_count: 42,
+    rating: 4.7,
+    review_count: 3,
     reviews: [
       { author: "Nadia K.", date: "18 Nov 2026", rating: 5, title: "Clear structure and thoughtful components", body: "The sample layout is easy to scan, and the component groups make the kit feel consistent. This is a demonstration review, not a real purchase." },
       { author: "Rafi A.", date: "09 Nov 2026", rating: 5, title: "A useful starting point", body: "The dashboard, task cards, and charts show how a digital design product can be presented. This review is sample content for the Gicomm demo." },
@@ -59,8 +59,8 @@ export const DEMO_PRODUCTS = [
       { kind: "image", src: "/assets/demo-products/aurora-waveform.svg", alt: "Aurora sound pack waveform and track preview" },
       { kind: "motion", src: "/assets/demo-products/aurora-motion.svg", poster: "/assets/demo-products/aurora-waveform.svg", alt: "Animated audio waveform preview" }
     ],
-    rating: 4.8,
-    review_count: 27,
+    rating: 4.5,
+    review_count: 2,
     reviews: [
       { author: "Dimas P.", date: "15 Nov 2026", rating: 5, title: "A clean audio collection", body: "The sample manifest makes the formats and intended use easy to understand. Demo review only; no audio purchase has occurred." },
       { author: "Lina W.", date: "04 Nov 2026", rating: 4, title: "Helpful preview layout", body: "The gallery gives a clear sense of how an audio product can be presented. This is sample content for the Gicomm demo." }
@@ -100,8 +100,8 @@ export const DEMO_PRODUCTS = [
       { kind: "image", src: "/assets/demo-products/pixel-quest-sprites.svg", alt: "Pixel Quest sample character sprites and environment tiles" },
       { kind: "motion", src: "/assets/demo-products/pixel-quest-motion.svg", poster: "/assets/demo-products/pixel-quest-sprites.svg", alt: "Animated pixel-art asset preview" }
     ],
-    rating: 4.9,
-    review_count: 31,
+    rating: 5.0,
+    review_count: 2,
     reviews: [
       { author: "Arman T.", date: "20 Nov 2026", rating: 5, title: "Easy to understand asset structure", body: "The sample file manifest and compatibility notes make it clear what a game asset listing should include. Demo review only." },
       { author: "Salsa M.", date: "11 Nov 2026", rating: 5, title: "Great presentation example", body: "The gallery helps distinguish the cover from individual sprite previews. This is demonstration content, not a verified buyer review." }
