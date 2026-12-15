@@ -25,7 +25,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     "design-branding", "web-development", "writing-translation",
     "marketing-social", "consulting-coaching", "other-digital-services",
   ]);
-  const demoStorageKey = "gicomm.demo-inbox.v1";
+  const demoStorageKey = () => "gicomm.demo-inbox.v1:" + (inbox.user?.id || "guest");
   const demoContacts = [
     {
       id: "demo-studio",
@@ -487,7 +487,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
 
   function readDemoInbox() {
     try {
-      const stored = JSON.parse(localStorage.getItem(demoStorageKey) || "{}");
+      const stored = JSON.parse(localStorage.getItem(demoStorageKey()) || "{}");
       return demoContacts.map((contact) => ({
         ...contact,
         messages: Array.isArray(stored[contact.id]) ? stored[contact.id] : contact.messages,
@@ -501,7 +501,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     try {
       const record = {};
       inbox.demos.forEach((contact) => { record[contact.id] = contact.messages.filter((message) => !message.attachment).slice(-100); });
-      localStorage.setItem(demoStorageKey, JSON.stringify(record));
+      localStorage.setItem(demoStorageKey(), JSON.stringify(record));
     } catch {
       setStatus("Demo chat hanya dapat disimpan selama halaman ini terbuka.", "warning");
     }
@@ -533,8 +533,8 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     const loadToken = ++inbox.loadToken;
     const isCurrent = () => requestSequence === dialogRequestSequence &&
       loadToken === inbox.loadToken && dialog.open && dialog.dataset.mode === "messages";
-    inbox.demos = readDemoInbox();
     inbox.user = null;
+    inbox.demos = [];
     inbox.conversations = [];
     inbox.pinnedIds = new Set();
     inbox.threadQuery = "";
@@ -555,7 +555,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       } catch {
         inbox.pinnedIds = new Set();
       }
-      if (inbox.user) {
+      if (inbox.user && inbox.user.app_metadata?.demo_mode !== true) {
         const result = await platform.messages.listConversations();
         if (!isCurrent()) return;
         if (result.error) throw result.error;
@@ -566,6 +566,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       setStatus(error.message || "Daftar pesan belum dapat dimuat.", "error");
     }
     if (!isCurrent()) return;
+    inbox.demos = readDemoInbox();
     renderMessageWorkspace();
     setDialogExpanded(false);
   }
@@ -623,9 +624,11 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
           '<div class="message-list-caption">CONVERSATIONS</div><div class="message-conversation-list" id="messageConversationList"></div>' +
           '<div class="message-find-people">' +
             '<div><strong>Find people</strong><small>Mulai percakapan dengan anggota Gicomm.</small></div>' +
-            (inbox.user
-              ? '<div class="message-find-form"><input id="messageContactSearch" type="search" placeholder="Nama atau username"><button type="button" id="messageFindContacts" aria-label="Search contacts" title="Cari anggota">⌕</button></div><div class="message-contact-results" id="messageContactResults"></div>'
-              : '<a href="login.html">Sign in untuk mencari anggota ↗</a>') +
+            (inbox.user?.app_metadata?.demo_mode
+              ? '<div class="message-demo-note">Demo account: these sample conversations work in this browser. Real member search and cross-account messages require the connected Gicomm service.</div>'
+              : inbox.user
+                ? '<div class="message-find-form"><input id="messageContactSearch" type="search" placeholder="Nama atau username"><button type="button" id="messageFindContacts" aria-label="Search contacts" title="Cari anggota">⌕</button></div><div class="message-contact-results" id="messageContactResults"></div>'
+                : '<a href="login.html">Sign in untuk mencari anggota ↗</a>') +
           '</div>' +
         '</aside>' +
         '<section class="message-chat-panel" aria-label="Message conversation">' +
