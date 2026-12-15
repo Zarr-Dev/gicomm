@@ -92,6 +92,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     imageUrls: new Map(),
     demoImageUrls: new Set(),
     selectionSequence: 0,
+    drafts: new Map(),
   };
 
   const escapeHTML = (value = "") => String(value).replace(/[&<>"']/g, (character) => ({
@@ -677,14 +678,54 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       '</button>';
   }
 
-  async function selectConversation(selection) {
-    if (inbox.sending) {
-      setStatus("Pesan sedang dikirim. Tunggu hingga proses selesai.", "warning");
-      return;
+  function conversationDraftKey(selection) {
+    return selection?.type && selection?.id ? selection.type + ":" + selection.id : "";
+  }
+
+  function saveCurrentDraft() {
+    const key = conversationDraftKey(inbox.current);
+    if (!key) return;
+    const text = String(document.getElementById("messageInput")?.value || "");
+    const file = inbox.pendingFile;
+    if (text || file) inbox.drafts.set(key, { text, file });
+    else inbox.drafts.delete(key);
+  }
+
+  function restoreConversationDraft(selection) {
+    const draft = inbox.drafts.get(conversationDraftKey(selection));
+    const input = document.getElementById("messageInput");
+    if (input) {
+      input.value = draft?.text || "";
+      input.style.height = "auto";
+      input.style.height = Math.min(input.scrollHeight, 132) + "px";
     }
+    if (draft?.file) {
+      inbox.pendingFile = draft.file;
+      inbox.pendingPreviewUrl = URL.createObjectURL(draft.file);
+      renderPendingImagePreview();
+    }
+    const hint = document.getElementById("messageCharacterHint");
+    if (hint) hint.textContent = (input?.value.length ? input.value.length + " / 2,000 · " : "") + "↵ · Shift+↵ baris baru";
+    updateComposerControls();
+  }
+
+  function appendMessageOnce(message) {
+    if (!message?.id) return;
+    if (!inbox.messages.some((item) => item.id === message.id)) {
+      inbox.messages.push(message);
+      inbox.messages.sort((a, b) =>
+        String(a.created_at).localeCompare(String(b.created_at)) ||
+        String(a.id).localeCompare(String(b.id)));
+    }
+  }
+
+  async function selectConversation(selection) {
     if (inbox.current?.id === selection.id && inbox.current?.type === selection.type) return;
+    saveCurrentDraft();
     const selectionToken = ++inbox.selectionSequence;
     stopInboxPolling();
+    const input = document.getElementById("messageInput");
+    if (input) input.value = "";
     clearPendingImage();
     for (const url of inbox.imageUrls.values()) URL.revokeObjectURL(url);
     inbox.imageUrls.clear();
@@ -717,27 +758,31 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
         '<button type="button" data-message-archive aria-label="Arsipkan percakapan" title="Arsipkan percakapan">⌑</button>' +
         '<button type="button" data-message-block aria-label="Blokir kontak" title="Blokir kontak">⊘</button>';
       document.getElementById("messageComposerWrap").hidden = Boolean(contact.blocked_by_me);
-      const result = await platform.messages.listMessages(selection.id);
-      if (selectionToken !== inbox.selectionSequence || !dialog.open || dialog.dataset.mode !== "messages") return;
-      if (result.error) {
-        setStatus(result.error.message || "Pesan tidak dapat dimuat.", "error");
-      } else {
-        inbox.messages = result.data || [];
-      }
-      void platform.messages.markRead(selection.id);
     }
 
-    if (selectionToken !== inbox.selectionSequence || !dialog.open || dialog.dataset.mode !== "messages") return;
     const peerName = contact.name || contact.contact_name;
     document.getElementById("messagePeerName").textContent = peerName;
     const initials = String(peerName).split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
     document.getElementById("messagePeerAvatar").textContent = initials || "G";
     renderThreadMessages();
     renderConversationList();
-    animateDialogContent(thread);
-    const input = document.getElementById("messageInput");
-    if (input && !document.getElementById("messageComposerWrap").hidden) input.focus({ preventScroll: true });
-    startInboxPolling(selectionToken);
+    restoreConversationDraft(inbox.current);
+
+    if (selection.type === "real") {
+      const result = await platform.messages.listMessages(selection.id);
+      if (selectionToken !== inbox.selectionSequence || !dialog.open || dialog.dataset.mode !== "messages") return;
+      if (result.error) {
+        setStatus(result.error.message || "Pesan tidak dapat dimuat.", "error");
+      } else {
+        inbox.messages = result.data || [];
+        renderThreadMessages();
+      }
+      void platform.messages.markRead(selection.id);
+      startInboxPolling(selectionToken);
+    }
+
+    if (selectionToken !== inbox.selectionSequence || !dialog.open || dialog.dataset.mode !== "messages") return;
+    if (!document.getElementById("messageComposerWrap").hidden) input?.focus({ preventScroll: true });
   }
 
   function updateComposerControls() {
@@ -901,7 +946,9 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       setStatus("Tautan tidak aman. Gunakan HTTPS publik dan hindari URL lokal atau pemendek tautan.", "error");
       return;
     }
+
     const current = { ...inbox.current };
+    const draftKey = conversationDraftKey(current);
     const selectionToken = inbox.selectionSequence;
     const isStillCurrent = () =>
       selectionToken === inbox.selectionSequence &&
@@ -910,18 +957,25 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       dialog.open && dialog.dataset.mode === "messages";
     let textSent = false;
     let imageSent = false;
+
     inbox.sending = true;
+    inbox.drafts.delete(draftKey);
+    if (input) input.value = "";
+    clearPendingImage();
+    const hintAtStart = document.getElementById("messageCharacterHint");
+    if (hintAtStart) hintAtStart.textContent = "↵ · Shift+↵ baris baru";
     if (sendButton) {
       sendButton.disabled = true;
       sendButton.setAttribute("aria-busy", "true");
     }
+
     try {
       if (text) {
         if (current.type === "demo") {
           const contact = inbox.demos.find((item) => item.id === current.id);
           if (!contact) throw new Error("Kontak demo tidak tersedia.");
           contact.messages.push({
-            id: "demo-" + Date.now(),
+            id: "demo-" + crypto.randomUUID(),
             sender: "me",
             body: text,
             created_at: new Date().toISOString(),
@@ -932,11 +986,13 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
         } else {
           const result = await platform.messages.sendMessage(current.id, text);
           if (result.error) throw result.error;
+          if (!result.data?.id) throw new Error("Pesan belum mendapat konfirmasi dari server.");
           textSent = true;
-          if (isStillCurrent()) inbox.messages.push(result.data);
-          await refreshConversations(selectionToken);
+          if (isStillCurrent()) appendMessageOnce(result.data);
+          await refreshConversations();
         }
       }
+
       if (file) {
         if (current.type === "demo") {
           const contact = inbox.demos.find((item) => item.id === current.id);
@@ -944,12 +1000,12 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
           const demoUrl = URL.createObjectURL(file);
           inbox.demoImageUrls.add(demoUrl);
           contact.messages.push({
-            id: "demo-image-" + Date.now(),
+            id: "demo-image-" + crypto.randomUUID(),
             sender: "me",
             body: "",
             created_at: new Date().toISOString(),
             attachment: {
-              id: "demo-attachment-" + Date.now(),
+              id: "demo-attachment-" + crypto.randomUUID(),
               mime_type: file.type,
               size_bytes: file.size,
               view_mode: "full",
@@ -962,28 +1018,41 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
         } else {
           const result = await platform.messages.uploadImage(current.id, file, viewMode);
           if (result.error) throw result.error;
-          if (isStillCurrent()) inbox.messages.push(result.data);
-          await refreshConversations(selectionToken);
+          if (!result.data?.id) throw new Error("Gambar belum mendapat konfirmasi dari server.");
+          if (isStillCurrent()) appendMessageOnce(result.data);
+          await refreshConversations();
           imageSent = true;
         }
       }
+
       if (isStillCurrent()) {
-        if (textSent && input) input.value = "";
         const hint = document.getElementById("messageCharacterHint");
         if (hint) hint.textContent = "↵ · Shift+↵ baris baru";
-        if (imageSent) clearPendingImage();
         setStatus(textSent && imageSent ? "Pesan dan gambar terkirim." : imageSent ? "Gambar terkirim." : "Pesan terkirim.");
         renderThreadMessages();
-        animateDialogContent(document.getElementById("messageFeed")?.lastElementChild);
+      } else if (dialog.open && dialog.dataset.mode === "messages") {
+        const contactName = current.contact?.contact_name || inbox.demos.find((item) => item.id === current.id)?.name || "kontak sebelumnya";
+        setStatus("Pesan terkirim ke " + contactName + ".");
       }
     } catch (error) {
+      const remainingDraft = { text: textSent ? "" : text, file: imageSent ? null : file };
+      if (remainingDraft.text || remainingDraft.file) inbox.drafts.set(draftKey, remainingDraft);
+      else inbox.drafts.delete(draftKey);
+
       if (isStillCurrent()) {
-        if (textSent && input) input.value = "";
-        if (imageSent) clearPendingImage();
+        if (input) input.value = remainingDraft.text;
+        if (remainingDraft.file) {
+          inbox.pendingFile = remainingDraft.file;
+          inbox.pendingPreviewUrl = URL.createObjectURL(remainingDraft.file);
+          renderPendingImagePreview();
+        }
         if (textSent) renderThreadMessages();
+        updateComposerControls();
         setStatus(textSent
-          ? "Pesan teks terkirim, tetapi gambar belum berhasil: " + (error.message || "coba lagi.")
-          : error.message || "Pesan tidak dapat dikirim.", textSent ? "warning" : "error");
+          ? "Pesan teks terkirim, tetapi gambar belum berhasil. Lampiran tetap tersimpan sebagai draft: " + (error.message || "coba lagi.")
+          : error.message || "Pesan tidak dapat dikirim. Draft tetap tersimpan.", textSent ? "warning" : "error");
+      } else {
+        setStatus("Pengiriman ke kontak sebelumnya gagal. Draft tetap tersimpan saat kamu kembali ke percakapan tersebut.", "warning");
       }
     } finally {
       inbox.sending = false;
