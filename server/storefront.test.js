@@ -6,6 +6,7 @@ const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const script = await readFile(new URL("../js/pages/marketplace.js", import.meta.url), "utf8");
 const css = await readFile(new URL("../css/style.css", import.meta.url), "utf8");
 const storefrontCss = await readFile(new URL("../css/storefront-refinement.css", import.meta.url), "utf8");
+const experienceCss = await readFile(new URL("../css/gicomm-experience.css", import.meta.url), "utf8");
 const loginHtml = await readFile(new URL("../login.html", import.meta.url), "utf8");
 const authCss = await readFile(new URL("../css/auth-refinement.css", import.meta.url), "utf8");
 const dashboardHtml = await readFile(new URL("../dashboard.html", import.meta.url), "utf8");
@@ -261,4 +262,38 @@ test("marketplace header uses a single wide row and collapses cleanly on narrow 
   assert.match(storefrontCss, /@media \(min-width: 1181px\)[\s\S]*?\.market-header-marketplace\s*\{[^}]*max-width:1480px/s);
   assert.match(storefrontCss, /@media \(min-width: 761px\)\s*\{\s*\.market-mobile-nav \{ display:none; \}/);
   assert.match(storefrontCss, /radial-gradient/);
+});
+
+
+test("marketplace feed has compact category chips and working product/service tabs", () => {
+  assert.match(html, /id="categoryList"/);
+  assert.match(html, /id="feedTabs"[sS]*?data-feed-mode="all"[sS]*?data-feed-mode="products"[sS]*?data-feed-mode="services"/);
+  assert.match(script, /state.feedMode==="products"/);
+  assert.match(script, /state.feedMode==="services"/);
+  assert.match(script, /el("feedTabs").addEventListener("click"/);
+  assert.match(experienceCss, /#categoryLists*{[^}]*overflow-x:s*auto/s);
+  assert.match(experienceCss, /.market-feed-tabss*{[^}]*overflow-x:s*auto/s);
+});
+
+test("marketplace feed uses a responsive six-column catalog and progressive rendering", () => {
+  assert.match(experienceCss, /grid-template-columns:s*repeat(6,s*minmax(0,s*1fr))/);
+  assert.match(experienceCss, /@media (max-width: 1020px)[sS]*?grid-template-columns:s*repeat(4,s*minmax(0,s*1fr))/);
+  assert.match(experienceCss, /@media (max-width: 560px)[sS]*?grid-template-columns:s*repeat(2,s*minmax(0,s*1fr))/);
+  assert.match(html, /id="loadMoreProducts"/);
+  assert.match(script, /const PRODUCT_PAGE_SIZE = 24/);
+  assert.match(script, /items.slice(0,state.visibleLimit)/);
+  assert.match(script, /state.visibleLimit+=PRODUCT_PAGE_SIZE/);
+});
+
+test("product cover URLs are signed only for visible feed cards", () => {
+  assert.match(script, /function hydrateVisibleCovers(products)/);
+  assert.match(script, /Math.min(4,pending.length)/);
+  assert.match(script, /loading="lazy" decoding="async"/);
+  assert.doesNotMatch(script, /Promise.all((assetResult.data||[]).map(async(asset)/);
+});
+
+test("feed product cards use low-cost surfaces and consistent image ratios", () => {
+  assert.match(experienceCss, /.market-product-cards*{[^}]*backdrop-filter:s*none !important/s);
+  assert.match(experienceCss, /.market-product-covers*{[^}]*aspect-ratio:s*1 / 1/s);
+  assert.match(experienceCss, /@media (prefers-reduced-motion: reduce)[sS]*?market-product-cover img[sS]*?transition:s*none/s);
 });
