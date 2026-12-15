@@ -116,32 +116,42 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   function setDialogMode(mode) {
     const isMessages = mode === "messages";
     dialog.dataset.mode = mode;
-    dialog.classList.toggle("is-expanded", isMessages && inbox.expanded);
+    dialog.classList.toggle("is-expanded", inbox.expanded);
     title.textContent = isMessages ? "Messages" : "Wishlist";
     kicker.textContent = isMessages ? "GICOMM INBOX" : "YOUR SAVED COLLECTION";
     subtitle.textContent = isMessages
-      ? "Hubungi pembeli dan kreator, kelola percakapan, dan diskusikan produk."
-      : "Simpan dan kelola produk serta layanan digital yang ingin kamu kunjungi kembali.";
+      ? "Percakapan dengan pembeli dan kreator."
+      : "Item digital yang kamu simpan.";
     if (expandButton) {
-      expandButton.hidden = !isMessages;
+      expandButton.hidden = false;
       expandButton.setAttribute("aria-pressed", String(inbox.expanded));
-      expandButton.setAttribute("aria-label", inbox.expanded ? "Exit full screen" : "Expand messages");
-      expandButton.title = inbox.expanded ? "Exit full screen" : "Expand messages";
+      expandButton.setAttribute("aria-label", inbox.expanded ? "Collapse dialog" : "Expand dialog");
+      expandButton.title = inbox.expanded ? "Kecilkan dialog" : "Perluas dialog";
       expandButton.textContent = inbox.expanded ? "↙" : "⛶";
     }
   }
 
-  function openDialog(mode) {
-    if (mode === "messages") {
-      inbox.expanded = false;
-      setDialogMode("messages");
-      if (!dialog.open) dialog.showModal();
-      void loadInbox();
-    } else {
-      setDialogMode("wishlist");
-      if (!dialog.open) dialog.showModal();
-      void loadWishlist();
+  function setDialogExpanded(expanded) {
+    inbox.expanded = Boolean(expanded);
+    dialog.classList.toggle("is-expanded", inbox.expanded);
+    if (expandButton) {
+      expandButton.setAttribute("aria-pressed", String(inbox.expanded));
+      expandButton.setAttribute("aria-label", inbox.expanded ? "Collapse dialog" : "Expand dialog");
+      expandButton.title = inbox.expanded ? "Kecilkan dialog" : "Perluas dialog";
+      expandButton.textContent = inbox.expanded ? "↙" : "⛶";
     }
+    if (dialog.dataset.mode === "wishlist") renderWishlist();
+    if (dialog.dataset.mode === "messages") renderConversationList();
+  }
+
+  function openDialog(mode) {
+    stopInboxPolling();
+    inbox.expanded = false;
+    inbox.current = null;
+    setDialogMode(mode);
+    if (!dialog.open) dialog.showModal();
+    if (mode === "messages") void loadInbox();
+    else void loadWishlist();
     syncHeaderButtons(mode, true);
   }
 
