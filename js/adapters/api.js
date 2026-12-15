@@ -253,6 +253,67 @@ const marketplace = {
   },
 };
 
+
+const messages = {
+  async listContacts(query = "") {
+    const params = new URLSearchParams();
+    if (query) params.set("q", query);
+    const suffix = params.toString() ? "?" + params.toString() : "";
+    const { payload, error } = await request("/messages/contacts" + suffix);
+    return { data: payload?.data || [], error };
+  },
+  async listConversations() {
+    const { payload, error } = await request("/messages/conversations");
+    return { data: payload?.data || [], error };
+  },
+  async createConversation(recipientId) {
+    const { payload, error } = await request("/messages/conversations", {
+      method: "POST",
+      body: JSON.stringify({ recipient_id: recipientId }),
+    });
+    return { data: payload?.data || null, error };
+  },
+  async listMessages(conversationId) {
+    const { payload, error } = await request("/messages/conversations/" + encodeURIComponent(conversationId) + "/messages");
+    return { data: payload?.data || [], error };
+  },
+  async sendMessage(conversationId, body) {
+    const { payload, error } = await request("/messages/conversations/" + encodeURIComponent(conversationId) + "/messages", {
+      method: "POST",
+      body: JSON.stringify({ body }),
+    });
+    return { data: payload?.data || null, error };
+  },
+  async markRead(conversationId) {
+    const { error } = await request("/messages/conversations/" + encodeURIComponent(conversationId) + "/read", {
+      method: "POST",
+      body: "{}",
+    });
+    return { error };
+  },
+  async archiveConversation(conversationId) {
+    const { error } = await request("/messages/conversations/" + encodeURIComponent(conversationId) + "/archive", {
+      method: "POST",
+      body: "{}",
+    });
+    return { error };
+  },
+  async blockConversation(conversationId) {
+    const { error } = await request("/messages/conversations/" + encodeURIComponent(conversationId) + "/block", {
+      method: "POST",
+      body: "{}",
+    });
+    return { error };
+  },
+  async reportMessage(messageId, reason, detail = "") {
+    const { payload, error } = await request("/messages/messages/" + encodeURIComponent(messageId) + "/report", {
+      method: "POST",
+      body: JSON.stringify({ reason, detail }),
+    });
+    return { data: payload?.data || null, error };
+  },
+};
+
 export const platform = {
   mode: "api",
   from(table) {
@@ -262,6 +323,7 @@ export const platform = {
   storage,
   functions,
   marketplace,
+  messages,
   campaignBanners,
   async getProfile(userId) {
     const { payload, error } = await request("/profile/" + encodeURIComponent(userId));
