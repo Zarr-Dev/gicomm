@@ -41,6 +41,12 @@ async function request(path, options = {}) {
       if (!error.code && [404, 502, 503, 504].includes(response.status)) error.code = "BACKEND_UNAVAILABLE";
       return { payload, error };
     }
+    if (response.status !== 204 && (payload === null || typeof payload !== "object")) {
+      const error = new Error("Gicomm API returned an unexpected response. Demo Mode is available in this browser.");
+      error.code = "BACKEND_UNAVAILABLE";
+      error.status = response.status;
+      return { payload: null, error };
+    }
     return { payload, error: null };
   } catch (cause) {
     const error = new Error(cause?.message || "Backend Gicomm belum tersedia.");
