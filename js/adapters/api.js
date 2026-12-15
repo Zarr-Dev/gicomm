@@ -214,26 +214,19 @@ const auth = {
   },
 
   async signInWithPassword({ email, password }) {
-    if (hasDemoAccount(email)) {
-      try {
-        return { data: await signInDemoAccount({ email, password }), error: null };
-      } catch (error) {
-        return { data: null, error };
-      }
-    }
     const { payload, error } = await request("/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
     });
-    if (error && isBackendUnavailable(error)) {
+    if (!error) return { data: payload?.data || null, error: null };
+    if (hasDemoAccount(email) && (isBackendUnavailable(error) || error.code === "INVALID_CREDENTIALS")) {
       try {
         return { data: await signInDemoAccount({ email, password }), error: null };
       } catch (demoError) {
         return { data: null, error: demoError };
       }
     }
-    if (error) return { data: null, error };
-    return { data: payload?.data || null, error: null };
+    return { data: null, error };
   },
 
   async signOut() {
