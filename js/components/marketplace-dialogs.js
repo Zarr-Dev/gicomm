@@ -1,0 +1,836 @@
+import { platform } from "../core/platform.js";
+import {
+  clearGuestWishlist,
+  migrateGuestWishlist,
+  readGuestWishlist,
+  removeGuestProduct,
+} from "./wishlist.js";
+
+const dialog = document.getElementById("marketplaceDialog");
+const body = document.getElementById("marketplaceDialogBody");
+const title = document.getElementById("marketplaceDialogTitle");
+const subtitle = document.getElementById("marketplaceDialogSubtitle");
+const kicker = document.getElementById("marketplaceDialogKicker");
+const status = document.getElementById("marketplaceDialogStatus");
+const expandButton = document.getElementById("marketplaceDialogExpand");
+const closeButton = document.getElementById("marketplaceDialogClose");
+
+if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButton) {
+  console.warn("Gicomm marketplace dialog markup is incomplete.");
+} else {
+  const serviceSlugs = new Set([
+    "design-branding", "web-development", "writing-translation",
+    "marketing-social", "consulting-coaching", "other-digital-services",
+  ]);
+  const demoStorageKey = "gicomm.demo-inbox.v1";
+  const demoContacts = [
+    {
+      id: "demo-studio",
+      name: "Gicomm Demo Studio",
+      username: "demo-studio",
+      role: "Seller",
+      intro: "Contoh percakapan antara pembeli dan studio kreator.",
+      messages: [
+        { id: "demo-studio-1", sender: "contact", body: "Halo! Selamat datang di contoh inbox Gicomm. Di sini kamu bisa melihat alur chat dengan penjual digital.", created_at: "2026-12-15T08:00:00.000Z" },
+        { id: "demo-studio-2", sender: "contact", body: "Untuk memulai percakapan nyata, masuk ke akun lalu cari pengguna atau kreator Gicomm.", created_at: "2026-12-15T08:01:00.000Z" },
+      ],
+    },
+    {
+      id: "demo-naya",
+      name: "Naya Creative",
+      username: "naya-demo",
+      role: "Seller",
+      intro: "Demo seller untuk kebutuhan desain dan aset digital.",
+      messages: [
+        { id: "demo-naya-1", sender: "contact", body: "Hai! Saya Naya dari contoh toko kreatif. Ada yang ingin ditanyakan tentang layanan desain?", created_at: "2026-12-15T07:45:00.000Z" },
+      ],
+    },
+    {
+      id: "demo-raka",
+      name: "Raka Digital",
+      username: "raka-demo",
+      role: "Buyer",
+      intro: "Demo buyer untuk melihat tampilan percakapan.",
+      messages: [
+        { id: "demo-raka-1", sender: "contact", body: "Saya sedang membandingkan beberapa produk digital. Boleh minta detail fitur dan lisensinya?", created_at: "2026-12-15T07:30:00.000Z" },
+      ],
+    },
+  ];
+
+  const wishlist = {
+    user: null,
+    ids: [],
+    persisted: new Set(),
+    guestIds: new Set(),
+    guestItems: [],
+    products: [],
+    categories: new Map(),
+    types: new Map(),
+    filter: "all",
+    query: "",
+    loading: false,
+  };
+  const inbox = {
+    user: null,
+    conversations: [],
+    demos: [],
+    current: null,
+    messages: [],
+    query: "",
+    contactQuery: "",
+    contactResults: [],
+    loading: false,
+    sending: false,
+    poll: null,
+    expanded: false,
+  };
+
+  const escapeHTML = (value = "") => String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[character]));
+
+  function formatPrice(value, currency = "IDR") {
+    try {
+      return new Intl.NumberFormat("id-ID", {
+        style: "currency", currency, maximumFractionDigits: 0,
+      }).format(Number(value || 0));
+    } catch {
+      return String(value || 0) + " " + currency;
+    }
+  }
+
+  function formatTime(value) {
+    const date = new Date(value || Date.now());
+    if (Number.isNaN(date.getTime())) return "";
+    return new Intl.DateTimeFormat("id-ID", {
+      hour: "2-digit", minute: "2-digit",
+    }).format(date);
+  }
+
+  function setStatus(message, kind = "") {
+    status.textContent = String(message || "");
+    status.dataset.kind = kind;
+    status.hidden = !message;
+  }
+
+  function setDialogMode(mode) {
+    const isMessages = mode === "messages";
+    dialog.dataset.mode = mode;
+    dialog.classList.toggle("is-expanded", isMessages && inbox.expanded);
+    title.textContent = isMessages ? "Messages" : "Wishlist";
+    kicker.textContent = isMessages ? "GICOMM INBOX" : "YOUR SAVED COLLECTION";
+    subtitle.textContent = isMessages
+      ? "Hubungi pembeli dan kreator, kelola percakapan, dan diskusikan produk."
+      : "Simpan dan kelola produk serta layanan digital yang ingin kamu kunjungi kembali.";
+    if (expandButton) {
+      expandButton.hidden = !isMessages;
+      expandButton.setAttribute("aria-pressed", String(inbox.expanded));
+      expandButton.setAttribute("aria-label", inbox.expanded ? "Exit full screen" : "Expand messages");
+      expandButton.title = inbox.expanded ? "Exit full screen" : "Expand messages";
+      expandButton.textContent = inbox.expanded ? "↙" : "⛶";
+    }
+  }
+
+  function openDialog(mode) {
+    if (mode === "messages") {
+      inbox.expanded = false;
+      setDialogMode("messages");
+      if (!dialog.open) dialog.showModal();
+      void loadInbox();
+    } else {
+      setDialogMode("wishlist");
+      if (!dialog.open) dialog.showModal();
+      void loadWishlist();
+    }
+    syncHeaderButtons(mode, true);
+  }
+
+  function syncHeaderButtons(mode, open) {
+    const wishlistButton = document.getElementById("headerWishlistToggle");
+    const messageButton = document.getElementById("headerMessagesToggle");
+    if (wishlistButton) wishlistButton.setAttribute("aria-expanded", String(open && mode === "wishlist"));
+    if (messageButton) messageButton.setAttribute("aria-expanded", String(open && mode === "messages"));
+  }
+
+  function closeDialog() {
+    stopInboxPolling();
+    inbox.expanded = false;
+    if (dialog.open) dialog.close();
+    dialog.classList.remove("is-expanded");
+    syncHeaderButtons("", false);
+    setStatus("");
+  }
+
+  function productKind(product) {
+    const category = wishlist.categories.get(product.category_id);
+    return serviceSlugs.has(category?.slug) ? "services" : "products";
+  }
+
+  async function loadWishlist() {
+    if (wishlist.loading) return;
+    wishlist.loading = true;
+    setStatus("Memuat wishlist…");
+    body.innerHTML = '<div class="dialog-loading"><span class="dialog-spinner" aria-hidden="true"></span><strong>Menyiapkan koleksi kamu</strong><small>Memuat item tersimpan.</small></div>';
+    try {
+      const local = readGuestWishlist();
+      const identity = await platform.auth.getUser();
+      if (identity.error && !local.items.some((item) => item.snapshot)) throw identity.error;
+      wishlist.user = identity.data?.user || null;
+      wishlist.guestItems = local.items || [];
+      wishlist.guestIds = new Set(wishlist.guestItems.map((item) => item.id));
+      if (wishlist.user) {
+        const migration = await migrateGuestWishlist(platform, wishlist.user);
+        if (!migration.error) wishlist.guestItems = migration.items || wishlist.guestItems;
+        const saved = await platform.from("saved_products")
+          .select("product_id,created_at").eq("user_id", wishlist.user.id)
+          .order("created_at", { ascending: false });
+        if (saved.error) throw saved.error;
+        wishlist.persisted = new Set((saved.data || []).map((row) => row.product_id));
+        wishlist.guestIds = new Set(wishlist.guestItems.map((item) => item.id));
+        wishlist.ids = [...new Set([
+          ...(saved.data || []).map((row) => row.product_id),
+          ...wishlist.guestItems.map((item) => item.id),
+        ])];
+      } else {
+        wishlist.persisted = new Set();
+        wishlist.ids = wishlist.guestItems.map((item) => item.id);
+      }
+
+      wishlist.products = [];
+      wishlist.categories = new Map();
+      wishlist.types = new Map();
+      if (wishlist.ids.length) {
+        const [productsResult, categoriesResult, typesResult] = await Promise.all([
+          platform.from("products")
+            .select("id,product_type_id,category_id,title,slug,description,price,currency")
+            .in("id", wishlist.ids).eq("status", "published"),
+          platform.from("categories").select("id,name,slug"),
+          platform.from("product_types").select("id,name"),
+        ]);
+        if (productsResult.error) {
+          if (wishlist.user) throw productsResult.error;
+        } else {
+          wishlist.products = productsResult.data || [];
+        }
+        if (!categoriesResult.error) {
+          wishlist.categories = new Map((categoriesResult.data || []).map((item) => [item.id, item]));
+        }
+        if (!typesResult.error) {
+          wishlist.types = new Map((typesResult.data || []).map((item) => [item.id, item]));
+        }
+      }
+      for (const item of wishlist.guestItems) {
+        if (!item.snapshot) continue;
+        const snapshot = item.snapshot;
+        if (snapshot.category_id && !wishlist.categories.has(snapshot.category_id)) {
+          wishlist.categories.set(snapshot.category_id, {
+            id: snapshot.category_id, name: snapshot.category_name, slug: snapshot.category_slug,
+          });
+        }
+        if (snapshot.product_type_id && !wishlist.types.has(snapshot.product_type_id)) {
+          wishlist.types.set(snapshot.product_type_id, {
+            id: snapshot.product_type_id, name: snapshot.product_type_name,
+          });
+        }
+      }
+      renderWishlist();
+      setStatus(wishlist.ids.length + " item tersimpan.");
+    } catch (error) {
+      body.innerHTML = '<div class="dialog-empty"><strong>Wishlist belum dapat dimuat</strong><p>' +
+        escapeHTML(error.message || "Periksa koneksi lalu coba kembali.") +
+        '</p><button type="button" class="dialog-primary" data-wishlist-retry>Try again</button></div>';
+      setStatus(error.message || "Wishlist tidak tersedia.", "error");
+    } finally {
+      wishlist.loading = false;
+    }
+  }
+
+  function getWishlistItems() {
+    const live = new Map(wishlist.products.map((product) => [product.id, product]));
+    const snapshots = new Map(wishlist.guestItems.filter((item) => item.snapshot)
+      .map((item) => [item.id, { id: item.id, ...item.snapshot }]));
+    return wishlist.ids.map((id) => live.get(id) || snapshots.get(id)).filter(Boolean);
+  }
+
+  function renderWishlist() {
+    const items = getWishlistItems();
+    const query = wishlist.query.trim().toLocaleLowerCase("id-ID");
+    const filtered = items.filter((item) => {
+      const kind = productKind(item);
+      const category = wishlist.categories.get(item.category_id)?.name || "";
+      const matchesKind = wishlist.filter === "all" || wishlist.filter === kind;
+      const haystack = [item.title, item.description, category].join(" ").toLocaleLowerCase("id-ID");
+      return matchesKind && (!query || haystack.includes(query));
+    });
+    const filters = [
+      ["all", "All", items.length],
+      ["products", "Products", items.filter((item) => productKind(item) === "products").length],
+      ["services", "Services", items.filter((item) => productKind(item) === "services").length],
+    ];
+    body.innerHTML =
+      '<div class="wishlist-dialog-tools">' +
+        '<label class="dialog-search"><span aria-hidden="true">⌕</span><input id="wishlistDialogSearch" type="search" placeholder="Search saved items" value="' + escapeHTML(wishlist.query) + '"></label>' +
+        '<div class="dialog-filter-group" role="group" aria-label="Filter wishlist">' +
+          filters.map((filter) => '<button type="button" data-wishlist-filter="' + filter[0] + '" aria-pressed="' + String(wishlist.filter === filter[0]) + '">' + filter[1] + '<span>' + filter[2] + '</span></button>').join("") +
+        '</div>' +
+        '<button type="button" class="dialog-quiet-button" data-wishlist-clear ' + (items.length ? "" : "disabled") + '>Clear all</button>' +
+      '</div>' +
+      (!wishlist.user ? '<div class="dialog-note"><span aria-hidden="true">☁</span><span>Guest wishlist tersimpan di perangkat ini. <a href="login.html">Sign in</a> untuk menyinkronkan koleksi antar-perangkat.</span></div>' : "") +
+      '<div class="wishlist-dialog-list" id="wishlistDialogList" aria-live="polite">' +
+        (filtered.length ? filtered.map((item) => {
+          const category = wishlist.categories.get(item.category_id);
+          const type = wishlist.types.get(item.product_type_id);
+          const kind = productKind(item);
+          const isLive = wishlist.products.some((product) => product.id === item.id);
+          return '<article class="wishlist-dialog-item">' +
+            '<div class="wishlist-dialog-mark" aria-hidden="true">' + (kind === "services" ? "✦" : "▤") + '</div>' +
+            '<div class="wishlist-dialog-item-copy">' +
+              '<div class="wishlist-dialog-item-meta"><span>' + escapeHTML(kind === "services" ? "DIGITAL SERVICE" : "DIGITAL PRODUCT") + '</span><span>' + escapeHTML(category?.name || type?.name || "Digital") + '</span></div>' +
+              '<h3>' + escapeHTML(item.title || "Saved digital item") + '</h3>' +
+              '<p>' + escapeHTML(item.description || "Digital work saved for later.") + '</p>' +
+              '<strong>' + escapeHTML(formatPrice(item.price, item.currency)) + '</strong>' +
+            '</div>' +
+            '<div class="wishlist-dialog-item-actions">' +
+              (isLive ? '<a href="product.html?id=' + encodeURIComponent(item.id) + '">View</a>' : '<small>Details offline</small>') +
+              '<button type="button" data-wishlist-remove="' + escapeHTML(item.id) + '" aria-label="Remove ' + escapeHTML(item.title) + '">×</button>' +
+            '</div>' +
+          '</article>';
+        }).join("") : '<div class="dialog-empty"><strong>' + (items.length ? "No matching items" : "Your wishlist is empty") + '</strong><p>' +
+          (items.length ? "Try another filter or search term." : "Use the heart button on a product or service to save it here.") +
+          '</p><a href="#catalog" data-dialog-explore>Explore marketplace ↗</a></div>') +
+      '</div>';
+    const search = document.getElementById("wishlistDialogSearch");
+    if (search) search.addEventListener("input", () => {
+      wishlist.query = search.value;
+      const cursor = search.selectionStart;
+      renderWishlist();
+      const refreshed = document.getElementById("wishlistDialogSearch");
+      refreshed?.focus();
+      refreshed?.setSelectionRange(cursor, cursor);
+    });
+  }
+
+  async function removeWishlistItem(id) {
+    try {
+      if (wishlist.persisted.has(id) && wishlist.user) {
+        const result = await platform.from("saved_products").delete()
+          .eq("user_id", wishlist.user.id).eq("product_id", id);
+        if (result.error) throw result.error;
+        wishlist.persisted.delete(id);
+      }
+      if (wishlist.guestIds.has(id)) {
+        const result = removeGuestProduct(id);
+        if (result.error) throw result.error;
+        wishlist.guestIds.delete(id);
+        wishlist.guestItems = wishlist.guestItems.filter((item) => item.id !== id);
+      }
+      wishlist.ids = wishlist.ids.filter((itemId) => itemId !== id);
+      wishlist.products = wishlist.products.filter((item) => item.id !== id);
+      renderWishlist();
+      setStatus("Item dihapus dari wishlist.");
+    } catch (error) {
+      setStatus(error.message || "Item tidak dapat dihapus.", "error");
+    }
+  }
+
+  async function clearWishlist() {
+    if (!wishlist.ids.length || !window.confirm("Hapus semua item dari wishlist?")) return;
+    try {
+      if (wishlist.user && wishlist.persisted.size) {
+        const result = await platform.from("saved_products").delete().eq("user_id", wishlist.user.id);
+        if (result.error) throw result.error;
+      }
+      if (wishlist.guestIds.size) {
+        const result = clearGuestWishlist();
+        if (result.error) throw result.error;
+      }
+      wishlist.ids = [];
+      wishlist.persisted.clear();
+      wishlist.guestIds.clear();
+      wishlist.guestItems = [];
+      wishlist.products = [];
+      renderWishlist();
+      setStatus("Wishlist berhasil dikosongkan.");
+    } catch (error) {
+      setStatus(error.message || "Wishlist tidak dapat dikosongkan.", "error");
+    }
+  }
+
+  function readDemoInbox() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(demoStorageKey) || "{}");
+      return demoContacts.map((contact) => ({
+        ...contact,
+        messages: Array.isArray(stored[contact.id]) ? stored[contact.id] : contact.messages,
+      }));
+    } catch {
+      return demoContacts.map((contact) => ({ ...contact, messages: contact.messages }));
+    }
+  }
+
+  function saveDemoInbox() {
+    try {
+      const record = {};
+      inbox.demos.forEach((contact) => { record[contact.id] = contact.messages.slice(-100); });
+      localStorage.setItem(demoStorageKey, JSON.stringify(record));
+    } catch {
+      setStatus("Demo chat hanya dapat disimpan selama halaman ini terbuka.", "warning");
+    }
+  }
+
+  function unsafeLinkText(text) {
+    const bodyText = String(text || "").replace(/[\u200B-\u200F\uFEFF]/g, "");
+    if (/\b(?:javascript|data|file|vbscript|blob|ftp)\s*:/i.test(bodyText)) return true;
+    const tokens = bodyText.match(/(?:https?:\/\/|www\.)[^\s<>"']+/gi) || [];
+    for (const token of tokens) {
+      const candidate = token.replace(/[),.!?;:]+$/g, "");
+      if (!/^https:\/\//i.test(candidate)) return true;
+      try {
+        const url = new URL(candidate);
+        const host = url.hostname.toLowerCase().replace(/\.$/, "");
+        if (url.protocol !== "https:" || url.username || url.password || url.port ||
+            /^(?:localhost|127\.|10\.|192\.168\.|169\.254\.)/.test(host) ||
+            /\.(?:local|internal|test|example|invalid)$/.test(host) ||
+            ["bit.ly","tinyurl.com","t.co","goo.gl","ow.ly","is.gd","rb.gy","cutt.ly"].includes(host) ||
+            host.includes(":")) return true;
+      } catch {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  async function loadInbox() {
+    inbox.demos = readDemoInbox();
+    inbox.user = null;
+    inbox.conversations = [];
+    inbox.contactResults = [];
+    inbox.current = null;
+    inbox.messages = [];
+    inbox.query = "";
+    inbox.contactQuery = "";
+    try {
+      const identity = await platform.auth.getUser();
+      if (!identity.error) inbox.user = identity.data?.user || null;
+      if (inbox.user) {
+        const result = await platform.messages.listConversations();
+        if (result.error) throw result.error;
+        inbox.conversations = result.data || [];
+      }
+    } catch (error) {
+      setStatus(error.message || "Daftar pesan belum dapat dimuat.", "error");
+    }
+    renderMessageWorkspace();
+    if (inbox.demos.length) {
+      await selectConversation({ type: "demo", id: inbox.demos[0].id });
+    }
+    startInboxPolling();
+  }
+
+  function conversationPreview(conversation) {
+    const text = conversation.type === "demo"
+      ? conversation.messages[conversation.messages.length - 1]?.body
+      : conversation.last_message;
+    return String(text || "Belum ada pesan").slice(0, 54);
+  }
+
+  function renderConversationList() {
+    const list = document.getElementById("messageConversationList");
+    if (!list) return;
+    const query = inbox.query.trim().toLocaleLowerCase("id-ID");
+    const demos = inbox.demos.map((item) => ({ ...item, type: "demo" }));
+    const live = inbox.conversations.map((item) => ({ ...item, type: "real", id: item.id, name: item.contact_name }));
+    const items = [...demos, ...live].filter((item) =>
+      !query || [item.name || item.contact_name, item.username, item.last_message, conversationPreview(item)]
+        .join(" ").toLocaleLowerCase("id-ID").includes(query));
+    list.innerHTML = items.length ? items.map((item) => {
+      const active = inbox.current?.id === item.id && inbox.current?.type === item.type;
+      const unread = item.type === "real" ? Number(item.unread_count || 0) : 0;
+      const lastTime = item.type === "demo"
+        ? item.messages[item.messages.length - 1]?.created_at
+        : item.last_message_at;
+      const initials = String(item.name || item.contact_name || "G")
+        .split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+      return '<button type="button" class="message-contact-row ' + (active ? "is-active" : "") +
+        '" data-select-' + item.type + '="' + escapeHTML(item.id) + '" aria-pressed="' + String(active) + '">' +
+        '<span class="message-contact-avatar">' + escapeHTML(initials || "G") + '</span>' +
+        '<span class="message-contact-copy"><span class="message-contact-name">' + escapeHTML(item.name || item.contact_name || "Gicomm contact") +
+          (item.type === "demo" ? '<em>DEMO</em>' : "") +
+          '</span><small>' + escapeHTML(conversationPreview(item)) + '</small></span>' +
+        '<span class="message-contact-meta"><time>' + escapeHTML(formatTime(lastTime)) + '</time>' +
+          (unread ? '<b>' + unread + '</b>' : "") + '</span></button>';
+    }).join("") : '<div class="message-list-empty">' + (inbox.user ? "No conversations found. Search for a Gicomm member below." : "Sign in to message real buyers and sellers. Demo conversations are available above.") + '</div>';
+  }
+
+  function renderMessageWorkspace() {
+    body.innerHTML =
+      '<div class="message-workspace">' +
+        '<aside class="message-sidebar" aria-label="Conversation list">' +
+          '<div class="message-sidebar-top"><label class="dialog-search"><span aria-hidden="true">⌕</span><input id="messageConversationSearch" type="search" placeholder="Search conversations"></label></div>' +
+          '<div class="message-list-caption">CONVERSATIONS</div><div class="message-conversation-list" id="messageConversationList"></div>' +
+          '<div class="message-find-people">' +
+            '<div><strong>Find people</strong><small>Start a new marketplace conversation.</small></div>' +
+            (inbox.user
+              ? '<div class="message-find-form"><input id="messageContactSearch" type="search" placeholder="Name or username"><button type="button" id="messageFindContacts" aria-label="Search contacts">⌕</button></div><div class="message-contact-results" id="messageContactResults"></div>'
+              : '<a href="login.html">Sign in to find people ↗</a>') +
+          '</div>' +
+        '</aside>' +
+        '<section class="message-chat-panel" aria-label="Message conversation">' +
+          '<div class="message-chat-empty" id="messageChatEmpty"><span aria-hidden="true">✉</span><strong>Your conversations, in one place</strong><p>Pilih kontak demo untuk mencoba tampilan atau masuk untuk menghubungi anggota Gicomm.</p></div>' +
+          '<div class="message-thread" id="messageThread" hidden>' +
+            '<header class="message-thread-head"><div class="message-thread-person"><span class="message-thread-avatar" id="messagePeerAvatar">G</span><div><strong id="messagePeerName">Contact</strong><small id="messagePeerRole">Marketplace member</small></div></div>' +
+            '<div class="message-thread-actions" id="messageThreadActions"></div></header>' +
+            '<div class="message-feed" id="messageFeed" role="log" aria-live="polite" aria-relevant="additions text"></div>' +
+            '<div class="message-composer-wrap" id="messageComposerWrap">' +
+              '<p class="message-link-policy">Kirim teks dan tautan HTTPS publik saja. Skema berbahaya, URL lokal, dan pemendek tautan yang menyembunyikan tujuan akan ditolak. Pesan ditampilkan sebagai teks, bukan tautan otomatis.</p>' +
+              '<form class="message-composer" id="messageComposer"><textarea id="messageInput" maxlength="2000" rows="2" placeholder="Write a message…" aria-label="Write a message"></textarea><button type="submit" id="messageSendButton">Send <span aria-hidden="true">↗</span></button></form>' +
+              '<small class="message-character-hint" id="messageCharacterHint">0 / 2,000</small>' +
+            '</div>' +
+          '</div>' +
+        '</section>' +
+      '</div>';
+    renderConversationList();
+    bindMessageWorkspace();
+  }
+
+  function renderThreadMessages() {
+    const feed = document.getElementById("messageFeed");
+    if (!feed) return;
+    const current = inbox.current;
+    const messages = current?.type === "demo" ? inbox.current.demoMessages : inbox.messages;
+    if (!messages?.length) {
+      feed.innerHTML = '<div class="message-feed-empty">Belum ada pesan. Mulai percakapan dengan menyapa kontak ini.</div>';
+      return;
+    }
+    feed.innerHTML = messages.map((message) => {
+      const mine = current.type === "demo" ? message.sender === "me" : message.sender_id === inbox.user?.id;
+      const report = current.type === "real" && !mine
+        ? '<button type="button" class="message-report-button" data-report-message="' + escapeHTML(message.id) + '">Report</button>' : "";
+      return '<article class="message-row ' + (mine ? "is-mine" : "is-theirs") + '">' +
+        '<div class="message-bubble"><p>' + escapeHTML(message.body) + '</p><div class="message-bubble-meta"><time>' +
+          escapeHTML(formatTime(message.created_at)) + '</time>' + (message.edited_at ? '<span>edited</span>' : "") + report + '</div></div></article>';
+    }).join("");
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  async function selectConversation(selection) {
+    stopInboxPolling();
+    inbox.current = selection;
+    inbox.messages = [];
+    const thread = document.getElementById("messageThread");
+    const empty = document.getElementById("messageChatEmpty");
+    if (!thread || !empty) return;
+    empty.hidden = true;
+    thread.hidden = false;
+
+    let contact = null;
+    if (selection.type === "demo") {
+      contact = inbox.demos.find((item) => item.id === selection.id);
+      if (!contact) return;
+      inbox.current = { type: "demo", id: contact.id, demoMessages: contact.messages };
+      const actions = document.getElementById("messageThreadActions");
+      actions.innerHTML = '<span class="message-demo-pill">DEMO CHAT</span>';
+      document.getElementById("messagePeerRole").textContent = contact.role + " · Demo account";
+      document.getElementById("messageComposerWrap").hidden = false;
+      inbox.messages = [];
+    } else {
+      contact = inbox.conversations.find((item) => item.id === selection.id);
+      if (!contact) return;
+      inbox.current = { type: "real", id: contact.id, contact };
+      document.getElementById("messagePeerRole").textContent =
+        (contact.contact_role === "seller" ? "Seller" : "Buyer") +
+        (contact.contact_username ? " · @" + contact.contact_username : "");
+      document.getElementById("messageThreadActions").innerHTML =
+        '<button type="button" data-message-archive>Archive</button><button type="button" data-message-block>Block</button>';
+      document.getElementById("messageComposerWrap").hidden = Boolean(contact.blocked_by_me);
+      const result = await platform.messages.listMessages(selection.id);
+      if (result.error) {
+        setStatus(result.error.message || "Pesan tidak dapat dimuat.", "error");
+      } else {
+        inbox.messages = result.data || [];
+      }
+      void platform.messages.markRead(selection.id);
+    }
+
+    const peerName = contact.name || contact.contact_name;
+    document.getElementById("messagePeerName").textContent = peerName;
+    const initials = String(peerName).split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+    document.getElementById("messagePeerAvatar").textContent = initials || "G";
+    renderThreadMessages();
+    renderConversationList();
+    const input = document.getElementById("messageInput");
+    if (input && !document.getElementById("messageComposerWrap").hidden) input.focus({ preventScroll: true });
+    startInboxPolling();
+  }
+
+  function bindMessageWorkspace() {
+    const search = document.getElementById("messageConversationSearch");
+    search?.addEventListener("input", () => {
+      inbox.query = search.value;
+      renderConversationList();
+    });
+    const contactSearch = document.getElementById("messageContactSearch");
+    const findButton = document.getElementById("messageFindContacts");
+    const performSearch = () => void searchMarketplaceContacts(contactSearch?.value || "");
+    findButton?.addEventListener("click", performSearch);
+    contactSearch?.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        performSearch();
+      }
+    });
+    const input = document.getElementById("messageInput");
+    input?.addEventListener("input", () => {
+      const hint = document.getElementById("messageCharacterHint");
+      if (hint) hint.textContent = input.value.length + " / 2,000";
+    });
+    document.getElementById("messageComposer")?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      void sendCurrentMessage();
+    });
+  }
+
+  async function searchMarketplaceContacts(query) {
+    if (!inbox.user) {
+      setStatus("Sign in untuk mencari kontak Gicomm.", "warning");
+      return;
+    }
+    const results = document.getElementById("messageContactResults");
+    const button = document.getElementById("messageFindContacts");
+    if (button) button.disabled = true;
+    if (results) results.innerHTML = '<small>Searching contacts…</small>';
+    try {
+      const response = await platform.messages.listContacts(String(query || "").trim());
+      if (response.error) throw response.error;
+      inbox.contactResults = response.data || [];
+      if (!results) return;
+      results.innerHTML = inbox.contactResults.length
+        ? inbox.contactResults.map((contact) =>
+          '<button type="button" data-start-conversation="' + escapeHTML(contact.id) + '">' +
+            '<span class="message-contact-avatar">' + escapeHTML(String(contact.display_name || "G").slice(0, 1).toUpperCase()) + '</span>' +
+            '<span><strong>' + escapeHTML(contact.display_name) + '</strong><small>' +
+              escapeHTML(contact.role === "seller" ? "Seller" : "Buyer") +
+              (contact.username ? " · @" + escapeHTML(contact.username) : "") + '</small></span><b>+</b></button>'
+        ).join("")
+        : '<small>No active buyers or sellers matched that search.</small>';
+    } catch (error) {
+      if (results) results.innerHTML = '<small>' + escapeHTML(error.message || "Contact search failed.") + '</small>';
+    } finally {
+      if (button) button.disabled = false;
+    }
+  }
+
+  async function startConversation(contactId) {
+    try {
+      const result = await platform.messages.createConversation(contactId);
+      if (result.error) throw result.error;
+      await refreshConversations();
+      await selectConversation({ type: "real", id: result.data.id });
+      const results = document.getElementById("messageContactResults");
+      if (results) results.innerHTML = "";
+      setStatus("Conversation ready.");
+    } catch (error) {
+      setStatus(error.message || "Percakapan tidak dapat dibuat.", "error");
+    }
+  }
+
+  async function refreshConversations() {
+    if (!inbox.user) return;
+    const result = await platform.messages.listConversations();
+    if (result.error) throw result.error;
+    inbox.conversations = result.data || [];
+    renderConversationList();
+  }
+
+  async function sendCurrentMessage() {
+    if (inbox.sending || !inbox.current) return;
+    const input = document.getElementById("messageInput");
+    const sendButton = document.getElementById("messageSendButton");
+    const text = String(input?.value || "").trim();
+    if (!text) return;
+    if (unsafeLinkText(text)) {
+      setStatus("Tautan tidak aman. Gunakan HTTPS publik dan hindari URL lokal atau pemendek tautan.", "error");
+      return;
+    }
+    inbox.sending = true;
+    if (sendButton) sendButton.disabled = true;
+    try {
+      if (inbox.current.type === "demo") {
+        const contact = inbox.demos.find((item) => item.id === inbox.current.id);
+        if (!contact) return;
+        contact.messages.push({
+          id: "demo-" + Date.now(),
+          sender: "me",
+          body: text,
+          created_at: new Date().toISOString(),
+        });
+        inbox.current.demoMessages = contact.messages;
+        saveDemoInbox();
+      } else {
+        const result = await platform.messages.sendMessage(inbox.current.id, text);
+        if (result.error) throw result.error;
+        inbox.messages.push(result.data);
+        await refreshConversations();
+      }
+      input.value = "";
+      const hint = document.getElementById("messageCharacterHint");
+      if (hint) hint.textContent = "0 / 2,000";
+      setStatus("Message sent.");
+      renderThreadMessages();
+    } catch (error) {
+      setStatus(error.message || "Pesan tidak dapat dikirim.", "error");
+    } finally {
+      inbox.sending = false;
+      if (sendButton) sendButton.disabled = false;
+      input?.focus({ preventScroll: true });
+    }
+  }
+
+  async function archiveCurrentConversation() {
+    if (!inbox.current || inbox.current.type !== "real") return;
+    if (!window.confirm("Archive this conversation from your inbox?")) return;
+    const result = await platform.messages.archiveConversation(inbox.current.id);
+    if (result.error) {
+      setStatus(result.error.message || "Percakapan tidak dapat diarsipkan.", "error");
+      return;
+    }
+    inbox.current = null;
+    await refreshConversations();
+    document.getElementById("messageThread").hidden = true;
+    document.getElementById("messageChatEmpty").hidden = false;
+    setStatus("Conversation archived.");
+  }
+
+  async function blockCurrentConversation() {
+    if (!inbox.current || inbox.current.type !== "real") return;
+    if (!window.confirm("Block this contact? They will no longer be able to message you.")) return;
+    const result = await platform.messages.blockConversation(inbox.current.id);
+    if (result.error) {
+      setStatus(result.error.message || "Kontak tidak dapat diblokir.", "error");
+      return;
+    }
+    inbox.current = null;
+    await refreshConversations();
+    document.getElementById("messageThread").hidden = true;
+    document.getElementById("messageChatEmpty").hidden = false;
+    setStatus("Contact blocked.");
+  }
+
+  async function reportMessage(messageId) {
+    const reason = window.prompt("Report reason: spam, scam, illegal_link, harassment, or other", "spam");
+    if (!reason) return;
+    const normalized = reason.trim().toLowerCase();
+    if (!["spam", "scam", "illegal_link", "harassment", "other"].includes(normalized)) {
+      setStatus("Report reason is not valid.", "error");
+      return;
+    }
+    const result = await platform.messages.reportMessage(messageId, normalized);
+    if (result.error) {
+      setStatus(result.error.message || "Report could not be submitted.", "error");
+      return;
+    }
+    setStatus("Report submitted to Gicomm moderation.");
+  }
+
+  function startInboxPolling() {
+    stopInboxPolling();
+    if (!inbox.current || inbox.current.type !== "real") return;
+    inbox.poll = window.setInterval(async () => {
+      if (!dialog.open || dialog.dataset.mode !== "messages" || !inbox.current || inbox.current.type !== "real") return;
+      try {
+        await refreshConversations();
+        const result = await platform.messages.listMessages(inbox.current.id);
+        if (!result.error) {
+          inbox.messages = result.data || [];
+          renderThreadMessages();
+        }
+      } catch {
+        // Keep the current thread visible during a transient polling failure.
+      }
+    }, 10000);
+  }
+
+  function stopInboxPolling() {
+    if (inbox.poll) window.clearInterval(inbox.poll);
+    inbox.poll = null;
+  }
+
+  function handleDialogClick(event) {
+    const target = event.target.closest("button, a");
+    if (!target) return;
+    if (target.id === "messageFindContacts" || target.id === "messageSendButton") return;
+    if (target.hasAttribute("data-wishlist-filter")) {
+      wishlist.filter = target.dataset.wishlistFilter;
+      renderWishlist();
+      return;
+    }
+    if (target.hasAttribute("data-wishlist-remove")) {
+      void removeWishlistItem(target.dataset.wishlistRemove);
+      return;
+    }
+    if (target.hasAttribute("data-wishlist-clear")) {
+      void clearWishlist();
+      return;
+    }
+    if (target.hasAttribute("data-wishlist-retry")) {
+      void loadWishlist();
+      return;
+    }
+    if (target.hasAttribute("data-dialog-explore")) closeDialog();
+    if (target.hasAttribute("data-select-demo")) {
+      void selectConversation({ type: "demo", id: target.dataset.selectDemo });
+      return;
+    }
+    if (target.hasAttribute("data-select-real")) {
+      void selectConversation({ type: "real", id: target.dataset.selectReal });
+      return;
+    }
+    if (target.hasAttribute("data-start-conversation")) {
+      void startConversation(target.dataset.startConversation);
+      return;
+    }
+    if (target.hasAttribute("data-report-message")) {
+      void reportMessage(target.dataset.reportMessage);
+      return;
+    }
+    if (target.hasAttribute("data-message-archive")) {
+      void archiveCurrentConversation();
+      return;
+    }
+    if (target.hasAttribute("data-message-block")) {
+      void blockCurrentConversation();
+    }
+  }
+
+  document.getElementById("headerWishlistToggle")?.addEventListener("click", () => openDialog("wishlist"));
+  document.getElementById("headerMessagesToggle")?.addEventListener("click", () => openDialog("messages"));
+  document.querySelectorAll("[data-open-wishlist]").forEach((button) => {
+    button.addEventListener("click", () => {
+      document.getElementById("accountMenu").hidden = true;
+      document.getElementById("accountMenuToggle").setAttribute("aria-expanded", "false");
+      openDialog("wishlist");
+    });
+  });
+  closeButton.addEventListener("click", closeDialog);
+  expandButton?.addEventListener("click", () => {
+    inbox.expanded = !inbox.expanded;
+    dialog.classList.toggle("is-expanded", inbox.expanded);
+    expandButton.setAttribute("aria-pressed", String(inbox.expanded));
+    expandButton.setAttribute("aria-label", inbox.expanded ? "Exit full screen" : "Expand messages");
+    expandButton.title = inbox.expanded ? "Exit full screen" : "Expand messages";
+    expandButton.textContent = inbox.expanded ? "↙" : "⛶";
+  });
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) closeDialog();
+    else handleDialogClick(event);
+  });
+  dialog.addEventListener("close", () => {
+    stopInboxPolling();
+    inbox.expanded = false;
+    dialog.classList.remove("is-expanded");
+    syncHeaderButtons("", false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && dialog.open) closeDialog();
+  });
+}
