@@ -17,6 +17,7 @@ const dashboardMarketplaceCss = await readFile(new URL("../css/dashboard-marketp
 const wishlistHtml = await readFile(new URL("../wishlist.html", import.meta.url), "utf8");
 const wishlistScript = await readFile(new URL("../js/pages/wishlist.js", import.meta.url), "utf8");
 const wishlistCss = await readFile(new URL("../css/wishlist.css", import.meta.url), "utf8");
+const marketplaceDialogsScript = await readFile(new URL("../js/components/marketplace-dialogs.js", import.meta.url), "utf8");
 
 test("storefront module script has a complete closing tag before the document closes", () => {
   assert.match(html, /<script type="module" src="js\/pages\/marketplace\.js\?v=\d+"><\/script>/);
@@ -82,14 +83,17 @@ test("Buyer dashboard supports saved products, seller applications, and live pro
   assert.match(dashboardMarketplaceCss,/prefers-reduced-motion:reduce/);
 });
 
-test("wishlist is available to guests and signed-in accounts with useful product filters", () => {
-  assert.match(html,/href="wishlist\.html"/);
-  assert.match(wishlistHtml,/data-wishlist-filter="all"/);
-  assert.match(wishlistHtml,/data-wishlist-filter="products"/);
-  assert.match(wishlistHtml,/data-wishlist-filter="services"/);
-  assert.match(wishlistScript,/migrateGuestWishlist/);
-  assert.match(wishlistScript,/saved_products/);
-  assert.match(wishlistCss,/grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+test("wishlist is a manageable marketplace dialog, not a separate destination", () => {
+  assert.match(html,/id="headerWishlistToggle"/);
+  assert.match(html,/id="marketplaceDialog"/);
+  assert.match(html,/data-open-wishlist/);
+  assert.doesNotMatch(html,/href="wishlist\.html"/);
+  assert.match(wishlistHtml,/index\.html\?panel=wishlist/);
+  assert.match(marketplaceDialogsScript,/data-wishlist-filter/);
+  assert.match(marketplaceDialogsScript,/data-wishlist-remove/);
+  assert.match(marketplaceDialogsScript,/clearGuestWishlist/);
+  assert.match(marketplaceDialogsScript,/platform\.from\("saved_products"\)/);
+  assert.match(marketplaceDialogsScript,/type === "services"/);
 });
 
 test("Admin provides application review and editable digital marketplace policy settings", () => {
@@ -331,4 +335,41 @@ test("category cards use consistent line icons and show listing counts", () => {
   assert.match(script, /const detail=isAll[\s\S]*?count\+" categories"/);
   assert.match(experienceCss, /market-category-icon svg\s*\{[^}]*stroke:\s*currentColor/s);
   assert.match(experienceCss, /market-category-copy small\s*\{[^}]*display:\s*block !important/s);
+});
+
+
+test("marketplace footer remains in page flow and is pushed to the actual page bottom", () => {
+  assert.match(experienceCss, /body\.storefront\s*\{[^}]*display:\s*flex !important/s);
+  assert.match(experienceCss, /body\.storefront > main#mainContent\s*\{[^}]*flex:\s*1 0 auto !important/s);
+  assert.match(experienceCss, /body\.storefront > footer\.market-footer\s*\{[^}]*position:\s*static !important/s);
+  assert.match(experienceCss, /body\.storefront > footer\.market-footer\s*\{[^}]*margin:\s*auto 0 0 !important/s);
+  assert.doesNotMatch(html, /<footer[^>]*style="[^"]*position:\s*(?:fixed|absolute)/);
+});
+
+test("messages dialog provides inbox contacts, chat, moderation and safe-link validation", () => {
+  for (const id of ["headerMessagesToggle","marketplaceDialog","messageConversationSearch","messageComposer","messageFeed","messageFindContacts","marketplaceDialogExpand"]) {
+    assert.match(html,new RegExp('id="'+id+'"'));
+    assert.match(marketplaceDialogsScript,new RegExp(id));
+  }
+  for (const feature of ["listConversations","listContacts","createConversation","listMessages","sendMessage","archiveConversation","blockConversation","reportMessage"]) {
+    assert.match(marketplaceDialogsScript,new RegExp(feature));
+  }
+  assert.match(marketplaceDialogsScript,/demoContacts/);
+  assert.match(marketplaceDialogsScript,/unsafeLinkText/);
+  assert.match(marketplaceDialogsScript,/escapeHTML\(message\.body\)/);
+  assert.match(marketplaceDialogsScript,/startInboxPolling/);
+  assert.match(experienceCss,/\.message-workspace\s*\{/);
+  assert.match(experienceCss,/\.marketplace-dialog\.is-expanded\s*\{/);
+});
+
+test("legacy wishlist entry redirects into the unified marketplace dialog", () => {
+  assert.match(wishlistHtml,/http-equiv="refresh"/);
+  assert.match(wishlistHtml,/index\.html\?panel=wishlist/);
+  assert.match(marketplaceDialogsScript,/requestedPanel === "wishlist"/);
+});
+
+test("marketplace header does not present a disabled message popover", () => {
+  assert.doesNotMatch(script,/Direct messaging is not enabled yet/);
+  assert.match(script,/el\("headerNotificationsToggle"\)\.addEventListener/);
+  assert.doesNotMatch(script,/el\("headerMessagesToggle"\)\.addEventListener\("click",\(\)=>openHeaderPopover/);
 });
