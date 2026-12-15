@@ -861,6 +861,34 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       '</button>';
   }
 
+  function togglePinnedConversation() {
+    if (!inbox.current) return;
+    const key = inbox.current.type + ":" + inbox.current.id;
+    const wasPinned = inbox.pinnedIds.has(key);
+    if (wasPinned) inbox.pinnedIds.delete(key);
+    else inbox.pinnedIds.add(key);
+    try {
+      localStorage.setItem(inbox.pinnedStorageKey, JSON.stringify([...inbox.pinnedIds]));
+    } catch {
+      setStatus("Pin preference could not be saved in this browser.", "warning");
+    }
+    renderConversationList();
+    const button = document.querySelector("[data-message-pin]");
+    if (button) {
+      const pinned = inbox.pinnedIds.has(key);
+      button.setAttribute("aria-pressed", String(pinned));
+      button.title = pinned ? "Unpin conversation" : "Pin conversation";
+      button.textContent = pinned ? "Pinned" : "Pin";
+    }
+    setStatus(wasPinned ? "Conversation unpinned." : "Conversation pinned to the top.");
+  }
+
+  function messagePinButton(selection) {
+    const pinned = inbox.pinnedIds.has(selection.type + ":" + selection.id);
+    return '<button type="button" class="message-pin-button" data-message-pin aria-pressed="' + String(pinned) +
+      '" title="' + (pinned ? "Unpin conversation" : "Pin conversation") + '">' + (pinned ? "Pinned" : "Pin") + '</button>';
+  }
+
   function conversationDraftKey(selection) {
     return selection?.type && selection?.id ? selection.type + ":" + selection.id : "";
   }
@@ -914,6 +942,9 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     inbox.imageUrls.clear();
     inbox.current = selection;
     inbox.messages = [];
+    inbox.threadQuery = "";
+    const threadSearch = document.getElementById("messageThreadSearch");
+    if (threadSearch) threadSearch.value = "";
     const thread = document.getElementById("messageThread");
     const empty = document.getElementById("messageChatEmpty");
     if (!thread || !empty) return;
@@ -926,7 +957,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       contact = inbox.demos.find((item) => item.id === selection.id);
       if (!contact) return;
       inbox.current = { type: "demo", id: contact.id, demoMessages: contact.messages };
-      document.getElementById("messageThreadActions").innerHTML = '<span class="message-demo-pill">DEMO CHAT</span>';
+      document.getElementById("messageThreadActions").innerHTML = '<span class="message-demo-pill">DEMO CHAT</span>' + messagePinButton(inbox.current);
       document.getElementById("messagePeerRole").textContent = contact.role + " · Demo account";
       document.getElementById("messageComposerWrap").hidden = false;
       inbox.messages = [];
@@ -938,6 +969,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
         (contact.contact_role === "seller" ? "Seller" : "Buyer") +
         (contact.contact_username ? " · @" + contact.contact_username : "");
       document.getElementById("messageThreadActions").innerHTML =
+        messagePinButton(inbox.current) +
         '<button type="button" data-message-archive aria-label="Arsipkan percakapan" title="Arsipkan percakapan">⌑</button>' +
         '<button type="button" data-message-block aria-label="Blokir kontak" title="Blokir kontak">⊘</button>';
       document.getElementById("messageComposerWrap").hidden = Boolean(contact.blocked_by_me);
@@ -1483,6 +1515,14 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && dialog.open) closeDialog();
+  });
+
+  window.addEventListener("gicomm:languagechange", () => {
+    if (!dialog.open || dialog.dataset.mode !== "messages") return;
+    const search = document.getElementById("messageThreadSearch");
+    if (search) search.placeholder = translate("Search in conversation", getCurrentLanguage());
+    renderConversationList();
+    renderThreadMessages();
   });
 
   const requestedPanel = new URLSearchParams(window.location.search).get("panel");
