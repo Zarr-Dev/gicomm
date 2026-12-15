@@ -326,6 +326,13 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       const haystack = [item.title, item.description, category].join(" ").toLocaleLowerCase("id-ID");
       return matchesKind && (!query || haystack.includes(query));
     });
+    if (wishlist.sort === "name") {
+      filtered.sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), "id-ID"));
+    } else if (wishlist.sort === "price-asc") {
+      filtered.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+    } else if (wishlist.sort === "price-desc") {
+      filtered.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+    }
     const expanded = inbox.expanded;
     const visible = expanded ? filtered : filtered.slice(0, 3);
     const filters = [
@@ -333,14 +340,26 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       ["products", "Products", items.filter((item) => productKind(item) === "products").length],
       ["services", "Services", items.filter((item) => productKind(item) === "services").length],
     ];
+    const shareText = items.map((item) => "• " + item.title + " — " + formatPrice(item.price, item.currency)).join("\n");
     body.innerHTML =
       (expanded
         ? '<div class="wishlist-dialog-tools">' +
-            '<label class="dialog-search"><span aria-hidden="true">⌕</span><input id="wishlistDialogSearch" type="search" placeholder="Cari item tersimpan" value="' + escapeHTML(wishlist.query) + '"></label>' +
-            '<div class="dialog-filter-group" role="group" aria-label="Filter wishlist">' +
-              filters.map((filter) => '<button type="button" data-wishlist-filter="' + filter[0] + '" aria-pressed="' + String(wishlist.filter === filter[0]) + '">' + filter[1] + '<span>' + filter[2] + '</span></button>').join("") +
+            '<label class="dialog-search"><span aria-hidden="true">⌕</span><input id="wishlistDialogSearch" type="search" placeholder="' + escapeHTML(translate("Search saved items", getCurrentLanguage())) + '" value="' + escapeHTML(wishlist.query) + '"></label>' +
+            '<div class="wishlist-dialog-toolbar-row">' +
+              '<div class="dialog-filter-group" role="group" aria-label="' + escapeHTML(translate("Filter wishlist", getCurrentLanguage())) + '">' +
+                filters.map((filter) => '<button type="button" data-wishlist-filter="' + filter[0] + '" aria-pressed="' + String(wishlist.filter === filter[0]) + '">' + escapeHTML(translate(filter[1], getCurrentLanguage())) + '<span>' + filter[2] + '</span></button>').join("") +
+              '</div>' +
+              '<label class="wishlist-dialog-sort"><span>' + escapeHTML(translate("Sort by", getCurrentLanguage())) + '</span><select id="wishlistDialogSort">' +
+                '<option value="newest"' + (wishlist.sort === "newest" ? " selected" : "") + '>Recently saved</option>' +
+                '<option value="price-asc"' + (wishlist.sort === "price-asc" ? " selected" : "") + '>Lowest price</option>' +
+                '<option value="price-desc"' + (wishlist.sort === "price-desc" ? " selected" : "") + '>Highest price</option>' +
+                '<option value="name"' + (wishlist.sort === "name" ? " selected" : "") + '>Name A–Z</option>' +
+              '</select></label>' +
             '</div>' +
-            '<button type="button" class="dialog-quiet-button" data-wishlist-clear ' + (items.length ? "" : "disabled") + '>Clear all</button>' +
+            '<div class="wishlist-dialog-toolbar-actions">' +
+              '<button type="button" class="dialog-quiet-button" data-wishlist-share ' + (items.length ? "" : "disabled") + '>' + escapeHTML(translate("Share wishlist", getCurrentLanguage())) + '</button>' +
+              '<button type="button" class="dialog-quiet-button" data-wishlist-clear ' + (items.length ? "" : "disabled") + '>Clear all</button>' +
+            '</div>' +
           '</div>'
         : '<div class="wishlist-compact-heading"><div><strong>' + items.length + ' saved items</strong><small>Terakhir kamu simpan di Gicomm</small></div><button type="button" data-wishlist-expand>See all <span aria-hidden="true">↗</span></button></div>') +
       (!wishlist.user ? '<div class="dialog-note"><span aria-hidden="true">☁</span><span>Guest wishlist tersimpan di perangkat ini. <a href="login.html">Sign in</a> untuk sinkronisasi lintas perangkat.</span></div>' : "") +
@@ -368,7 +387,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
           (items.length ? "Coba kata pencarian atau filter lain." : "Tekan ikon hati pada produk atau layanan untuk menyimpannya di sini.") +
           '</p><a href="#catalog" data-dialog-explore>Explore marketplace ↗</a></div>') +
       '</div>' +
-      (expanded && items.length > 3 ? '<div class="wishlist-dialog-footer"><span>Showing ' + visible.length + ' of ' + filtered.length + ' items</span><button type="button" data-wishlist-collapse>Minimize</button></div>' : '');
+      (expanded && filtered.length > 0 ? '<div class="wishlist-dialog-footer"><span>Showing ' + visible.length + ' of ' + filtered.length + ' items</span><button type="button" data-wishlist-collapse>Minimize</button></div>' : '');
     const search = document.getElementById("wishlistDialogSearch");
     if (search) search.addEventListener("input", () => {
       wishlist.query = search.value;
@@ -378,6 +397,46 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       refreshed?.focus();
       refreshed?.setSelectionRange(cursor, cursor);
     });
+    const sort = document.getElementById("wishlistDialogSort");
+    sort?.addEventListener("change", () => {
+      wishlist.sort = sort.value;
+      renderWishlist();
+    });
+  }
+
+  async function shareWishlist() {
+    const items = getWishlistItems();
+    if (!items.length) {
+      setStatus("Wishlist is empty.", "warning");
+      return;
+    }
+    const lines = items.map((item) => "• " + item.title + " — " + formatPrice(item.price, item.currency));
+    const text = "Gicomm wishlist\n" + lines.join("\n");
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({ title: "Gicomm wishlist", text });
+        setStatus("Wishlist shared.");
+        return;
+      }
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const field = document.createElement("textarea");
+        field.value = text;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.append(field);
+        field.select();
+        const copied = document.execCommand("copy");
+        field.remove();
+        if (!copied) throw new Error("Clipboard access is unavailable in this browser.");
+      }
+      setStatus(translate("Wishlist copied.", getCurrentLanguage()), "success");
+    } catch (error) {
+      if (error?.name === "AbortError") return;
+      setStatus(error.message || "Wishlist could not be shared.", "error");
+    }
   }
 
   async function removeWishlistItem(id) {
@@ -1197,6 +1256,10 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     }
     if (target.hasAttribute("data-wishlist-clear")) {
       void clearWishlist();
+      return;
+    }
+    if (target.hasAttribute("data-wishlist-share")) {
+      void shareWishlist();
       return;
     }
     if (target.hasAttribute("data-wishlist-retry")) {
