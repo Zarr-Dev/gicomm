@@ -270,7 +270,7 @@ test("marketplace feed has compact category chips and working product/service ta
   assert.match(html, /id="feedTabs"[sS]*?data-feed-mode="all"[sS]*?data-feed-mode="products"[sS]*?data-feed-mode="services"/);
   assert.match(script, /state.feedMode==="products"/);
   assert.match(script, /state.feedMode==="services"/);
-  assert.match(script, /el("feedTabs").addEventListener("click"/);
+  assert.match(script, /el\("feedTabs"\)\.addEventListener\("click"/);
   assert.match(experienceCss, /#categoryLists*{[^}]*overflow-x:s*auto/s);
   assert.match(experienceCss, /.market-feed-tabss*{[^}]*overflow-x:s*auto/s);
 });
