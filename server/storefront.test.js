@@ -265,43 +265,43 @@ test("marketplace header uses a single wide row and collapses cleanly on narrow 
 });
 
 
+
 test("marketplace feed has compact category chips and working product/service tabs", () => {
   assert.match(html, /id="categoryList"/);
-  assert.match(html, /id="feedTabs"[sS]*?data-feed-mode="all"[sS]*?data-feed-mode="products"[sS]*?data-feed-mode="services"/);
-  assert.match(script, /state.feedMode==="products"/);
-  assert.match(script, /state.feedMode==="services"/);
+  assert.match(html, /id="feedTabs"[\s\S]*?data-feed-mode="all"[\s\S]*?data-feed-mode="products"[\s\S]*?data-feed-mode="services"/);
+  assert.match(script, /state\.feedMode==="products"/);
+  assert.match(script, /state\.feedMode==="services"/);
   assert.match(script, /el\("feedTabs"\)\.addEventListener\("click"/);
-  assert.match(experienceCss, /#categoryLists*{[^}]*overflow-x:s*auto/s);
-  assert.match(experienceCss, /.market-feed-tabss*{[^}]*overflow-x:s*auto/s);
+  assert.match(experienceCss, /#categoryList\s*\{[^}]*overflow-x:\s*auto/s);
+  assert.match(experienceCss, /\.market-feed-tabs\s*\{[^}]*overflow-x:\s*auto/s);
 });
 
 test("marketplace feed uses a responsive six-column catalog and progressive rendering", () => {
-  assert.match(experienceCss, /grid-template-columns:s*repeat(6,s*minmax(0,s*1fr))/);
-  assert.match(experienceCss, /@media (max-width: 1020px)[sS]*?grid-template-columns:s*repeat(4,s*minmax(0,s*1fr))/);
-  assert.match(experienceCss, /@media (max-width: 560px)[sS]*?grid-template-columns:s*repeat(2,s*minmax(0,s*1fr))/);
+  assert.match(experienceCss, /grid-template-columns:\s*repeat\(6,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(experienceCss, /@media \(max-width: 1020px\)[\s\S]*?grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(experienceCss, /@media \(max-width: 560px\)[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(html, /id="loadMoreProducts"/);
   assert.match(script, /const PRODUCT_PAGE_SIZE = 24/);
-  assert.match(script, /items.slice(0,state.visibleLimit)/);
-  assert.match(script, /state.visibleLimit+=PRODUCT_PAGE_SIZE/);
+  assert.match(script, /items\.slice\(0,state\.visibleLimit\)/);
+  assert.match(script, /state\.visibleLimit\+=PRODUCT_PAGE_SIZE/);
 });
 
 test("product cover URLs are signed only for visible feed cards", () => {
-  assert.match(script, /function hydrateVisibleCovers(products)/);
-  assert.match(script, /Math.min(4,pending.length)/);
+  assert.match(script, /function hydrateVisibleCovers\(products\)/);
+  assert.match(script, /Math\.min\(4,pending\.length\)/);
   assert.match(script, /loading="lazy" decoding="async"/);
   assert.ok(!script.includes("Promise.all((assetResult.data||[]).map(async(asset)=>"));
 });
 
 test("feed product cards use low-cost surfaces and consistent image ratios", () => {
-  assert.match(experienceCss, /.market-product-cards*{[^}]*backdrop-filter:s*none !important/s);
-  assert.match(experienceCss, /.market-product-covers*{[^}]*aspect-ratio:s*1 / 1/s);
-  assert.match(experienceCss, /@media (prefers-reduced-motion: reduce)[sS]*?market-product-cover img[sS]*?transition:s*none/s);
+  assert.match(experienceCss, /\.market-product-card\s*\{[^}]*backdrop-filter:\s*none !important/s);
+  assert.match(experienceCss, /\.market-product-cover\s*\{[^}]*aspect-ratio:\s*1 \/ 1/s);
+  assert.match(experienceCss, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?market-product-cover img[\s\S]*?transition:\s*none/s);
 });
 
-
 test("grid and list product views both remain functional and low-cost on mobile", () => {
-  assert.match(experienceCss, /.market-product-grid[data-view="list"]s*{[^}]*grid-template-columns:s*minmax(0,s*1fr)/s);
-  assert.match(experienceCss, /.market-product-grid[data-view="list"] .market-product-cards*{[^}]*display:s*grid/s);
-  assert.match(experienceCss, /body.storefront::befores*{[^}]*filter:s*none/s);
-  assert.match(experienceCss, /body.storefront::afters*{[^}]*display:s*none/s);
+  assert.match(experienceCss, /\.market-product-grid\[data-view="list"\]\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s);
+  assert.match(experienceCss, /\.market-product-grid\[data-view="list"\] \.market-product-card\s*\{[^}]*display:\s*grid/s);
+  assert.match(experienceCss, /body\.storefront::before\s*\{[^}]*filter:\s*none/s);
+  assert.match(experienceCss, /body\.storefront::after\s*\{[^}]*display:\s*none/s);
 });
