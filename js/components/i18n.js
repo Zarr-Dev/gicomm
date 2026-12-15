@@ -249,6 +249,115 @@ const extraTranslations = {
   ],
 };
 
+const chatWishlistMessages = [
+  "Filter wishlist", "All", "Products", "Services", "Recently saved", "Lowest price", "Highest price", "Name A–Z",
+  "Pin", "Pinned", "Unpin conversation", "Show translation", "Hide translation", "Translated to",
+  "Already in selected language", "Checking message language on this device…", "Detecting language…",
+  "Preparing translation on this device…", "This message is already in the selected language.",
+  "Translation appears below the original message. It stays on this device.",
+  "Translation is unavailable.", "Skip this question",
+  "Your demo account is saved only in this browser. It will not sync to other devices.",
+  "Your demo account is ready. Sign in later with the same email or username and password.",
+];
+
+const chatWishlistTranslations = {
+  id: [
+    "Filter wishlist", "Semua", "Produk", "Layanan", "Terbaru disimpan", "Harga terendah", "Harga tertinggi", "Nama A–Z",
+    "Pin", "Disematkan", "Lepas sematan percakapan", "Tampilkan terjemahan", "Sembunyikan terjemahan", "Diterjemahkan ke",
+    "Sudah menggunakan bahasa yang dipilih", "Memeriksa bahasa pesan di perangkat ini…", "Mendeteksi bahasa…",
+    "Menyiapkan terjemahan di perangkat ini…", "Pesan ini sudah menggunakan bahasa yang dipilih.",
+    "Terjemahan muncul di bawah pesan asli dan tetap berada di perangkat ini.",
+    "Terjemahan tidak tersedia.", "Lewati pertanyaan",
+    "Akun demo ini hanya disimpan di browser ini dan tidak disinkronkan ke perangkat lain.",
+    "Akun demo siap. Kamu bisa masuk lagi nanti dengan email atau username dan kata sandi yang sama.",
+  ],
+  es: [
+    "Filtrar lista", "Todo", "Productos", "Servicios", "Guardados recientemente", "Precio más bajo", "Precio más alto", "Nombre A–Z",
+    "Fijar", "Fijado", "Desfijar conversación", "Mostrar traducción", "Ocultar traducción", "Traducido a",
+    "Ya está en el idioma seleccionado", "Comprobando el idioma del mensaje en este dispositivo…", "Detectando idioma…",
+    "Preparando la traducción en este dispositivo…", "Este mensaje ya está en el idioma seleccionado.",
+    "La traducción aparece debajo del mensaje original y permanece en este dispositivo.",
+    "La traducción no está disponible.", "Omitir esta pregunta",
+    "Esta cuenta de demostración solo se guarda en este navegador y no se sincroniza con otros dispositivos.",
+    "Tu cuenta de demostración está lista. Más tarde puedes iniciar sesión con el mismo correo o usuario y contraseña.",
+  ],
+  fr: [
+    "Filtrer la liste", "Tout", "Produits", "Services", "Enregistrés récemment", "Prix le plus bas", "Prix le plus élevé", "Nom A–Z",
+    "Épingler", "Épinglé", "Désépingler la conversation", "Afficher la traduction", "Masquer la traduction", "Traduit en",
+    "Déjà dans la langue sélectionnée", "Vérification de la langue du message sur cet appareil…", "Détection de la langue…",
+    "Préparation de la traduction sur cet appareil…", "Ce message est déjà dans la langue sélectionnée.",
+    "La traduction apparaît sous le message original et reste sur cet appareil.",
+    "La traduction n’est pas disponible.", "Ignorer cette question",
+    "Ce compte de démonstration est enregistré uniquement dans ce navigateur et n’est pas synchronisé avec les autres appareils.",
+    "Votre compte de démonstration est prêt. Vous pourrez vous connecter plus tard avec le même e-mail ou nom d’utilisateur et mot de passe.",
+  ],
+  de: [
+    "Wunschliste filtern", "Alle", "Produkte", "Dienstleistungen", "Zuletzt gespeichert", "Niedrigster Preis", "Höchster Preis", "Name A–Z",
+    "Anheften", "Angeheftet", "Unterhaltung lösen", "Übersetzung anzeigen", "Übersetzung ausblenden", "Übersetzt nach",
+    "Bereits in der ausgewählten Sprache", "Nachrichtensprache auf diesem Gerät wird geprüft…", "Sprache wird erkannt…",
+    "Übersetzung wird auf diesem Gerät vorbereitet…", "Diese Nachricht ist bereits in der ausgewählten Sprache.",
+    "Die Übersetzung erscheint unter der Originalnachricht und bleibt auf diesem Gerät.",
+    "Übersetzung ist nicht verfügbar.", "Diese Frage überspringen",
+    "Dieses Demokonto wird nur in diesem Browser gespeichert und nicht mit anderen Geräten synchronisiert.",
+    "Dein Demokonto ist bereit. Du kannst dich später mit derselben E-Mail-Adresse oder demselben Benutzernamen und Passwort anmelden.",
+  ],
+  pt: [
+    "Filtrar lista", "Todos", "Produtos", "Serviços", "Salvos recentemente", "Menor preço", "Maior preço", "Nome A–Z",
+    "Fixar", "Fixado", "Desafixar conversa", "Mostrar tradução", "Ocultar tradução", "Traduzido para",
+    "Já está no idioma selecionado", "Verificando o idioma da mensagem neste dispositivo…", "Detectando idioma…",
+    "Preparando a tradução neste dispositivo…", "Esta mensagem já está no idioma selecionado.",
+    "A tradução aparece abaixo da mensagem original e permanece neste dispositivo.",
+    "A tradução não está disponível.", "Pular esta pergunta",
+    "Esta conta de demonstração fica salva apenas neste navegador e não é sincronizada com outros dispositivos.",
+    "Sua conta de demonstração está pronta. Depois, entre com o mesmo e-mail ou nome de usuário e senha.",
+  ],
+  ja: [
+    "ウィッシュリストを絞り込む", "すべて", "商品", "サービス", "最近保存した順", "価格の安い順", "価格の高い順", "名前 A–Z",
+    "ピン留め", "ピン留め済み", "会話のピンを解除", "翻訳を表示", "翻訳を非表示", "翻訳先",
+    "選択した言語と同じです", "この端末でメッセージの言語を確認しています…", "言語を検出しています…",
+    "この端末で翻訳を準備しています…", "このメッセージはすでに選択した言語です。",
+    "翻訳は元のメッセージの下に表示され、この端末内に保存されます。",
+    "翻訳を利用できません。", "この質問をスキップ",
+    "このデモアカウントはこのブラウザー内にのみ保存され、他の端末とは同期されません。",
+    "デモアカウントの準備ができました。後で同じメールアドレスまたはユーザー名とパスワードでログインできます。",
+  ],
+  zh: [
+    "筛选愿望清单", "全部", "产品", "服务", "最近保存", "价格从低到高", "价格从高到低", "名称 A–Z",
+    "置顶", "已置顶", "取消会话置顶", "显示译文", "隐藏译文", "翻译目标语言",
+    "消息已是所选语言", "正在此设备上检查消息语言…", "正在检测语言…",
+    "正在此设备上准备翻译…", "此消息已经是所选语言。",
+    "译文显示在原始消息下方，并保留在此设备上。",
+    "暂时无法翻译。", "跳过此问题",
+    "此演示账户仅保存在当前浏览器中，不会同步到其他设备。",
+    "演示账户已准备就绪。之后可使用相同的电子邮箱或用户名和密码再次登录。",
+  ],
+  ar: [
+    "تصفية قائمة الرغبات", "الكل", "المنتجات", "الخدمات", "المحفوظة مؤخراً", "السعر الأقل", "السعر الأعلى", "الاسم A–Z",
+    "تثبيت", "مثبّت", "إلغاء تثبيت المحادثة", "إظهار الترجمة", "إخفاء الترجمة", "تُرجم إلى",
+    "الرسالة باللغة المحددة بالفعل", "جارٍ التحقق من لغة الرسالة على هذا الجهاز…", "جارٍ اكتشاف اللغة…",
+    "جارٍ تجهيز الترجمة على هذا الجهاز…", "هذه الرسالة باللغة المحددة بالفعل.",
+    "تظهر الترجمة أسفل الرسالة الأصلية وتبقى على هذا الجهاز.",
+    "الترجمة غير متاحة.", "تخطي هذا السؤال",
+    "يُحفظ هذا الحساب التجريبي في هذا المتصفح فقط ولا تتم مزامنته مع الأجهزة الأخرى.",
+    "حسابك التجريبي جاهز. يمكنك تسجيل الدخول لاحقاً باستخدام البريد الإلكتروني أو اسم المستخدم وكلمة المرور نفسها.",
+  ],
+  hi: [
+    "इच्छा-सूची फ़िल्टर करें", "सभी", "उत्पाद", "सेवाएँ", "हाल ही में सहेजे गए", "सबसे कम कीमत", "सबसे अधिक कीमत", "नाम A–Z",
+    "पिन करें", "पिन किया गया", "बातचीत से पिन हटाएँ", "अनुवाद दिखाएँ", "अनुवाद छिपाएँ", "इस भाषा में अनुवादित",
+    "संदेश पहले से चुनी गई भाषा में है", "इस डिवाइस पर संदेश की भाषा जाँची जा रही है…", "भाषा पहचानी जा रही है…",
+    "इस डिवाइस पर अनुवाद तैयार किया जा रहा है…", "यह संदेश पहले से चुनी गई भाषा में है।",
+    "अनुवाद मूल संदेश के नीचे दिखाई देगा और इसी डिवाइस पर रहेगा।",
+    "अनुवाद उपलब्ध नहीं है।", "इस प्रश्न को छोड़ें",
+    "यह डेमो खाता केवल इसी ब्राउज़र में सहेजा जाता है और अन्य डिवाइस से सिंक नहीं होता।",
+    "आपका डेमो खाता तैयार है। बाद में उसी ईमेल या उपयोगकर्ता नाम और पासवर्ड से साइन इन करें।",
+  ],
+};
+
+extraMessages.push(...chatWishlistMessages);
+for (const locale of Object.keys(extraTranslations)) {
+  extraTranslations[locale].push(...chatWishlistTranslations[locale]);
+}
+
 const extraMessageMaps = Object.fromEntries(
   Object.entries(extraTranslations).map(([locale, values]) => {
     if (values.length !== extraMessages.length) {
@@ -447,6 +556,7 @@ export function initSitePreferences() {
     localizeTree(document.head);
     localizeTree();
     setTheme(document.body.classList.contains("dark") ? "dark" : "light");
+    window.dispatchEvent(new CustomEvent("gicomm:languagechange", { detail: { language } }));
   };
   languageSetter = setLanguage;
 
