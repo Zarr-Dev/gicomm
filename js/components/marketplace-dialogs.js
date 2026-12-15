@@ -636,6 +636,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
               '<div class="message-thread-person"><span class="message-thread-avatar" id="messagePeerAvatar">G</span><div><strong id="messagePeerName">Contact</strong><small id="messagePeerRole">Marketplace member</small></div></div>' +
               '<div class="message-thread-actions" id="messageThreadActions"></div>' +
             '</header>' +
+            '<div class="message-thread-search"><label class="dialog-search"><span aria-hidden="true">⌕</span><input id="messageThreadSearch" type="search" placeholder="' + escapeHTML(translate("Search in conversation", getCurrentLanguage())) + '"></label><small id="messageSearchCount" aria-live="polite"></small></div>' +
             '<div class="message-feed" id="messageFeed" role="log" aria-live="polite" aria-relevant="additions text"></div>' +
             '<div class="message-composer-wrap" id="messageComposerWrap">' +
               '<div class="message-image-preview" id="messageImagePreview" hidden></div>' +
@@ -994,6 +995,11 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     search?.addEventListener("input", () => {
       inbox.query = search.value;
       renderConversationList();
+    });
+    const threadSearch = document.getElementById("messageThreadSearch");
+    threadSearch?.addEventListener("input", () => {
+      inbox.threadQuery = threadSearch.value;
+      renderThreadMessages();
     });
     const contactSearch = document.getElementById("messageContactSearch");
     const findButton = document.getElementById("messageFindContacts");
@@ -1394,6 +1400,18 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       saveCurrentDraft();
       inbox.current = null;
       if (current) void selectConversation(current);
+      return;
+    }
+    if (target.hasAttribute("data-translate-message")) {
+      void translateMessage(target.dataset.translateMessage, target);
+      return;
+    }
+    if (target.hasAttribute("data-toggle-translation")) {
+      toggleTranslation(target.dataset.toggleTranslation);
+      return;
+    }
+    if (target.hasAttribute("data-message-pin")) {
+      togglePinnedConversation();
       return;
     }
     if (target.hasAttribute("data-image-remove")) {
