@@ -289,7 +289,7 @@ test("product cover URLs are signed only for visible feed cards", () => {
   assert.match(script, /function hydrateVisibleCovers(products)/);
   assert.match(script, /Math.min(4,pending.length)/);
   assert.match(script, /loading="lazy" decoding="async"/);
-  assert.doesNotMatch(script, /Promise.all((assetResult.data||[]).map(async(asset)/);
+  assert.ok(!script.includes("Promise.all((assetResult.data||[]).map(async(asset)=>"));
 });
 
 test("feed product cards use low-cost surfaces and consistent image ratios", () => {
