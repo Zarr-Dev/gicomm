@@ -47,6 +47,8 @@ test("contact switching resets the previous thread scroll and shows a loading st
   assert.match(selectionSource, /feed\.scrollTop = 0/);
   assert.match(selectionSource, /Memuat pesan/);
   assert.match(selectionSource, /selectionToken !== inbox\.selectionSequence/);
+  assert.match(selectionSource, /data-message-retry/);
+  assert.match(component, /if \(target\.hasAttribute\("data-message-retry"\)\)/);
 });
 
 test("message contact switching and message arrival do not animate", () => {
