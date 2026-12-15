@@ -29,6 +29,7 @@ test("conversation drafts are isolated by contact and restore text and image fil
 test("message sends require a server-confirmed message and avoid duplicate rendering", () => {
   assert.match(sendSource, /if \(!result\.data\?\.id\) throw new Error\("Pesan belum mendapat konfirmasi dari server\."/);
   assert.match(sendSource, /appendMessageOnce\(result\.data\)/);
+  assert.match(sendSource, /imageSent = true;[\\s\\S]*?await refreshConversations\(\)/);
   assert.match(component, /function appendMessageOnce\(message\)/);
   assert.match(component, /inbox\.messages\.some\(\(item\) => item\.id === message\.id\)/);
 });
