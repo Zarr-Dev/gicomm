@@ -505,8 +505,73 @@ function validateProduct(p) {
   return {title,slug,description,price,product_type_id:typeId,category_id:categoryId,currency:"IDR"};
 }
 
+function parseProductList(value,maxItems,maxLength){
+  let entries=value;
+  if(typeof entries==="string"){
+    const trimmed=entries.trim();
+    if(!trimmed) return [];
+    try { const parsed=JSON.parse(trimmed); entries=Array.isArray(parsed)?parsed:trimmed.split(/\\r?\\n/); }
+    catch { entries=trimmed.split(/\\r?\\n/); }
+  }
+  if(!Array.isArray(entries)) entries=[];
+  return entries.slice(0,maxItems).map((entry)=>String(entry??"").trim().slice(0,maxLength)).filter(Boolean);
+}
+function parseIncludedFiles(value){
+  let entries=value;
+  if(typeof entries==="string"){
+    const trimmed=entries.trim();
+    if(!trimmed) return [];
+    try { const parsed=JSON.parse(trimmed); entries=Array.isArray(parsed)?parsed:trimmed.split(/\\r?\\n/); }
+    catch { entries=trimmed.split(/\\r?\\n/); }
+  }
+  if(!Array.isArray(entries)) entries=[];
+  return entries.slice(0,20).map((entry)=>{
+    if(typeof entry==="string") return {name:entry.trim().slice(0,140),detail:""};
+    return {name:String(entry?.name||"").trim().slice(0,140),detail:String(entry?.detail||"").trim().slice(0,280)};
+  }).filter((entry)=>entry.name);
+}
+function normalizeProductDetails(record){
+  const productId=String(record.product_id||"").trim();
+  if(!productId) throw new HttpError(400,"Product ID is required for listing details.");
+  const tagline=String(record.tagline||"").trim();
+  const licenseType=String(record.license_type||"Personal use").trim();
+  const versionLabel=String(record.version_label||"").trim();
+  const updatePolicy=String(record.update_policy||"").trim();
+  const supportPolicy=String(record.support_policy||"").trim();
+  if(tagline.length>240||licenseType.length>100||versionLabel.length>60||updatePolicy.length>1000||supportPolicy.length>1000) {
+    throw new HttpError(400,"One or more product detail fields exceed the allowed length.");
+  }
+  const highlights=parseProductList(record.highlights??record.highlights_json,12,220);
+  const includedFiles=parseIncludedFiles(record.included_files??record.included_files_json);
+  const requirements=parseProductList(record.requirements??record.requirements_json,12,220);
+  const compatibility=parseProductList(record.compatibility??record.compatibility_json,12,180);
+  const languages=parseProductList(record.languages??record.languages_json,10,60);
+  return {
+    product_id:productId,tagline,highlights_json:JSON.stringify(highlights),
+    included_files_json:JSON.stringify(includedFiles),requirements_json:JSON.stringify(requirements),
+    compatibility_json:JSON.stringify(compatibility),languages_json:JSON.stringify(languages),
+    license_type:licenseType,version_label:versionLabel,update_policy:updatePolicy,support_policy:supportPolicy
+  };
+}
+function normalizeProductAsset(record){
+  const productId=String(record.product_id||"").trim();
+  const assetPath=String(record.asset_path||"").trim();
+  const kind=String(record.asset_kind||"").trim().toLowerCase();
+  const altText=String(record.alt_text||"").trim();
+  const sortOrder=Number(record.sort_order??0);
+  const safeExternal=/^https:\\/\\/[^\\s]{4,2000}$/i.test(assetPath);
+  const safeLocal=/^\\/(?:assets|api\\/media)\\/[a-z0-9_./%-]{1,1900}$/i.test(assetPath);
+  const safeStorage=/^[a-z0-9][a-z0-9_./%-]{0,1900}$/i.test(assetPath)&&!assetPath.includes("..");
+  if(!productId||!(safeExternal||safeLocal||safeStorage)) throw new HttpError(400,"Use a valid HTTPS media URL or a safe product storage path.");
+  if(!["cover","gallery","video"].includes(kind)) throw new HttpError(400,"Media type must be cover, gallery, or video.");
+  if(altText.length>300||!Number.isSafeInteger(sortOrder)||sortOrder<0||sortOrder>30) throw new HttpError(400,"Media description or order is invalid.");
+  return {product_id:productId,asset_path:assetPath,asset_kind:kind,alt_text:altText,sort_order:sortOrder};
+}
+
 const COLUMNS={
   products:new Set(["id","seller_id","product_type_id","category_id","title","slug","description","price","currency","status","moderation_note","created_at","updated_at"]),
+  product_details:new Set(["product_id","tagline","highlights_json","included_files_json","requirements_json","compatibility_json","languages_json","license_type","version_label","update_policy","support_policy","created_at","updated_at"]),
+  product_reviews:new Set(["id","product_id","rating","title","body","status","is_verified_purchase","created_at","updated_at"]),
   categories:new Set(["id","name","slug","description","is_active","created_at","updated_at"]),
   product_types:new Set(["id","name","slug","description","is_active","created_at","updated_at"]),
   product_type_categories:new Set(["product_type_id","category_id"]),
@@ -517,7 +582,7 @@ const COLUMNS={
   product_revisions:new Set(["id","product_id","seller_id","proposed_title","proposed_slug","proposed_description","proposed_price","proposed_currency","seller_note","status","review_note","created_at","reviewed_at"]),
   campaign_banners:new Set(["id","type","image_url","alt_text","target_href","is_active","sort_order","created_at","updated_at"])
 };
-const PUBLIC_TABLES=new Set(["products","categories","product_types","product_type_categories","profiles","product_assets","campaign_banners"]);
+const PUBLIC_TABLES=new Set(["products","product_details","product_reviews","categories","product_types","product_type_categories","profiles","product_assets","campaign_banners"]);
 const ADMIN_TABLES=new Set(["products","categories","product_types","product_type_categories","product_revisions","campaign_banners"]);
 function columnsFor(table,columns,user) {
   const allowed=COLUMNS[table];
@@ -564,6 +629,18 @@ function whereFor(table,filters,user) {
   }else if(table==="product_revisions"){
     requireRole(user,["seller","admin"]);
     if(user.role!=="admin"){clauses.push("seller_id=?");params.push(user.id);}
+  }else if(table==="product_details"){
+    if(user?.role==="seller") {
+      clauses.push("EXISTS (SELECT 1 FROM products p WHERE p.id=product_details.product_id AND (p.status='published' OR (p.seller_id=? AND p.status='draft')))");
+      params.push(user.id);
+    }else if(user?.role!=="admin") {
+      clauses.push("EXISTS (SELECT 1 FROM products p WHERE p.id=product_details.product_id AND p.status='published')");
+    }
+  }else if(table==="product_reviews"){
+    if(user?.role!=="admin") {
+      clauses.push("status='published'");
+      clauses.push("EXISTS (SELECT 1 FROM products p WHERE p.id=product_reviews.product_id AND p.status='published')");
+    }
   }else if(table==="campaign_banners"){
     if(user?.role!=="admin") clauses.push("is_active=1");
   }
@@ -586,6 +663,14 @@ function enforcePermission(table,action,user) {
     requireRole(user,["seller","admin"]);
     if(action==="insert"||action==="update") return;
   }
+  if(table==="product_details"){
+    requireRole(user,["seller","admin"]);
+    if(action==="insert") return;
+  }
+  if(table==="product_assets"){
+    requireRole(user,["seller","admin"]);
+    if(["insert","delete"].includes(action)) return;
+  }
   if(ADMIN_TABLES.has(table)&&user?.role==="admin"){
     if(table==="product_revisions"&&action!=="update") throw new HttpError(405,"Aksi moderasi tidak tersedia.");
     if(["insert","update","delete"].includes(action)) return;
@@ -605,7 +690,11 @@ function queryData(res,table,body,user) {
     if(table==="product_files"&&user?.role!=="admin") throw new HttpError(403,"Akses file belum tersedia pada fase P0.");
     let safeWhere=where;
     if(table==="product_assets"&&user?.role!=="admin"){
-      safeWhere={sql:where.sql+(where.sql?" AND ":" WHERE ")+"EXISTS (SELECT 1 FROM products p WHERE p.id=product_assets.product_id AND p.status='published')",params:where.params};
+      const visibility=user?.role==="seller"
+        ? "(p.status='published' OR (p.seller_id=? AND p.status='draft'))"
+        : "p.status='published'";
+      const visibilityParams=user?.role==="seller"?[...where.params,user.id]:where.params;
+      safeWhere={sql:where.sql+(where.sql?" AND ":" WHERE ")+"EXISTS (SELECT 1 FROM products p WHERE p.id=product_assets.product_id AND "+visibility+")",params:visibilityParams};
     }
     const orders=Array.isArray(body.orders)?body.orders.slice(0,3).map(o=>{
       const col=String(o.column||"");if(!COLUMNS[table].has(col)) throw new HttpError(400,"Kolom pengurutan tidak dikenal.");
@@ -635,6 +724,40 @@ function queryData(res,table,body,user) {
       const created=now();
       const result=db.prepare("INSERT OR IGNORE INTO saved_products (user_id,product_id,created_at) VALUES (?,?,?)").run(owner.id,record.product_id,created);
       return send(res,200,{data:body.returning?{user_id:owner.id,product_id:record.product_id,created_at:created}:null,count:Number(result.changes)});
+    }
+    if(table==="product_details"){
+      const actor=requireRole(user,["seller","admin"]);
+      const details=normalizeProductDetails(record);
+      const target=db.prepare("SELECT id,seller_id,status FROM products WHERE id=?").get(details.product_id);
+      if(!target||target.status!=="draft"||(actor.role!=="admin"&&target.seller_id!==actor.id)) {
+        throw new HttpError(403,"Detail hanya dapat diubah pada draft produk milik akun ini.");
+      }
+      const created=now();
+      db.prepare(`INSERT INTO product_details
+        (product_id,tagline,highlights_json,included_files_json,requirements_json,compatibility_json,languages_json,license_type,version_label,update_policy,support_policy,created_at,updated_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+        ON CONFLICT(product_id) DO UPDATE SET
+        tagline=excluded.tagline,highlights_json=excluded.highlights_json,included_files_json=excluded.included_files_json,
+        requirements_json=excluded.requirements_json,compatibility_json=excluded.compatibility_json,languages_json=excluded.languages_json,
+        license_type=excluded.license_type,version_label=excluded.version_label,update_policy=excluded.update_policy,
+        support_policy=excluded.support_policy,updated_at=excluded.updated_at`)
+        .run(details.product_id,details.tagline,details.highlights_json,details.included_files_json,details.requirements_json,
+          details.compatibility_json,details.languages_json,details.license_type,details.version_label,details.update_policy,
+          details.support_policy,created,created);
+      return send(res,201,{data:body.returning?db.prepare("SELECT "+columns.map(c=>'\\"'+c+'\\"').join(",")+" FROM product_details WHERE product_id=?").get(details.product_id):null,count:1});
+    }
+    if(table==="product_assets"){
+      const actor=requireRole(user,["seller","admin"]);
+      const asset=normalizeProductAsset(record);
+      const target=db.prepare("SELECT id,seller_id,status FROM products WHERE id=?").get(asset.product_id);
+      if(!target||target.status!=="draft"||(actor.role!=="admin"&&target.seller_id!==actor.id)) {
+        throw new HttpError(403,"Media hanya dapat ditambahkan ke draft produk milik akun ini.");
+      }
+      const id=randomUUID(),created=now();
+      db.prepare("INSERT INTO product_assets (id,product_id,asset_path,asset_kind,alt_text,sort_order,created_at) VALUES (?,?,?,?,?,?,?)")
+        .run(id,asset.product_id,asset.asset_path,asset.asset_kind,asset.alt_text,asset.sort_order,created);
+      const saved=db.prepare("SELECT "+columns.map(c=>'\\"'+c+'\\"').join(",")+" FROM product_assets WHERE id=?").get(id);
+      return send(res,201,{data:body.returning?saved:null,count:1});
     }
     if(table==="products"){
       const seller=requireRole(user,["seller","admin"]);
@@ -722,6 +845,19 @@ function queryData(res,table,body,user) {
       }
       return send(res,200,{data:null,count:1});
     }
+    if(table==="product_assets"){
+      const actor=requireRole(user,["seller","admin"]);
+      const old=db.prepare("SELECT * FROM product_assets"+where.sql+" LIMIT 1").get(...where.params);
+      if(!old) return send(res,200,{data:null,count:0});
+      const asset=normalizeProductAsset({...old,...payload});
+      const target=db.prepare("SELECT seller_id,status FROM products WHERE id=?").get(old.product_id);
+      if(!target||(actor.role!=="admin"&&(target.seller_id!==actor.id||target.status!=="draft"))) {
+        throw new HttpError(403,"Only media belonging to your own draft products can be changed.");
+      }
+      db.prepare("UPDATE product_assets SET asset_path=?,asset_kind=?,alt_text=?,sort_order=? WHERE id=?")
+        .run(asset.asset_path,asset.asset_kind,asset.alt_text,asset.sort_order,old.id);
+      return send(res,200,{data:null,count:1});
+    }
     if(table==="product_revisions"){
       requireRole(user,["admin"]);
       if(Object.keys(payload).some(k=>!["status","review_note"].includes(k))) throw new HttpError(400,"Perubahan moderasi tidak diizinkan.");
@@ -776,6 +912,19 @@ function queryData(res,table,body,user) {
     if(table==="saved_products"){
       const result=db.prepare("DELETE FROM saved_products"+where.sql).run(...where.params);
       return send(res,200,{data:null,count:result.changes});
+    }
+    if(table==="product_assets"){
+      const actor=requireRole(user,["seller","admin"]);
+      const assets=db.prepare("SELECT id,product_id FROM product_assets"+where.sql+" LIMIT 100").all(...where.params);
+      const deletable=assets.filter((asset)=>{
+        if(actor.role==="admin") return true;
+        const owner=db.prepare("SELECT seller_id,status FROM products WHERE id=?").get(asset.product_id);
+        return owner?.seller_id===actor.id&&owner.status==="draft";
+      });
+      if(deletable.length!==assets.length) throw new HttpError(403,"Only media belonging to your own draft products can be removed.");
+      const remove=db.prepare("DELETE FROM product_assets WHERE id=?");
+      const count=db.transaction(()=>deletable.reduce((total,asset)=>total+remove.run(asset.id).changes,0))();
+      return send(res,200,{data:null,count});
     }
     if(table==="product_type_categories"){
       requireRole(user,["admin"]);
