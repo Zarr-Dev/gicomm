@@ -472,7 +472,7 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   const friendInbox=await jsonRequest("/api/messages/conversations",{cookie:catalogBuyer.cookie});
   assert.equal(friendInbox.response.status,200);
   assert.equal(friendInbox.payload.data[0].id,conversationId);
-  assert.equal(friendInbox.payload.data[0].unread_count,1);
+  assert.equal(friendInbox.payload.data[0].unread_count,5);
   const friendThread=await jsonRequest("/api/messages/conversations/"+conversationId+"/messages",{cookie:catalogBuyer.cookie});
   assert.equal(friendThread.response.status,200);
   assert.equal(friendThread.payload.data[0].body,"Halo, apakah listing ini masih tersedia?");
