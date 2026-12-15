@@ -2,7 +2,15 @@ import { platform } from "../core/platform.js";
 import { migrateGuestWishlist } from "../components/wishlist.js";
 import { requireUser, signOut } from "../lib/auth.js";
 import { initMotion } from "../components/interactions.js";
-import { initSitePreferences } from "../components/i18n.js";
+import {
+  initSitePreferences,
+  SUPPORTED_LANGUAGES,
+  getCurrentLanguage,
+  getSiteTheme,
+  setSiteLanguage,
+  setSiteTheme,
+} from "../components/i18n.js";
+import { isDemoUser, demoModeDescription } from "../components/demo-mode.js";
 initSitePreferences();
 initMotion();
 
@@ -166,9 +174,21 @@ async function renderAccountSettings() {
     ["","Choose if you like (optional)"],["search_engine","Search"],["social_media","Social media"],
     ["friend","A friend"],["creator","A creator"],["other","Somewhere else"],
   ].map(([value,label])=>"<option value='"+value+"'"+(profile.discovery_source===value?" selected":"")+">"+label+"</option>").join("");
+  const languageOptions=SUPPORTED_LANGUAGES.map((language)=>
+    "<option value='"+language.code+"'"+(getCurrentLanguage()===language.code?" selected":"")+">"+escapeHTML(language.label)+"</option>"
+  ).join("");
+  const demo=isDemoUser(user);
   const status=user.is_active===false?"Inactive":"Active";
   activities.innerHTML=
     "<div class='account-status-card'><span class='account-status-dot' aria-hidden='true'></span><div><b>Account "+status+"</b><p>Email: "+escapeHTML(user.email||"—")+" · Role: "+escapeHTML(role)+"</p></div></div>"+
+    (demo
+      ? "<div class='account-demo-mode-note'><strong>Demo account · This browser only</strong><p>"+escapeHTML(demoModeDescription)+"</p><small>Use the same email or username and password when signing in again on this browser.</small></div>"
+      : "<div class='account-demo-mode-note is-connected'><strong>Connected account</strong><p>Your account is using the configured Gicomm service.</p></div>")+
+    "<section class='account-display-settings'><div class='seller-form-heading'><span class='eyebrow'>DISPLAY</span><h3>Language and appearance</h3><p>These settings apply across the Gicomm website on this browser.</p></div>"+
+      "<div class='account-display-settings-grid'><label>Website language<select id='accountLanguage'>"+languageOptions+"</select></label>"+
+      "<label>Appearance<select id='accountTheme'><option value='light'"+(getSiteTheme()==="light"?" selected":"")+">Light</option><option value='dark'"+(getSiteTheme()==="dark"?" selected":"")+">Dark</option></select></label></div>"+
+      "<p class='account-display-settings-help'>Your language and theme preferences are saved locally in this browser and apply to the marketplace, wishlist, chat interface, dashboard, and account pages.</p>"+
+    "</section>"+
     "<form id='accountPreferencesForm' class='seller-workspace-form account-preferences-form'>"+
       "<div class='seller-form-heading'><span class='eyebrow'>YOUR PREFERENCES</span><h3>Make Gicomm yours</h3><p>Choose up to three favorite categories. You can update these anytime.</p></div>"+
       "<fieldset class='seller-category-group'><legend>Favorite categories</legend><div class='seller-category-grid'>"+(categoryChoices||"<p class='muted'>No active categories are available.</p>")+"</div></fieldset>"+
@@ -176,7 +196,27 @@ async function renderAccountSettings() {
       "<p id='accountPreferencesMessage' class='profile-message' role='status' aria-live='polite'></p>"+
       "<button type='submit' class='primary' id='saveAccountPreferences'>Save preferences</button>"+
       "<p><a href='policies.html'>Review Gicomm policies ↗</a></p>"+
+    "</form>"+
+    "<form id='accountSecurityForm' class='seller-workspace-form account-security-form'>"+
+      "<div class='seller-form-heading'><span class='eyebrow'>ACCOUNT SECURITY</span><h3>Update password</h3><p>Use at least 12 characters. You will need to sign in again after changing it.</p></div>"+
+      "<label>New password<input id='accountNewPassword' type='password' minlength='12' autocomplete='new-password' required></label>"+
+      "<label>Confirm new password<input id='accountConfirmPassword' type='password' minlength='12' autocomplete='new-password' required></label>"+
+      "<p id='accountSecurityMessage' class='profile-message' role='status' aria-live='polite'></p>"+
+      "<button type='submit' class='primary' id='updateAccountPassword'>Update password</button>"+
     "</form>";
+  $("#accountLanguage").addEventListener("change",(event)=>{
+    if(setSiteLanguage(event.target.value)) {
+      const label=$("#accountPreferencesMessage");
+      label.textContent="Website language updated.";
+      label.dataset.kind="success";
+    }
+  });
+  $("#accountTheme").addEventListener("change",(event)=>{
+    setSiteTheme(event.target.value);
+    const label=$("#accountPreferencesMessage");
+    label.textContent="Appearance updated.";
+    label.dataset.kind="success";
+  });
   $("#accountPreferencesForm").addEventListener("change",(event)=>{
     if(event.target.name!=="accountFavoriteCategory") return;
     const checked=[...activities.querySelectorAll("input[name='accountFavoriteCategory']:checked")];
@@ -213,6 +253,37 @@ async function renderAccountSettings() {
       message.dataset.kind="success";
     } catch(error) {
       message.textContent=error.message||"Your preferences could not be saved.";
+      message.dataset.kind="error";
+    } finally {
+      button.disabled=false;
+    }
+  });
+  $("#accountSecurityForm").addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    const password=$("#accountNewPassword").value;
+    const confirmation=$("#accountConfirmPassword").value;
+    const message=$("#accountSecurityMessage");
+    const button=$("#updateAccountPassword");
+    if(password.length<12) {
+      message.textContent="Use a password with at least 12 characters.";
+      message.dataset.kind="error";
+      return;
+    }
+    if(password!==confirmation) {
+      message.textContent="The passwords do not match.";
+      message.dataset.kind="error";
+      return;
+    }
+    button.disabled=true;
+    message.textContent="";
+    try {
+      const result=await platform.auth.updateUser({password});
+      if(result.error) throw result.error;
+      message.textContent="Password updated. Please sign in again.";
+      message.dataset.kind="success";
+      window.location.assign("login.html?password=updated");
+    } catch(error) {
+      message.textContent=error.message||"Password could not be updated.";
       message.dataset.kind="error";
     } finally {
       button.disabled=false;
