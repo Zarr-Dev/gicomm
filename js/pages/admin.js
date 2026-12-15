@@ -20,10 +20,15 @@ $("adminEmail").textContent = currentUser.email || "Administrator";
 
 function notify(message) {
   const node = $("adminToast");
-  node.textContent = message;
+  if (!node) return;
+  node.textContent = String(message ?? "");
+  node.setAttribute("aria-hidden", "false");
   node.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => node.classList.remove("show"), 3200);
+  toastTimer = setTimeout(() => {
+    node.classList.remove("show");
+    node.setAttribute("aria-hidden", "true");
+  }, 3200);
 }
 
 function notice(message) {
