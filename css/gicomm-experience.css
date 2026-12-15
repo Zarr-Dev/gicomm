@@ -5119,3 +5119,15 @@ body.dark .message-contact-row:hover {
   cursor: not-allowed;
   box-shadow: none;
 }
+
+.message-retry-button {
+  margin-top: 10px;
+  padding: 7px 12px;
+  border: 1px solid var(--market-line);
+  border-radius: 9px;
+  color: var(--gicomm-accent-strong);
+  background: var(--market-card);
+  font: 650 10px "Inter", sans-serif;
+  cursor: pointer;
+}
+.message-retry-button:hover { border-color: var(--gicomm-accent); }
