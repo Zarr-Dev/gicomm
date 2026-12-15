@@ -68,6 +68,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     types: new Map(),
     filter: "all",
     query: "",
+    selectedId: null,
     loading: false,
   };
   const inbox = {
@@ -83,6 +84,9 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     sending: false,
     poll: null,
     expanded: false,
+    pendingFile: null,
+    pendingPreviewUrl: null,
+    imageUrls: new Map(),
   };
 
   const escapeHTML = (value = "") => String(value).replace(/[&<>"']/g, (character) => ({
@@ -282,43 +286,49 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       const haystack = [item.title, item.description, category].join(" ").toLocaleLowerCase("id-ID");
       return matchesKind && (!query || haystack.includes(query));
     });
+    const expanded = inbox.expanded;
+    const visible = expanded ? filtered : filtered.slice(0, 3);
     const filters = [
       ["all", "All", items.length],
       ["products", "Products", items.filter((item) => productKind(item) === "products").length],
       ["services", "Services", items.filter((item) => productKind(item) === "services").length],
     ];
     body.innerHTML =
-      '<div class="wishlist-dialog-tools">' +
-        '<label class="dialog-search"><span aria-hidden="true">⌕</span><input id="wishlistDialogSearch" type="search" placeholder="Search saved items" value="' + escapeHTML(wishlist.query) + '"></label>' +
-        '<div class="dialog-filter-group" role="group" aria-label="Filter wishlist">' +
-          filters.map((filter) => '<button type="button" data-wishlist-filter="' + filter[0] + '" aria-pressed="' + String(wishlist.filter === filter[0]) + '">' + filter[1] + '<span>' + filter[2] + '</span></button>').join("") +
-        '</div>' +
-        '<button type="button" class="dialog-quiet-button" data-wishlist-clear ' + (items.length ? "" : "disabled") + '>Clear all</button>' +
-      '</div>' +
-      (!wishlist.user ? '<div class="dialog-note"><span aria-hidden="true">☁</span><span>Guest wishlist tersimpan di perangkat ini. <a href="login.html">Sign in</a> untuk menyinkronkan koleksi antar-perangkat.</span></div>' : "") +
-      '<div class="wishlist-dialog-list" id="wishlistDialogList" aria-live="polite">' +
-        (filtered.length ? filtered.map((item) => {
+      (expanded
+        ? '<div class="wishlist-dialog-tools">' +
+            '<label class="dialog-search"><span aria-hidden="true">⌕</span><input id="wishlistDialogSearch" type="search" placeholder="Cari item tersimpan" value="' + escapeHTML(wishlist.query) + '"></label>' +
+            '<div class="dialog-filter-group" role="group" aria-label="Filter wishlist">' +
+              filters.map((filter) => '<button type="button" data-wishlist-filter="' + filter[0] + '" aria-pressed="' + String(wishlist.filter === filter[0]) + '">' + filter[1] + '<span>' + filter[2] + '</span></button>').join("") +
+            '</div>' +
+            '<button type="button" class="dialog-quiet-button" data-wishlist-clear ' + (items.length ? "" : "disabled") + '>Clear all</button>' +
+          '</div>'
+        : '<div class="wishlist-compact-heading"><div><strong>' + items.length + ' saved items</strong><small>Terakhir kamu simpan di Gicomm</small></div><button type="button" data-wishlist-expand>See all <span aria-hidden="true">↗</span></button></div>') +
+      (!wishlist.user ? '<div class="dialog-note"><span aria-hidden="true">☁</span><span>Guest wishlist tersimpan di perangkat ini. <a href="login.html">Sign in</a> untuk sinkronisasi lintas perangkat.</span></div>' : "") +
+      '<div class="wishlist-dialog-list' + (expanded ? ' is-expanded' : ' is-compact') + '" id="wishlistDialogList" aria-live="polite">' +
+        (visible.length ? visible.map((item) => {
           const category = wishlist.categories.get(item.category_id);
           const type = wishlist.types.get(item.product_type_id);
           const kind = productKind(item);
           const isLive = wishlist.products.some((product) => product.id === item.id);
-          return '<article class="wishlist-dialog-item">' +
+          const selected = wishlist.selectedId === item.id;
+          return '<article class="wishlist-dialog-item' + (selected ? ' is-selected' : '') + '" data-wishlist-item="' + escapeHTML(item.id) + '">' +
             '<div class="wishlist-dialog-mark" aria-hidden="true">' + (kind === "services" ? "✦" : "▤") + '</div>' +
             '<div class="wishlist-dialog-item-copy">' +
               '<div class="wishlist-dialog-item-meta"><span>' + escapeHTML(kind === "services" ? "DIGITAL SERVICE" : "DIGITAL PRODUCT") + '</span><span>' + escapeHTML(category?.name || type?.name || "Digital") + '</span></div>' +
               '<h3>' + escapeHTML(item.title || "Saved digital item") + '</h3>' +
-              '<p>' + escapeHTML(item.description || "Digital work saved for later.") + '</p>' +
+              (expanded || selected ? '<p>' + escapeHTML(item.description || "Digital work saved for later.") + '</p>' : '') +
               '<strong>' + escapeHTML(formatPrice(item.price, item.currency)) + '</strong>' +
             '</div>' +
             '<div class="wishlist-dialog-item-actions">' +
-              (isLive ? '<a href="product.html?id=' + encodeURIComponent(item.id) + '">View</a>' : '<small>Details offline</small>') +
+              '<button type="button" class="wishlist-item-open" data-wishlist-open="' + escapeHTML(item.id) + '">' + (expanded ? (isLive ? 'View item' : 'Details') : 'Open') + '</button>' +
               '<button type="button" data-wishlist-remove="' + escapeHTML(item.id) + '" aria-label="Remove ' + escapeHTML(item.title) + '">×</button>' +
             '</div>' +
           '</article>';
-        }).join("") : '<div class="dialog-empty"><strong>' + (items.length ? "No matching items" : "Your wishlist is empty") + '</strong><p>' +
-          (items.length ? "Try another filter or search term." : "Use the heart button on a product or service to save it here.") +
+        }).join("") : '<div class="dialog-empty"><strong>' + (items.length ? "No matching items" : "Wishlist masih kosong") + '</strong><p>' +
+          (items.length ? "Coba kata pencarian atau filter lain." : "Tekan ikon hati pada produk atau layanan untuk menyimpannya di sini.") +
           '</p><a href="#catalog" data-dialog-explore>Explore marketplace ↗</a></div>') +
-      '</div>';
+      '</div>' +
+      (expanded && items.length > 3 ? '<div class="wishlist-dialog-footer"><span>Showing ' + visible.length + ' of ' + filtered.length + ' items</span><button type="button" data-wishlist-collapse>Minimize</button></div>' : '');
     const search = document.getElementById("wishlistDialogSearch");
     if (search) search.addEventListener("input", () => {
       wishlist.query = search.value;
