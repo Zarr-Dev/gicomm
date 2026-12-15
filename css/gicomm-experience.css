@@ -1800,3 +1800,61 @@ body.dark.storefront .market-product-card {
     transition: none !important;
   }
 }
+
+
+/* Preserve the optional list layout without sacrificing the compact default grid. */
+body.storefront .market-product-grid[data-view="list"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+body.storefront .market-product-grid[data-view="list"] .market-product-card {
+  display: grid;
+  grid-template-columns: minmax(150px, 210px) minmax(0, 1fr);
+  align-items: stretch;
+}
+body.storefront .market-product-grid[data-view="list"] .market-product-cover {
+  height: 100%;
+  min-height: 160px;
+  aspect-ratio: auto;
+}
+body.storefront .market-product-grid[data-view="list"] .market-product-cover img {
+  height: 100%;
+  aspect-ratio: auto;
+}
+@media (max-width: 560px) {
+  body.storefront .market-product-grid[data-view="list"] .market-product-card {
+    grid-template-columns: minmax(104px, 34%) minmax(0, 1fr);
+  }
+  body.storefront .market-product-grid[data-view="list"] .market-product-cover {
+    min-height: 132px;
+  }
+  body.storefront .market-product-grid[data-view="list"] .market-product-info {
+    padding: 9px;
+  }
+}
+
+/* A soft liquid color field without a large fixed blur layer on scroll. */
+body.storefront::before {
+  position: absolute;
+  inset: 0;
+  filter: none;
+  opacity: .48;
+}
+body.storefront::after {
+  display: none;
+}
+body.dark.storefront::before {
+  opacity: .38;
+  filter: none;
+}
+body.storefront > .market-footer {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+@media (max-width: 760px) {
+  body.storefront::before {
+    opacity: .28;
+  }
+  body.dark.storefront::before {
+    opacity: .24;
+  }
+}
