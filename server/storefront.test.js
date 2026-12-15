@@ -442,3 +442,27 @@ test("messaging API enforces attachment access, file type and one/two-view limit
   assert.match(messagingBackend,/viewer\.id/);
   assert.match(messagingBackend,/Cache-Control":"private, no-store/);
 });
+
+
+test("chat composer uses accessible icon actions and keeps image attachments simple", () => {
+  assert.match(marketplaceDialogsScript, /id="messageAttachButton"[^>]*aria-label="Lampirkan gambar"/);
+  assert.match(marketplaceDialogsScript, /id="messageSendButton"[^>]*aria-label="Kirim pesan"/);
+  assert.match(marketplaceDialogsScript, /const viewMode = "full"/);
+  assert.doesNotMatch(marketplaceDialogsScript, /messageImageMode|data-load-spoiler|data-reveal-spoiler|loadSpoilerPreview/);
+  assert.match(marketplaceDialogsScript, /data-message-back/);
+});
+
+test("message polling preserves the reading position and ignores stale conversation responses", () => {
+  assert.match(marketplaceDialogsScript, /selectionSequence/);
+  assert.match(marketplaceDialogsScript, /wasNearBottom/);
+  assert.match(marketplaceDialogsScript, /selectionToken !== inbox\.selectionSequence/);
+  assert.match(marketplaceDialogsScript, /fingerprint\(nextMessages\) !== fingerprint\(inbox\.messages\)/);
+});
+
+test("marketplace dialogs and tab controls have lightweight motion with reduced-motion support", () => {
+  assert.match(experienceCss, /interpolate-size:\s*allow-keywords/);
+  assert.match(experienceCss, /@starting-style/);
+  assert.match(experienceCss, /market-feed-tabs button\[aria-pressed="true"\]::after/);
+  assert.match(experienceCss, /message-send-button/);
+  assert.match(experienceCss, /prefers-reduced-motion:\s*reduce/);
+});
