@@ -534,6 +534,18 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     bindMessageWorkspace();
   }
 
+  function findAttachmentMessage(attachmentId) {
+    const messages = inbox.current?.type === "demo"
+      ? inbox.current.demoMessages
+      : inbox.messages;
+    for (const message of messages || []) {
+      const attachments = message.attachments || (message.attachment ? [message.attachment] : []);
+      const attachment = attachments.find((item) => item.id === attachmentId);
+      if (attachment) return { message, attachment };
+    }
+    return null;
+  }
+
   function renderThreadMessages() {
     const feed = document.getElementById("messageFeed");
     if (!feed) return;
@@ -547,11 +559,89 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       const mine = current.type === "demo" ? message.sender === "me" : message.sender_id === inbox.user?.id;
       const report = current.type === "real" && !mine
         ? '<button type="button" class="message-report-button" data-report-message="' + escapeHTML(message.id) + '">Report</button>' : "";
+      const attachments = message.attachments || (message.attachment ? [message.attachment] : []);
+      const attachmentMarkup = attachments.map((attachment) => {
+        const mode = attachment.view_mode || "full";
+        const label = mode === "once" ? "Open once" : mode === "twice" ? "Open twice" :
+          mode === "spoiler" ? "Reveal spoiler" : "Load image";
+        return '<div class="message-attachment" data-attachment-container="' + escapeHTML(attachment.id) + '">' +
+          '<button type="button" class="message-attachment-open" data-open-image="' + escapeHTML(attachment.id) + '">' +
+            '<span aria-hidden="true">' + (mode === "spoiler" ? "◉" : "▧") + '</span><span>' + label + '</span><small>' + (mode === "spoiler" ? "Blurred until revealed" : mode === "once" ? "One view" : mode === "twice" ? "Two views" : "Full image") + '</small>' +
+          '</button></div>';
+      }).join("");
       return '<article class="message-row ' + (mine ? "is-mine" : "is-theirs") + '">' +
-        '<div class="message-bubble"><p>' + escapeHTML(message.body) + '</p><div class="message-bubble-meta"><time>' +
-          escapeHTML(formatTime(message.created_at)) + '</time>' + (message.edited_at ? '<span>edited</span>' : "") + report + '</div></div></article>';
+        '<div class="message-bubble">' + (message.body ? '<p>' + escapeHTML(message.body) + '</p>' : '') +
+          attachmentMarkup +
+          '<div class="message-bubble-meta"><time>' + escapeHTML(formatTime(message.created_at)) + '</time>' +
+          (message.edited_at ? '<span>edited</span>' : '') + report + '</div></div></article>';
     }).join("");
     feed.scrollTop = feed.scrollHeight;
+  }
+
+  async function openMessageImage(attachmentId, container) {
+    const found = findAttachmentMessage(attachmentId);
+    if (!found || !container) return;
+    const { attachment } = found;
+    const button = container.querySelector("[data-open-image]");
+    if (button) button.disabled = true;
+    try {
+      let imageUrl = "";
+      if (inbox.current?.type === "demo") {
+        const maximum = attachment.view_mode === "once" ? 1 : attachment.view_mode === "twice" ? 2 : Infinity;
+        attachment.viewCount = Number(attachment.viewCount || 0);
+        if (attachment.viewCount >= maximum) throw new Error("Batas melihat gambar ini sudah habis.");
+        attachment.viewCount += 1;
+        imageUrl = attachment.demoUrl;
+      } else {
+        const result = await platform.messages.openImage(attachment.id);
+        if (result.error) throw result.error;
+        imageUrl = URL.createObjectURL(result.blob);
+        inbox.imageUrls.set(attachment.id, imageUrl);
+      }
+      if (!imageUrl) throw new Error("Gambar tidak tersedia.");
+      container.replaceChildren();
+      const frame = document.createElement("div");
+      frame.className = "message-attachment-frame" + (attachment.view_mode === "spoiler" ? " is-spoiler-revealed" : "");
+      const image = document.createElement("img");
+      image.src = imageUrl;
+      image.alt = "Image attachment";
+      image.decoding = "async";
+      image.loading = "eager";
+      frame.append(image);
+      const footer = document.createElement("div");
+      footer.className = "message-attachment-frame-actions";
+      const viewLabel = attachment.view_mode === "once" ? "1× view" : attachment.view_mode === "twice" ? "2× view" :
+        attachment.view_mode === "spoiler" ? "Spoiler revealed" : "Full image";
+      const info = document.createElement("small");
+      info.textContent = viewLabel;
+      const close = document.createElement("button");
+      close.type = "button";
+      close.dataset.closeImage = attachment.id;
+      close.textContent = "Close image";
+      footer.append(info, close);
+      container.append(frame, footer);
+    } catch (error) {
+      container.innerHTML = '<div class="message-attachment-expired">' + escapeHTML(error.message || "Gambar tidak dapat dibuka.") + '</div>';
+    } finally {
+      if (button?.isConnected) button.disabled = false;
+    }
+  }
+
+  function closeMessageImage(attachmentId, container) {
+    const url = inbox.imageUrls.get(attachmentId);
+    if (url) {
+      URL.revokeObjectURL(url);
+      inbox.imageUrls.delete(attachmentId);
+    }
+    const found = findAttachmentMessage(attachmentId);
+    if (!found || !container) return;
+    const mode = found.attachment.view_mode || "full";
+    const label = mode === "once" ? "Open once" : mode === "twice" ? "Open twice" :
+      mode === "spoiler" ? "Reveal spoiler" : "Load image";
+    container.innerHTML = '<button type="button" class="message-attachment-open" data-open-image="' + escapeHTML(attachmentId) + '">' +
+      '<span aria-hidden="true">' + (mode === "spoiler" ? "◉" : "▧") + '</span><span>' + label + '</span><small>' +
+      (mode === "spoiler" ? "Blurred until revealed" : mode === "once" ? "One view" : mode === "twice" ? "Two views" : "Full image") +
+      '</small></button>';
   }
 
   async function selectConversation(selection) {
