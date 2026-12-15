@@ -355,6 +355,11 @@ async function renderSavedProducts() {
 
 async function renderSellerApplication() {
   showContent("Seller access","A Gicomm Admin reviews every Buyer-to-Seller application.","<p class='muted'>Loading Seller application…</p>");
+  if(isDemoUser(user)) {
+    setStat(3,"Seller access","Preview only","Demo Mode does not submit real applications");
+    activities.innerHTML="<div class='seller-empty'><b>Seller access preview</b><p>Demo accounts can explore the dashboard and account settings, but Seller applications and role changes require the connected Gicomm service.</p><a href='index.html#catalog'>Explore digital products ↗</a></div>";
+    return;
+  }
   if(role!=="buyer") {
     activities.innerHTML="<div class='seller-empty'><b>Seller applications are for Buyer accounts</b><p>Administrator accounts do not use the Seller application flow.</p></div>";
     return;
