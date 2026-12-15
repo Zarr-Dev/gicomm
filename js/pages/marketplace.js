@@ -2,7 +2,7 @@ import { platform } from "../core/platform.js";
 import { initMotion } from "../components/interactions.js";
 import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
 import { initSitePreferences } from "../components/i18n.js";
-import "../components/marketplace-dialogs.js";
+import "../components/marketplace-dialogs.js?v=2";
 import { initCommercePreview } from "../components/commerce-preview.js";
 
 const commercePreview = initCommercePreview();
