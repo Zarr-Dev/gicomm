@@ -70,3 +70,98 @@
 @media(prefers-reduced-motion:reduce) {
   .account-dashboard .activities.tab-content-enter { animation:none; }
 }
+
+/* Full digital listing template for Seller Studio. */
+.account-dashboard .seller-listing-template {
+  display: grid;
+  gap: 12px;
+  margin: 6px 0 2px;
+  padding: 15px;
+  border: 1px solid var(--market-line, #e8e5ef);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--market-card, #fff) 92%, var(--gicomm-accent-soft, #f0edff));
+}
+.account-dashboard .seller-listing-template > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--market-text, #292536);
+  font: 800 11px Inter, sans-serif;
+  cursor: pointer;
+  list-style: none;
+}
+.account-dashboard .seller-listing-template > summary::-webkit-details-marker { display: none; }
+.account-dashboard .seller-listing-template > summary::after {
+  margin-left: auto;
+  color: var(--gicomm-accent, #735bd4);
+  content: "⌄";
+  font-size: 15px;
+  transition: transform .18s ease;
+}
+.account-dashboard .seller-listing-template[open] > summary::after { transform: rotate(180deg); }
+.account-dashboard .seller-listing-template > summary small {
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: var(--gicomm-accent-soft, #f0edff);
+  color: var(--gicomm-accent, #735bd4);
+  font: 750 8px Inter, sans-serif;
+}
+.account-dashboard .seller-listing-template-help,
+.account-dashboard .seller-template-media > p {
+  margin: -3px 0 2px;
+  color: var(--market-muted, #77727f);
+  font: 450 9px/1.65 Inter, sans-serif;
+}
+.account-dashboard .seller-listing-template label {
+  min-width: 0;
+  gap: 6px;
+}
+.account-dashboard .seller-listing-template input,
+.account-dashboard .seller-listing-template textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 11px;
+  border: 1px solid var(--market-line, #e8e5ef);
+  border-radius: 9px;
+  background: var(--market-card, #fff);
+  color: var(--market-text, #292536);
+  font: 500 10px/1.55 Inter, sans-serif;
+  resize: vertical;
+}
+.account-dashboard .seller-listing-template input:focus,
+.account-dashboard .seller-listing-template textarea:focus {
+  outline: 2px solid color-mix(in srgb, var(--gicomm-accent, #735bd4) 28%, transparent);
+  outline-offset: 1px;
+  border-color: var(--gicomm-accent, #735bd4);
+}
+.account-dashboard .seller-listing-template label > small {
+  color: var(--market-muted, #77727f);
+  font: 450 8px/1.5 Inter, sans-serif;
+}
+.account-dashboard .seller-template-media {
+  display: grid;
+  gap: 11px;
+  padding: 13px;
+  border: 1px dashed var(--market-line, #e8e5ef);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--market-card, #fff) 94%, var(--gicomm-accent-soft, #f0edff));
+}
+.account-dashboard .seller-template-media > strong {
+  color: var(--market-text, #292536);
+  font: 800 10px Inter, sans-serif;
+}
+.account-dashboard .seller-template-media > p { margin: -7px 0 0; }
+body.dark .account-dashboard .seller-listing-template,
+body.dark .account-dashboard .seller-template-media {
+  background: color-mix(in srgb, var(--market-card, #1e1b2c) 90%, #30274a);
+}
+@media (max-width: 560px) {
+  .account-dashboard .seller-listing-template { padding: 12px; }
+  .account-dashboard .seller-template-media { padding: 10px; }
+  .account-dashboard .seller-listing-template .seller-form-row { grid-template-columns: minmax(0,1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-dashboard .seller-listing-template > summary::after { transition: none; }
+}
