@@ -833,4 +833,9 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && dialog.open) closeDialog();
   });
+
+  const requestedPanel = new URLSearchParams(window.location.search).get("panel");
+  if (requestedPanel === "wishlist" || requestedPanel === "messages") {
+    openDialog(requestedPanel);
+  }
 }
