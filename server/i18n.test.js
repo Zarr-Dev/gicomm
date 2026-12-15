@@ -21,3 +21,34 @@ test("every page entry point initializes shared language and theme preferences",
     assert.match(source, /initSitePreferences\(\)/, `${page} does not initialize shared preferences`);
   }
 });
+
+
+test("extended signup, wishlist, chat, and demo-account labels are covered in all ten languages", () => {
+  const phrases = [
+    "Search saved items",
+    "Sort by",
+    "Share wishlist",
+    "Search in conversation",
+    "Translate",
+    "Translated to",
+    "Skip this question",
+    "Your demo account is ready. Sign in later with the same email or username and password.",
+  ];
+  for (const language of SUPPORTED_LANGUAGES) {
+    for (const phrase of phrases) {
+      assert.equal(typeof translate(phrase, language.code), "string");
+      assert.ok(translate(phrase, language.code).length > 0);
+    }
+  }
+  assert.equal(translate("Skip this question", "id"), "Lewati pertanyaan");
+  assert.equal(translate("Search in conversation", "ja"), "会話内を検索");
+  assert.equal(translate("Translate", "fr"), "Traduire");
+});
+
+test("chat user content is excluded from automatic interface localization", async () => {
+  const source = await readFile(new URL("../js/components/marketplace-dialogs.js", import.meta.url), "utf8");
+  assert.match(source, /<p data-i18n-skip>\s*' \+ escapeHTML\(message\.body\)/);
+  assert.match(source, /data-i18n-skip lang=/);
+  const i18nSource = await readFile(new URL("../js/components/i18n.js", import.meta.url), "utf8");
+  assert.match(i18nSource, /\[data-i18n-skip\]/);
+});
