@@ -674,11 +674,21 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     const messages = current?.type === "demo" ? inbox.current.demoMessages : inbox.messages;
     const previousTop = feed.scrollTop;
     const wasNearBottom = feed.scrollHeight - feed.clientHeight - previousTop < 72;
+    const query = String(inbox.threadQuery || "").trim().toLocaleLowerCase("id-ID");
+    const visibleMessages = query
+      ? (messages || []).filter((message) => String(message.body || "").toLocaleLowerCase("id-ID").includes(query))
+      : (messages || []);
+    const count = document.getElementById("messageSearchCount");
+    if (count) count.textContent = query ? visibleMessages.length + " / " + messages.length : "";
     if (!messages?.length) {
       feed.innerHTML = '<div class="message-feed-empty">Belum ada pesan. Mulai percakapan dengan menyapa kontak ini.</div>';
       return;
     }
-    feed.innerHTML = messages.map((message) => {
+    if (!visibleMessages.length) {
+      feed.innerHTML = '<div class="message-feed-empty">Tidak ada pesan yang cocok dengan pencarian.</div>';
+      return;
+    }
+    feed.innerHTML = visibleMessages.map((message) => {
       const mine = current.type === "demo" ? message.sender === "me" : message.sender_id === inbox.user?.id;
       const report = current.type === "real" && !mine
         ? '<button type="button" class="message-report-button" data-report-message="' + escapeHTML(message.id) + '">Report</button>' : "";
@@ -689,14 +699,104 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
             '<span aria-hidden="true">▧</span><span>Lihat gambar</span><small>Image attachment</small>' +
           '</button></div>'
       ).join("");
+      let translationMarkup = "";
+      if (!mine && message.body) {
+        const targetLanguage = getCurrentLanguage();
+        const translationKey = String(message.id) + "|" + targetLanguage;
+        const translation = inbox.translations.get(translationKey);
+        const hidden = inbox.hiddenTranslations.has(translationKey);
+        translationMarkup =
+          '<div class="message-translation-tools" data-i18n-skip>' +
+            '<button type="button" class="message-translate-button" data-translate-message="' + escapeHTML(message.id) + '" title="' + escapeHTML(translate("Translate", targetLanguage)) + '">' +
+              escapeHTML(translate("Translate", targetLanguage)) +
+            '</button>' +
+            (translation
+              ? '<div class="message-translation-result"' + (hidden ? ' hidden' : '') + '>' +
+                  '<small>' + escapeHTML(translation.alreadyInTarget
+                    ? translate("Already in selected language", targetLanguage)
+                    : translate("Translated to", targetLanguage) + " · " + targetLanguage) + '</small>' +
+                  (translation.alreadyInTarget ? "" :
+                    '<p data-i18n-skip lang="' + escapeHTML(targetLanguage) + '" dir="' + (targetLanguage === "ar" ? "rtl" : "ltr") + '">' + escapeHTML(translation.text) + '</p>') +
+                '</div>' +
+                '<button type="button" class="message-translation-toggle" data-toggle-translation="' + escapeHTML(message.id) + '">' +
+                  escapeHTML(translate(hidden ? "Show translation" : "Hide translation", targetLanguage)) +
+                '</button>'
+              : '') +
+          '</div>';
+      }
       return '<article class="message-row ' + (mine ? "is-mine" : "is-theirs") + '">' +
-        '<div class="message-bubble">' + (message.body ? '<p>' + escapeHTML(message.body) + '</p>' : '') +
+        '<div class="message-bubble">' + (message.body ? '<p data-i18n-skip>' + escapeHTML(message.body) + '</p>' : '') +
           attachmentMarkup +
           '<div class="message-bubble-meta"><time>' + escapeHTML(formatTime(message.created_at)) + '</time>' +
-          (message.edited_at ? '<span>edited</span>' : '') + report + '</div></div></article>';
+          (message.edited_at ? '<span>edited</span>' : '') + report + '</div>' +
+          translationMarkup + '</div></article>';
     }).join("");
-    if (wasNearBottom) feed.scrollTop = feed.scrollHeight;
+    if (wasNearBottom || query) feed.scrollTop = feed.scrollHeight;
     else feed.scrollTop = previousTop;
+  }
+
+  async function translateMessage(messageId, button) {
+    const current = inbox.current;
+    if (!current) return;
+    const sourceMessages = current.type === "demo" ? current.demoMessages : inbox.messages;
+    const message = (sourceMessages || []).find((item) => String(item.id) === String(messageId));
+    if (!message?.body) return;
+    const targetLanguage = getCurrentLanguage();
+    const key = String(message.id) + "|" + targetLanguage;
+    if (inbox.translations.has(key)) {
+      inbox.hiddenTranslations.delete(key);
+      renderThreadMessages();
+      return;
+    }
+    if (button) {
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+    }
+    const container = button?.closest(".message-translation-tools");
+    let progress = container?.querySelector(".message-translation-progress");
+    if (!progress && container) {
+      progress = document.createElement("small");
+      progress.className = "message-translation-progress";
+      progress.setAttribute("role", "status");
+      progress.setAttribute("aria-live", "polite");
+      container.append(progress);
+    }
+    if (progress) progress.textContent = translate("Checking message language on this device…", targetLanguage);
+    try {
+      const result = await translateIncomingMessage(message.body, targetLanguage, (detail) => {
+        if (!progress?.isConnected) return;
+        const percent = Math.max(0, Math.min(100, Math.round(Number(detail.progress || 0) * 100)));
+        progress.textContent = translate(detail.phase === "detect" ? "Detecting language…" : "Preparing translation on this device…", targetLanguage) +
+          (percent > 0 ? " " + percent + "%" : "");
+      });
+      if (result.alreadyInTarget) {
+        inbox.translations.set(key, result);
+        inbox.hiddenTranslations.delete(key);
+      } else {
+        inbox.translations.set(key, result);
+        inbox.hiddenTranslations.delete(key);
+      }
+      renderThreadMessages();
+      setStatus(result.alreadyInTarget
+        ? translate("This message is already in the selected language.", targetLanguage)
+        : translate("Translation appears below the original message. It stays on this device.", targetLanguage), "success");
+    } catch (error) {
+      if (progress?.isConnected) progress.textContent = error.message || translate("Translation is unavailable.", targetLanguage);
+      setStatus(error.message || translate("Translation is unavailable.", targetLanguage), "warning");
+    } finally {
+      if (button?.isConnected) {
+        button.disabled = false;
+        button.removeAttribute("aria-busy");
+      }
+    }
+  }
+
+  function toggleTranslation(messageId) {
+    const key = String(messageId) + "|" + getCurrentLanguage();
+    if (!inbox.translations.has(key)) return;
+    if (inbox.hiddenTranslations.has(key)) inbox.hiddenTranslations.delete(key);
+    else inbox.hiddenTranslations.add(key);
+    renderThreadMessages();
   }
 
   async function openMessageImage(attachmentId, container) {
