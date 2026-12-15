@@ -52,3 +52,12 @@ test("chat user content is excluded from automatic interface localization", asyn
   const i18nSource = await readFile(new URL("../js/components/i18n.js", import.meta.url), "utf8");
   assert.match(i18nSource, /\[data-i18n-skip\]/);
 });
+
+
+test("dashboard and account-status language is covered across the ten locales", () => {
+  assert.equal(translate("Website language", "id"), "Bahasa website");
+  assert.equal(translate("Password updated. Please sign in again.", "fr"), "Mot de passe modifié. Veuillez vous reconnecter.");
+  assert.equal(translate("Conversation pinned to the top.", "ja"), "会話を上部に固定しました。");
+  assert.equal(translate("Wishlist shared.", "de"), "Wunschliste geteilt.");
+  assert.equal(translate("Seller access preview", "zh"), "卖家权限预览");
+});
