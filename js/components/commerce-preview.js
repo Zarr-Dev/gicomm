@@ -92,6 +92,21 @@ export function initCommercePreview() {
     const seller = product.seller_name || product.seller_display_name || "Gicomm creator";
     const description = product.description || "The creator has not added a description for this product.";
     const price = formatPrice(product.price, product.currency);
+    const highlights = Array.isArray(product.highlights) ? product.highlights.slice(0,4) : [];
+    const includedFiles = Array.isArray(product.included_files) ? product.included_files : [];
+    const rating = Number.isFinite(Number(product.rating)) && product.rating !== null
+      ? '<div class="commerce-product-rating"><span aria-label="'+escapeHTML(String(product.rating))+' out of 5 stars">★ '+escapeHTML(String(product.rating))+'</span><small>'+escapeHTML(String(product.review_count||0))+' reviews</small></div>'
+      : "";
+    const demoNotice = product.is_demo
+      ? '<span class="commerce-preview-demo-badge">DEMO LISTING · SAMPLE CONTENT</span>'
+      : "";
+    const tagline = product.tagline ? '<p class="commerce-product-tagline">'+escapeHTML(product.tagline)+'</p>' : "";
+    const highlightsMarkup = highlights.length
+      ? '<ul class="commerce-product-highlights">'+highlights.map((item)=>'<li>'+escapeHTML(item)+'</li>').join("")+'</ul>'
+      : "";
+    const fileSummary = includedFiles.length
+      ? '<div class="commerce-product-included"><strong>'+includedFiles.length+' included files</strong><small>Formats, requirements, license and gallery are available on the full product page.</small></div>'
+      : "";
     stage.innerHTML = `
       <div class="commerce-product-layout">
         <div class="commerce-product-visual">
@@ -99,16 +114,21 @@ export function initCommercePreview() {
           <div class="commerce-product-safe-note"><span aria-hidden="true">✓</span> Digital product on Gicomm</div>
         </div>
         <section class="commerce-product-copy">
+          ${demoNotice}
           <div class="commerce-product-tags"><span>${escapeHTML(type)}</span><span>${escapeHTML(category)}</span></div>
           <h3>${escapeHTML(product.title || "Digital product")}</h3>
+          ${tagline}
           <p class="commerce-product-seller">By <strong>${escapeHTML(seller)}</strong></p>
+          ${rating}
           <p class="commerce-product-description">${escapeHTML(description)}</p>
+          ${highlightsMarkup}
+          ${fileSummary}
           <div class="commerce-product-price-block"><small>Price</small><strong>${escapeHTML(price)}</strong></div>
           <div class="commerce-preview-actions">
             <button class="commerce-primary-button" type="button" data-commerce-action="checkout">Continue to checkout <span aria-hidden="true">→</span></button>
-            <a class="commerce-secondary-link" href="product.html?id=${encodeURIComponent(String(product.id || ""))}">Open full product page</a>
+            <a class="commerce-secondary-link" href="product.html?id=${encodeURIComponent(String(product.id || ""))}">View full details</a>
           </div>
-          <p class="commerce-preview-disclaimer">Checkout preview only. Gicomm is not processing payments or creating real orders yet.</p>
+          <p class="commerce-preview-disclaimer">Preview only. Gicomm is not processing payments, creating real orders, or delivering files yet.</p>
         </section>
       </div>`;
   }
@@ -183,6 +203,7 @@ export function initCommercePreview() {
   function openProductPreview(nextProduct, options = {}) {
     if (!nextProduct || !nextProduct.id || !nextProduct.title) return false;
     product = {
+      ...nextProduct,
       id: String(nextProduct.id),
       title: String(nextProduct.title),
       description: String(nextProduct.description || ""),
@@ -192,6 +213,9 @@ export function initCommercePreview() {
       type_name: String(nextProduct.type_name || nextProduct.product_type_name || "Digital product"),
       seller_name: String(nextProduct.seller_name || nextProduct.seller_display_name || "Gicomm creator"),
       cover_url: safeImageSource(nextProduct.cover_url || nextProduct.image_url || ""),
+      is_demo: Boolean(nextProduct.is_demo),
+      highlights: Array.isArray(nextProduct.highlights) ? nextProduct.highlights.slice(0,12) : [],
+      included_files: Array.isArray(nextProduct.included_files) ? nextProduct.included_files.slice(0,20) : [],
     };
     selectedPayment = "qris";
     previousFocus = document.activeElement;
