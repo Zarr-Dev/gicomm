@@ -407,23 +407,19 @@ test("wishlist and messages open compactly, then expand on item or contact selec
   assert.ok(experienceCss.includes("width: min(1240px, calc(100vw - 28px))"));
 });
 
-test("chat supports Enter-to-send, Shift+Enter new lines, and all four image display modes", () => {
+test("chat supports Enter-to-send, Shift+Enter new lines, and simple image attachments", () => {
   assert.match(marketplaceDialogsScript,/event\.key === "Enter" && !event\.shiftKey/);
   assert.match(marketplaceDialogsScript,/data-open-image/);
-  assert.match(marketplaceDialogsScript,/data-load-spoiler/);
-  assert.match(marketplaceDialogsScript,/data-reveal-spoiler/);
-  assert.match(marketplaceDialogsScript,/view_mode/);
-  assert.match(marketplaceDialogsScript,/option value="once"/);
-  assert.match(marketplaceDialogsScript,/option value="twice"/);
-  assert.match(marketplaceDialogsScript,/option value="spoiler"/);
-  assert.match(marketplaceDialogsScript,/option value="full"/);
+  assert.match(marketplaceDialogsScript,/const viewMode = "full"/);
+  assert.match(marketplaceDialogsScript,/id="messageSendButton"[^>]*aria-label="Kirim pesan"/);
+  assert.match(marketplaceDialogsScript,/id="messageAttachButton"[^>]*aria-label="Lampirkan gambar"/);
+  assert.doesNotMatch(marketplaceDialogsScript,/messageImageMode|data-load-spoiler|data-reveal-spoiler|loadSpoilerPreview/);
   assert.match(messagingAdapter,/async uploadImage/);
   assert.match(messagingAdapter,/async openImage/);
   assert.match(messagingBackend,/async function uploadMessageAttachment/);
   assert.match(messagingBackend,/function serveMessageAttachment/);
   assert.match(messagingDatabase,/CREATE TABLE IF NOT EXISTS message_attachments/);
   assert.match(messagingDatabase,/CREATE TABLE IF NOT EXISTS message_attachment_views/);
-  assert.match(experienceCss,/\.message-spoiler-preview\s*\{[^}]*filter:\s*blur\(13px\)/);
 });
 
 test("marketplace scroll path does not mutate the header or trigger backdrop-filter repaint", () => {
