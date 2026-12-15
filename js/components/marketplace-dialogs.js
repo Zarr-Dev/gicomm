@@ -536,6 +536,8 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     inbox.demos = readDemoInbox();
     inbox.user = null;
     inbox.conversations = [];
+    inbox.pinnedIds = new Set();
+    inbox.threadQuery = "";
     inbox.contactResults = [];
     inbox.current = null;
     inbox.messages = [];
@@ -546,6 +548,13 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       const identity = await platform.auth.getUser();
       if (!isCurrent()) return;
       if (!identity.error) inbox.user = identity.data?.user || null;
+      inbox.pinnedStorageKey = "gicomm.pinned-messages.v1:" + (inbox.user?.id || "guest");
+      try {
+        const savedPins = JSON.parse(localStorage.getItem(inbox.pinnedStorageKey) || "[]");
+        inbox.pinnedIds = new Set(Array.isArray(savedPins) ? savedPins.filter((item) => typeof item === "string") : []);
+      } catch {
+        inbox.pinnedIds = new Set();
+      }
       if (inbox.user) {
         const result = await platform.messages.listConversations();
         if (!isCurrent()) return;
@@ -577,6 +586,11 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     const items = [...demos, ...live].filter((item) =>
       !query || [item.name || item.contact_name, item.username, item.last_message, conversationPreview(item)]
         .join(" ").toLocaleLowerCase("id-ID").includes(query));
+    items.sort((a, b) => {
+      const aPinned = inbox.pinnedIds.has(a.type + ":" + a.id) ? 1 : 0;
+      const bPinned = inbox.pinnedIds.has(b.type + ":" + b.id) ? 1 : 0;
+      return bPinned - aPinned;
+    });
     const visibleItems = inbox.expanded ? items : items.slice(0, 4);
     list.innerHTML = visibleItems.length ? visibleItems.map((item) => {
       const active = inbox.current?.id === item.id && inbox.current?.type === item.type;
@@ -591,6 +605,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
         '<span class="message-contact-avatar">' + escapeHTML(initials || "G") + '</span>' +
         '<span class="message-contact-copy"><span class="message-contact-name">' + escapeHTML(item.name || item.contact_name || "Gicomm contact") +
           (item.type === "demo" ? '<em>DEMO</em>' : "") +
+          (inbox.pinnedIds.has(item.type + ":" + item.id) ? '<em class="message-pinned-mark">PINNED</em>' : "") +
           '</span><small>' + escapeHTML(conversationPreview(item)) + '</small></span>' +
         '<span class="message-contact-meta"><time>' + escapeHTML(formatTime(lastTime)) + '</time>' +
           (unread ? '<b>' + unread + '</b>' : "") + '</span></button>';
