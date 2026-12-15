@@ -115,6 +115,149 @@ const translations = {
   ],
 };
 
+const extraMessages = [
+  "Your Gicomm buddy", "Let’s make this easy", "Profile", "Email", "Interests", "Discovery", "Finish",
+  "Step 1 of 6 · Profile", "First up, what should we call you?", "Pick a name and a username that feels like you.",
+  "Your name", "Username", "Email address", "Make a password only you know.",
+  "At least 12 characters. It stays private—always.", "One more time", "What kind of stuff are you into?",
+  "Pick up to three favorites—or skip this one. You can change them anytime.",
+  "Where did you first spot Gicomm?", "Just curious. This one’s totally optional.",
+  "One tiny checkbox and you’re in.", "Create my account", "Creating your account…", "Open my dashboard",
+  "Already a member?", "Search saved items", "Sort by", "Share wishlist", "Copy wishlist", "Wishlist copied.",
+  "Search in conversation", "Translate", "Show original", "Translation unavailable in this browser.",
+  "Account mode", "Demo mode", "This demo account is saved only in this browser.",
+  "Language and appearance", "Save settings", "Your account is active",
+];
+
+const extraTranslations = {
+  id: [
+    "Asisten Gicomm", "Kita buat ini mudah", "Profil", "Email", "Minat", "Sumber informasi", "Selesai",
+    "Langkah 1 dari 6 · Profil", "Pertama, siapa nama yang ingin digunakan?", "Pilih nama dan username yang paling cocok untukmu.",
+    "Nama", "Username", "Alamat email", "Buat kata sandi yang hanya kamu ketahui.",
+    "Minimal 12 karakter. Kata sandimu tetap pribadi.", "Sekali lagi", "Apa yang kamu sukai?",
+    "Pilih hingga tiga favorit, atau lewati. Kamu bisa mengubahnya kapan saja.",
+    "Dari mana kamu pertama kali mengenal Gicomm?", "Hanya ingin tahu. Pertanyaan ini opsional.",
+    "Satu centang kecil lagi, lalu selesai.", "Buat akun saya", "Sedang membuat akun…", "Buka dasbor saya",
+    "Sudah punya akun?", "Cari item tersimpan", "Urutkan berdasarkan", "Bagikan wishlist", "Salin wishlist", "Wishlist berhasil disalin.",
+    "Cari dalam percakapan", "Terjemahkan", "Tampilkan teks asli", "Terjemahan tidak tersedia di browser ini.",
+    "Mode akun", "Mode demo", "Akun demo ini hanya disimpan di browser ini.",
+    "Bahasa dan tampilan", "Simpan pengaturan", "Akun kamu aktif",
+  ],
+  es: [
+    "Tu asistente de Gicomm", "Hagámoslo sencillo", "Perfil", "Correo", "Intereses", "Cómo nos conociste", "Finalizar",
+    "Paso 1 de 6 · Perfil", "Para empezar, ¿cómo te llamamos?", "Elige un nombre y un usuario que te representen.",
+    "Tu nombre", "Nombre de usuario", "Dirección de correo", "Crea una contraseña que solo tú conozcas.",
+    "Al menos 12 caracteres. Tu contraseña siempre será privada.", "Una vez más", "¿Qué cosas te interesan?",
+    "Elige hasta tres favoritos o sáltate esta pregunta. Puedes cambiarlos cuando quieras.",
+    "¿Dónde conociste Gicomm?", "Solo tenemos curiosidad. Esta pregunta es opcional.",
+    "Una pequeña casilla y listo.", "Crear mi cuenta", "Creando tu cuenta…", "Abrir mi panel",
+    "¿Ya tienes una cuenta?", "Buscar elementos guardados", "Ordenar por", "Compartir lista", "Copiar lista", "Lista copiada.",
+    "Buscar en la conversación", "Traducir", "Mostrar original", "La traducción no está disponible en este navegador.",
+    "Modo de cuenta", "Modo de demostración", "Esta cuenta de demostración solo se guarda en este navegador.",
+    "Idioma y apariencia", "Guardar ajustes", "Tu cuenta está activa",
+  ],
+  fr: [
+    "Votre assistant Gicomm", "Simplifions les choses", "Profil", "E-mail", "Centres d’intérêt", "Découverte", "Terminer",
+    "Étape 1 sur 6 · Profil", "Pour commencer, comment devons-nous vous appeler ?", "Choisissez un nom et un identifiant qui vous ressemblent.",
+    "Votre nom", "Nom d’utilisateur", "Adresse e-mail", "Créez un mot de passe que vous seul connaissez.",
+    "12 caractères minimum. Votre mot de passe reste privé.", "Encore une fois", "Qu’est-ce qui vous intéresse ?",
+    "Choisissez jusqu’à trois favoris ou passez cette question. Vous pourrez les modifier plus tard.",
+    "Comment avez-vous découvert Gicomm ?", "Simple curiosité. Cette question est facultative.",
+    "Une petite case à cocher et c’est terminé.", "Créer mon compte", "Création de votre compte…", "Ouvrir mon tableau de bord",
+    "Vous avez déjà un compte ?", "Rechercher les éléments enregistrés", "Trier par", "Partager la liste", "Copier la liste", "Liste copiée.",
+    "Rechercher dans la conversation", "Traduire", "Afficher l’original", "La traduction n’est pas disponible dans ce navigateur.",
+    "Mode du compte", "Mode démo", "Ce compte de démonstration est enregistré uniquement dans ce navigateur.",
+    "Langue et apparence", "Enregistrer les paramètres", "Votre compte est actif",
+  ],
+  de: [
+    "Dein Gicomm-Assistent", "Wir machen es einfach", "Profil", "E-Mail", "Interessen", "Entdeckung", "Fertig",
+    "Schritt 1 von 6 · Profil", "Zuerst: Wie dürfen wir dich nennen?", "Wähle einen Namen und Benutzernamen, die zu dir passen.",
+    "Dein Name", "Benutzername", "E-Mail-Adresse", "Erstelle ein Passwort, das nur du kennst.",
+    "Mindestens 12 Zeichen. Dein Passwort bleibt privat.", "Noch einmal", "Wofür interessierst du dich?",
+    "Wähle bis zu drei Favoriten oder überspringe diese Frage. Du kannst sie jederzeit ändern.",
+    "Wie hast du Gicomm entdeckt?", "Nur aus Neugier. Diese Frage ist freiwillig.",
+    "Noch ein kleines Häkchen, dann bist du fertig.", "Mein Konto erstellen", "Dein Konto wird erstellt…", "Mein Dashboard öffnen",
+    "Schon ein Konto vorhanden?", "Gespeicherte Einträge suchen", "Sortieren nach", "Wunschliste teilen", "Wunschliste kopieren", "Wunschliste kopiert.",
+    "Unterhaltung durchsuchen", "Übersetzen", "Original anzeigen", "Übersetzung ist in diesem Browser nicht verfügbar.",
+    "Kontomodus", "Demomodus", "Dieses Demokonto wird nur in diesem Browser gespeichert.",
+    "Sprache und Darstellung", "Einstellungen speichern", "Dein Konto ist aktiv",
+  ],
+  pt: [
+    "Seu assistente Gicomm", "Vamos deixar tudo simples", "Perfil", "E-mail", "Interesses", "Descoberta", "Concluir",
+    "Etapa 1 de 6 · Perfil", "Para começar, como podemos chamar você?", "Escolha um nome e um usuário que tenham a sua cara.",
+    "Seu nome", "Nome de usuário", "Endereço de e-mail", "Crie uma senha que só você conheça.",
+    "Pelo menos 12 caracteres. Sua senha permanece privada.", "Mais uma vez", "Do que você gosta?",
+    "Escolha até três favoritos ou pule esta pergunta. Você pode mudar depois.",
+    "Onde você conheceu a Gicomm?", "É só curiosidade. Esta pergunta é opcional.",
+    "Só falta marcar uma caixinha.", "Criar minha conta", "Criando sua conta…", "Abrir meu painel",
+    "Já tem uma conta?", "Pesquisar itens salvos", "Ordenar por", "Compartilhar lista", "Copiar lista", "Lista copiada.",
+    "Pesquisar na conversa", "Traduzir", "Mostrar original", "A tradução não está disponível neste navegador.",
+    "Modo da conta", "Modo de demonstração", "Esta conta de demonstração fica salva apenas neste navegador.",
+    "Idioma e aparência", "Salvar configurações", "Sua conta está ativa",
+  ],
+  ja: [
+    "Gicomm アシスタント", "簡単に進めましょう", "プロフィール", "メール", "興味", "きっかけ", "完了",
+    "全6ステップ中 1 · プロフィール", "まず、お名前を教えてください。", "自分らしい名前とユーザー名を選んでください。",
+    "名前", "ユーザー名", "メールアドレス", "自分だけが知っているパスワードを作成してください。",
+    "12文字以上です。パスワードは非公開です。", "もう一度入力", "どんなことに興味がありますか？",
+    "お気に入りを最大3つ選択するか、この質問をスキップできます。後で変更できます。",
+    "どこで Gicomm を知りましたか？", "ちょっとした質問です。回答は任意です。",
+    "最後にチェックを1つ入れて完了です。", "アカウントを作成", "アカウントを作成しています…", "ダッシュボードを開く",
+    "すでにアカウントをお持ちですか？", "保存したアイテムを検索", "並べ替え", "ウィッシュリストを共有", "ウィッシュリストをコピー", "ウィッシュリストをコピーしました。",
+    "会話内を検索", "翻訳", "原文を表示", "このブラウザーでは翻訳を利用できません。",
+    "アカウントモード", "デモモード", "このデモアカウントはこのブラウザー内にのみ保存されます。",
+    "言語と表示", "設定を保存", "アカウントは有効です",
+  ],
+  zh: [
+    "Gicomm 助手", "让流程更简单", "个人资料", "电子邮箱", "兴趣", "了解渠道", "完成",
+    "第 1 步，共 6 步 · 个人资料", "首先，我们该怎么称呼你？", "选择一个适合你的姓名和用户名。",
+    "姓名", "用户名", "电子邮箱地址", "设置一个只有你知道的密码。",
+    "至少 12 个字符。密码始终保持私密。", "再输入一次", "你对哪些内容感兴趣？",
+    "最多选择三个收藏类别，也可以跳过。之后随时可以修改。",
+    "你最初是在哪里发现 Gicomm 的？", "只是想了解一下，此问题可以跳过。",
+    "勾选一个小选项就完成了。", "创建我的账户", "正在创建账户…", "打开我的控制面板",
+    "已经有账户了吗？", "搜索已保存项目", "排序方式", "分享愿望清单", "复制愿望清单", "愿望清单已复制。",
+    "搜索此对话", "翻译", "显示原文", "此浏览器暂不支持翻译。",
+    "账户模式", "演示模式", "此演示账户仅保存在当前浏览器中。",
+    "语言和外观", "保存设置", "你的账户已启用",
+  ],
+  ar: [
+    "مساعد Gicomm", "لنجعل الأمر سهلاً", "الملف الشخصي", "البريد الإلكتروني", "الاهتمامات", "طريقة التعرف", "إنهاء",
+    "الخطوة 1 من 6 · الملف الشخصي", "أولاً، ما الاسم الذي تفضل أن نناديك به؟", "اختر اسماً واسم مستخدم يناسبانك.",
+    "اسمك", "اسم المستخدم", "عنوان البريد الإلكتروني", "أنشئ كلمة مرور لا يعرفها غيرك.",
+    "12 حرفاً على الأقل. تظل كلمة المرور خاصة دائماً.", "مرة أخرى", "ما الأشياء التي تهتم بها؟",
+    "اختر حتى ثلاثة مفضلات أو تخطَّ هذا السؤال. يمكنك تغييرها في أي وقت.",
+    "أين تعرفت على Gicomm لأول مرة؟", "مجرد فضول. هذا السؤال اختياري تماماً.",
+    "بقي مربع اختيار صغير ثم تنتهي العملية.", "إنشاء حسابي", "جارٍ إنشاء حسابك…", "فتح لوحة التحكم",
+    "لديك حساب بالفعل؟", "البحث في العناصر المحفوظة", "ترتيب حسب", "مشاركة قائمة الرغبات", "نسخ قائمة الرغبات", "تم نسخ قائمة الرغبات.",
+    "البحث في المحادثة", "ترجمة", "عرض النص الأصلي", "الترجمة غير متاحة في هذا المتصفح.",
+    "وضع الحساب", "الوضع التجريبي", "يُحفظ هذا الحساب التجريبي في هذا المتصفح فقط.",
+    "اللغة والمظهر", "حفظ الإعدادات", "حسابك نشط",
+  ],
+  hi: [
+    "आपका Gicomm सहायक", "इसे आसान बनाते हैं", "प्रोफ़ाइल", "ईमेल", "रुचियाँ", "जानकारी का स्रोत", "समाप्त",
+    "चरण 1 / 6 · प्रोफ़ाइल", "सबसे पहले, हम आपको किस नाम से बुलाएँ?", "अपना नाम और उपयोगकर्ता नाम चुनें।",
+    "आपका नाम", "उपयोगकर्ता नाम", "ईमेल पता", "ऐसा पासवर्ड बनाएँ जिसे केवल आप जानते हों।",
+    "कम से कम 12 अक्षर। आपका पासवर्ड निजी रहेगा।", "एक बार फिर", "आपकी रुचि किन चीज़ों में है?",
+    "अधिकतम तीन पसंदीदा चुनें या इस प्रश्न को छोड़ दें। आप इन्हें कभी भी बदल सकते हैं।",
+    "आपको Gicomm के बारे में पहली बार कहाँ पता चला?", "बस जानना चाहते हैं। यह प्रश्न वैकल्पिक है।",
+    "बस एक छोटा-सा चेकबॉक्स और आप तैयार हैं।", "मेरा खाता बनाएँ", "आपका खाता बनाया जा रहा है…", "मेरा डैशबोर्ड खोलें",
+    "क्या आपके पास पहले से खाता है?", "सहेजे गए आइटम खोजें", "क्रमबद्ध करें", "इच्छा-सूची साझा करें", "इच्छा-सूची कॉपी करें", "इच्छा-सूची कॉपी हो गई।",
+    "बातचीत में खोजें", "अनुवाद करें", "मूल दिखाएँ", "इस ब्राउज़र में अनुवाद उपलब्ध नहीं है।",
+    "खाता मोड", "डेमो मोड", "यह डेमो खाता केवल इसी ब्राउज़र में सहेजा जाता है।",
+    "भाषा और दिखावट", "सेटिंग्स सहेजें", "आपका खाता सक्रिय है",
+  ],
+};
+
+const extraMessageMaps = Object.fromEntries(
+  Object.entries(extraTranslations).map(([locale, values]) => {
+    if (values.length !== extraMessages.length) {
+      throw new Error("Extended translation length mismatch for " + locale + ".");
+    }
+    return [locale, new Map(extraMessages.map((message, index) => [message, values[index]]))];
+  }),
+);
+
 const messageMaps = Object.fromEntries(
   Object.entries(translations).map(([locale, values]) => [
     locale,
@@ -126,7 +269,7 @@ if (Object.values(translations).some((values) => values.length !== messages.leng
 }
 
 export function translate(message, locale = "en") {
-  return messageMaps[locale]?.get(message) || message;
+  return extraMessageMaps[locale]?.get(message) || messageMaps[locale]?.get(message) || message;
 }
 
 const LANGUAGE_KEY = "gicomm-language";
@@ -135,6 +278,32 @@ const appliedTexts = new WeakMap();
 const attributeSources = new WeakMap();
 const appliedAttributes = new WeakMap();
 let activeLanguage = "en";
+let languageSetter = null;
+
+export function getCurrentLanguage() {
+  return activeLanguage;
+}
+
+export function setSiteLanguage(code) {
+  if (!SUPPORTED_LANGUAGES.some((language) => language.code === code)) return false;
+  if (languageSetter) languageSetter(code);
+  else {
+    activeLanguage = code;
+    try { localStorage.setItem(LANGUAGE_KEY, code); } catch { /* Page can still continue in memory. */ }
+  }
+  return true;
+}
+
+export function setSiteTheme(theme) {
+  if (typeof document === "undefined" || !document.body) return false;
+  setTheme(theme === "dark" ? "dark" : "light");
+  return true;
+}
+
+export function getSiteTheme() {
+  return typeof document !== "undefined" && document.body?.classList.contains("dark") ? "dark" : "light";
+}
+
 function storedLanguage() {
   try {
     const saved = localStorage.getItem(LANGUAGE_KEY);
@@ -275,9 +444,11 @@ export function initSitePreferences() {
     } catch {
       // The selected language remains active for this page when storage is unavailable.
     }
+    localizeTree(document.head);
     localizeTree();
     setTheme(document.body.classList.contains("dark") ? "dark" : "light");
   };
+  languageSetter = setLanguage;
 
   selector.addEventListener("change", () => setLanguage(selector.value));
   document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
