@@ -239,3 +239,21 @@ test("responsive account and admin navigation reserve space instead of overlappi
   assert.match(experience, /max-width:\s*calc\(100vw - 20px\)/);
   assert.match(experience, /scroll-padding-top:\s*92px/);
 });
+
+
+test("marketplace header compaction is stable and toast notifications use the bottom-right dock", async () => {
+  const experience = await readFile(new URL("../css/gicomm-experience.css", import.meta.url), "utf8");
+  const marketplace = await readFile(new URL("../js/pages/marketplace.js", import.meta.url), "utf8");
+  const wishlist = await readFile(new URL("../js/pages/wishlist.js", import.meta.url), "utf8");
+  const admin = await readFile(new URL("../js/pages/admin.js", import.meta.url), "utf8");
+  assert.match(experience, /inset:\s*auto max\(22px,\s*env\(safe-area-inset-right\)\) max\(22px,\s*env\(safe-area-inset-bottom\)\) auto/);
+  assert.match(experience, /\.market-toast\.show,\s*\.admin-toast\.show/);
+  assert.match(experience, /\.market-header-marketplace\.is-compact/);
+  assert.match(marketplace, /header\.classList\.toggle\("is-compact",window\.scrollY>72\)/);
+  assert.doesNotMatch(marketplace, /currentY>previousY\+4/);
+  assert.match(marketplace, /node\.setAttribute\("aria-hidden","false"\)/);
+  assert.match(wishlist, /clearTimeout\(wishlistToastTimer\)/);
+  assert.match(wishlist, /node\.setAttribute\("aria-hidden", "true"\)/);
+  assert.match(admin, /node\.setAttribute\("aria-hidden", "false"\)/);
+  assert.match(admin, /clearTimeout\(toastTimer\)/);
+});
