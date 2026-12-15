@@ -439,6 +439,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     inbox.messages = [];
     inbox.query = "";
     inbox.contactQuery = "";
+    inbox.expanded = false;
     try {
       const identity = await platform.auth.getUser();
       if (!identity.error) inbox.user = identity.data?.user || null;
@@ -451,10 +452,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       setStatus(error.message || "Daftar pesan belum dapat dimuat.", "error");
     }
     renderMessageWorkspace();
-    if (inbox.demos.length) {
-      await selectConversation({ type: "demo", id: inbox.demos[0].id });
-    }
-    startInboxPolling();
+    setDialogExpanded(false);
   }
 
   function conversationPreview(conversation) {
@@ -473,14 +471,15 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     const items = [...demos, ...live].filter((item) =>
       !query || [item.name || item.contact_name, item.username, item.last_message, conversationPreview(item)]
         .join(" ").toLocaleLowerCase("id-ID").includes(query));
-    list.innerHTML = items.length ? items.map((item) => {
+    const visibleItems = inbox.expanded ? items : items.slice(0, 4);
+    list.innerHTML = visibleItems.length ? visibleItems.map((item) => {
       const active = inbox.current?.id === item.id && inbox.current?.type === item.type;
       const unread = item.type === "real" ? Number(item.unread_count || 0) : 0;
       const lastTime = item.type === "demo"
         ? item.messages[item.messages.length - 1]?.created_at
         : item.last_message_at;
       const initials = String(item.name || item.contact_name || "G")
-        .split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+        .split(/\\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
       return '<button type="button" class="message-contact-row ' + (active ? "is-active" : "") +
         '" data-select-' + item.type + '="' + escapeHTML(item.id) + '" aria-pressed="' + String(active) + '">' +
         '<span class="message-contact-avatar">' + escapeHTML(initials || "G") + '</span>' +
@@ -489,32 +488,44 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
           '</span><small>' + escapeHTML(conversationPreview(item)) + '</small></span>' +
         '<span class="message-contact-meta"><time>' + escapeHTML(formatTime(lastTime)) + '</time>' +
           (unread ? '<b>' + unread + '</b>' : "") + '</span></button>';
-    }).join("") : '<div class="message-list-empty">' + (inbox.user ? "No conversations found. Search for a Gicomm member below." : "Sign in to message real buyers and sellers. Demo conversations are available above.") + '</div>';
+    }).join("") : '<div class="message-list-empty">' + (inbox.user ? "No conversations found. Search for a Gicomm member below." : "Demo contacts will appear here. Sign in to message Gicomm members.") + '</div>';
+    if (!inbox.expanded && items.length > visibleItems.length) {
+      list.insertAdjacentHTML("beforeend", '<button type="button" class="message-show-all" data-messages-expand>View all ' + items.length + ' conversations <span>↗</span></button>');
+    }
   }
 
   function renderMessageWorkspace() {
     body.innerHTML =
       '<div class="message-workspace">' +
         '<aside class="message-sidebar" aria-label="Conversation list">' +
-          '<div class="message-sidebar-top"><label class="dialog-search"><span aria-hidden="true">⌕</span><input id="messageConversationSearch" type="search" placeholder="Search conversations"></label></div>' +
+          '<div class="message-sidebar-top"><label class="dialog-search"><span aria-hidden="true">⌕</span><input id="messageConversationSearch" type="search" placeholder="Cari percakapan"></label></div>' +
           '<div class="message-list-caption">CONVERSATIONS</div><div class="message-conversation-list" id="messageConversationList"></div>' +
           '<div class="message-find-people">' +
-            '<div><strong>Find people</strong><small>Start a new marketplace conversation.</small></div>' +
+            '<div><strong>Find people</strong><small>Mulai percakapan dengan anggota Gicomm.</small></div>' +
             (inbox.user
-              ? '<div class="message-find-form"><input id="messageContactSearch" type="search" placeholder="Name or username"><button type="button" id="messageFindContacts" aria-label="Search contacts">⌕</button></div><div class="message-contact-results" id="messageContactResults"></div>'
-              : '<a href="login.html">Sign in to find people ↗</a>') +
+              ? '<div class="message-find-form"><input id="messageContactSearch" type="search" placeholder="Nama atau username"><button type="button" id="messageFindContacts" aria-label="Search contacts">⌕</button></div><div class="message-contact-results" id="messageContactResults"></div>'
+              : '<a href="login.html">Sign in untuk mencari anggota ↗</a>') +
           '</div>' +
         '</aside>' +
         '<section class="message-chat-panel" aria-label="Message conversation">' +
-          '<div class="message-chat-empty" id="messageChatEmpty"><span aria-hidden="true">✉</span><strong>Your conversations, in one place</strong><p>Pilih kontak demo untuk mencoba tampilan atau masuk untuk menghubungi anggota Gicomm.</p></div>' +
+          '<div class="message-chat-empty" id="messageChatEmpty"><span aria-hidden="true">✉</span><strong>Percakapan ada di satu tempat</strong><p>Pilih kontak untuk membuka ruang chat. Kontak demo bisa digunakan untuk mencoba antarmuka.</p></div>' +
           '<div class="message-thread" id="messageThread" hidden>' +
             '<header class="message-thread-head"><div class="message-thread-person"><span class="message-thread-avatar" id="messagePeerAvatar">G</span><div><strong id="messagePeerName">Contact</strong><small id="messagePeerRole">Marketplace member</small></div></div>' +
             '<div class="message-thread-actions" id="messageThreadActions"></div></header>' +
             '<div class="message-feed" id="messageFeed" role="log" aria-live="polite" aria-relevant="additions text"></div>' +
             '<div class="message-composer-wrap" id="messageComposerWrap">' +
-              '<p class="message-link-policy">Kirim teks dan tautan HTTPS publik saja. Skema berbahaya, URL lokal, dan pemendek tautan yang menyembunyikan tujuan akan ditolak. Pesan ditampilkan sebagai teks, bukan tautan otomatis.</p>' +
-              '<form class="message-composer" id="messageComposer"><textarea id="messageInput" maxlength="2000" rows="2" placeholder="Write a message…" aria-label="Write a message"></textarea><button type="submit" id="messageSendButton">Send <span aria-hidden="true">↗</span></button></form>' +
-              '<small class="message-character-hint" id="messageCharacterHint">0 / 2,000</small>' +
+              '<p class="message-link-policy">Tautan HTTPS publik diperbolehkan. Skema berbahaya, URL lokal, dan pemendek tautan diblokir. Gambar dimuat saat dibuka; batas 1x/2x tidak mencegah tangkapan layar.</p>' +
+              '<div class="message-image-preview" id="messageImagePreview" hidden></div>' +
+              '<form class="message-composer" id="messageComposer">' +
+                '<label class="message-image-button" for="messageImageInput" title="Attach image" aria-label="Attach image">＋</label>' +
+                '<input id="messageImageInput" type="file" accept="image/jpeg,image/png,image/webp,image/avif" hidden>' +
+                '<select id="messageImageMode" aria-label="Image viewing mode" title="Image viewing mode">' +
+                  '<option value="full">Full</option><option value="once">1× view</option><option value="twice">2× view</option><option value="spoiler">Spoiler blur</option>' +
+                '</select>' +
+                '<textarea id="messageInput" maxlength="2000" rows="2" placeholder="Tulis pesan… (Enter untuk kirim)" aria-label="Write a message"></textarea>' +
+                '<button type="submit" id="messageSendButton">Send <span aria-hidden="true">↗</span></button>' +
+              '</form>' +
+              '<small class="message-character-hint" id="messageCharacterHint">0 / 2,000 · Enter kirim · Shift+Enter baris baru</small>' +
             '</div>' +
           '</div>' +
         '</section>' +
