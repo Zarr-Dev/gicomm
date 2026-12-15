@@ -20,7 +20,7 @@ test("dashboard distinguishes local demo accounts and supports password changes"
   assert.match(dashboard, /demoModeDescription/);
   assert.match(dashboard, /id='accountSecurityForm'/);
   assert.match(dashboard, /platform\.auth\.updateUser\(\{password\}\)/);
-  assert.match(dashboard, /window\.location\.assign\("login\.html"/);
+  assert.match(dashboard, /window\.location\.assign\("login\.html\?password=updated"/);
 });
 
 test("demo accounts cannot submit a real Seller application without the connected backend", () => {
