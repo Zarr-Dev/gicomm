@@ -251,8 +251,8 @@ test("marketplace header compaction is stable and toast notifications use the bo
   assert.match(experience, /inset:\s*auto max\(22px,\s*env\(safe-area-inset-right\)\) max\(22px,\s*env\(safe-area-inset-bottom\)\) auto/);
   assert.match(experience, /\.market-toast\.show,\s*\.admin-toast\.show/);
   assert.match(experience, /\.market-header-marketplace\.is-compact/);
-  assert.match(marketplace, /header\.classList\.toggle\("is-compact",window\.scrollY>72\)/);
-  assert.doesNotMatch(marketplace, /currentY>previousY\+4/);
+  assert.doesNotMatch(marketplace, /initScrollHeader|window\.addEventListener\("scroll"/);
+  assert.match(experience, /\.market-header-marketplace\s*\{[^}]*backdrop-filter:\s*none !important/s);
   assert.match(marketplace, /node\.setAttribute\("aria-hidden","false"\)/);
   assert.match(wishlist, /clearTimeout\(wishlistToastTimer\)/);
   assert.match(wishlist, /node\.setAttribute\("aria-hidden", "true"\)/);
