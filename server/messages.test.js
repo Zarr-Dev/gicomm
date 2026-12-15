@@ -38,6 +38,9 @@ test("failed text or image sends preserve only the unsent part as a conversation
   assert.match(sendSource, /const remainingDraft = \{ text: textSent \? "" : text, file: imageSent \? null : file \}/);
   assert.match(sendSource, /inbox\.drafts\.set\(draftKey, remainingDraft\)/);
   assert.match(sendSource, /Lampiran tetap tersimpan sebagai draft/);
+  assert.match(sendSource, /updateComposerControls\(\);[\s\S]*if \(isStillCurrent\(\)\) input\?\.focus/);
+  assert.match(component, /if \(input\) input\.disabled = inbox\.sending/);
+  assert.match(component, /if \(attachButton\) attachButton\.disabled = inbox\.sending/);
 });
 
 test("contact switching resets the previous thread scroll and shows a loading state", () => {
