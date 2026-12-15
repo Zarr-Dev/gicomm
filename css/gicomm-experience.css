@@ -5381,3 +5381,162 @@ body.dark .account-security-form {
   .wishlist-dialog-toolbar-actions { justify-content: stretch; }
   .wishlist-dialog-toolbar-actions button { flex: 1 1 auto; }
 }
+
+/* Marketplace cards and quick-view preview for digital products. */
+body.storefront .market-product-cover { position: relative; }
+.market-product-demo-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  display: inline-flex;
+  min-height: 23px;
+  align-items: center;
+  padding: 0 8px;
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: 7px;
+  background: rgba(30,24,48,.82);
+  color: #fff;
+  font: 800 7px Inter, sans-serif;
+  letter-spacing: .08em;
+  pointer-events: none;
+}
+.market-product-review-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  margin-top: 9px;
+}
+.market-product-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #b47e2e;
+  font: 800 9px Inter, sans-serif;
+  white-space: nowrap;
+}
+.market-product-rating small {
+  color: var(--market-muted);
+  font: 550 8px Inter, sans-serif;
+}
+.market-product-review-row .market-product-seller {
+  overflow: hidden;
+  margin: 0;
+  color: var(--market-muted);
+  font: 500 8px Inter, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.commerce-product-layout {
+  display: grid;
+  grid-template-columns: minmax(220px,.8fr) minmax(0,1.2fr);
+  gap: 22px;
+  align-items: start;
+}
+.commerce-product-visual,.commerce-product-copy { min-width: 0; }
+.commerce-product-cover {
+  display: grid;
+  min-height: 220px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--market-line);
+  border-radius: 15px;
+  background: var(--market-card);
+}
+.commerce-product-cover img {
+  display: block;
+  width: 100%;
+  max-height: 340px;
+  object-fit: contain;
+}
+.commerce-product-safe-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: var(--market-muted);
+  font: 600 8px Inter, sans-serif;
+}
+.commerce-product-safe-note span { color: #26966a; }
+.commerce-preview-demo-badge {
+  display: inline-flex;
+  min-height: 22px;
+  align-items: center;
+  margin-bottom: 10px;
+  padding: 0 8px;
+  border: 1px solid rgba(192,139,61,.25);
+  border-radius: 6px;
+  background: rgba(229,176,90,.12);
+  color: #966a2b;
+  font: 800 7px Inter, sans-serif;
+  letter-spacing: .06em;
+}
+.commerce-product-copy h3 {
+  margin: 9px 0 6px;
+  color: var(--market-text);
+  font: 800 21px/1.2 "Plus Jakarta Sans",sans-serif;
+  overflow-wrap: anywhere;
+}
+.commerce-product-tagline {
+  margin: 0 0 9px;
+  color: var(--market-muted);
+  font: 550 10px/1.6 Inter,sans-serif;
+}
+.commerce-product-rating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 3px 0 9px;
+  color: #b47e2e;
+  font: 800 9px Inter,sans-serif;
+}
+.commerce-product-rating small { color: var(--market-muted); font: 550 8px Inter,sans-serif; }
+.commerce-product-description {
+  margin: 10px 0;
+  color: var(--market-muted);
+  font: 450 10px/1.75 Inter,sans-serif;
+}
+.commerce-product-highlights {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+.commerce-product-highlights li {
+  display: flex;
+  gap: 8px;
+  color: var(--market-text);
+  font: 550 9px/1.55 Inter,sans-serif;
+}
+.commerce-product-highlights li::before { color: var(--gicomm-accent); content: "✓"; font-weight: 900; }
+.commerce-product-included {
+  display: grid;
+  gap: 4px;
+  margin: 11px 0;
+  padding: 10px;
+  border: 1px solid var(--market-line);
+  border-radius: 9px;
+  background: var(--market-card);
+}
+.commerce-product-included strong { color: var(--market-text); font: 750 9px Inter,sans-serif; }
+.commerce-product-included small { color: var(--market-muted); font: 450 8px/1.5 Inter,sans-serif; }
+.commerce-product-price-block {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 13px 0 9px;
+  padding-top: 12px;
+  border-top: 1px solid var(--market-line);
+}
+.commerce-product-price-block small { color: var(--market-muted); font: 600 8px Inter,sans-serif; }
+.commerce-product-price-block strong { color: var(--market-text); font: 800 19px "Plus Jakarta Sans",sans-serif; }
+@media (max-width: 650px) {
+  .commerce-product-layout { grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .commerce-product-cover { min-height: 160px; max-height: 240px; }
+  .commerce-product-cover img { max-height: 220px; }
+  .commerce-product-copy h3 { font-size: 18px; }
+  .market-product-review-row { gap: 4px; }
+}
