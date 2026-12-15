@@ -4973,3 +4973,142 @@ body.dark .commerce-preview-notice strong { color: #dfbd70; }
     transition: none !important;
   }
 }
+
+
+/* Messaging refinement: stable contact switching, clear hierarchy, and predictable composer sizing. */
+.message-contact-row,
+.message-contact-row:active,
+.message-contact-row.is-active {
+  transition: none !important;
+  transform: none !important;
+}
+.message-chat-panel,
+.message-thread,
+.message-feed,
+.message-row,
+.message-row .message-bubble {
+  animation: none !important;
+  transition: none !important;
+}
+.message-contact-row {
+  min-height: 66px;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 10px 15px;
+  border-left-width: 2px;
+}
+.message-contact-row:hover {
+  background: color-mix(in srgb, var(--gicomm-accent-soft) 54%, var(--market-card));
+}
+.message-contact-row.is-active {
+  background: color-mix(in srgb, var(--gicomm-accent-soft) 76%, var(--market-card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gicomm-accent) 13%, transparent);
+}
+.message-contact-copy { gap: 5px; }
+.message-contact-name { font-size: 11px; }
+.message-contact-copy > small {
+  max-width: 100%;
+  font-size: 9px;
+  line-height: 1.45;
+}
+.message-contact-meta { gap: 6px; font-size: 8px; }
+.message-thread-head {
+  min-height: 62px;
+  padding: 10px 16px;
+  border-bottom-color: color-mix(in srgb, var(--market-line) 82%, transparent);
+}
+.message-thread-person { gap: 10px; }
+.message-thread-avatar { width: 38px; height: 38px; }
+.message-thread-person strong { font-size: 12px; }
+.message-thread-person small { font-size: 9px; }
+.message-feed {
+  gap: 11px;
+  padding: 20px clamp(14px, 2.4vw, 28px);
+  scroll-behavior: auto;
+  overflow-anchor: none;
+}
+.message-feed-empty {
+  max-width: 280px;
+  padding: 14px;
+  line-height: 1.6;
+}
+.message-row { min-width: 0; }
+.message-bubble {
+  max-width: min(78%, 520px);
+  padding: 10px 13px 8px;
+  border-radius: 15px 15px 15px 5px;
+}
+.message-row.is-mine .message-bubble {
+  border-radius: 15px 15px 5px 15px;
+}
+.message-bubble p {
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.message-bubble-meta { margin-top: 7px; }
+.message-composer-wrap {
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  border-top-color: color-mix(in srgb, var(--market-line) 86%, transparent);
+}
+.message-composer {
+  grid-template-columns: 42px minmax(0, 1fr) 44px;
+  gap: 9px;
+}
+.message-composer textarea {
+  min-height: 44px;
+  max-height: 132px;
+  padding: 11px 13px;
+  border-radius: 13px;
+  font-size: 12px;
+}
+.message-image-button {
+  width: 42px;
+  min-width: 42px;
+  height: 44px;
+  min-height: 44px;
+}
+.message-send-button {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+}
+.message-send-button:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+}
+.message-character-hint {
+  margin-top: 7px;
+  font-size: 8px;
+}
+.message-image-preview { margin-bottom: 10px; }
+.message-contact-row:focus-visible,
+.message-thread-actions > button:focus-visible,
+.message-back-button:focus-visible,
+.message-composer button:focus-visible,
+.message-composer textarea:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--gicomm-accent) 58%, transparent);
+  outline-offset: 2px;
+}
+body.dark .message-contact-row:hover {
+  background: color-mix(in srgb, var(--gicomm-accent) 12%, var(--market-card));
+}
+@media (max-width: 760px) {
+  .message-thread-head { min-height: 56px; padding: 8px 11px; }
+  .message-feed { padding: 13px 11px; gap: 9px; }
+  .message-bubble { max-width: 88%; padding: 9px 11px 7px; }
+  .message-bubble p { font-size: 11px; }
+  .message-composer-wrap { padding: 9px 10px max(10px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 420px) {
+  .message-contact-row { min-height: 54px; min-width: 158px; padding: 7px 9px; }
+  .message-contact-row .message-contact-avatar { width: 32px; height: 32px; }
+  .message-thread-head { gap: 7px; }
+  .message-thread-actions { gap: 4px; }
+  .message-thread-actions > button,
+  .message-back-button { width: 31px; min-width: 31px; height: 31px; min-height: 31px; }
+  .message-composer { grid-template-columns: 36px minmax(0, 1fr) 38px; gap: 6px; }
+  .message-image-button { width: 36px; min-width: 36px; height: 40px; min-height: 40px; }
+  .message-send-button { width: 38px; min-width: 38px; height: 40px; min-height: 40px; }
+}
