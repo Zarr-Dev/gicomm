@@ -22,18 +22,18 @@ const FALLBACK_CATEGORIES = [
 ];
 
 const CATEGORY_VISUALS = {
-  applications:{icon:"⌘"},
-  ebooks:{icon:"▤"},
-  games:{icon:"◈"},
-  "films-media":{icon:"▷"},
-  "design-assets":{icon:"✎"},
-  "music-audio":{icon:"♫"},
-  "design-branding":{icon:"✦"},
-  "web-development":{icon:"⌘"},
-  "writing-translation":{icon:"✎"},
-  "marketing-social":{icon:"↗"},
-  "consulting-coaching":{icon:"◎"},
-  "other-digital-services":{icon:"✧"}
+  applications:{icon:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>'},
+  ebooks:{icon:'<svg viewBox="0 0 24 24"><path d="M12 6.2C9.8 4.8 6.7 4.5 3.5 5.6v13c3.2-1.1 6.3-.8 8.5.6"/><path d="M12 6.2c2.2-1.4 5.3-1.7 8.5-.6v13c-3.2-1.1-6.3-.8-8.5.6"/><path d="M12 6.2v13"/></svg>'},
+  "design-assets":{icon:'<svg viewBox="0 0 24 24"><path d="m4 16.8 1.1-4.2L16.8 1l6.2 6.2-11.6 11.6L7.2 20z"/><path d="m14.8 3 6.2 6.2M4 21h16"/></svg>'},
+  games:{icon:'<svg viewBox="0 0 24 24"><path d="M7.5 8h9a4.5 4.5 0 0 1 4.4 3.6l1 4.7a2.4 2.4 0 0 1-4 2.2l-2.5-2.2H8.6l-2.5 2.2a2.4 2.4 0 0 1-4-2.2l1-4.7A4.5 4.5 0 0 1 7.5 8Z"/><path d="M8 11v5M5.5 13.5h5M16.5 12.5h.01M19 15h.01"/></svg>'},
+  "music-audio":{icon:'<svg viewBox="0 0 24 24"><path d="M3 13v-1a9 9 0 0 1 18 0v1"/><path d="M3 13h3v7H5a2 2 0 0 1-2-2zM21 13h-3v7h1a2 2 0 0 0 2-2z"/><path d="M18 20c-.7 1-2 1.5-4 1.5"/></svg>'},
+  "films-media":{icon:'<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m10 8.5 6 3.5-6 3.5zM3.5 8h2M3.5 16h2M18.5 8h2M18.5 16h2"/></svg>'},
+  "design-branding":{icon:'<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.2a2.3 2.3 0 0 0 1.6-4 1.7 1.7 0 0 1 1.2-2.9H18a3 3 0 0 0 3-3A8 8 0 0 0 12 3Z"/><path d="M7.5 10h.01M10 7h.01M15 7.5h.01M17 11h.01"/></svg>'},
+  "web-development":{icon:'<svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>'},
+  "writing-translation":{icon:'<svg viewBox="0 0 24 24"><path d="m15.5 5.5 3 3M4 20l4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11z"/><path d="M13 20h8"/></svg>'},
+  "marketing-social":{icon:'<svg viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 13z"/><path d="M7 14.2 9 21h4l-2.2-6.1M21 10l2-1M21 15l2 1"/></svg>'},
+  "consulting-coaching":{icon:'<svg viewBox="0 0 24 24"><path d="M4 5.5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 3v-3.3a2 2 0 0 1-2-2v-8.7a2 2 0 0 1 2-2Z"/><path d="M7 10h10M7 14h6"/></svg>'},
+  "other-digital-services":{icon:'<svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>'}
 };
 const SERVICE_CATEGORY_SLUGS = new Set([
   "design-branding","web-development","writing-translation","marketing-social",
@@ -320,29 +320,53 @@ function categoryVisual(category) {
 function renderCategories() {
   const renderButton=(category)=>{
     const visual=categoryVisual(category);
-    const count=category.id==="all"
-      ?state.products.length
+    const isAll=category.id==="all";
+    const count=isAll
+      ?state.categories.length
       :state.products.filter((product)=>product.category_id===category.id).length;
-    const detail=count===1?"1 listing":count+" listings";
+    const detail=isAll
+      ?count+" categories"
+      :count===1?"1 listing":count+" listings";
     const selected=state.category===category.id;
 
     return '<button type="button" class="market-category-card '+(selected?"active":"")+
       '" data-category="'+escapeHTML(category.id)+'" aria-pressed="'+String(selected)+'" title="'+escapeHTML(category.description||category.name)+'">'+
-      '<span class="market-category-icon">'+(category.id==="all"?"✦":visual.icon)+'</span>'+
+      '<span class="market-category-icon">'+visual.icon+'</span>'+
       '<span class="market-category-copy"><strong>'+escapeHTML(category.name)+
       '</strong><small>'+escapeHTML(detail)+'</small></span>'+
       '</button>';
   };
-  const allButton=renderButton({id:"all",name:"All digital work",slug:"all",description:"Browse every digital product and service."});
+
   const groups=[
-    {title:"Digital products",categories:state.categories.filter((category)=>!SERVICE_CATEGORY_SLUGS.has(category.slug))},
-    {title:"Digital services",categories:state.categories.filter((category)=>SERVICE_CATEGORY_SLUGS.has(category.slug))}
+    {
+      key:"products",
+      title:"Digital products",
+      description:"Ready-to-use digital goods",
+      categories:state.categories.filter((category)=>!SERVICE_CATEGORY_SLUGS.has(category.slug))
+    },
+    {
+      key:"services",
+      title:"Digital services",
+      description:"Work and expertise delivered online",
+      categories:state.categories.filter((category)=>SERVICE_CATEGORY_SLUGS.has(category.slug))
+    }
   ];
+  const total=state.categories.length;
+  const allButton=renderButton({
+    id:"all",
+    name:"All digital work",
+    slug:"all",
+    description:"Browse all "+total+" digital product and service categories."
+  });
+
   el("categoryList").innerHTML=
     '<div class="market-category-all">'+allButton+'</div>'+
     groups.filter((group)=>group.categories.length).map((group)=>
-      '<section class="market-category-group" aria-label="'+group.title+'">'+
-        '<h3>'+group.title+'</h3>'+
+      '<section class="market-category-group market-category-group--'+group.key+'" aria-label="'+group.title+'">'+
+        '<div class="market-category-group-head">'+
+          '<div><h3>'+group.title+'</h3><p>'+group.description+'</p></div>'+
+          '<span class="market-category-group-count">'+group.categories.length+' categories</span>'+
+        '</div>'+
         '<div class="market-category-group-grid">'+group.categories.map((category)=>renderButton(category)).join("")+'</div>'+
       '</section>'
     ).join("");
