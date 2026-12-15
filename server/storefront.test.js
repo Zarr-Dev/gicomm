@@ -272,7 +272,7 @@ test("marketplace feed has compact category chips and working product/service ta
   assert.match(script, /state\.feedMode==="products"/);
   assert.match(script, /state\.feedMode==="services"/);
   assert.match(script, /el\("feedTabs"\)\.addEventListener\("click"/);
-  assert.match(experienceCss, /#categoryList\s*\{[^}]*overflow-x:\s*auto/s);
+  assert.match(experienceCss, /#categoryList\s*\{[^}]*overflow:\s*visible !important/s);
   assert.match(experienceCss, /\.market-feed-tabs\s*\{[^}]*overflow-x:\s*auto/s);
 });
 
@@ -304,4 +304,33 @@ test("grid and list product views both remain functional and low-cost on mobile"
   assert.match(experienceCss, /\.market-product-grid\[data-view="list"\] \.market-product-card\s*\{[^}]*display:\s*grid/s);
   assert.match(experienceCss, /body\.storefront::before\s*\{[^}]*filter:\s*none/s);
   assert.match(experienceCss, /body\.storefront::after\s*\{[^}]*display:\s*none/s);
+});
+
+
+test("creator marketplace banner maintains readable contrast in light and dark themes", () => {
+  assert.match(experienceCss, /body\.storefront \.market-creator h2\s*\{[^}]*color:\s*#251d3d !important/s);
+  assert.match(experienceCss, /body\.storefront \.market-creator p\s*\{[^}]*color:\s*#625b78 !important/s);
+  assert.match(experienceCss, /body\.dark\.storefront \.market-creator h2\s*\{[^}]*color:\s*#f5f1ff !important/s);
+  assert.match(experienceCss, /body\.storefront\.motion-ready \.market-creator\[data-reveal\]/);
+  assert.match(experienceCss, /market-creator \.creator-action > a\s*\{[^}]*color:\s*#fff !important/s);
+});
+
+test("category browser exposes separate product and service groups without horizontal scrolling", () => {
+  assert.match(script, /key:"products"[\s\S]*?title:"Digital products"/);
+  assert.match(script, /key:"services"[\s\S]*?title:"Digital services"/);
+  assert.match(script, /group\.categories\.length\+' categories'/);
+  assert.match(script, /state\.categories\.filter\(\(category\)=>!SERVICE_CATEGORY_SLUGS\.has\(category\.slug\)\)/);
+  assert.match(script, /state\.categories\.filter\(\(category\)=>SERVICE_CATEGORY_SLUGS\.has\(category\.slug\)\)/);
+  assert.match(experienceCss, /#categoryList\s*\{[^}]*overflow:\s*visible !important/s);
+  assert.match(experienceCss, /market-category-group-grid\s*\{[^}]*grid-template-columns:\s*repeat\(3,/s);
+  assert.match(experienceCss, /@media \(max-width: 560px\)[\s\S]*?market-category-group-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,/s);
+});
+
+test("category cards use consistent line icons and show listing counts", () => {
+  for (const slug of ["applications","ebooks","design-assets","games","music-audio","films-media","design-branding","web-development","writing-translation","marketing-social","consulting-coaching","other-digital-services"]) {
+    assert.match(script, new RegExp('["]?' + slug + '["]?:\\{icon:\\'<svg'));
+  }
+  assert.match(script, /const detail=isAll[\s\S]*?count\+" categories"/);
+  assert.match(experienceCss, /market-category-icon svg\s*\{[^}]*stroke:\s*currentColor/s);
+  assert.match(experienceCss, /market-category-copy small\s*\{[^}]*display:\s*block !important/s);
 });
