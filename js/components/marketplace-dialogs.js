@@ -764,6 +764,11 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     document.getElementById("messagePeerName").textContent = peerName;
     const initials = String(peerName).split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
     document.getElementById("messagePeerAvatar").textContent = initials || "G";
+    const feed = document.getElementById("messageFeed");
+    if (feed) {
+      feed.scrollTop = 0;
+      if (selection.type === "real") feed.innerHTML = '<div class="message-feed-empty">Memuat pesan…</div>';
+    }
     renderThreadMessages();
     renderConversationList();
     restoreConversationDraft(inbox.current);
