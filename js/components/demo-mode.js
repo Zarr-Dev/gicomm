@@ -271,7 +271,12 @@ export async function signUpDemoAccount({
   const saveError = writeStore(store);
   if (saveError) throw saveError;
   const sessionError = setSession(account.id);
-  if (sessionError) throw sessionError;
+  if (sessionError) {
+    const rollback = readStore();
+    rollback.accounts = rollback.accounts.filter((item) => item.id !== account.id);
+    writeStore(rollback);
+    throw sessionError;
+  }
   return { user: publicUser(account), session: { demo: true, user_id: account.id }, demo: true };
 }
 
