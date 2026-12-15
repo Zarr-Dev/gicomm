@@ -48,5 +48,5 @@ test("marketplace content frame is centered independently of header and footer",
 
 test("checkout preview has reduced-motion support and responsive layouts", () => {
   assert.match(experienceCss, /\.commerce-product-layout,\s*\.commerce-checkout-layout\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\)/);
-  assert.match(experienceCss, /\.commerce-preview-dialog\s*\*[,\s\S]*prefers-reduced-motion/);
+  assert.match(experienceCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*\.commerce-preview-dialog\s*\*/);
 });
