@@ -5112,3 +5112,10 @@ body.dark .message-contact-row:hover {
   .message-image-button { width: 36px; min-width: 36px; height: 40px; min-height: 40px; }
   .message-send-button { width: 38px; min-width: 38px; height: 40px; min-height: 40px; }
 }
+
+.message-composer textarea:disabled,
+.message-image-button:disabled {
+  opacity: .58;
+  cursor: not-allowed;
+  box-shadow: none;
+}
