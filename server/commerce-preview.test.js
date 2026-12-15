@@ -33,9 +33,10 @@ test("checkout preview clearly avoids creating real orders or processing payment
 });
 
 test("product detail page enters the same checkout preview without disabling its CTA", () => {
-  assert.match(productHtml, /id="productBuyNow"[^>]*>Continue to checkout(?:\\s|<)/);
+  assert.match(productHtml, /id="productBuyNow"/);
+  assert.match(productHtml, />Continue to checkout <span aria-hidden="true">→<\\/span><\\/button>/);
   assert.doesNotMatch(productHtml, /id="productBuyNow"[^>]*disabled/);
-  assert.match(productScript, /commercePreview\.openProductPreview\(state\.product, \{ startAtCheckout: true \}\)/);
+  assert.match(productScript, /commercePreview\\.openProductPreview\\(\\{[\\s\\S]*?category_name:state\\.product\\.category_name,[\\s\\S]*?\\},\\{startAtCheckout:true\\}\\)/);
 });
 
 test("marketplace content frame is centered independently of header and footer", () => {
