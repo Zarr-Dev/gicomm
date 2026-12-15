@@ -13,7 +13,7 @@ const productId = new URLSearchParams(window.location.search).get("id");
 const state = { user:null, product:null, details:{}, assets:[], media:[], reviews:[], saved:false, accountSaved:false, guestSaved:false, mediaIndex:0, demo:false };
 
 const escapeHTML = (value="") => String(value).replace(/[&<>"']/g, (c) => ({
-  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&#39;", "'":"&#39;"
+  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
 }[c]));
 const money = (value,currency="IDR") => {
   try { return new Intl.NumberFormat("id-ID",{style:"currency",currency:currency||"IDR",maximumFractionDigits:0}).format(Number(value||0)); }
