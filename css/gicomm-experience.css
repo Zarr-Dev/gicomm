@@ -4001,3 +4001,128 @@ body.dark .dialog-empty { background: var(--market-card); }
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Interaction pass: clearer tab states and lightweight compact/expanded transitions. */
+.marketplace-dialog {
+  transform-origin: center;
+  transition:
+    width .26s cubic-bezier(.2,.72,.2,1),
+    height .26s cubic-bezier(.2,.72,.2,1),
+    max-width .26s cubic-bezier(.2,.72,.2,1),
+    max-height .26s cubic-bezier(.2,.72,.2,1),
+    border-radius .22s ease,
+    opacity .18s ease,
+    transform .26s cubic-bezier(.2,.72,.2,1);
+}
+.marketplace-dialog .marketplace-dialog-body {
+  scrollbar-gutter: stable;
+}
+.marketplace-dialog.is-expanded .message-chat-panel {
+  animation: gicomm-panel-enter .2s cubic-bezier(.2,.72,.2,1) both;
+}
+.marketplace-dialog:not(.is-expanded) .message-sidebar,
+.marketplace-dialog:not(.is-expanded) .wishlist-dialog-list {
+  animation: gicomm-panel-enter .18s ease both;
+}
+@keyframes gicomm-panel-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.wishlist-dialog-item {
+  animation: gicomm-panel-enter .18s ease both;
+}
+.wishlist-dialog-item:nth-child(2) { animation-delay: 18ms; }
+.wishlist-dialog-item:nth-child(3) { animation-delay: 36ms; }
+.wishlist-dialog-item:nth-child(4) { animation-delay: 54ms; }
+.wishlist-dialog-item:nth-child(5) { animation-delay: 72ms; }
+.wishlist-dialog-item:nth-child(n+6) { animation-delay: 0ms; }
+.market-feed-tabs button,
+.catalog-view-switch button,
+.dialog-filter-group button {
+  transition:
+    color .16s ease,
+    background-color .16s ease,
+    border-color .16s ease,
+    box-shadow .16s ease,
+    transform .16s cubic-bezier(.2,.72,.2,1);
+}
+.market-feed-tabs button[aria-pressed="true"],
+.catalog-view-switch button[aria-pressed="true"],
+.dialog-filter-group button[aria-pressed="true"] {
+  font-weight: 750;
+}
+.message-thread-actions > button,
+.message-back-button,
+.message-image-button,
+.message-send-button,
+.message-attachment-open,
+.message-attachment-frame-actions button {
+  transition:
+    color .16s ease,
+    background-color .16s ease,
+    border-color .16s ease,
+    box-shadow .16s ease,
+    transform .16s cubic-bezier(.2,.72,.2,1);
+}
+.message-thread-actions > button:hover,
+.message-back-button:hover,
+.message-image-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--gicomm-accent) 42%, var(--market-line));
+  color: var(--gicomm-accent-strong);
+  background: var(--gicomm-accent-soft);
+}
+.message-send-button:not(:disabled) {
+  box-shadow: 0 7px 18px color-mix(in srgb, var(--gicomm-accent) 24%, transparent);
+}
+.message-send-button:not(:disabled):active {
+  transform: scale(.93);
+}
+.message-composer textarea {
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+.message-contact-row:focus-visible,
+.wishlist-dialog-item button:focus-visible,
+.marketplace-dialog-expand:focus-visible,
+.marketplace-dialog-close:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--gicomm-accent) 42%, transparent);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .marketplace-dialog,
+  .marketplace-dialog[data-mode="messages"] {
+    width: calc(100vw - 16px);
+    height: min(68dvh, 620px);
+    max-height: calc(100dvh - 20px);
+    margin: auto 8px 10px;
+    border-radius: 20px;
+  }
+  .marketplace-dialog.is-expanded,
+  .marketplace-dialog[data-mode="messages"].is-expanded {
+    width: calc(100vw - 12px);
+    height: calc(100dvh - 12px);
+    max-width: calc(100vw - 12px);
+    max-height: calc(100dvh - 12px);
+    margin: auto 6px 6px;
+    border-radius: 16px;
+  }
+  .marketplace-dialog:not(.is-expanded) .marketplace-dialog-shell {
+    max-height: min(68dvh, 620px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marketplace-dialog,
+  .marketplace-dialog *,
+  .marketplace-dialog::backdrop,
+  .wishlist-dialog-item,
+  .message-chat-panel,
+  .message-sidebar,
+  .market-feed-tabs button,
+  .catalog-view-switch button,
+  .dialog-filter-group button {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
