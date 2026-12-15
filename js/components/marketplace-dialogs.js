@@ -479,7 +479,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
         ? item.messages[item.messages.length - 1]?.created_at
         : item.last_message_at;
       const initials = String(item.name || item.contact_name || "G")
-        .split(/\\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+        .split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
       return '<button type="button" class="message-contact-row ' + (active ? "is-active" : "") +
         '" data-select-' + item.type + '="' + escapeHTML(item.id) + '" aria-pressed="' + String(active) + '">' +
         '<span class="message-contact-avatar">' + escapeHTML(initials || "G") + '</span>' +
