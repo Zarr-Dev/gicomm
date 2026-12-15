@@ -5177,3 +5177,207 @@ body.dark.auth-signup-workspace .signup-skip {
   }
   .signup-skip { min-height: 38px; padding-inline: 9px; }
 }
+
+
+/* Wishlist controls: filtering, sorting and share actions stay compact and wrap cleanly. */
+.wishlist-dialog-toolbar-row,
+.wishlist-dialog-toolbar-actions {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.wishlist-dialog-sort {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  color: var(--market-muted);
+  font: 650 9px/1.4 Inter, sans-serif;
+}
+.wishlist-dialog-sort select {
+  min-width: 128px;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 0 9px;
+  border: 1px solid var(--market-line);
+  border-radius: 9px;
+  color: var(--market-text);
+  background: var(--market-card);
+  font: 600 9px Inter, sans-serif;
+}
+.wishlist-dialog-toolbar-actions { justify-content: flex-end; }
+.wishlist-dialog-toolbar-actions .dialog-quiet-button {
+  min-height: 32px;
+  padding-inline: 10px;
+  border: 1px solid var(--market-line);
+  border-radius: 9px;
+}
+.message-thread-search {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--market-line);
+  background: var(--market-card);
+}
+.message-thread-search .dialog-search { flex: 1 1 auto; min-width: 0; }
+.message-thread-search .dialog-search input { min-height: 34px; font-size: 10px; }
+.message-thread-search > small {
+  flex: 0 0 auto;
+  color: var(--market-muted);
+  font: 600 8px Inter, sans-serif;
+}
+.message-thread-actions .message-pin-button {
+  width: auto;
+  min-width: 52px;
+  padding-inline: 9px;
+  color: var(--gicomm-accent-strong);
+  font: 650 9px Inter, sans-serif;
+}
+.message-thread-actions .message-pin-button[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--gicomm-accent) 35%, var(--market-line));
+  background: var(--gicomm-accent-soft);
+}
+.message-pinned-mark {
+  padding: 2px 5px;
+  border: 1px solid color-mix(in srgb, var(--gicomm-accent) 22%, transparent);
+  border-radius: 5px;
+  color: var(--gicomm-accent-strong);
+  background: var(--gicomm-accent-soft);
+  font: 800 7px/1.2 Inter, sans-serif;
+  font-style: normal;
+  letter-spacing: .04em;
+}
+.message-demo-note {
+  padding: 9px 10px;
+  border: 1px solid var(--market-line);
+  border-radius: 10px;
+  background: var(--market-soft);
+  color: var(--market-muted);
+  font: 500 9px/1.6 Inter, sans-serif;
+}
+.message-translation-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+}
+.message-translate-button,
+.message-translation-toggle {
+  min-height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--market-line);
+  border-radius: 7px;
+  color: var(--gicomm-accent-strong);
+  background: var(--market-card);
+  font: 700 8px/1 Inter, sans-serif;
+  cursor: pointer;
+}
+.message-translate-button:hover,
+.message-translation-toggle:hover {
+  border-color: color-mix(in srgb, var(--gicomm-accent) 40%, var(--market-line));
+}
+.message-translation-result {
+  flex: 1 1 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  border-left: 2px solid var(--gicomm-accent);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--gicomm-accent-soft) 52%, var(--market-card));
+  color: var(--market-text);
+}
+.message-translation-result[hidden] { display: none !important; }
+.message-translation-result small,
+.message-translation-progress {
+  display: block;
+  color: var(--market-muted);
+  font: 650 8px/1.5 Inter, sans-serif;
+}
+.message-translation-result p {
+  margin: 4px 0 0;
+  color: var(--market-text);
+  font: 450 10px/1.65 Inter, sans-serif;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.message-translation-progress { flex: 1 1 100%; }
+.message-translation-tools button:disabled { cursor: wait; opacity: .55; }
+body.dark .message-translation-result { background: color-mix(in srgb, var(--gicomm-accent) 12%, var(--market-card)); }
+body.dark .message-demo-note { background: color-mix(in srgb, var(--gicomm-accent) 10%, var(--market-card)); }
+.account-display-settings,
+.account-demo-mode-note,
+.account-security-form {
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid var(--market-line, #e8e5ef);
+  border-radius: 14px;
+  background: var(--market-card, #fff);
+}
+.account-demo-mode-note strong {
+  display: block;
+  color: var(--market-text, #262333);
+  font: 750 11px Inter, sans-serif;
+}
+.account-demo-mode-note p,
+.account-demo-mode-note small,
+.account-display-settings-help {
+  display: block;
+  margin: 5px 0 0;
+  color: var(--market-muted, #77727f);
+  font: 450 10px/1.6 Inter, sans-serif;
+}
+.account-demo-mode-note.is-connected { border-left: 3px solid #2f9d65; }
+.account-display-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.account-display-settings-grid label,
+.account-security-form label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: var(--market-text, #262333);
+  font: 650 10px Inter, sans-serif;
+}
+.account-display-settings-grid select,
+.account-security-form input {
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--market-line, #e8e5ef);
+  border-radius: 9px;
+  color: var(--market-text, #262333);
+  background: var(--market-card, #fff);
+  font: 500 11px Inter, sans-serif;
+}
+.account-security-form { display: grid; gap: 11px; }
+.account-security-form .seller-form-heading { margin-bottom: 2px; }
+.account-security-form .primary { justify-self: start; }
+body.dark .account-display-settings,
+body.dark .account-demo-mode-note,
+body.dark .account-security-form {
+  background: var(--market-card, #1d1a2b);
+  border-color: var(--market-line, #39344e);
+}
+@media (max-width: 760px) {
+  .message-thread-search { padding: 7px 10px; }
+  .message-thread-search .dialog-search input { min-height: 32px; }
+  .wishlist-dialog-toolbar-row { align-items: stretch; }
+  .wishlist-dialog-sort { justify-content: space-between; flex: 1 1 100%; }
+  .wishlist-dialog-sort select { flex: 1 1 auto; }
+}
+@media (max-width: 520px) {
+  .account-display-settings-grid { grid-template-columns: minmax(0, 1fr); }
+  .account-display-settings,
+  .account-demo-mode-note,
+  .account-security-form { padding: 13px; }
+  .message-translation-result { padding: 8px; }
+  .wishlist-dialog-toolbar-actions { justify-content: stretch; }
+  .wishlist-dialog-toolbar-actions button { flex: 1 1 auto; }
+}
