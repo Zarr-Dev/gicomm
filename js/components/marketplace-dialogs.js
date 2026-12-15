@@ -983,6 +983,20 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       renderWishlist();
       return;
     }
+    if (target.hasAttribute("data-wishlist-open")) {
+      wishlist.selectedId = target.dataset.wishlistOpen;
+      setDialogExpanded(true);
+      renderWishlist();
+      return;
+    }
+    if (target.hasAttribute("data-wishlist-expand")) {
+      setDialogExpanded(true);
+      return;
+    }
+    if (target.hasAttribute("data-wishlist-collapse")) {
+      setDialogExpanded(false);
+      return;
+    }
     if (target.hasAttribute("data-wishlist-remove")) {
       void removeWishlistItem(target.dataset.wishlistRemove);
       return;
@@ -993,6 +1007,24 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     }
     if (target.hasAttribute("data-wishlist-retry")) {
       void loadWishlist();
+      return;
+    }
+    if (target.hasAttribute("data-messages-expand")) {
+      setDialogExpanded(true);
+      return;
+    }
+    if (target.hasAttribute("data-image-remove")) {
+      clearPendingImage();
+      return;
+    }
+    if (target.hasAttribute("data-open-image")) {
+      const container = target.closest("[data-attachment-container]");
+      void openMessageImage(target.dataset.openImage, container);
+      return;
+    }
+    if (target.hasAttribute("data-close-image")) {
+      const container = target.closest("[data-attachment-container]");
+      closeMessageImage(target.dataset.closeImage, container);
       return;
     }
     if (target.hasAttribute("data-dialog-explore")) closeDialog();
@@ -1031,14 +1063,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     });
   });
   closeButton.addEventListener("click", closeDialog);
-  expandButton?.addEventListener("click", () => {
-    inbox.expanded = !inbox.expanded;
-    dialog.classList.toggle("is-expanded", inbox.expanded);
-    expandButton.setAttribute("aria-pressed", String(inbox.expanded));
-    expandButton.setAttribute("aria-label", inbox.expanded ? "Exit full screen" : "Expand messages");
-    expandButton.title = inbox.expanded ? "Exit full screen" : "Expand messages";
-    expandButton.textContent = inbox.expanded ? "↙" : "⛶";
-  });
+  expandButton?.addEventListener("click", () => setDialogExpanded(!inbox.expanded));
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) closeDialog();
     else handleDialogClick(event);
@@ -1048,6 +1073,9 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     inbox.expanded = false;
     dialog.classList.remove("is-expanded");
     syncHeaderButtons("", false);
+    clearPendingImage();
+    for (const url of inbox.imageUrls.values()) URL.revokeObjectURL(url);
+    inbox.imageUrls.clear();
   });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && dialog.open) closeDialog();
