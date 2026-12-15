@@ -1025,9 +1025,9 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
           const result = await platform.messages.uploadImage(current.id, file, viewMode);
           if (result.error) throw result.error;
           if (!result.data?.id) throw new Error("Gambar belum mendapat konfirmasi dari server.");
+          imageSent = true;
           if (isStillCurrent()) appendMessageOnce(result.data);
           await refreshConversations();
-          imageSent = true;
         }
       }
 
@@ -1054,9 +1054,14 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
         }
         if (textSent) renderThreadMessages();
         updateComposerControls();
-        setStatus(textSent
+        const failureMessage = textSent && file && !imageSent
           ? "Pesan teks terkirim, tetapi gambar belum berhasil. Lampiran tetap tersimpan sebagai draft: " + (error.message || "coba lagi.")
-          : error.message || "Pesan tidak dapat dikirim. Draft tetap tersimpan.", textSent ? "warning" : "error");
+          : textSent
+            ? "Pesan terkirim, tetapi daftar percakapan belum berhasil diperbarui: " + (error.message || "coba lagi.")
+            : file && !text
+              ? "Gambar tidak dapat dikirim. Lampiran tetap tersimpan sebagai draft: " + (error.message || "coba lagi.")
+              : error.message || "Pesan tidak dapat dikirim. Draft tetap tersimpan.";
+        setStatus(failureMessage, textSent ? "warning" : "error");
       } else {
         setStatus("Pengiriman ke kontak sebelumnya gagal. Draft tetap tersimpan saat kamu kembali ke percakapan tersebut.", "warning");
       }
