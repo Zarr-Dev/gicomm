@@ -57,3 +57,22 @@ test("message contact switching and message arrival do not animate", () => {
   assert.match(refinement, /\.message-chat-panel,[\s\S]*\.message-row \.message-bubble[\s\S]*animation:\s*none !important/);
   assert.match(refinement, /\.message-contact-row:active[\s\S]*transform:\s*none !important/);
 });
+
+
+test("chat offers per-thread search, local pinning, and translation beneath incoming messages", () => {
+  assert.match(component, /id="messageThreadSearch"/);
+  assert.match(component, /function togglePinnedConversation\(\)/);
+  assert.match(component, /localStorage\.setItem\(inbox\.pinnedStorageKey/);
+  assert.match(component, /data-translate-message=/);
+  assert.match(component, /data-toggle-translation=/);
+  assert.match(component, /<p data-i18n-skip>/);
+  assert.match(component, /window\.addEventListener\("gicomm:languagechange"/);
+});
+
+test("wishlist supports sorting, filtering, and user-initiated share or copy", () => {
+  assert.match(component, /id="wishlistDialogSort"/);
+  assert.match(component, /data-wishlist-filter=/);
+  assert.match(component, /data-wishlist-share/);
+  assert.match(component, /async function shareWishlist\(\)/);
+  assert.match(component, /navigator\.share|navigator\.clipboard\?\.writeText/);
+});
