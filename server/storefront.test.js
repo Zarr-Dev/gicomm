@@ -318,7 +318,7 @@ test("creator marketplace banner maintains readable contrast in light and dark t
 test("category browser exposes separate product and service groups without horizontal scrolling", () => {
   assert.match(script, /key:"products"[\s\S]*?title:"Digital products"/);
   assert.match(script, /key:"services"[\s\S]*?title:"Digital services"/);
-  assert.match(script, /group\\.categories\\.length\\+' categories</);
+  assert.match(script, /group\.categories\.length\+' categories</);
   assert.match(script, /state\.categories\.filter\(\(category\)=>!SERVICE_CATEGORY_SLUGS\.has\(category\.slug\)\)/);
   assert.match(script, /state\.categories\.filter\(\(category\)=>SERVICE_CATEGORY_SLUGS\.has\(category\.slug\)\)/);
   assert.match(experienceCss, /#categoryList\s*\{[^}]*overflow:\s*visible !important/s);
