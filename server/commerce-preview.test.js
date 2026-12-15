@@ -13,7 +13,7 @@ test("marketplace product links open the preview dialog while retaining a direct
   assert.match(marketplaceScript, /data-preview-product/);
   assert.match(marketplaceScript, /commercePreview\.openProductPreview/);
   assert.match(marketplaceScript, /const href="product\.html\?id="/);
-  assert.match(commerceScript, /Open full product page/);
+  assert.match(commerceScript, /View full details/);
 });
 
 test("checkout preview has product, checkout, and completion stages", () => {
@@ -33,7 +33,7 @@ test("checkout preview clearly avoids creating real orders or processing payment
 });
 
 test("product detail page enters the same checkout preview without disabling its CTA", () => {
-  assert.match(productHtml, /id="productBuyNow"[^>]*>Continue to checkout/);
+  assert.match(productHtml, /id="productBuyNow"[^>]*>Continue to checkout(?:\\s|<)/);
   assert.doesNotMatch(productHtml, /id="productBuyNow"[^>]*disabled/);
   assert.match(productScript, /commercePreview\.openProductPreview\(state\.product, \{ startAtCheckout: true \}\)/);
 });
