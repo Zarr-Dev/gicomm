@@ -328,7 +328,7 @@ test("category browser exposes separate product and service groups without horiz
 
 test("category cards use consistent line icons and show listing counts", () => {
   for (const slug of ["applications","ebooks","design-assets","games","music-audio","films-media","design-branding","web-development","writing-translation","marketing-social","consulting-coaching","other-digital-services"]) {
-    assert.match(script, new RegExp('["]?' + slug + '["]?:\\{icon:\\'<svg'));
+    assert.match(script, new RegExp(slug + ":\\{icon:\\x27<svg"));
   }
   assert.match(script, /const detail=isAll[\s\S]*?count\+" categories"/);
   assert.match(experienceCss, /market-category-icon svg\s*\{[^}]*stroke:\s*currentColor/s);
