@@ -43,6 +43,40 @@ const SERVICE_CATEGORY_SLUGS = new Set([
   "design-branding","web-development","writing-translation","marketing-social",
   "consulting-coaching","other-digital-services"
 ]);
+const SERVICE_CATEGORY_SLUG_ALIASES = {
+  "design-and-branding":"design-branding",
+  "graphic-design":"design-branding",
+  "branding":"design-branding",
+  "web-app-development":"web-development",
+  "website-development":"web-development",
+  "writing-editing-translation":"writing-translation",
+  "translation-localization":"writing-translation",
+  "digital-marketing":"marketing-social",
+  "social-media-marketing":"marketing-social",
+  "consulting":"consulting-coaching",
+  "coaching":"consulting-coaching",
+  "other-services":"other-digital-services"
+};
+const DEFAULT_CAMPAIGN_BANNERS = [
+  {id:"general-template",type:"general",image_url:"/campaign-templates/general.svg",alt_text:"Gicomm digital discovery banner",sort_order:10},
+  {id:"commercial-template",type:"commercial",image_url:"/campaign-templates/commercial.svg",alt_text:"Gicomm creator marketplace banner",sort_order:20}
+];
+const normalizeCategorySlug = (value="") => String(value).trim().toLowerCase()
+  .normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"")
+  .replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+function isServiceCategory(category) {
+  const slug=normalizeCategorySlug(category?.slug||"");
+  return SERVICE_CATEGORY_SLUGS.has(slug)||SERVICE_CATEGORY_SLUGS.has(SERVICE_CATEGORY_SLUG_ALIASES[slug]);
+}
+function completeCategoryTaxonomy(liveCategories) {
+  const categories=Array.isArray(liveCategories)?[...liveCategories]:[];
+  if(!categories.length) return FALLBACK_CATEGORIES;
+  const known=new Set(categories.map((category)=>normalizeCategorySlug(category.slug)).filter(Boolean));
+  FALLBACK_CATEGORIES.forEach((fallback)=>{
+    if(!known.has(fallback.slug)) categories.push({...fallback,discoveryOnly:true});
+  });
+  return categories;
+}
 
 const PRODUCT_PAGE_SIZE = 24;
 
@@ -127,11 +161,11 @@ function renderCampaignCarousel(banners) {
   const controls=el("campaignControls");
   if(!viewport||!track||!controls) return;
 
-  campaignBanners=banners.filter((banner)=>["general","commercial"].includes(banner.type));
-  if(!campaignBanners.length) {
-    el("home").hidden=true;
-    return;
-  }
+  const configured=(Array.isArray(banners)?banners:[]).filter((banner)=>
+    ["general","commercial"].includes(banner.type)&&
+    typeof banner.image_url==="string"&&banner.image_url.trim()
+  );
+  campaignBanners=configured.length?configured:DEFAULT_CAMPAIGN_BANNERS;
   el("home").hidden=false;
   track.innerHTML=campaignBanners.map((banner,index)=>{
     const image='<img class="market-campaign-image" src="'+escapeHTML(banner.image_url)+'" alt="'+escapeHTML(banner.alt_text||"Gicomm banner")+'" draggable="false">';
@@ -157,11 +191,8 @@ async function loadCampaignBanners() {
     if(result.error) throw result.error;
     renderCampaignCarousel(result.data||[]);
   } catch(error) {
-    console.warn("Gicomm campaign banner service unavailable; showing blank templates:",error);
-    renderCampaignCarousel([
-      {id:"general-template",type:"general",image_url:"/campaign-templates/general.svg",alt_text:"General Gicomm banner"},
-      {id:"commercial-template",type:"commercial",image_url:"/campaign-templates/commercial.svg",alt_text:"Gicomm commercial banner"}
-    ]);
+    console.warn("Gicomm campaign banner service unavailable; showing the built-in feed banners:",error);
+    renderCampaignCarousel(DEFAULT_CAMPAIGN_BANNERS);
   }
 }
 
@@ -317,8 +348,9 @@ async function loadIdentity() {
 }
 
 function categoryVisual(category) {
-  const slug=String(category.slug||"").toLowerCase();
-  return CATEGORY_VISUALS[slug]||CATEGORY_VISUALS["other-digital-services"];
+  const slug=normalizeCategorySlug(category.slug||"");
+  const canonicalSlug=SERVICE_CATEGORY_SLUG_ALIASES[slug]||slug;
+  return CATEGORY_VISUALS[canonicalSlug]||CATEGORY_VISUALS["other-digital-services"];
 }
 
 function renderCategories() {
@@ -341,13 +373,13 @@ function renderCategories() {
       key:"products",
       title:"Digital products",
       description:"Ready-to-use digital goods",
-      categories:state.categories.filter((category)=>!SERVICE_CATEGORY_SLUGS.has(category.slug))
+      categories:state.categories.filter((category)=>!isServiceCategory(category))
     },
     {
       key:"services",
       title:"Digital services",
       description:"Work and expertise delivered online",
-      categories:state.categories.filter((category)=>SERVICE_CATEGORY_SLUGS.has(category.slug))
+      categories:state.categories.filter((category)=>isServiceCategory(category))
     }
   ];
 
@@ -366,7 +398,7 @@ function visibleProducts() {
   const query=normalizeSearch(state.query);
   const items=state.products.filter((product)=>{
     const category=state.categories.find((item)=>item.id===product.category_id);
-    const isService=SERVICE_CATEGORY_SLUGS.has(category?.slug);
+    const isService=isServiceCategory(category)||normalizeSearch(product.type_name)==="digital services";
     const matchesFeed=state.feedMode==="products"?!isService:
       state.feedMode==="services"?isService:true;
     const haystack=normalizeSearch([
@@ -508,7 +540,7 @@ async function loadCatalog() {
   if(productResult.error) throw productResult.error;
 
   const liveCategories=categoryResult.data||[];
-  state.categories=liveCategories.length?liveCategories:FALLBACK_CATEGORIES;
+  state.categories=completeCategoryTaxonomy(liveCategories);
   state.products=productResult.data||[];
 
   const productIds=state.products.map((product)=>product.id);
