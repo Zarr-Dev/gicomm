@@ -332,7 +332,7 @@ test("category browser exposes separate product and service groups without horiz
 
 test("category cards use consistent line icons and show listing counts", () => {
   assert.equal((script.match(/\{icon:'<svg/g) || []).length, 12, "All 12 product and service categories should have an SVG icon");
-  assert.match(script, /const detail=count===1\\?"1 listing":count\\+" listings"/);
+  assert.ok(script.includes('const detail=count===1?"1 listing":count+" listings"'));
   assert.match(experienceCss, /market-category-icon svg\s*\{[^}]*stroke:\s*currentColor/s);
   assert.match(experienceCss, /market-category-copy small\s*\{[^}]*display:\s*block !important/s);
 });
