@@ -3,6 +3,9 @@ import { initMotion } from "../components/interactions.js";
 import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
 import { initSitePreferences } from "../components/i18n.js";
 import "../components/marketplace-dialogs.js";
+import { initCommercePreview } from "../components/commerce-preview.js";
+
+const commercePreview = initCommercePreview();
 
 initSitePreferences();
 initMotion();
@@ -403,13 +406,13 @@ function renderProducts() {
     const href="product.html?id="+encodeURIComponent(product.id);
 
     return '<article class="market-product-card">'+
-      '<a class="market-product-cover" data-cover-product="'+escapeHTML(product.id)+'" href="'+href+'" aria-label="View '+escapeHTML(product.title)+'">'+cover+'</a>'+
+      '<a class="market-product-cover" data-cover-product="'+escapeHTML(product.id)+'" data-preview-product="'+escapeHTML(product.id)+'" href="'+href+'" aria-label="View '+escapeHTML(product.title)+'">'+cover+'</a>'+
       '<div class="market-product-info">'+
         '<div class="market-product-tags"><span>'+escapeHTML(product.type_name||"Digital product")+'</span><span>'+escapeHTML(category)+'</span></div>'+
-        '<h3><a href="'+href+'">'+escapeHTML(product.title)+'</a></h3>'+
+        '<h3><a data-preview-product="'+escapeHTML(product.id)+'" href="'+href+'">'+escapeHTML(product.title)+'</a></h3>'+
         '<p>'+escapeHTML(product.description||"Digital work from a Gicomm creator.")+'</p>'+
         '<div class="market-product-bottom"><span class="market-product-price">'+formatPrice(product.price,product.currency)+'</span>'+
-          '<div class="market-product-actions"><a href="'+href+'">Detail</a>'+
+          '<div class="market-product-actions"><a data-preview-product="'+escapeHTML(product.id)+'" href="'+href+'">Detail</a>'+
           '<button class="market-product-save" type="button" data-save="'+escapeHTML(product.id)+'" aria-label="'+(saved?"Remove from wishlist":"Save to wishlist")+
           '" aria-pressed="'+String(saved)+'" '+(saving?"disabled":"")+'>'+(saving?"…":saved?"♥":"♡")+'</button></div>'+
         '</div>'+
@@ -754,6 +757,13 @@ document.querySelectorAll(".catalog-view-switch [data-view]").forEach((button)=>
 });
 
 el("productGrid").addEventListener("click",(event)=>{
+  const preview=event.target.closest("[data-preview-product]");
+  if(preview) {
+    event.preventDefault();
+    const product=state.products.find((item)=>String(item.id)===String(preview.dataset.previewProduct));
+    if(product) commercePreview.openProductPreview(product);
+    return;
+  }
   const save=event.target.closest("[data-save]");
   if(save) {
     event.preventDefault();
