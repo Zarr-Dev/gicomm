@@ -12,8 +12,10 @@ const COOKIE = "gicomm_session";
 const SESSION_DAYS = 7;
 const MAX_BODY = 1_000_000;
 const MAX_BANNER_UPLOAD = 8 * 1024 * 1024;
+const MAX_MESSAGE_ATTACHMENT = 8 * 1024 * 1024;
 const MEDIA_ROOT = resolve(process.env.GICOMM_MEDIA_DIR || "./data/media");
 const BANNER_MEDIA_DIR = resolve(MEDIA_ROOT,"campaign-banners");
+const MESSAGE_MEDIA_DIR = resolve(MEDIA_ROOT,"messages");
 const GOOGLE_JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs";
 const googleNonceChallenges = new Map();
 let googleJwksCache = { keys: [], expiresAt: 0 };
@@ -257,6 +259,82 @@ function removeBannerMedia(imageUrl) {
   if(!match) return;
   const filePath=resolve(BANNER_MEDIA_DIR,match[1]);
   if(filePath.startsWith(BANNER_MEDIA_DIR+sep)&&existsSync(filePath)) unlinkSync(filePath);
+}
+
+function serveMessageAttachment(req,res,attachmentId) {
+  const viewer=requireUser(currentUser(req));
+  if(!/^[a-f0-9-]{36}$/i.test(attachmentId)) throw new HttpError(404,"Gambar pesan tidak ditemukan.");
+  const attachment=db.prepare("SELECT a.id,a.message_id,a.storage_name,a.mime_type,a.size_bytes,a.view_mode,a.created_at,m.conversation_id,m.sender_id FROM message_attachments a JOIN messages m ON m.id=a.message_id WHERE a.id=?").get(attachmentId);
+  if(!attachment) throw new HttpError(404,"Gambar pesan tidak ditemukan.");
+  getConversationForMember(attachment.conversation_id,viewer.id);
+
+  if(attachment.sender_id!==viewer.id&&(attachment.view_mode==="once"||attachment.view_mode==="twice")) {
+    const limit=attachment.view_mode==="once"?1:2;
+    const count=db.prepare("SELECT view_count FROM message_attachment_views WHERE attachment_id=? AND viewer_id=?")
+      .get(attachment.id,viewer.id)?.view_count||0;
+    if(count>=limit) throw new HttpError(410,"Batas melihat gambar ini sudah habis.","ATTACHMENT_VIEW_EXPIRED");
+    db.prepare("INSERT INTO message_attachment_views (attachment_id,viewer_id,view_count,last_viewed_at) VALUES (?,?,1,?) ON CONFLICT(attachment_id,viewer_id) DO UPDATE SET view_count=message_attachment_views.view_count+1,last_viewed_at=excluded.last_viewed_at")
+      .run(attachment.id,viewer.id,now());
+  }
+
+  const filename=attachment.storage_name;
+  if(!/^[a-f0-9-]{36}\.(jpg|png|webp|avif)$/i.test(filename)) throw new HttpError(404,"Gambar pesan tidak ditemukan.");
+  const filePath=resolve(MESSAGE_MEDIA_DIR,filename);
+  if(!filePath.startsWith(MESSAGE_MEDIA_DIR+sep)||!existsSync(filePath)||!statSync(filePath).isFile()) throw new HttpError(404,"Gambar pesan tidak ditemukan.");
+  const size=statSync(filePath).size;
+  if(size!==attachment.size_bytes) throw new HttpError(410,"File gambar tidak utuh.","ATTACHMENT_CORRUPT");
+  res.writeHead(200,{
+    "Content-Type":attachment.mime_type,
+    "Content-Length":size,
+    "Cache-Control":"private, no-store, max-age=0",
+    "Pragma":"no-cache",
+    "X-Content-Type-Options":"nosniff",
+    "Cross-Origin-Resource-Policy":"same-origin",
+    "Content-Security-Policy":"default-src 'none'; sandbox"
+  });
+  createReadStream(filePath).pipe(res);
+  return true;
+}
+
+async function uploadMessageAttachment(req,res,user,conversationId) {
+  sameOrigin(req);
+  const actor=requireUser(user);
+  rateLimit(req,"message_attachment_upload",12,15*60_000);
+  const conversation=getConversationForMember(conversationId,actor.id);
+  assertMessagePeerAllowed(actor.id,conversation.contact_id);
+  const contentType=String(req.headers["content-type"]||"").split(";")[0].trim().toLowerCase();
+  const extension=imageExtensionFromContentType(contentType);
+  if(!extension) throw new HttpError(415,"Gambar harus JPG, PNG, WebP, atau AVIF.","UNSUPPORTED_ATTACHMENT_TYPE");
+  const viewMode=String(req.headers["x-gicomm-view-mode"]||"full").toLowerCase();
+  if(!["once","twice","spoiler","full"].includes(viewMode)) throw new HttpError(400,"Mode tampilan gambar tidak valid.","INVALID_ATTACHMENT_MODE");
+  const buffer=await readBinaryBody(req,MAX_MESSAGE_ATTACHMENT);
+  if(!imageSignatureMatches(buffer,contentType)) throw new HttpError(415,"Isi file tidak cocok dengan format gambar.","INVALID_ATTACHMENT_IMAGE");
+  mkdirSync(MESSAGE_MEDIA_DIR,{recursive:true});
+  const id=randomUUID();
+  const filename=id+"."+extension;
+  const path=resolve(MESSAGE_MEDIA_DIR,filename);
+  if(!path.startsWith(MESSAGE_MEDIA_DIR+sep)) throw new HttpError(400,"Lokasi file tidak valid.");
+  writeFileSync(path,buffer,{flag:"wx"});
+  const messageId=randomUUID(),created=now();
+  try {
+    db.transaction(()=>{
+      db.prepare("INSERT INTO messages (id,conversation_id,sender_id,body,created_at) VALUES (?,?,?,?,?)")
+        .run(messageId,conversation.id,actor.id,"[Image attachment]",created);
+      db.prepare("INSERT INTO message_attachments (id,message_id,storage_name,mime_type,size_bytes,view_mode,created_at) VALUES (?,?,?,?,?,?,?)")
+        .run(id,messageId,filename,contentType,buffer.length,viewMode,created);
+      db.prepare("UPDATE conversations SET updated_at=? WHERE id=?").run(created,conversation.id);
+      db.prepare("UPDATE conversation_members SET last_read_at=? WHERE conversation_id=? AND user_id=?")
+        .run(created,conversation.id,actor.id);
+    })();
+  } catch(error) {
+    try{unlinkSync(path);}catch{}
+    throw error;
+  }
+  return send(res,201,{data:{
+    id:messageId,conversation_id:conversation.id,sender_id:actor.id,body:"",
+    created_at:created,
+    attachments:[{id,mime_type:contentType,size_bytes:buffer.length,view_mode:viewMode,created_at:created}]
+  }});
 }
 
 function serveCampaignMedia(req,res,filename) {
@@ -987,11 +1065,31 @@ async function api(req,res,url){
     return send(res,created?201:200,{data:{id:conversation.id,contact_id:recipient.id,contact_name:recipient.display_name,contact_role:recipient.role}});
   }
 
+  const attachmentContentMatch=url.pathname.match(/^\/api\/messages\/attachments\/([a-f0-9-]{36})\/content$/i);
+  if(attachmentContentMatch&&req.method==="GET") return serveMessageAttachment(req,res,attachmentContentMatch[1]);
+
+  const attachmentUploadMatch=url.pathname.match(/^\/api\/messages\/conversations\/([a-f0-9-]{36})\/attachments$/i);
+  if(attachmentUploadMatch&&req.method==="POST") return await uploadMessageAttachment(req,res,user,attachmentUploadMatch[1]);
+
   const conversationMessagesMatch=url.pathname.match(/^\/api\/messages\/conversations\/([a-f0-9-]{36})\/messages$/i);
   if(conversationMessagesMatch&&req.method==="GET") {
     const actor=requireUser(user);
     const conversation=getConversationForMember(conversationMessagesMatch[1],actor.id);
     const messages=db.prepare("SELECT id,conversation_id,sender_id,body,created_at,edited_at FROM messages WHERE conversation_id=? ORDER BY created_at DESC,id DESC LIMIT 100").all(conversation.id).reverse();
+    const messageIds=messages.map((message)=>message.id);
+    if(messageIds.length) {
+      const placeholders=messageIds.map(()=>"?").join(",");
+      const attachments=db.prepare("SELECT id,message_id,mime_type,size_bytes,view_mode,created_at FROM message_attachments WHERE message_id IN ("+placeholders+") ORDER BY created_at").all(...messageIds);
+      const grouped=new Map();
+      for(const item of attachments) {
+        if(!grouped.has(item.message_id)) grouped.set(item.message_id,[]);
+        grouped.get(item.message_id).push({id:item.id,mime_type:item.mime_type,size_bytes:item.size_bytes,view_mode:item.view_mode,created_at:item.created_at});
+      }
+      for(const message of messages) {
+        message.attachments=grouped.get(message.id)||[];
+        if(message.attachments.length) message.body="";
+      }
+    }
     db.prepare("UPDATE conversation_members SET last_read_at=? WHERE conversation_id=? AND user_id=?").run(now(),conversation.id,actor.id);
     return send(res,200,{data:messages});
   }
