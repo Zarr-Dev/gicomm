@@ -561,7 +561,7 @@ function normalizeProductAsset(record){
   const sortOrder=Number(record.sort_order??0);
   const safeExternal=/^https:\\/\\/[^\\s]{4,2000}$/i.test(assetPath);
   const safeLocal=/^\\/(?:assets|api\\/media)\\/[a-z0-9_./%-]{1,1900}$/i.test(assetPath);
-  const safeStorage=/^[a-z0-9][a-z0-9_./%-]{0,1900}$/i.test(assetPath)&&!assetPath.includes("..");
+  const safeStorage = /^[a-z0-9][a-z0-9_./%-]{0,1900}$/i.test(assetPath) && !assetPath.includes("..");
   if(!productId||!(safeExternal||safeLocal||safeStorage)) throw new HttpError(400,"Use a valid HTTPS media URL or a safe product storage path.");
   if(!["cover","gallery","video"].includes(kind)) throw new HttpError(400,"Media type must be cover, gallery, or video.");
   if(altText.length>300||!Number.isSafeInteger(sortOrder)||sortOrder<0||sortOrder>30) throw new HttpError(400,"Media description or order is invalid.");
@@ -669,7 +669,7 @@ function enforcePermission(table,action,user) {
   }
   if(table==="product_assets"){
     requireRole(user,["seller","admin"]);
-    if(["insert","delete"].includes(action)) return;
+    if(["insert","update","delete"].includes(action)) return;
   }
   if(ADMIN_TABLES.has(table)&&user?.role==="admin"){
     if(table==="product_revisions"&&action!=="update") throw new HttpError(405,"Aksi moderasi tidak tersedia.");
