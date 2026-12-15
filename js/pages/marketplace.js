@@ -40,6 +40,8 @@ const SERVICE_CATEGORY_SLUGS = new Set([
   "consulting-coaching","other-digital-services"
 ]);
 
+const PRODUCT_PAGE_SIZE = 24;
+
 const state = {
   user:null,
   products:[],
@@ -49,6 +51,8 @@ const state = {
   guestSaved:new Set(),
   saving:new Set(),
   category:"all",
+  feedMode:"all",
+  visibleLimit:PRODUCT_PAGE_SIZE,
   query:"",
   sort:"newest",
   view:"grid",
@@ -242,6 +246,12 @@ function updateViewControls() {
   });
 }
 
+function updateFeedTabs() {
+  document.querySelectorAll("[data-feed-mode]").forEach((button)=>{
+    button.setAttribute("aria-pressed",String(button.dataset.feedMode===state.feedMode));
+  });
+}
+
 async function loadIdentity() {
   try {
     const {data:{user}= {},error}=await platform.auth.getUser();
@@ -342,11 +352,14 @@ function visibleProducts() {
   const query=normalizeSearch(state.query);
   const items=state.products.filter((product)=>{
     const category=state.categories.find((item)=>item.id===product.category_id);
+    const isService=SERVICE_CATEGORY_SLUGS.has(category?.slug);
+    const matchesFeed=state.feedMode==="products"?!isService:
+      state.feedMode==="services"?isService:true;
     const haystack=normalizeSearch([
       product.title,product.slug,product.description,product.type_name,product.seller_name,category?.name
     ].join(" "));
 
-    return (!query||haystack.includes(query))&&
+    return matchesFeed&&(!query||haystack.includes(query))&&
       (state.category==="all"||product.category_id===state.category);
   });
 
@@ -359,47 +372,96 @@ function visibleProducts() {
 
 function renderProducts() {
   const items=visibleProducts();
-  const hasFilters=Boolean(state.query)||state.category!=="all";
+  const visibleItems=items.slice(0,state.visibleLimit);
+  const hasFilters=Boolean(state.query)||state.category!=="all"||state.feedMode!=="all";
   const grid=el("productGrid");
 
   grid.setAttribute("aria-busy","false");
   grid.dataset.view=state.view;
   el("resultText").textContent=state.products.length
-    ?items.length+" of "+state.products.length+" works available"
+    ?"Menampilkan "+visibleItems.length+" dari "+items.length+" karya digital"
     :state.catalogError?"Catalog service unavailable":"Gicomm marketplace";
 
-  grid.innerHTML=items.map((product)=>{
+  grid.innerHTML=visibleItems.map((product)=>{
     const category=state.categories.find((item)=>item.id===product.category_id)?.name||"Digital";
     const cover=product.cover_url
-      ?'<img src="'+escapeHTML(product.cover_url)+'" alt="'+escapeHTML(product.title)+'" loading="lazy">'
-      :'<span aria-hidden="true">G</span>';
+      ?'<img src="'+escapeHTML(product.cover_url)+'" alt="'+escapeHTML(product.title)+'" loading="lazy" decoding="async">'
+      :'<span class="market-product-cover-fallback" aria-hidden="true">G</span>';
     const saved=state.saved.has(product.id);
     const saving=state.saving.has(product.id);
     const href="product.html?id="+encodeURIComponent(product.id);
 
     return '<article class="market-product-card">'+
-      '<a class="market-product-cover" href="'+href+'" aria-label="View '+escapeHTML(product.title)+'">'+cover+'</a>'+
+      '<a class="market-product-cover" data-cover-product="'+escapeHTML(product.id)+'" href="'+href+'" aria-label="View '+escapeHTML(product.title)+'">'+cover+'</a>'+
       '<div class="market-product-info">'+
         '<div class="market-product-tags"><span>'+escapeHTML(product.type_name||"Digital product")+'</span><span>'+escapeHTML(category)+'</span></div>'+
         '<h3><a href="'+href+'">'+escapeHTML(product.title)+'</a></h3>'+
         '<p>'+escapeHTML(product.description||"Digital work from a Gicomm creator.")+'</p>'+
         '<div class="market-product-bottom"><span class="market-product-price">'+formatPrice(product.price,product.currency)+'</span>'+
           '<div class="market-product-actions"><a href="'+href+'">Detail</a>'+
-          '<button type="button" data-save="'+escapeHTML(product.id)+'" aria-label="'+(saved?"Remove from wishlist":"Save to wishlist")+
+          '<button class="market-product-save" type="button" data-save="'+escapeHTML(product.id)+'" aria-label="'+(saved?"Remove from wishlist":"Save to wishlist")+
           '" aria-pressed="'+String(saved)+'" '+(saving?"disabled":"")+'>'+(saving?"…":saved?"♥":"♡")+'</button></div>'+
         '</div>'+
         '<span class="market-product-seller">By '+escapeHTML(product.seller_name||"Gicomm creator")+'</span>'+
       '</div></article>';
   }).join("");
 
+  const loadMoreWrap=el("loadMoreWrap");
+  const remaining=items.length-visibleItems.length;
+  loadMoreWrap.hidden=remaining<=0;
+  el("loadMoreProducts").disabled=false;
+  el("feedRemaining").textContent=remaining>0?remaining+" more listings":"";
   el("emptyState").hidden=state.catalogError||items.length>0||hasFilters;
   el("searchEmpty").hidden=state.catalogError||!hasFilters||items.length>0;
   el("catalogStatus").hidden=!state.catalogError;
   if(state.catalogError) {
     el("emptyState").hidden=true;
     el("searchEmpty").hidden=true;
+    loadMoreWrap.hidden=true;
   }
   updateViewControls();
+  updateFeedTabs();
+  void hydrateVisibleCovers(visibleItems);
+}
+
+async function hydrateVisibleCovers(products) {
+  const pending=products.filter((product)=>product.cover_path&&!product.cover_url&&!product.coverLoading&&!product.coverFailed);
+  if(!pending.length) return;
+  pending.forEach((product)=>{product.coverLoading=true;});
+
+  let cursor=0;
+  const worker=async()=>{
+    while(cursor<pending.length) {
+      const product=pending[cursor++];
+      try {
+        const {data,error}=await platform.storage.from("product-assets").createSignedUrl(product.cover_path,3600);
+        if(error) throw error;
+        product.cover_url=data?.signedUrl||null;
+        const coverLink=[...el("productGrid").querySelectorAll("[data-cover-product]")]
+          .find((node)=>node.dataset.coverProduct===String(product.id));
+        if(coverLink&&product.cover_url) {
+          const image=document.createElement("img");
+          image.src=product.cover_url;
+          image.alt=product.title;
+          image.loading="lazy";
+          image.decoding="async";
+          coverLink.replaceChildren(image);
+        } else if(coverLink) {
+          coverLink.replaceChildren(Object.assign(document.createElement("span"),{
+            className:"market-product-cover-fallback",
+            textContent:"G",
+            ariaHidden:true
+          }));
+        }
+      } catch(error) {
+        product.coverFailed=true;
+        console.warn("A Gicomm product cover could not be loaded:",error);
+      } finally {
+        product.coverLoading=false;
+      }
+    }
+  };
+  await Promise.all(Array.from({length:Math.min(4,pending.length)},()=>worker()));
 }
 
 function showCatalogError(error) {
@@ -448,12 +510,13 @@ async function loadCatalog() {
     ]);
 
     if(!assetResult.error) {
-      const signed=await Promise.all((assetResult.data||[]).map(async(asset)=>{
-        const {data}=await platform.storage.from("product-assets").createSignedUrl(asset.asset_path,3600);
-        return [asset.product_id,data?.signedUrl||null];
-      }));
-      const assetMap=new Map(signed);
-      state.products.forEach((product)=>{product.cover_url=assetMap.get(product.id)||null;});
+      const assetMap=new Map((assetResult.data||[]).map((asset)=>[asset.product_id,asset.asset_path]));
+      state.products.forEach((product)=>{
+        product.cover_path=assetMap.get(product.id)||null;
+        product.cover_url=null;
+        product.coverLoading=false;
+        product.coverFailed=false;
+      });
     }
 
     const sellers=new Map((profileResult.data||[]).map((profile)=>[profile.id,profile.display_name]));
@@ -639,6 +702,7 @@ el("searchForm").addEventListener("submit",(event)=>{
   searchForm.classList.remove("is-expanded","is-submitting");
   void searchForm.offsetWidth;
   searchForm.classList.add("is-submitting");
+  state.visibleLimit=PRODUCT_PAGE_SIZE;
   state.query=normalizeSearch(el("search").value);
   syncSearchControls();
   renderProducts();
@@ -646,6 +710,7 @@ el("searchForm").addEventListener("submit",(event)=>{
 });
 
 el("search").addEventListener("input",(event)=>{
+  state.visibleLimit=PRODUCT_PAGE_SIZE;
   state.query=normalizeSearch(event.target.value);
   syncSearchControls();
   renderProducts();
@@ -653,6 +718,7 @@ el("search").addEventListener("input",(event)=>{
 
 el("clearSearchInput").addEventListener("click",()=>{
   el("search").value="";
+  state.visibleLimit=PRODUCT_PAGE_SIZE;
   state.query="";
   syncSearchControls();
   renderProducts();
@@ -663,12 +729,30 @@ el("categoryList").addEventListener("click",(event)=>{
   const button=event.target.closest("[data-category]");
   if(!button) return;
   state.category=button.dataset.category;
+  state.feedMode="all";
+  state.visibleLimit=PRODUCT_PAGE_SIZE;
   renderCategories();
   renderProducts();
   el("catalog").scrollIntoView({behavior:"smooth",block:"start"});
 });
 
+el("feedTabs").addEventListener("click",(event)=>{
+  const button=event.target.closest("[data-feed-mode]");
+  if(!button) return;
+  state.feedMode=button.dataset.feedMode;
+  state.category="all";
+  state.visibleLimit=PRODUCT_PAGE_SIZE;
+  renderCategories();
+  renderProducts();
+});
+
+el("loadMoreProducts").addEventListener("click",()=>{
+  state.visibleLimit+=PRODUCT_PAGE_SIZE;
+  renderProducts();
+});
+
 el("sort").addEventListener("change",(event)=>{
+  state.visibleLimit=PRODUCT_PAGE_SIZE;
   state.sort=event.target.value;
   renderProducts();
 });
@@ -691,6 +775,8 @@ el("productGrid").addEventListener("click",(event)=>{
 el("clearSearch").addEventListener("click",()=>{
   state.query="";
   state.category="all";
+  state.feedMode="all";
+  state.visibleLimit=PRODUCT_PAGE_SIZE;
   el("search").value="";
   syncSearchControls();
   renderCategories();
@@ -741,6 +827,7 @@ initCampaignCarousel();
 void loadCampaignBanners();
 renderCategories();
 updateViewControls();
+updateFeedTabs();
 initSectionNavigation();
 initScrollHeader();
 
