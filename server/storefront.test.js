@@ -364,6 +364,22 @@ test("messages dialog provides inbox contacts, chat, moderation and safe-link va
   assert.match(experienceCss,/\.marketplace-dialog\.is-expanded\s*\{/);
 });
 
+test("guest wishlist remains usable without an account API and demo inbox is clearly separated", () => {
+  assert.match(marketplaceDialogsScript,/identityUnavailable/);
+  assert.match(marketplaceDialogsScript,/Wishlist guest tersimpan di perangkat ini/);
+  assert.match(marketplaceDialogsScript,/demoStorageKey/);
+  assert.match(marketplaceDialogsScript,/DEMO CHAT/);
+  assert.match(marketplaceDialogsScript,/data-select-demo/);
+});
+
+test("category groups omit the aggregate all-digital-work chip", () => {
+  assert.doesNotMatch(script,/name:"All digital work"/);
+  assert.doesNotMatch(script,/market-category-all/);
+  assert.match(script,/title:"Digital products"/);
+  assert.match(script,/title:"Digital services"/);
+  assert.equal((script.match(/categories\.filter\(\(category\)=>/g)||[]).length >= 2,true);
+});
+
 test("legacy wishlist entry redirects into the unified marketplace dialog", () => {
   assert.match(wishlistHtml,/http-equiv="refresh"/);
   assert.match(wishlistHtml,/index\.html\?panel=wishlist/);
