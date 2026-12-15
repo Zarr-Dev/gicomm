@@ -564,9 +564,15 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
         const mode = attachment.view_mode || "full";
         const label = mode === "once" ? "Open once" : mode === "twice" ? "Open twice" :
           mode === "spoiler" ? "Reveal spoiler" : "Load image";
+        if (mode === "spoiler") {
+          return '<div class="message-attachment message-spoiler" data-attachment-container="' + escapeHTML(attachment.id) + '" data-spoiler-attachment="' + escapeHTML(attachment.id) + '">' +
+            '<button type="button" class="message-attachment-open" data-load-spoiler="' + escapeHTML(attachment.id) + '">' +
+              '<span aria-hidden="true">◉</span><span>Load blurred preview</span><small>Reveal when ready</small>' +
+            '</button></div>';
+        }
         return '<div class="message-attachment" data-attachment-container="' + escapeHTML(attachment.id) + '">' +
           '<button type="button" class="message-attachment-open" data-open-image="' + escapeHTML(attachment.id) + '">' +
-            '<span aria-hidden="true">' + (mode === "spoiler" ? "◉" : "▧") + '</span><span>' + label + '</span><small>' + (mode === "spoiler" ? "Blurred until revealed" : mode === "once" ? "One view" : mode === "twice" ? "Two views" : "Full image") + '</small>' +
+            '<span aria-hidden="true">▧</span><span>' + label + '</span><small>' + (mode === "once" ? "One view" : mode === "twice" ? "Two views" : "Full image") + '</small>' +
           '</button></div>';
       }).join("");
       return '<article class="message-row ' + (mine ? "is-mine" : "is-theirs") + '">' +
@@ -622,6 +628,45 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       container.append(frame, footer);
     } catch (error) {
       container.innerHTML = '<div class="message-attachment-expired">' + escapeHTML(error.message || "Gambar tidak dapat dibuka.") + '</div>';
+    } finally {
+      if (button?.isConnected) button.disabled = false;
+    }
+  }
+
+  async function loadSpoilerPreview(attachmentId, container) {
+    const found = findAttachmentMessage(attachmentId);
+    if (!found || !container) return;
+    const button = container.querySelector("[data-load-spoiler]");
+    if (button) button.disabled = true;
+    try {
+      let imageUrl = "";
+      if (inbox.current?.type === "demo") {
+        imageUrl = found.attachment.demoUrl;
+      } else {
+        const result = await platform.messages.openImage(attachmentId);
+        if (result.error) throw result.error;
+        imageUrl = URL.createObjectURL(result.blob);
+        inbox.imageUrls.set(attachmentId, imageUrl);
+      }
+      if (!imageUrl) throw new Error("Gambar spoiler tidak tersedia.");
+      container.replaceChildren();
+      const frame = document.createElement("div");
+      frame.className = "message-spoiler-frame";
+      const image = document.createElement("img");
+      image.className = "message-spoiler-preview";
+      image.src = imageUrl;
+      image.alt = "Blurred spoiler image";
+      image.decoding = "async";
+      frame.append(image);
+      const reveal = document.createElement("button");
+      reveal.type = "button";
+      reveal.className = "message-spoiler-reveal";
+      reveal.dataset.revealSpoiler = attachmentId;
+      reveal.textContent = "Reveal spoiler";
+      frame.append(reveal);
+      container.append(frame);
+    } catch (error) {
+      container.innerHTML = '<div class="message-attachment-expired">' + escapeHTML(error.message || "Gambar spoiler tidak dapat dimuat.") + '</div>';
     } finally {
       if (button?.isConnected) button.disabled = false;
     }
@@ -1015,6 +1060,16 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     }
     if (target.hasAttribute("data-image-remove")) {
       clearPendingImage();
+      return;
+    }
+    if (target.hasAttribute("data-load-spoiler")) {
+      const container = target.closest("[data-attachment-container]");
+      void loadSpoilerPreview(target.dataset.loadSpoiler, container);
+      return;
+    }
+    if (target.hasAttribute("data-reveal-spoiler")) {
+      target.closest(".message-spoiler-frame")?.classList.add("is-revealed");
+      target.remove();
       return;
     }
     if (target.hasAttribute("data-open-image")) {
