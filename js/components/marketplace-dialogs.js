@@ -562,7 +562,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
                 '<textarea id="messageInput" maxlength="2000" rows="1" placeholder="Tulis pesan…" aria-label="Tulis pesan"></textarea>' +
                 '<button type="submit" class="message-send-button" id="messageSendButton" aria-label="Kirim pesan" title="Kirim pesan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.2 21 12 3.5 3.8 3 10.1l11.2 1.9L3 13.9l.5 6.3Z" /></svg></button>' +
               '</form>' +
-              '<small class="message-character-hint" id="messageCharacterHint">Enter kirim · Shift+Enter baris baru</small>' +
+              '<small class="message-character-hint" id="messageCharacterHint">↵ · Shift+↵ baris baru</small>' +
             '</div>' +
           '</div>' +
         '</section>' +
@@ -740,6 +740,15 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     startInboxPolling(selectionToken);
   }
 
+  function updateComposerControls() {
+    const input = document.getElementById("messageInput");
+    const sendButton = document.getElementById("messageSendButton");
+    if (!sendButton) return;
+    const hasContent = Boolean(String(input?.value || "").trim() || inbox.pendingFile);
+    sendButton.disabled = inbox.sending || !hasContent;
+    sendButton.setAttribute("aria-disabled", String(sendButton.disabled));
+  }
+
   function bindMessageWorkspace() {
     const search = document.getElementById("messageConversationSearch");
     search?.addEventListener("input", () => {
@@ -788,6 +797,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       inbox.pendingFile = file;
       inbox.pendingPreviewUrl = URL.createObjectURL(file);
       renderPendingImagePreview();
+      updateComposerControls();
       setStatus("Gambar siap dikirim.");
     });
 
@@ -819,6 +829,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     }
     const fileInput = document.getElementById("messageImageInput");
     if (fileInput) fileInput.value = "";
+    updateComposerControls();
   }
 
   async function searchMarketplaceContacts(query) {
@@ -973,8 +984,8 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     } finally {
       inbox.sending = false;
       if (sendButton?.isConnected) {
-        sendButton.disabled = false;
         sendButton.removeAttribute("aria-busy");
+        updateComposerControls();
       }
       if (isStillCurrent()) input?.focus({ preventScroll: true });
     }
