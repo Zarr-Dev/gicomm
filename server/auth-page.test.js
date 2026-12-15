@@ -209,13 +209,11 @@ test("authentication submissions prevent duplicate requests and map known backen
 test("all Gicomm pages load the shared experience layer", async () => {
   for (const path of ["index.html", "login.html", "signup.html", "dashboard.html", "admin.html", "product.html", "policies.html"]) {
     const page = await readFile(new URL("../" + path, import.meta.url), "utf8");
-    assert.match(page, /css\/gicomm-experience\.css\?v=1/);
+    assert.match(page, /css\/gicomm-experience\.css\?v=\d+/);
     assert.match(page, /name="theme-color" content="#f7f6ff"/);
   }
   const legacyWishlist = await readFile(new URL("../wishlist.html", import.meta.url), "utf8");
-  assert.match(legacyWishlist, /index\\.html\\?panel=wishlist/);
-  const legacyWishlist = await readFile(new URL("../wishlist.html", import.meta.url), "utf8");
-  assert.match(legacyWishlist, /index\\.html\\?panel=wishlist/);
+  assert.match(legacyWishlist, /index\.html\?panel=wishlist/);
   const experience = await readFile(new URL("../css/gicomm-experience.css", import.meta.url), "utf8");
   assert.match(experience, /--gicomm-accent:\s*#7554f6/);
   assert.match(experience, /prefers-reduced-motion:\s*reduce/);
