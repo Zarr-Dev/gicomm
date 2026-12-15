@@ -173,9 +173,16 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     body.innerHTML = '<div class="dialog-loading"><span class="dialog-spinner" aria-hidden="true"></span><strong>Menyiapkan koleksi kamu</strong><small>Memuat item tersimpan.</small></div>';
     try {
       const local = readGuestWishlist();
-      const identity = await platform.auth.getUser();
-      if (identity.error && !local.items.some((item) => item.snapshot)) throw identity.error;
-      wishlist.user = identity.data?.user || null;
+      let identityUser = null;
+      let identityUnavailable = false;
+      try {
+        const identity = await platform.auth.getUser();
+        identityUser = identity.error ? null : identity.data?.user || null;
+        identityUnavailable = Boolean(identity.error);
+      } catch {
+        identityUnavailable = true;
+      }
+      wishlist.user = identityUser;
       wishlist.guestItems = local.items || [];
       wishlist.guestIds = new Set(wishlist.guestItems.map((item) => item.id));
       if (wishlist.user) {
@@ -234,7 +241,10 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
         }
       }
       renderWishlist();
-      setStatus(wishlist.ids.length + " item tersimpan.");
+      if (wishlist.user) setStatus(wishlist.ids.length + " item tersimpan.");
+      else setStatus(identityUnavailable
+        ? "Mode guest aktif; layanan akun belum tersambung. Koleksi lokal tetap dapat dikelola."
+        : "Wishlist guest tersimpan di perangkat ini.", "warning");
     } catch (error) {
       body.innerHTML = '<div class="dialog-empty"><strong>Wishlist belum dapat dimuat</strong><p>' +
         escapeHTML(error.message || "Periksa koneksi lalu coba kembali.") +
