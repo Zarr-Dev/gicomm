@@ -458,6 +458,81 @@ async function renderSellerApplication() {
   });
 }
 
+function sellerLines(id) {
+  return String($("#"+id)?.value||"").split(/\r?\n/).map((line)=>line.trim()).filter(Boolean);
+}
+function sellerHttpUrl(value,label) {
+  const raw=String(value||"").trim();
+  if(!raw) return "";
+  let parsed;
+  try { parsed=new URL(raw); } catch { throw new Error(label+" must be a valid HTTPS URL."); }
+  if(parsed.protocol!=="https:") throw new Error(label+" must use HTTPS.");
+  return parsed.href;
+}
+async function saveSellerProductMetadata(productId) {
+  const details={
+    product_id:productId,
+    tagline:$("#sellerTagline").value.trim(),
+    highlights:sellerLines("sellerHighlights"),
+    included_files:sellerLines("sellerIncludedFiles").map((line)=>{
+      const match=line.match(/^(.+?)\s+[—–-]\s+(.+)$/);
+      return match?{name:match[1].trim(),detail:match[2].trim()}:{name:line,detail:""};
+    }),
+    requirements:sellerLines("sellerRequirements"),
+    compatibility:sellerLines("sellerCompatibility"),
+    languages:sellerLines("sellerLanguages"),
+    license_type:$("#sellerLicense").value.trim()||"Personal use",
+    version_label:$("#sellerVersion").value.trim(),
+    update_policy:$("#sellerUpdatePolicy").value.trim(),
+    support_policy:$("#sellerSupportPolicy").value.trim(),
+  };
+  const detailResult=await platform.from("product_details").insert(details);
+  if(detailResult.error) throw detailResult.error;
+
+  const cover=sellerHttpUrl($("#sellerCoverUrl").value,"Cover image URL");
+  const gallery=sellerLines("sellerGalleryUrls").map((url)=>sellerHttpUrl(url,"Gallery image URL"));
+  const video=sellerHttpUrl($("#sellerVideoUrl").value,"Video preview URL");
+  const assets=[];
+  if(cover) assets.push({product_id:productId,asset_path:cover,asset_kind:"cover",alt_text:"Product cover",sort_order:0});
+  gallery.forEach((url,index)=>assets.push({product_id:productId,asset_path:url,asset_kind:"gallery",alt_text:"Product gallery image "+(index+1),sort_order:index+1}));
+  if(video) assets.push({product_id:productId,asset_path:video,asset_kind:"video",alt_text:"Product video preview",sort_order:assets.length+1});
+  const removeResult=await platform.from("product_assets").delete().eq("product_id",productId);
+  if(removeResult.error) throw removeResult.error;
+  for(const asset of assets) {
+    const result=await platform.from("product_assets").insert(asset);
+    if(result.error) throw result.error;
+  }
+}
+async function loadSellerProductMetadata(productId) {
+  const [detailsResult,assetsResult]=await Promise.all([
+    platform.from("product_details").select("tagline,highlights_json,included_files_json,requirements_json,compatibility_json,languages_json,license_type,version_label,update_policy,support_policy")
+      .eq("product_id",productId).maybeSingle(),
+    platform.from("product_assets").select("asset_path,asset_kind,sort_order").eq("product_id",productId).order("sort_order",{ascending:true}),
+  ]);
+  if(detailsResult.error) throw detailsResult.error;
+  if(assetsResult.error) throw assetsResult.error;
+  const details=detailsResult.data||{};
+  const parse=(value)=>{
+    if(!value) return [];
+    try { const result=JSON.parse(value); return Array.isArray(result)?result:[]; }
+    catch { return []; }
+  };
+  $("#sellerTagline").value=details.tagline||"";
+  $("#sellerHighlights").value=parse(details.highlights_json).join("\n");
+  $("#sellerIncludedFiles").value=parse(details.included_files_json).map((file)=>file.detail?file.name+" — "+file.detail:file.name).join("\n");
+  $("#sellerRequirements").value=parse(details.requirements_json).join("\n");
+  $("#sellerCompatibility").value=parse(details.compatibility_json).join("\n");
+  $("#sellerLanguages").value=parse(details.languages_json).join("\n");
+  $("#sellerLicense").value=details.license_type||"Personal use";
+  $("#sellerVersion").value=details.version_label||"";
+  $("#sellerUpdatePolicy").value=details.update_policy||"";
+  $("#sellerSupportPolicy").value=details.support_policy||"";
+  const assets=assetsResult.data||[];
+  $("#sellerCoverUrl").value=assets.find((asset)=>asset.asset_kind==="cover")?.asset_path||"";
+  $("#sellerGalleryUrls").value=assets.filter((asset)=>asset.asset_kind==="gallery").map((asset)=>asset.asset_path).join("\n");
+  $("#sellerVideoUrl").value=assets.find((asset)=>asset.asset_kind==="video")?.asset_path||"";
+}
+
 async function renderSellerWorkspace() {
   if (role !== "seller") {
     await renderSellerApplication();
@@ -498,7 +573,24 @@ async function renderSellerWorkspace() {
       "<label>Category<select id='sellerCategory' name='category' required>"+categoryOptions+"</select></label></div>"+
       "<label>Description<textarea id='sellerDescription' name='description' maxlength='3000' rows='3' placeholder='Describe the contents, format, and benefits'></textarea></label>"+
       "<label>Price (IDR)<input id='sellerPrice' name='price' type='number' min='0' step='1000' required value='0'></label>"+
-      "<div class='seller-form-actions'><button type='submit' class='primary' id='sellerSaveButton'>Save draft</button><button type='button' class='secondary' id='sellerCancelEdit' hidden>Cancel edit</button><small>File uploads and payments are not enabled yet.</small></div>"+
+      "<details class='seller-listing-template' open>"+
+        "<summary>Product details for buyers <small>Complete the listing template</small></summary>"+
+        "<p class='seller-listing-template-help'>Add enough information for buyers to understand the digital item before purchase. Save as a draft and preview the product page.</p>"+
+        "<label>Short tagline<input id='sellerTagline' maxlength='240' placeholder='A short benefit-focused description'></label>"+
+        "<div class='seller-form-row'><label>Version<input id='sellerVersion' maxlength='60' placeholder='Example: 1.0.0'></label><label>License type<input id='sellerLicense' maxlength='100' value='Personal use' placeholder='Personal / commercial use'></label></div>"+
+        "<label>Key highlights<textarea id='sellerHighlights' rows='3' placeholder='One highlight per line'></textarea><small>Use clear, specific benefits. Avoid unsupported claims.</small></label>"+
+        "<label>Included files<textarea id='sellerIncludedFiles' rows='3' placeholder='File name — format or size'></textarea><small>One file per line. Example: Source.fig — Figma, 18 MB</small></label>"+
+        "<div class='seller-form-row'><label>System requirements<textarea id='sellerRequirements' rows='3' placeholder='One requirement per line'></textarea></label><label>Compatibility<textarea id='sellerCompatibility' rows='3' placeholder='One platform or app per line'></textarea></label></div>"+
+        "<label>Supported languages<textarea id='sellerLanguages' rows='2' placeholder='One language per line'></textarea></label>"+
+        "<label>Update policy<textarea id='sellerUpdatePolicy' rows='2' maxlength='1000' placeholder='Explain how updates are provided'></textarea></label>"+
+        "<label>Support policy<textarea id='sellerSupportPolicy' rows='2' maxlength='1000' placeholder='Explain what buyers can expect from creator support'></textarea></label>"+
+        "<div class='seller-template-media'><strong>Product media</strong><p>Use secure, public HTTPS links for artwork and video previews. Direct file uploads and digital downloads will be connected later.</p>"+
+          "<label>Cover image URL (HTTPS)<input id='sellerCoverUrl' type='url' maxlength='2000' placeholder='https://…'></label>"+
+          "<label>Gallery image URLs<textarea id='sellerGalleryUrls' rows='3' placeholder='One HTTPS image URL per line'></textarea></label>"+
+          "<label>Video preview URL (HTTPS, optional)<input id='sellerVideoUrl' type='url' maxlength='2000' placeholder='https://…'></label>"+
+        "</div>"+
+      "</details>"+
+      "<div class='seller-form-actions'><button type='submit' class='primary' id='sellerSaveButton'>Save draft</button><button type='button' class='secondary' id='sellerCancelEdit' hidden>Cancel edit</button><small>Drafts are private until approved and published. Payment and download delivery are not active yet.</small></div>"+
     "</form>"+
     "<div class='seller-list-heading'><h3>My products</h3><span>"+sellerListings.length+" listings</span></div>"+
     "<div class='seller-product-list'>"+
@@ -554,29 +646,29 @@ async function submitSellerProduct(event) {
     return;
   }
   const payload={
-    product_type_id:typeId,
-    category_id:categoryId,
-    title,
+    product_type_id:typeId,category_id:categoryId,title,
     slug:title.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""),
-    description,
-    price,
-    currency:"IDR",
+    description,price,currency:"IDR",
   };
   const button=$("#sellerSaveButton");
   button.disabled=true;
   try {
-    let result;
+    let productId=editingProductId;
     if(editingProductId) {
-      result=await platform.from("products").update(payload)
+      const result=await platform.from("products").update(payload)
         .eq("id",editingProductId).eq("seller_id",user.id).eq("status","draft");
+      if(result.error) throw result.error;
     } else {
-      result=await platform.from("products").insert({...payload,seller_id:user.id,status:"draft"})
+      const result=await platform.from("products").insert({...payload,seller_id:user.id,status:"draft"})
         .select("id").single();
+      if(result.error) throw result.error;
+      productId=result.data?.id;
     }
-    if(result.error) throw result.error;
+    if(!productId) throw new Error("The draft was saved without a product ID. Please reload your Seller Studio.");
+    await saveSellerProductMetadata(productId);
     await renderSellerWorkspace();
   } catch(error) {
-    window.alert(error.message||"Listing could not be saved.");
+    window.alert(error.message||"The product draft could not be saved.");
   } finally {
     if(button.isConnected) button.disabled=false;
   }
@@ -602,6 +694,11 @@ activities.addEventListener("click",async(event)=>{
     $("#sellerFormTitle").textContent="Edit product draft";
     $("#sellerSaveButton").textContent="Save changes";
     $("#sellerCancelEdit").hidden=false;
+    try {
+      await loadSellerProductMetadata(product.id);
+    } catch(error) {
+      window.alert(error.message||"Some product details could not be loaded.");
+    }
     $("#sellerProductForm").scrollIntoView({behavior:"smooth",block:"start"});
     return;
   }
