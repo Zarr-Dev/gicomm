@@ -5131,3 +5131,49 @@ body.dark .message-contact-row:hover {
   cursor: pointer;
 }
 .message-retry-button:hover { border-color: var(--gicomm-accent); }
+
+
+/* Signup workspace: wider reading canvas and optional assistant actions. */
+body.auth-signup-workspace .signup-workspace-shell {
+  width: min(calc(100% - 56px), 1180px);
+}
+body.auth-signup-workspace .signup-workspace-grid > .signup-chat {
+  width: min(100%, 1120px);
+}
+body.auth-signup-workspace .signup-workspace-grid .signup-chat-transcript {
+  min-height: 112px;
+  max-height: 250px !important;
+  padding: 16px clamp(15px, 2.4vw, 25px);
+}
+body.auth-signup-workspace .signup-workspace-grid .signup-step-card {
+  padding: 20px clamp(17px, 2.8vw, 30px) 24px;
+}
+.signup-skip {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--gicomm-line, #e6e1ef);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted, #777188);
+  font: 700 10px/1 Inter, sans-serif;
+  cursor: pointer;
+}
+.signup-skip:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--gicomm-accent, #7554f6) 32%, var(--gicomm-line, #e6e1ef));
+  color: var(--gicomm-accent-strong, #5d3de0);
+}
+body.dark.auth-signup-workspace .signup-skip {
+  border-color: #46405d;
+  color: #c2bdd3;
+}
+@media (max-width: 760px) {
+  body.auth-signup-workspace .signup-workspace-shell {
+    width: min(calc(100% - 24px), 640px);
+  }
+  body.auth-signup-workspace .signup-workspace-grid .signup-chat-transcript {
+    min-height: 76px;
+    max-height: 150px !important;
+    padding: 10px;
+  }
+  .signup-skip { min-height: 38px; padding-inline: 9px; }
+}
