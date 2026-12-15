@@ -113,7 +113,7 @@ test("storefront provides a safe-area-aware bottom navigation on narrow screens"
   const storefrontCss = await readFile(new URL("../css/storefront-refinement.css", import.meta.url), "utf8");
   assert.match(storefront, /<nav class="market-mobile-nav" aria-label="Mobile navigation">/);
   assert.match(storefront, /href="#catalog"/);
-  assert.match(storefront, /href="wishlist\.html"/);
+  assert.match(storefront, /data-open-wishlist/);
   assert.match(storefrontCss, /\.market-mobile-nav\s*\{[^}]*position:\s*fixed/s);
   assert.match(storefrontCss, /env\(safe-area-inset-bottom\)/);
   assert.match(storefrontCss, /@media\s*\(max-width:\s*760px\)/);
@@ -212,6 +212,8 @@ test("all Gicomm pages load the shared experience layer", async () => {
     assert.match(page, /css\/gicomm-experience\.css\?v=1/);
     assert.match(page, /name="theme-color" content="#f7f6ff"/);
   }
+  const legacyWishlist = await readFile(new URL("../wishlist.html", import.meta.url), "utf8");
+  assert.match(legacyWishlist, /index\\.html\\?panel=wishlist/);
   const legacyWishlist = await readFile(new URL("../wishlist.html", import.meta.url), "utf8");
   assert.match(legacyWishlist, /index\\.html\\?panel=wishlist/);
   const experience = await readFile(new URL("../css/gicomm-experience.css", import.meta.url), "utf8");
