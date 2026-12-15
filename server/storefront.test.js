@@ -135,8 +135,8 @@ test("storefront header keeps a lightweight divider and card surfaces", () => {
   assert.match(storefrontCss, /\.market-header-marketplace\.is-compact\s*\{[^}]*backdrop-filter:\s*saturate\(125%\) blur\(9px\)/s);
   assert.match(storefrontCss, /position:\s*sticky/);
   assert.match(script, /function initScrollHeader\(\)/);
-  assert.match(script, /header\.classList\.add\("is-compact"\)/);
-  assert.match(script, /header\.classList\.remove\("is-compact"\)/);
+  assert.match(script, /header\.classList\.toggle\("is-compact",window\.scrollY>72\)/);
+  assert.doesNotMatch(script, /currentY>previousY\+4/);
   assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*border:\s*0/s);
   assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*background:\s*var\(--market-card\)/s);
 });
