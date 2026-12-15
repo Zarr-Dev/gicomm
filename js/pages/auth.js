@@ -1,6 +1,6 @@
 import { platform } from "../core/platform.js";
 import { initMotion } from "../components/interactions.js";
-import { initSitePreferences } from "../components/i18n.js";
+import { initSitePreferences, getCurrentLanguage, translate } from "../components/i18n.js";
 initSitePreferences();
 const dedicatedSignupPage = document.body.dataset.authPage === "signup";
 if (!dedicatedSignupPage) initMotion();
@@ -438,8 +438,9 @@ async function submitSignup() {
     if (error) throw error;
     if (data.session) {
       if (data.demo) {
-        addSignupChatMessage("Your demo account has been saved in this browser only. You can sign out and use the same email or username and password to sign in again.", "bot");
-        showMessage("Demo account created on this browser. It is saved locally and will not sync to other devices.", "success");
+        addSignupChatMessage(translate("Your demo account is ready. Sign in later with the same email or username and password.", getCurrentLanguage()), "bot");
+        addSignupChatMessage(translate("Your demo account is saved only in this browser. It will not sync to other devices.", getCurrentLanguage()), "bot");
+        showMessage(translate("Your demo account is ready. Sign in later with the same email or username and password.", getCurrentLanguage()), "success");
       } else {
         addSignupChatMessage(`You’re in, ${displayNameInput.value.trim()}! Your Gicomm journey starts now.`, "bot");
         showMessage("Your Gicomm account has been created.", "success");
