@@ -5,6 +5,8 @@ import {
   readGuestWishlist,
   removeGuestProduct,
 } from "./wishlist.js";
+import { getCurrentLanguage, translate } from "./i18n.js";
+import { browserTranslationAvailable, translateIncomingMessage } from "./chat-translation.js";
 
 const dialog = document.getElementById("marketplaceDialog");
 const body = document.getElementById("marketplaceDialogBody");
@@ -68,6 +70,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     categories: new Map(),
     types: new Map(),
     filter: "all",
+    sort: "newest",
     query: "",
     selectedId: null,
     loading: false,
@@ -93,6 +96,11 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     demoImageUrls: new Set(),
     selectionSequence: 0,
     drafts: new Map(),
+    pinnedIds: new Set(),
+    pinnedStorageKey: "gicomm.pinned-messages.v1:guest",
+    threadQuery: "",
+    translations: new Map(),
+    hiddenTranslations: new Set(),
   };
 
   const escapeHTML = (value = "") => String(value).replace(/[&<>"']/g, (character) => ({
