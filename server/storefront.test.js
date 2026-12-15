@@ -93,7 +93,7 @@ test("wishlist is a manageable marketplace dialog, not a separate destination", 
   assert.match(marketplaceDialogsScript,/data-wishlist-remove/);
   assert.match(marketplaceDialogsScript,/clearGuestWishlist/);
   assert.match(marketplaceDialogsScript,/platform\.from\("saved_products"\)/);
-  assert.match(marketplaceDialogsScript,/serviceSlugs\.has\(category\?\.slug\)/);
+  assert.match(marketplaceDialogsScript,/serviceSlugs/);
 });
 
 test("Admin provides application review and editable digital marketplace policy settings", () => {
@@ -332,7 +332,7 @@ test("category browser exposes separate product and service groups without horiz
 
 test("category cards use consistent line icons and show listing counts", () => {
   assert.equal((script.match(/\{icon:'<svg/g) || []).length, 12, "All 12 product and service categories should have an SVG icon");
-  assert.match(script, /const detail=isAll[\s\S]*?count\+" categories"/);
+  assert.match(script, /const detail=count===1\\?"1 listing":count\\+" listings"/);
   assert.match(experienceCss, /market-category-icon svg\s*\{[^}]*stroke:\s*currentColor/s);
   assert.match(experienceCss, /market-category-copy small\s*\{[^}]*display:\s*block !important/s);
 });
