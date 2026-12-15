@@ -87,6 +87,8 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     pendingFile: null,
     pendingPreviewUrl: null,
     imageUrls: new Map(),
+    demoImageUrls: new Set(),
+    selectionSequence: 0,
   };
 
   const escapeHTML = (value = "") => String(value).replace(/[&<>"']/g, (character) => ({
@@ -115,6 +117,16 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     status.textContent = String(message || "");
     status.dataset.kind = kind;
     status.hidden = !message;
+  }
+
+  function animateDialogContent(element) {
+    if (!element || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
+        typeof element.animate !== "function") return;
+    const animation = element.animate(
+      [{ opacity: 0, transform: "translateY(7px)" }, { opacity: 1, transform: "translateY(0)" }],
+      { duration: 180, easing: "cubic-bezier(.2,.72,.2,1)" },
+    );
+    animation.addEventListener("finish", () => animation.cancel(), { once: true });
   }
 
   function setDialogMode(mode) {
@@ -146,10 +158,12 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     }
     if (dialog.dataset.mode === "wishlist") renderWishlist();
     if (dialog.dataset.mode === "messages") renderConversationList();
+    animateDialogContent(body);
   }
 
   function openDialog(mode) {
     stopInboxPolling();
+    inbox.selectionSequence += 1;
     inbox.expanded = false;
     inbox.current = null;
     setDialogMode(mode);
@@ -168,6 +182,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
 
   function closeDialog() {
     stopInboxPolling();
+    inbox.selectionSequence += 1;
     inbox.expanded = false;
     if (dialog.open) dialog.close();
     dialog.classList.remove("is-expanded");
@@ -503,35 +518,35 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
           '<div class="message-find-people">' +
             '<div><strong>Find people</strong><small>Mulai percakapan dengan anggota Gicomm.</small></div>' +
             (inbox.user
-              ? '<div class="message-find-form"><input id="messageContactSearch" type="search" placeholder="Nama atau username"><button type="button" id="messageFindContacts" aria-label="Search contacts">⌕</button></div><div class="message-contact-results" id="messageContactResults"></div>'
+              ? '<div class="message-find-form"><input id="messageContactSearch" type="search" placeholder="Nama atau username"><button type="button" id="messageFindContacts" aria-label="Search contacts" title="Cari anggota">⌕</button></div><div class="message-contact-results" id="messageContactResults"></div>'
               : '<a href="login.html">Sign in untuk mencari anggota ↗</a>') +
           '</div>' +
         '</aside>' +
         '<section class="message-chat-panel" aria-label="Message conversation">' +
           '<div class="message-chat-empty" id="messageChatEmpty"><span aria-hidden="true">✉</span><strong>Percakapan ada di satu tempat</strong><p>Pilih kontak untuk membuka ruang chat. Kontak demo bisa digunakan untuk mencoba antarmuka.</p></div>' +
           '<div class="message-thread" id="messageThread" hidden>' +
-            '<header class="message-thread-head"><div class="message-thread-person"><span class="message-thread-avatar" id="messagePeerAvatar">G</span><div><strong id="messagePeerName">Contact</strong><small id="messagePeerRole">Marketplace member</small></div></div>' +
-            '<div class="message-thread-actions" id="messageThreadActions"></div></header>' +
+            '<header class="message-thread-head">' +
+              '<button type="button" class="message-back-button" data-message-back aria-label="Kembali ke daftar percakapan" title="Kembali ke inbox">←</button>' +
+              '<div class="message-thread-person"><span class="message-thread-avatar" id="messagePeerAvatar">G</span><div><strong id="messagePeerName">Contact</strong><small id="messagePeerRole">Marketplace member</small></div></div>' +
+              '<div class="message-thread-actions" id="messageThreadActions"></div>' +
+            '</header>' +
             '<div class="message-feed" id="messageFeed" role="log" aria-live="polite" aria-relevant="additions text"></div>' +
             '<div class="message-composer-wrap" id="messageComposerWrap">' +
-              '<p class="message-link-policy">Tautan HTTPS publik diperbolehkan. Skema berbahaya, URL lokal, dan pemendek tautan diblokir. Gambar dimuat saat dibuka; batas 1x/2x tidak mencegah tangkapan layar.</p>' +
               '<div class="message-image-preview" id="messageImagePreview" hidden></div>' +
               '<form class="message-composer" id="messageComposer">' +
-                '<label class="message-image-button" for="messageImageInput" title="Attach image" aria-label="Attach image">＋</label>' +
+                '<button type="button" class="message-image-button" id="messageAttachButton" aria-label="Lampirkan gambar" title="Lampirkan gambar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5 12 20a5 5 0 0 1-7.1-7.1L14.8 3a3.5 3.5 0 0 1 5 5L9.9 17.9a2 2 0 0 1-2.8-2.8l8.5-8.5" /></svg></button>' +
                 '<input id="messageImageInput" type="file" accept="image/jpeg,image/png,image/webp,image/avif" hidden>' +
-                '<select id="messageImageMode" aria-label="Image viewing mode" title="Image viewing mode">' +
-                  '<option value="full">Full</option><option value="once">1× view</option><option value="twice">2× view</option><option value="spoiler">Spoiler blur</option>' +
-                '</select>' +
-                '<textarea id="messageInput" maxlength="2000" rows="2" placeholder="Tulis pesan… (Enter untuk kirim)" aria-label="Write a message"></textarea>' +
-                '<button type="submit" id="messageSendButton">Send <span aria-hidden="true">↗</span></button>' +
+                '<textarea id="messageInput" maxlength="2000" rows="1" placeholder="Tulis pesan…" aria-label="Tulis pesan"></textarea>' +
+                '<button type="submit" class="message-send-button" id="messageSendButton" aria-label="Kirim pesan" title="Kirim pesan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.2 21 12 3.5 3.8 3 10.1l11.2 1.9L3 13.9l.5 6.3Z" /></svg></button>' +
               '</form>' +
-              '<small class="message-character-hint" id="messageCharacterHint">0 / 2,000 · Enter kirim · Shift+Enter baris baru</small>' +
+              '<small class="message-character-hint" id="messageCharacterHint">Enter kirim · Shift+Enter baris baru</small>' +
             '</div>' +
           '</div>' +
         '</section>' +
       '</div>';
     renderConversationList();
     bindMessageWorkspace();
+    animateDialogContent(body);
   }
 
   function findAttachmentMessage(attachmentId) {
@@ -551,6 +566,8 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     if (!feed) return;
     const current = inbox.current;
     const messages = current?.type === "demo" ? inbox.current.demoMessages : inbox.messages;
+    const previousTop = feed.scrollTop;
+    const wasNearBottom = feed.scrollHeight - feed.clientHeight - previousTop < 72;
     if (!messages?.length) {
       feed.innerHTML = '<div class="message-feed-empty">Belum ada pesan. Mulai percakapan dengan menyapa kontak ini.</div>';
       return;
@@ -560,43 +577,32 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       const report = current.type === "real" && !mine
         ? '<button type="button" class="message-report-button" data-report-message="' + escapeHTML(message.id) + '">Report</button>' : "";
       const attachments = message.attachments || (message.attachment ? [message.attachment] : []);
-      const attachmentMarkup = attachments.map((attachment) => {
-        const mode = attachment.view_mode || "full";
-        const label = mode === "once" ? "Open once" : mode === "twice" ? "Open twice" :
-          mode === "spoiler" ? "Reveal spoiler" : "Load image";
-        if (mode === "spoiler") {
-          return '<div class="message-attachment message-spoiler" data-attachment-container="' + escapeHTML(attachment.id) + '" data-spoiler-attachment="' + escapeHTML(attachment.id) + '">' +
-            '<button type="button" class="message-attachment-open" data-load-spoiler="' + escapeHTML(attachment.id) + '">' +
-              '<span aria-hidden="true">◉</span><span>Load blurred preview</span><small>Reveal when ready</small>' +
-            '</button></div>';
-        }
-        return '<div class="message-attachment" data-attachment-container="' + escapeHTML(attachment.id) + '">' +
-          '<button type="button" class="message-attachment-open" data-open-image="' + escapeHTML(attachment.id) + '">' +
-            '<span aria-hidden="true">▧</span><span>' + label + '</span><small>' + (mode === "once" ? "One view" : mode === "twice" ? "Two views" : "Full image") + '</small>' +
-          '</button></div>';
-      }).join("");
+      const attachmentMarkup = attachments.map((attachment) =>
+        '<div class="message-attachment" data-attachment-container="' + escapeHTML(attachment.id) + '">' +
+          '<button type="button" class="message-attachment-open" data-open-image="' + escapeHTML(attachment.id) + '" aria-label="Buka gambar" title="Buka gambar">' +
+            '<span aria-hidden="true">▧</span><span>Lihat gambar</span><small>Image attachment</small>' +
+          '</button></div>'
+      ).join("");
       return '<article class="message-row ' + (mine ? "is-mine" : "is-theirs") + '">' +
         '<div class="message-bubble">' + (message.body ? '<p>' + escapeHTML(message.body) + '</p>' : '') +
           attachmentMarkup +
           '<div class="message-bubble-meta"><time>' + escapeHTML(formatTime(message.created_at)) + '</time>' +
           (message.edited_at ? '<span>edited</span>' : '') + report + '</div></div></article>';
     }).join("");
-    feed.scrollTop = feed.scrollHeight;
+    if (wasNearBottom) feed.scrollTop = feed.scrollHeight;
+    else feed.scrollTop = previousTop;
   }
 
   async function openMessageImage(attachmentId, container) {
     const found = findAttachmentMessage(attachmentId);
-    if (!found || !container) return;
+    if (!found || !container || container.dataset.loading === "true") return;
     const { attachment } = found;
     const button = container.querySelector("[data-open-image]");
+    container.dataset.loading = "true";
     if (button) button.disabled = true;
     try {
       let imageUrl = "";
       if (inbox.current?.type === "demo") {
-        const maximum = attachment.view_mode === "once" ? 1 : attachment.view_mode === "twice" ? 2 : Infinity;
-        attachment.viewCount = Number(attachment.viewCount || 0);
-        if (attachment.viewCount >= maximum) throw new Error("Batas melihat gambar ini sudah habis.");
-        attachment.viewCount += 1;
         imageUrl = attachment.demoUrl;
       } else {
         const result = await platform.messages.openImage(attachment.id);
@@ -607,67 +613,29 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       if (!imageUrl) throw new Error("Gambar tidak tersedia.");
       container.replaceChildren();
       const frame = document.createElement("div");
-      frame.className = "message-attachment-frame" + (attachment.view_mode === "spoiler" ? " is-spoiler-revealed" : "");
+      frame.className = "message-attachment-frame";
       const image = document.createElement("img");
       image.src = imageUrl;
-      image.alt = "Image attachment";
+      image.alt = "Lampiran gambar";
       image.decoding = "async";
       image.loading = "eager";
       frame.append(image);
       const footer = document.createElement("div");
       footer.className = "message-attachment-frame-actions";
-      const viewLabel = attachment.view_mode === "once" ? "1× view" : attachment.view_mode === "twice" ? "2× view" :
-        attachment.view_mode === "spoiler" ? "Spoiler revealed" : "Full image";
       const info = document.createElement("small");
-      info.textContent = viewLabel;
+      info.textContent = "Gambar";
       const close = document.createElement("button");
       close.type = "button";
       close.dataset.closeImage = attachment.id;
-      close.textContent = "Close image";
+      close.textContent = "×";
+      close.setAttribute("aria-label", "Tutup gambar");
+      close.title = "Tutup gambar";
       footer.append(info, close);
       container.append(frame, footer);
     } catch (error) {
       container.innerHTML = '<div class="message-attachment-expired">' + escapeHTML(error.message || "Gambar tidak dapat dibuka.") + '</div>';
     } finally {
-      if (button?.isConnected) button.disabled = false;
-    }
-  }
-
-  async function loadSpoilerPreview(attachmentId, container) {
-    const found = findAttachmentMessage(attachmentId);
-    if (!found || !container) return;
-    const button = container.querySelector("[data-load-spoiler]");
-    if (button) button.disabled = true;
-    try {
-      let imageUrl = "";
-      if (inbox.current?.type === "demo") {
-        imageUrl = found.attachment.demoUrl;
-      } else {
-        const result = await platform.messages.openImage(attachmentId);
-        if (result.error) throw result.error;
-        imageUrl = URL.createObjectURL(result.blob);
-        inbox.imageUrls.set(attachmentId, imageUrl);
-      }
-      if (!imageUrl) throw new Error("Gambar spoiler tidak tersedia.");
-      container.replaceChildren();
-      const frame = document.createElement("div");
-      frame.className = "message-spoiler-frame";
-      const image = document.createElement("img");
-      image.className = "message-spoiler-preview";
-      image.src = imageUrl;
-      image.alt = "Blurred spoiler image";
-      image.decoding = "async";
-      frame.append(image);
-      const reveal = document.createElement("button");
-      reveal.type = "button";
-      reveal.className = "message-spoiler-reveal";
-      reveal.dataset.revealSpoiler = attachmentId;
-      reveal.textContent = "Reveal spoiler";
-      frame.append(reveal);
-      container.append(frame);
-    } catch (error) {
-      container.innerHTML = '<div class="message-attachment-expired">' + escapeHTML(error.message || "Gambar spoiler tidak dapat dimuat.") + '</div>';
-    } finally {
+      delete container.dataset.loading;
       if (button?.isConnected) button.disabled = false;
     }
   }
@@ -680,17 +648,22 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     }
     const found = findAttachmentMessage(attachmentId);
     if (!found || !container) return;
-    const mode = found.attachment.view_mode || "full";
-    const label = mode === "once" ? "Open once" : mode === "twice" ? "Open twice" :
-      mode === "spoiler" ? "Reveal spoiler" : "Load image";
-    container.innerHTML = '<button type="button" class="message-attachment-open" data-open-image="' + escapeHTML(attachmentId) + '">' +
-      '<span aria-hidden="true">' + (mode === "spoiler" ? "◉" : "▧") + '</span><span>' + label + '</span><small>' +
-      (mode === "spoiler" ? "Blurred until revealed" : mode === "once" ? "One view" : mode === "twice" ? "Two views" : "Full image") +
-      '</small></button>';
+    container.innerHTML =
+      '<button type="button" class="message-attachment-open" data-open-image="' + escapeHTML(attachmentId) + '" aria-label="Buka gambar" title="Buka gambar">' +
+        '<span aria-hidden="true">▧</span><span>Lihat gambar</span><small>Image attachment</small>' +
+      '</button>';
   }
 
   async function selectConversation(selection) {
+    if (inbox.sending) {
+      setStatus("Pesan sedang dikirim. Tunggu hingga proses selesai.", "warning");
+      return;
+    }
+    if (inbox.current?.id === selection.id && inbox.current?.type === selection.type) return;
+    const selectionToken = ++inbox.selectionSequence;
     stopInboxPolling();
+    for (const url of inbox.imageUrls.values()) URL.revokeObjectURL(url);
+    inbox.imageUrls.clear();
     inbox.current = selection;
     inbox.messages = [];
     const thread = document.getElementById("messageThread");
@@ -705,8 +678,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       contact = inbox.demos.find((item) => item.id === selection.id);
       if (!contact) return;
       inbox.current = { type: "demo", id: contact.id, demoMessages: contact.messages };
-      const actions = document.getElementById("messageThreadActions");
-      actions.innerHTML = '<span class="message-demo-pill">DEMO CHAT</span>';
+      document.getElementById("messageThreadActions").innerHTML = '<span class="message-demo-pill">DEMO CHAT</span>';
       document.getElementById("messagePeerRole").textContent = contact.role + " · Demo account";
       document.getElementById("messageComposerWrap").hidden = false;
       inbox.messages = [];
@@ -718,9 +690,11 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
         (contact.contact_role === "seller" ? "Seller" : "Buyer") +
         (contact.contact_username ? " · @" + contact.contact_username : "");
       document.getElementById("messageThreadActions").innerHTML =
-        '<button type="button" data-message-archive>Archive</button><button type="button" data-message-block>Block</button>';
+        '<button type="button" data-message-archive aria-label="Arsipkan percakapan" title="Arsipkan percakapan">⌑</button>' +
+        '<button type="button" data-message-block aria-label="Blokir kontak" title="Blokir kontak">⊘</button>';
       document.getElementById("messageComposerWrap").hidden = Boolean(contact.blocked_by_me);
       const result = await platform.messages.listMessages(selection.id);
+      if (selectionToken !== inbox.selectionSequence || !dialog.open || dialog.dataset.mode !== "messages") return;
       if (result.error) {
         setStatus(result.error.message || "Pesan tidak dapat dimuat.", "error");
       } else {
@@ -729,15 +703,17 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       void platform.messages.markRead(selection.id);
     }
 
+    if (selectionToken !== inbox.selectionSequence || !dialog.open || dialog.dataset.mode !== "messages") return;
     const peerName = contact.name || contact.contact_name;
     document.getElementById("messagePeerName").textContent = peerName;
     const initials = String(peerName).split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
     document.getElementById("messagePeerAvatar").textContent = initials || "G";
     renderThreadMessages();
     renderConversationList();
+    animateDialogContent(thread);
     const input = document.getElementById("messageInput");
     if (input && !document.getElementById("messageComposerWrap").hidden) input.focus({ preventScroll: true });
-    startInboxPolling();
+    startInboxPolling(selectionToken);
   }
 
   function bindMessageWorkspace() {
@@ -770,6 +746,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     });
 
     const fileInput = document.getElementById("messageImageInput");
+    document.getElementById("messageAttachButton")?.addEventListener("click", () => fileInput?.click());
     fileInput?.addEventListener("change", () => {
       const file = fileInput.files?.[0];
       if (!file) return;
@@ -864,10 +841,11 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     }
   }
 
-  async function refreshConversations() {
+  async function refreshConversations(selectionToken = inbox.selectionSequence) {
     if (!inbox.user) return;
     const result = await platform.messages.listConversations();
     if (result.error) throw result.error;
+    if (selectionToken !== inbox.selectionSequence || !dialog.open || dialog.dataset.mode !== "messages") return;
     inbox.conversations = result.data || [];
     renderConversationList();
   }
@@ -878,40 +856,54 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     const sendButton = document.getElementById("messageSendButton");
     const text = String(input?.value || "").trim();
     const file = inbox.pendingFile;
-    const viewMode = document.getElementById("messageImageMode")?.value || "full";
+    const viewMode = "full";
     if (!text && !file) return;
     if (text && unsafeLinkText(text)) {
       setStatus("Tautan tidak aman. Gunakan HTTPS publik dan hindari URL lokal atau pemendek tautan.", "error");
       return;
     }
+    const current = { ...inbox.current };
+    const selectionToken = inbox.selectionSequence;
+    const isStillCurrent = () =>
+      selectionToken === inbox.selectionSequence &&
+      inbox.current?.id === current.id &&
+      inbox.current?.type === current.type &&
+      dialog.open && dialog.dataset.mode === "messages";
+    let textSent = false;
+    let imageSent = false;
     inbox.sending = true;
-    if (sendButton) sendButton.disabled = true;
+    if (sendButton) {
+      sendButton.disabled = true;
+      sendButton.setAttribute("aria-busy", "true");
+    }
     try {
-      const current = inbox.current;
       if (text) {
         if (current.type === "demo") {
           const contact = inbox.demos.find((item) => item.id === current.id);
-          if (!contact) return;
+          if (!contact) throw new Error("Kontak demo tidak tersedia.");
           contact.messages.push({
             id: "demo-" + Date.now(),
             sender: "me",
             body: text,
             created_at: new Date().toISOString(),
           });
-          inbox.current.demoMessages = contact.messages;
+          textSent = true;
+          if (isStillCurrent()) inbox.current.demoMessages = contact.messages;
           saveDemoInbox();
         } else {
           const result = await platform.messages.sendMessage(current.id, text);
           if (result.error) throw result.error;
-          inbox.messages.push(result.data);
-          await refreshConversations();
+          textSent = true;
+          if (isStillCurrent()) inbox.messages.push(result.data);
+          await refreshConversations(selectionToken);
         }
       }
       if (file) {
         if (current.type === "demo") {
           const contact = inbox.demos.find((item) => item.id === current.id);
-          if (!contact) return;
+          if (!contact) throw new Error("Kontak demo tidak tersedia.");
           const demoUrl = URL.createObjectURL(file);
+          inbox.demoImageUrls.add(demoUrl);
           contact.messages.push({
             id: "demo-image-" + Date.now(),
             sender: "me",
@@ -921,32 +913,46 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
               id: "demo-attachment-" + Date.now(),
               mime_type: file.type,
               size_bytes: file.size,
-              view_mode: viewMode,
+              view_mode: "full",
               demoUrl,
-              viewCount: 0,
             },
           });
-          inbox.current.demoMessages = contact.messages;
+          if (isStillCurrent()) inbox.current.demoMessages = contact.messages;
           saveDemoInbox();
+          imageSent = true;
         } else {
           const result = await platform.messages.uploadImage(current.id, file, viewMode);
           if (result.error) throw result.error;
-          inbox.messages.push(result.data);
-          await refreshConversations();
+          if (isStillCurrent()) inbox.messages.push(result.data);
+          await refreshConversations(selectionToken);
+          imageSent = true;
         }
       }
-      if (input) input.value = "";
-      const hint = document.getElementById("messageCharacterHint");
-      if (hint) hint.textContent = "0 / 2,000 · Enter kirim · Shift+Enter baris baru";
-      clearPendingImage();
-      setStatus(file && text ? "Pesan dan gambar terkirim." : file ? "Gambar terkirim." : "Pesan terkirim.");
-      renderThreadMessages();
+      if (isStillCurrent()) {
+        if (textSent && input) input.value = "";
+        const hint = document.getElementById("messageCharacterHint");
+        if (hint) hint.textContent = "Enter kirim · Shift+Enter baris baru";
+        if (imageSent) clearPendingImage();
+        setStatus(textSent && imageSent ? "Pesan dan gambar terkirim." : imageSent ? "Gambar terkirim." : "Pesan terkirim.");
+        renderThreadMessages();
+        animateDialogContent(document.getElementById("messageFeed")?.lastElementChild);
+      }
     } catch (error) {
-      setStatus(error.message || "Pesan tidak dapat dikirim.", "error");
+      if (isStillCurrent()) {
+        if (textSent && input) input.value = "";
+        if (imageSent) clearPendingImage();
+        if (textSent) renderThreadMessages();
+        setStatus(textSent
+          ? "Pesan teks terkirim, tetapi gambar belum berhasil: " + (error.message || "coba lagi.")
+          : error.message || "Pesan tidak dapat dikirim.", textSent ? "warning" : "error");
+      }
     } finally {
       inbox.sending = false;
-      if (sendButton) sendButton.disabled = false;
-      input?.focus({ preventScroll: true });
+      if (sendButton?.isConnected) {
+        sendButton.disabled = false;
+        sendButton.removeAttribute("aria-busy");
+      }
+      if (isStillCurrent()) input?.focus({ preventScroll: true });
     }
   }
 
@@ -996,16 +1002,27 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     setStatus("Report submitted to Gicomm moderation.");
   }
 
-  function startInboxPolling() {
+  function startInboxPolling(selectionToken = inbox.selectionSequence) {
     stopInboxPolling();
     if (!inbox.current || inbox.current.type !== "real") return;
+    const conversationId = inbox.current.id;
     inbox.poll = window.setInterval(async () => {
-      if (!dialog.open || dialog.dataset.mode !== "messages" || !inbox.current || inbox.current.type !== "real") return;
+      const isActive = () => selectionToken === inbox.selectionSequence &&
+        dialog.open && dialog.dataset.mode === "messages" &&
+        inbox.current?.type === "real" && inbox.current.id === conversationId;
+      if (!isActive()) return;
       try {
-        await refreshConversations();
-        const result = await platform.messages.listMessages(inbox.current.id);
-        if (!result.error) {
-          inbox.messages = result.data || [];
+        await refreshConversations(selectionToken);
+        if (!isActive()) return;
+        const result = await platform.messages.listMessages(conversationId);
+        if (result.error || !isActive()) return;
+        const nextMessages = result.data || [];
+        const fingerprint = (items) => items.map((item) => [
+          item.id, item.body, item.edited_at,
+          (item.attachments || (item.attachment ? [item.attachment] : [])).map((attachment) => attachment.id).join(","),
+        ].join(":")).join("|");
+        if (fingerprint(nextMessages) !== fingerprint(inbox.messages)) {
+          inbox.messages = nextMessages;
           renderThreadMessages();
         }
       } catch {
@@ -1058,18 +1075,12 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       setDialogExpanded(true);
       return;
     }
+    if (target.hasAttribute("data-message-back")) {
+      setDialogExpanded(false);
+      return;
+    }
     if (target.hasAttribute("data-image-remove")) {
       clearPendingImage();
-      return;
-    }
-    if (target.hasAttribute("data-load-spoiler")) {
-      const container = target.closest("[data-attachment-container]");
-      void loadSpoilerPreview(target.dataset.loadSpoiler, container);
-      return;
-    }
-    if (target.hasAttribute("data-reveal-spoiler")) {
-      target.closest(".message-spoiler-frame")?.classList.add("is-revealed");
-      target.remove();
       return;
     }
     if (target.hasAttribute("data-open-image")) {
@@ -1125,12 +1136,15 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   });
   dialog.addEventListener("close", () => {
     stopInboxPolling();
+    inbox.selectionSequence += 1;
     inbox.expanded = false;
     dialog.classList.remove("is-expanded");
     syncHeaderButtons("", false);
     clearPendingImage();
     for (const url of inbox.imageUrls.values()) URL.revokeObjectURL(url);
     inbox.imageUrls.clear();
+    for (const url of inbox.demoImageUrls) URL.revokeObjectURL(url);
+    inbox.demoImageUrls.clear();
   });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && dialog.open) closeDialog();
