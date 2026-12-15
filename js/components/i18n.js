@@ -1186,7 +1186,7 @@ const productUiTranslations = {
       "उत्पाद श्रेणी",
       "डिजिटल आइटम",
       "पूर्वावलोकन छवि",
-      "उत्पाद मीडिया",
+      "उत्पाद मीडिया"
     ]
 };
 const productUiMaps = Object.fromEntries(Object.entries(productUiTranslations).map(([locale, values]) => {
