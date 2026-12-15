@@ -314,7 +314,7 @@ async function loadIdentity() {
 
 function categoryVisual(category) {
   const slug=String(category.slug||"").toLowerCase();
-  return CATEGORY_VISUALS[slug]||{icon:"✧"};
+  return CATEGORY_VISUALS[slug]||CATEGORY_VISUALS["other-digital-services"];
 }
 
 function renderCategories() {
