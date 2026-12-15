@@ -401,7 +401,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   function saveDemoInbox() {
     try {
       const record = {};
-      inbox.demos.forEach((contact) => { record[contact.id] = contact.messages.slice(-100); });
+      inbox.demos.forEach((contact) => { record[contact.id] = contact.messages.filter((message) => !message.attachment).slice(-100); });
       localStorage.setItem(demoStorageKey, JSON.stringify(record));
     } catch {
       setStatus("Demo chat hanya dapat disimpan selama halaman ini terbuka.", "warning");
@@ -651,6 +651,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     const thread = document.getElementById("messageThread");
     const empty = document.getElementById("messageChatEmpty");
     if (!thread || !empty) return;
+    setDialogExpanded(true);
     empty.hidden = true;
     thread.hidden = false;
 
@@ -710,15 +711,68 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
         performSearch();
       }
     });
+
     const input = document.getElementById("messageInput");
     input?.addEventListener("input", () => {
       const hint = document.getElementById("messageCharacterHint");
-      if (hint) hint.textContent = input.value.length + " / 2,000";
+      if (hint) hint.textContent = input.value.length + " / 2,000 · Enter kirim · Shift+Enter baris baru";
     });
+    input?.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        void sendCurrentMessage();
+      }
+    });
+
+    const fileInput = document.getElementById("messageImageInput");
+    fileInput?.addEventListener("change", () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type)) {
+        setStatus("Pilih gambar JPG, PNG, WebP, atau AVIF.", "error");
+        fileInput.value = "";
+        return;
+      }
+      if (file.size > 8 * 1024 * 1024) {
+        setStatus("Ukuran gambar maksimal 8 MB.", "error");
+        fileInput.value = "";
+        return;
+      }
+      clearPendingImage();
+      inbox.pendingFile = file;
+      inbox.pendingPreviewUrl = URL.createObjectURL(file);
+      renderPendingImagePreview();
+      setStatus("Gambar siap dikirim.");
+    });
+
     document.getElementById("messageComposer")?.addEventListener("submit", (event) => {
       event.preventDefault();
       void sendCurrentMessage();
     });
+  }
+
+  function renderPendingImagePreview() {
+    const preview = document.getElementById("messageImagePreview");
+    if (!preview || !inbox.pendingFile || !inbox.pendingPreviewUrl) return;
+    preview.hidden = false;
+    preview.innerHTML =
+      '<img src="' + escapeHTML(inbox.pendingPreviewUrl) + '" alt="Image preview">' +
+      '<span><strong>' + escapeHTML(inbox.pendingFile.name) + '</strong><small>' +
+        escapeHTML((inbox.pendingFile.size / (1024 * 1024)).toFixed(2) + " MB") +
+      '</small></span><button type="button" data-image-remove aria-label="Remove selected image">×</button>';
+  }
+
+  function clearPendingImage() {
+    if (inbox.pendingPreviewUrl) URL.revokeObjectURL(inbox.pendingPreviewUrl);
+    inbox.pendingPreviewUrl = null;
+    inbox.pendingFile = null;
+    const preview = document.getElementById("messageImagePreview");
+    if (preview) {
+      preview.hidden = true;
+      preview.replaceChildren();
+    }
+    const fileInput = document.getElementById("messageImageInput");
+    if (fileInput) fileInput.value = "";
   }
 
   async function searchMarketplaceContacts(query) {
@@ -778,35 +832,69 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     const input = document.getElementById("messageInput");
     const sendButton = document.getElementById("messageSendButton");
     const text = String(input?.value || "").trim();
-    if (!text) return;
-    if (unsafeLinkText(text)) {
+    const file = inbox.pendingFile;
+    const viewMode = document.getElementById("messageImageMode")?.value || "full";
+    if (!text && !file) return;
+    if (text && unsafeLinkText(text)) {
       setStatus("Tautan tidak aman. Gunakan HTTPS publik dan hindari URL lokal atau pemendek tautan.", "error");
       return;
     }
     inbox.sending = true;
     if (sendButton) sendButton.disabled = true;
     try {
-      if (inbox.current.type === "demo") {
-        const contact = inbox.demos.find((item) => item.id === inbox.current.id);
-        if (!contact) return;
-        contact.messages.push({
-          id: "demo-" + Date.now(),
-          sender: "me",
-          body: text,
-          created_at: new Date().toISOString(),
-        });
-        inbox.current.demoMessages = contact.messages;
-        saveDemoInbox();
-      } else {
-        const result = await platform.messages.sendMessage(inbox.current.id, text);
-        if (result.error) throw result.error;
-        inbox.messages.push(result.data);
-        await refreshConversations();
+      const current = inbox.current;
+      if (text) {
+        if (current.type === "demo") {
+          const contact = inbox.demos.find((item) => item.id === current.id);
+          if (!contact) return;
+          contact.messages.push({
+            id: "demo-" + Date.now(),
+            sender: "me",
+            body: text,
+            created_at: new Date().toISOString(),
+          });
+          inbox.current.demoMessages = contact.messages;
+          saveDemoInbox();
+        } else {
+          const result = await platform.messages.sendMessage(current.id, text);
+          if (result.error) throw result.error;
+          inbox.messages.push(result.data);
+          await refreshConversations();
+        }
       }
-      input.value = "";
+      if (file) {
+        if (current.type === "demo") {
+          const contact = inbox.demos.find((item) => item.id === current.id);
+          if (!contact) return;
+          const demoUrl = URL.createObjectURL(file);
+          contact.messages.push({
+            id: "demo-image-" + Date.now(),
+            sender: "me",
+            body: "",
+            created_at: new Date().toISOString(),
+            attachment: {
+              id: "demo-attachment-" + Date.now(),
+              mime_type: file.type,
+              size_bytes: file.size,
+              view_mode: viewMode,
+              demoUrl,
+              viewCount: 0,
+            },
+          });
+          inbox.current.demoMessages = contact.messages;
+          saveDemoInbox();
+        } else {
+          const result = await platform.messages.uploadImage(current.id, file, viewMode);
+          if (result.error) throw result.error;
+          inbox.messages.push(result.data);
+          await refreshConversations();
+        }
+      }
+      if (input) input.value = "";
       const hint = document.getElementById("messageCharacterHint");
-      if (hint) hint.textContent = "0 / 2,000";
-      setStatus("Message sent.");
+      if (hint) hint.textContent = "0 / 2,000 · Enter kirim · Shift+Enter baris baru";
+      clearPendingImage();
+      setStatus(file && text ? "Pesan dan gambar terkirim." : file ? "Gambar terkirim." : "Pesan terkirim.");
       renderThreadMessages();
     } catch (error) {
       setStatus(error.message || "Pesan tidak dapat dikirim.", "error");
