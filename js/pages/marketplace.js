@@ -2,6 +2,7 @@ import { platform } from "../core/platform.js";
 import { initMotion } from "../components/interactions.js";
 import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
 import { initSitePreferences } from "../components/i18n.js";
+import "../components/marketplace-dialogs.js";
 
 initSitePreferences();
 initMotion();
@@ -648,30 +649,25 @@ function initScrollHeader() {
 function closeHeaderPopovers() {
   const popover=el("headerPopover");
   if(popover) popover.hidden=true;
-  ["headerMessagesToggle","headerNotificationsToggle"].forEach((id)=>{
-    const button=el(id);
-    if(button) button.setAttribute("aria-expanded","false");
-  });
+  const button=el("headerNotificationsToggle");
+  if(button) button.setAttribute("aria-expanded","false");
 }
-function openHeaderPopover(kind) {
-  const messages=kind==="messages";
-  const button=el(messages?"headerMessagesToggle":"headerNotificationsToggle");
+function openHeaderPopover() {
+  const button=el("headerNotificationsToggle");
   const popover=el("headerPopover");
   const wasOpen=!popover.hidden&&button.getAttribute("aria-expanded")==="true";
   closeHeaderPopovers();
   el("accountMenu").hidden=true;
   el("accountMenuToggle").setAttribute("aria-expanded","false");
   if(!wasOpen) {
-    el("headerPopoverTitle").textContent=messages?"Messages":"Notifications";
-    el("headerPopoverContent").innerHTML=messages
-      ?'<strong>Gicomm messages</strong><p>Direct messaging is not enabled yet. Find help and official updates in <a href="#faq">Common questions</a>.</p>'
-      :'<strong>No notifications yet</strong><p>Account updates, listing status, and marketplace information will appear here when notifications are enabled.</p>';
+    el("headerPopoverTitle").textContent="Notifications";
+    el("headerPopoverContent").innerHTML=
+      '<strong>No notifications yet</strong><p>Account updates, listing status, and marketplace information will appear here when notifications are enabled.</p>';
     popover.hidden=false;
     button.setAttribute("aria-expanded","true");
   }
 }
-el("headerMessagesToggle").addEventListener("click",()=>openHeaderPopover("messages"));
-el("headerNotificationsToggle").addEventListener("click",()=>openHeaderPopover("notifications"));
+el("headerNotificationsToggle").addEventListener("click",openHeaderPopover);
 el("headerPopoverClose").addEventListener("click",closeHeaderPopovers);
 el("accountMenuToggle").addEventListener("click",()=>{
   const menu=el("accountMenu");
