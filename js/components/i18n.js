@@ -358,6 +358,135 @@ for (const locale of Object.keys(extraTranslations)) {
   extraTranslations[locale].push(...chatWishlistTranslations[locale]);
 }
 
+const accountSettingsMessages = [
+  "These settings apply across the Gicomm website on this browser.", "Website language", "Appearance",
+  "Account security", "Update password", "Use at least 12 characters. You will need to sign in again after changing it.",
+  "New password", "Confirm new password", "Password updated. Please sign in again.", "Connected account",
+  "Demo account · This browser only",
+  "Use the same email or username when signing in again on this browser.",
+  "Demo account: these sample conversations work in this browser. Real member search and cross-account messages require the connected Gicomm service.",
+  "Seller access preview",
+  "Demo accounts can explore the dashboard and account settings, but Seller applications and role changes require the connected Gicomm service.",
+  "Conversation pinned to the top.", "Conversation unpinned.", "Wishlist shared.", "Wishlist is empty.",
+  "No conversations found. Search for a Gicomm member below.",
+];
+
+const accountSettingsTranslations = {
+  id: [
+    "Pengaturan ini berlaku di seluruh website Gicomm pada browser ini.", "Bahasa website", "Tampilan",
+    "Keamanan akun", "Ubah kata sandi", "Gunakan minimal 12 karakter. Kamu perlu masuk kembali setelah mengubahnya.",
+    "Kata sandi baru", "Konfirmasi kata sandi baru", "Kata sandi diperbarui. Silakan masuk kembali.", "Akun terhubung",
+    "Akun demo · Hanya browser ini",
+    "Gunakan email atau username yang sama untuk masuk kembali di browser ini.",
+    "Percakapan contoh tersedia di browser ini. Pencarian anggota dan pesan antar-akun sungguhan memerlukan layanan Gicomm yang terhubung.",
+    "Pratinjau akses Seller",
+    "Akun demo dapat menjelajahi dashboard dan pengaturan, tetapi pengajuan Seller dan perubahan peran memerlukan layanan Gicomm yang terhubung.",
+    "Percakapan disematkan di bagian atas.", "Sematan percakapan dilepas.", "Wishlist dibagikan.", "Wishlist kosong.",
+    "Tidak ada percakapan. Cari anggota Gicomm di bawah ini.",
+  ],
+  es: [
+    "Estos ajustes se aplican a todo Gicomm en este navegador.", "Idioma del sitio web", "Apariencia",
+    "Seguridad de la cuenta", "Actualizar contraseña", "Usa al menos 12 caracteres. Tendrás que iniciar sesión de nuevo después de cambiarla.",
+    "Nueva contraseña", "Confirmar nueva contraseña", "Contraseña actualizada. Inicia sesión de nuevo.", "Cuenta conectada",
+    "Cuenta de demostración · Solo este navegador",
+    "Usa el mismo correo o nombre de usuario para volver a iniciar sesión en este navegador.",
+    "Estas conversaciones de ejemplo funcionan en este navegador. La búsqueda de miembros y los mensajes reales entre cuentas requieren el servicio Gicomm conectado.",
+    "Vista previa del acceso de vendedor",
+    "Las cuentas de demostración pueden explorar el panel y los ajustes, pero las solicitudes de vendedor y los cambios de rol requieren el servicio Gicomm conectado.",
+    "Conversación fijada en la parte superior.", "Conversación desfijada.", "Lista compartida.", "La lista está vacía.",
+    "No se encontraron conversaciones. Busca miembros de Gicomm abajo.",
+  ],
+  fr: [
+    "Ces paramètres s’appliquent à tout Gicomm dans ce navigateur.", "Langue du site", "Apparence",
+    "Sécurité du compte", "Modifier le mot de passe", "Utilisez au moins 12 caractères. Vous devrez vous reconnecter après la modification.",
+    "Nouveau mot de passe", "Confirmer le nouveau mot de passe", "Mot de passe modifié. Veuillez vous reconnecter.", "Compte connecté",
+    "Compte démo · Ce navigateur uniquement",
+    "Utilisez le même e-mail ou nom d’utilisateur pour vous reconnecter dans ce navigateur.",
+    "Ces conversations de démonstration fonctionnent dans ce navigateur. La recherche de membres et les messages réels entre comptes nécessitent le service Gicomm connecté.",
+    "Aperçu de l’accès vendeur",
+    "Les comptes démo peuvent explorer le tableau de bord et les paramètres, mais les demandes vendeur et les changements de rôle nécessitent le service Gicomm connecté.",
+    "Conversation épinglée en haut.", "Conversation désépinglée.", "Liste partagée.", "La liste est vide.",
+    "Aucune conversation trouvée. Recherchez des membres Gicomm ci-dessous.",
+  ],
+  de: [
+    "Diese Einstellungen gelten für die gesamte Gicomm-Website in diesem Browser.", "Website-Sprache", "Darstellung",
+    "Kontosicherheit", "Passwort aktualisieren", "Verwende mindestens 12 Zeichen. Nach der Änderung musst du dich erneut anmelden.",
+    "Neues Passwort", "Neues Passwort bestätigen", "Passwort aktualisiert. Bitte erneut anmelden.", "Verbundenes Konto",
+    "Demokonto · Nur in diesem Browser",
+    "Verwende dieselbe E-Mail-Adresse oder denselben Benutzernamen, um dich in diesem Browser erneut anzumelden.",
+    "Diese Beispielunterhaltungen funktionieren in diesem Browser. Die Mitgliedersuche und echte Nachrichten zwischen Konten benötigen den verbundenen Gicomm-Dienst.",
+    "Vorschau auf den Verkäuferzugang",
+    "Demokonten können Dashboard und Einstellungen erkunden. Verkäuferbewerbungen und Rollenänderungen benötigen jedoch den verbundenen Gicomm-Dienst.",
+    "Unterhaltung oben angeheftet.", "Anheftung der Unterhaltung aufgehoben.", "Wunschliste geteilt.", "Die Wunschliste ist leer.",
+    "Keine Unterhaltungen gefunden. Suche unten nach Gicomm-Mitgliedern.",
+  ],
+  pt: [
+    "Estas configurações se aplicam a todo o Gicomm neste navegador.", "Idioma do site", "Aparência",
+    "Segurança da conta", "Atualizar senha", "Use pelo menos 12 caracteres. Será necessário entrar novamente após a alteração.",
+    "Nova senha", "Confirmar nova senha", "Senha atualizada. Entre novamente.", "Conta conectada",
+    "Conta de demonstração · Apenas neste navegador",
+    "Use o mesmo e-mail ou nome de usuário para entrar novamente neste navegador.",
+    "Estas conversas de exemplo funcionam neste navegador. A busca por membros e mensagens reais entre contas exigem o serviço Gicomm conectado.",
+    "Prévia do acesso de vendedor",
+    "Contas de demonstração podem explorar o painel e as configurações, mas candidaturas de vendedor e mudanças de função exigem o serviço Gicomm conectado.",
+    "Conversa fixada no topo.", "Conversa desafixada.", "Lista compartilhada.", "A lista está vazia.",
+    "Nenhuma conversa encontrada. Pesquise membros do Gicomm abaixo.",
+  ],
+  ja: [
+    "これらの設定は、このブラウザーでGicomm全体に適用されます。", "ウェブサイトの言語", "表示設定",
+    "アカウントのセキュリティ", "パスワードを更新", "12文字以上を使用してください。変更後は再度ログインする必要があります。",
+    "新しいパスワード", "新しいパスワードを確認", "パスワードを更新しました。もう一度ログインしてください。", "接続済みアカウント",
+    "デモアカウント · このブラウザーのみ",
+    "このブラウザーで再度ログインするには、同じメールアドレスまたはユーザー名を使用してください。",
+    "サンプル会話はこのブラウザーで利用できます。メンバー検索と実際のアカウント間メッセージにはGicommサービスへの接続が必要です。",
+    "Sellerアクセスのプレビュー",
+    "デモアカウントではダッシュボードと設定を確認できますが、Seller申請やロール変更には接続済みGicommサービスが必要です。",
+    "会話を上部に固定しました。", "会話の固定を解除しました。", "ウィッシュリストを共有しました。", "ウィッシュリストは空です。",
+    "会話が見つかりません。下からGicommメンバーを検索してください。",
+  ],
+  zh: [
+    "这些设置会应用于此浏览器中的整个 Gicomm 网站。", "网站语言", "外观",
+    "账户安全", "更新密码", "请使用至少 12 个字符。更改后需要重新登录。",
+    "新密码", "确认新密码", "密码已更新，请重新登录。", "已连接账户",
+    "演示账户 · 仅限此浏览器",
+    "在此浏览器中再次登录时，请使用相同的电子邮箱或用户名。",
+    "这些示例对话可在此浏览器中使用。搜索真实成员和账户间实时消息需要连接 Gicomm 服务。",
+    "卖家权限预览",
+    "演示账户可以浏览控制面板和设置，但卖家申请及角色变更需要连接 Gicomm 服务。",
+    "对话已置顶。", "已取消对话置顶。", "愿望清单已分享。", "愿望清单为空。",
+    "未找到对话。请在下方搜索 Gicomm 成员。",
+  ],
+  ar: [
+    "تُطبّق هذه الإعدادات على موقع Gicomm بالكامل في هذا المتصفح.", "لغة الموقع", "المظهر",
+    "أمان الحساب", "تحديث كلمة المرور", "استخدم 12 حرفاً على الأقل. ستحتاج إلى تسجيل الدخول مرة أخرى بعد التغيير.",
+    "كلمة مرور جديدة", "تأكيد كلمة المرور الجديدة", "تم تحديث كلمة المرور. يرجى تسجيل الدخول مرة أخرى.", "حساب متصل",
+    "حساب تجريبي · هذا المتصفح فقط",
+    "استخدم البريد الإلكتروني أو اسم المستخدم نفسه لتسجيل الدخول مرة أخرى في هذا المتصفح.",
+    "تعمل المحادثات التجريبية في هذا المتصفح. يتطلب البحث عن الأعضاء والرسائل الحقيقية بين الحسابات اتصال خدمة Gicomm.",
+    "معاينة صلاحية البائع",
+    "يمكن للحسابات التجريبية استكشاف لوحة التحكم والإعدادات، لكن طلبات البائع وتغييرات الأدوار تتطلب خدمة Gicomm متصلة.",
+    "تم تثبيت المحادثة في الأعلى.", "تم إلغاء تثبيت المحادثة.", "تمت مشاركة قائمة الرغبات.", "قائمة الرغبات فارغة.",
+    "لم يتم العثور على محادثات. ابحث عن أعضاء Gicomm أدناه.",
+  ],
+  hi: [
+    "ये सेटिंग्स इस ब्राउज़र में पूरी Gicomm वेबसाइट पर लागू होती हैं।", "वेबसाइट की भाषा", "दिखावट",
+    "खाता सुरक्षा", "पासवर्ड अपडेट करें", "कम से कम 12 अक्षर इस्तेमाल करें। बदलने के बाद आपको फिर से साइन इन करना होगा।",
+    "नया पासवर्ड", "नए पासवर्ड की पुष्टि करें", "पासवर्ड अपडेट हो गया। कृपया फिर से साइन इन करें।", "कनेक्ट किया गया खाता",
+    "डेमो खाता · केवल इस ब्राउज़र में",
+    "इस ब्राउज़र में फिर से साइन इन करने के लिए वही ईमेल या उपयोगकर्ता नाम इस्तेमाल करें।",
+    "ये नमूना बातचीत इसी ब्राउज़र में काम करती हैं। वास्तविक सदस्य खोज और खातों के बीच संदेश के लिए Gicomm सेवा कनेक्ट होना आवश्यक है।",
+    "विक्रेता पहुँच का पूर्वावलोकन",
+    "डेमो खाते डैशबोर्ड और सेटिंग्स देख सकते हैं, लेकिन विक्रेता आवेदन और भूमिका में बदलाव के लिए Gicomm सेवा का जुड़ना आवश्यक है।",
+    "बातचीत सबसे ऊपर पिन की गई।", "बातचीत से पिन हटाया गया।", "इच्छा-सूची साझा की गई।", "इच्छा-सूची खाली है।",
+    "कोई बातचीत नहीं मिली। नीचे Gicomm सदस्यों को खोजें।",
+  ],
+};
+
+extraMessages.push(...accountSettingsMessages);
+for (const locale of Object.keys(extraTranslations)) {
+  extraTranslations[locale].push(...accountSettingsTranslations[locale]);
+}
+
 const extraMessageMaps = Object.fromEntries(
   Object.entries(extraTranslations).map(([locale, values]) => {
     if (values.length !== extraMessages.length) {
