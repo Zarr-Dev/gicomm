@@ -378,18 +378,6 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
     body: { email: "catalog-buyer@example.test", password: "Gicomm-Catalog-Buyer-2026!", display_name: "Catalog Buyer", username: "catalog_buyer", ...consent },
   });
   assert.equal(catalogBuyer.response.status, 201);
-  const catalogBuyer=await jsonRequest("/api/auth/register",{
-    method:"POST",
-    body:{
-      email:"friend-test@example.test",
-      password:"Gicomm-Friend-Test-2026!",
-      display_name:"Friend Test",
-      username:"friend_test",
-      ...consent,
-    },
-  });
-  assert.equal(catalogBuyer.response.status,201);
-  const catalogBuyer.cookie=catalogBuyer.cookie;
   const contacts=await jsonRequest("/api/messages/contacts?q=catalog",{cookie:buyerLoginCookie});
   assert.equal(contacts.response.status,200);
   assert.equal(contacts.payload.data.some((contact)=>contact.id===catalogBuyer.payload.data.user.id),true);
