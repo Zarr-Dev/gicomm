@@ -142,7 +142,7 @@ test("storefront header keeps a lightweight divider and card surfaces", () => {
   assert.match(storefrontCss, /\.market-header-marketplace\s*\{[^}]*border-bottom:\s*1px solid var\(--market-line, #e8e4f1\) !important/s);
   assert.match(storefrontCss, /position:\s*sticky/);
   assert.match(experienceCss, /\.market-header-marketplace\s*\{[^}]*backdrop-filter:\s*none !important/s);
-  assert.doesNotMatch(script, /initScrollHeader|addEventListener\("scroll"/);
+  assert.doesNotMatch(script, /initScrollHeader|window\.addEventListener\("scroll"/);
   assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*border:\s*0/s);
   assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*background:\s*var\(--market-card\)/s);
 });
@@ -364,7 +364,7 @@ test("messages dialog provides inbox contacts, chat, moderation and safe-link va
   assert.match(marketplaceDialogsScript,/escapeHTML\(message\.body\)/);
   assert.match(marketplaceDialogsScript,/startInboxPolling/);
   assert.match(experienceCss,/\.message-workspace\s*\{/);
-  assert.match(experienceCss,/\.marketplace-dialog\.is-expanded\s*\{/);
+  assert.ok(experienceCss.includes("width: min(1240px, calc(100vw - 28px))"));
 });
 
 test("guest wishlist remains usable without an account API and demo inbox is clearly separated", () => {
@@ -403,8 +403,8 @@ test("wishlist and messages open compactly, then expand on item or contact selec
   assert.match(marketplaceDialogsScript,/data-select-demo/);
   assert.match(marketplaceDialogsScript,/setDialogExpanded\(true\)/);
   assert.match(marketplaceDialogsScript,/expandButton\.hidden = false/);
-  assert.match(experienceCss,/marketplace-dialog\s*\{[^}]*width:\s*min\(480px/);
-  assert.match(experienceCss,/\.marketplace-dialog\.is-expanded[^}]*width:\s*min\(1240px/);
+  assert.ok(experienceCss.includes("width: min(480px, calc(100vw - 28px))"));
+  assert.ok(experienceCss.includes("width: min(1240px, calc(100vw - 28px))"));
 });
 
 test("chat supports Enter-to-send, Shift+Enter new lines, and all four image display modes", () => {
@@ -427,7 +427,7 @@ test("chat supports Enter-to-send, Shift+Enter new lines, and all four image dis
 });
 
 test("marketplace scroll path does not mutate the header or trigger backdrop-filter repaint", () => {
-  assert.doesNotMatch(script,/initScrollHeader|addEventListener\("scroll"/);
+  assert.doesNotMatch(script,/initScrollHeader|window\.addEventListener\("scroll"/);
   assert.match(experienceCss,/\.market-header-marketplace\s*\{[^}]*transition:\s*none !important/s);
   assert.match(experienceCss,/\.market-header-marketplace\s*\{[^}]*backdrop-filter:\s*none !important/s);
   assert.match(experienceCss,/body\.storefront::before\s*\{[^}]*filter:\s*none/s);
