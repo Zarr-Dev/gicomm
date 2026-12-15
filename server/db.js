@@ -228,12 +228,30 @@ db.exec(`
     created_at TEXT NOT NULL,
     UNIQUE(message_id, reporter_id)
   );
+  CREATE TABLE IF NOT EXISTS message_attachments (
+    id TEXT PRIMARY KEY,
+    message_id TEXT NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+    storage_name TEXT NOT NULL UNIQUE,
+    mime_type TEXT NOT NULL CHECK(mime_type IN ('image/jpeg','image/png','image/webp','image/avif')),
+    size_bytes INTEGER NOT NULL CHECK(size_bytes BETWEEN 1 AND 8388608),
+    view_mode TEXT NOT NULL CHECK(view_mode IN ('once','twice','spoiler','full')),
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS message_attachment_views (
+    attachment_id TEXT NOT NULL REFERENCES message_attachments(id) ON DELETE CASCADE,
+    viewer_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    view_count INTEGER NOT NULL DEFAULT 0 CHECK(view_count >= 0),
+    last_viewed_at TEXT,
+    PRIMARY KEY(attachment_id, viewer_id)
+  );
   CREATE INDEX IF NOT EXISTS idx_conversations_updated ON conversations(updated_at DESC);
   CREATE INDEX IF NOT EXISTS idx_conversation_members_user ON conversation_members(user_id, is_archived);
   CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id, created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_messages_sender ON messages(sender_id, created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_message_blocks_target ON message_blocks(blocked_user_id, blocker_id);
   CREATE INDEX IF NOT EXISTS idx_message_reports_created ON message_reports(created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_message_attachments_message ON message_attachments(message_id,created_at);
+  CREATE INDEX IF NOT EXISTS idx_message_attachment_views_viewer ON message_attachment_views(viewer_id,attachment_id);
 `);
 
 const legacyUserColumns = db.pragma("table_info(users)");
