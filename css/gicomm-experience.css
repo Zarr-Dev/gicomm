@@ -3705,3 +3705,299 @@ body.dark .dialog-empty { background: var(--market-card); }
 @media (prefers-reduced-motion: reduce) {
   .message-spoiler-preview { transition: none !important; }
 }
+
+
+/* Gicomm interaction polish: animate only composited properties for responsive feedback. */
+.marketplace-dialog {
+  interpolate-size: allow-keywords;
+  opacity: 0;
+  transform: translateY(10px) scale(.985);
+  transition:
+    width .28s cubic-bezier(.2,.72,.2,1),
+    height .28s cubic-bezier(.2,.72,.2,1),
+    max-width .28s cubic-bezier(.2,.72,.2,1),
+    max-height .28s cubic-bezier(.2,.72,.2,1),
+    border-radius .24s ease,
+    opacity .18s ease,
+    transform .28s cubic-bezier(.2,.72,.2,1),
+    display .28s allow-discrete,
+    overlay .28s allow-discrete;
+}
+.marketplace-dialog[open] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+@starting-style {
+  .marketplace-dialog[open] {
+    opacity: 0;
+    transform: translateY(10px) scale(.985);
+  }
+}
+.marketplace-dialog::backdrop {
+  background: rgba(18, 12, 35, 0);
+  transition: background-color .24s ease, display .24s allow-discrete, overlay .24s allow-discrete;
+}
+.marketplace-dialog[open]::backdrop {
+  background: rgba(18, 12, 35, .38);
+}
+@starting-style {
+  .marketplace-dialog[open]::backdrop {
+    background: rgba(18, 12, 35, 0);
+  }
+}
+.marketplace-dialog button,
+.marketplace-dialog a,
+.market-feed-tabs button,
+.catalog-view-switch button,
+.market-header-icon,
+.market-search button {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color .16s ease,
+    background-color .16s ease,
+    border-color .16s ease,
+    box-shadow .16s ease,
+    transform .16s cubic-bezier(.2,.72,.2,1),
+    opacity .16s ease;
+}
+.marketplace-dialog button:not(:disabled):active,
+.market-feed-tabs button:not(:disabled):active,
+.catalog-view-switch button:not(:disabled):active,
+.market-header-icon:not(:disabled):active,
+.market-search button:not(:disabled):active {
+  transform: scale(.96);
+}
+.marketplace-dialog button:focus-visible,
+.marketplace-dialog a:focus-visible,
+.market-feed-tabs button:focus-visible,
+.catalog-view-switch button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--gicomm-accent) 45%, transparent);
+  outline-offset: 2px;
+}
+.market-feed-tabs button {
+  position: relative;
+  isolation: isolate;
+}
+.market-feed-tabs button::after {
+  position: absolute;
+  right: 12px;
+  bottom: -1px;
+  left: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--gicomm-accent);
+  content: "";
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform .2s cubic-bezier(.2,.72,.2,1);
+}
+.market-feed-tabs button[aria-pressed="true"]::after {
+  transform: scaleX(1);
+}
+.catalog-view-switch button[aria-pressed="true"] {
+  color: var(--gicomm-accent-strong);
+  background: var(--gicomm-accent-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gicomm-accent) 25%, transparent);
+}
+.wishlist-dialog-item {
+  transition: border-color .16s ease, background-color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.wishlist-dialog-item:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(80, 57, 156, .08);
+}
+.wishlist-compact-heading button:hover,
+.wishlist-dialog-footer button:hover,
+.message-show-all:hover {
+  border-color: color-mix(in srgb, var(--gicomm-accent) 42%, var(--market-line));
+  background: color-mix(in srgb, var(--gicomm-accent-soft) 82%, var(--market-card));
+  transform: translateY(-1px);
+}
+.message-contact-row {
+  transition: background-color .16s ease, border-color .16s ease, transform .16s ease;
+}
+.message-contact-row:active {
+  transform: scale(.992);
+}
+.message-contact-row.is-active {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gicomm-accent) 18%, transparent);
+}
+.message-thread-head {
+  gap: 10px;
+}
+.message-back-button,
+.message-thread-actions > button {
+  display: grid;
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--market-line);
+  border-radius: 11px;
+  color: var(--gicomm-accent-strong);
+  background: var(--gicomm-accent-soft);
+  font: 650 17px/1 "Inter", sans-serif;
+  cursor: pointer;
+}
+.message-back-button:hover,
+.message-thread-actions > button:hover,
+.message-image-button:hover {
+  border-color: color-mix(in srgb, var(--gicomm-accent) 48%, var(--market-line));
+  background: color-mix(in srgb, var(--gicomm-accent-soft) 76%, var(--market-card));
+  transform: translateY(-1px);
+}
+.message-thread-person {
+  flex: 1 1 auto;
+}
+.message-thread-actions {
+  flex: 0 0 auto;
+}
+.message-thread-actions .message-demo-pill {
+  white-space: nowrap;
+}
+.message-composer {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 46px;
+  align-items: end;
+  gap: 8px;
+}
+.message-composer textarea {
+  min-height: 44px;
+  max-height: 132px;
+  resize: none;
+  overflow: auto;
+  border-radius: 14px;
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+.message-image-button {
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 13px;
+  font-size: 0;
+}
+.message-image-button svg,
+.message-send-button svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.message-send-button {
+  display: grid;
+  width: 46px;
+  min-width: 46px;
+  height: 46px;
+  min-height: 46px;
+  place-items: center;
+  padding: 0 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 7px 17px rgba(105, 72, 222, .24);
+}
+.message-send-button svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  stroke: none;
+  transform: translateX(-1px) rotate(-8deg);
+  transition: transform .18s ease;
+}
+.message-send-button:hover:not(:disabled) svg {
+  transform: translate(1px, -2px) rotate(0);
+}
+.message-send-button:disabled {
+  opacity: .5;
+  cursor: wait;
+  box-shadow: none;
+}
+.message-image-button svg {
+  width: 18px;
+  height: 18px;
+}
+.message-character-hint {
+  padding-right: 3px;
+  font-size: 9px;
+}
+.message-attachment-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid var(--market-line);
+  border-radius: 11px;
+  color: var(--gicomm-accent-strong);
+  background: var(--gicomm-accent-soft);
+  font: 650 10px "Inter", sans-serif;
+  cursor: pointer;
+}
+.message-attachment-open > span:first-child {
+  font-size: 17px;
+}
+.message-attachment-open small {
+  color: var(--market-muted);
+  font-size: 8px;
+}
+.message-attachment-open:hover {
+  border-color: color-mix(in srgb, var(--gicomm-accent) 45%, var(--market-line));
+  transform: translateY(-1px);
+}
+.message-attachment-frame-actions button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid var(--market-line);
+  border-radius: 9px;
+  color: var(--market-text);
+  background: var(--market-card);
+  font-size: 18px;
+  cursor: pointer;
+}
+.message-row .message-bubble {
+  animation: gicomm-message-arrive .18s ease both;
+}
+@keyframes gicomm-message-arrive {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 760px) {
+  .message-composer {
+    grid-template-columns: 40px minmax(0, 1fr) 42px;
+    gap: 7px;
+  }
+  .message-image-button {
+    width: 40px;
+    min-width: 40px;
+    height: 42px;
+    min-height: 42px;
+  }
+  .message-send-button {
+    width: 42px;
+    min-width: 42px;
+    height: 42px;
+    min-height: 42px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marketplace-dialog,
+  .marketplace-dialog::backdrop,
+  .marketplace-dialog *,
+  .market-feed-tabs button,
+  .catalog-view-switch button,
+  .market-header-icon,
+  .market-search button,
+  .wishlist-dialog-item,
+  .message-contact-row {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
