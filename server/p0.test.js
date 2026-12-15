@@ -390,6 +390,61 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   });
   assert.equal(conversation.response.status,201);
   const conversationId=conversation.payload.data.id;
+
+  const testPng=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0c8AAAAASUVORK5CYII=","base64");
+  const uploadImage=async(viewMode)=> {
+    const response=await fetch(base+"/api/messages/conversations/"+conversationId+"/attachments",{
+      method:"POST",
+      headers:{"Cookie":buyerLoginCookie,"Content-Type":"image/png","X-Gicomm-View-Mode":viewMode},
+      body:testPng,
+    });
+    return {response,payload:await response.json()};
+  };
+  const onceImage=await uploadImage("once");
+  assert.equal(onceImage.response.status,201);
+  assert.equal(onceImage.payload.data.attachments[0].view_mode,"once");
+  const onceImageId=onceImage.payload.data.attachments[0].id;
+  const onceFirstView=await fetch(base+"/api/messages/attachments/"+onceImageId+"/content",{headers:{Cookie:catalogBuyer.cookie}});
+  assert.equal(onceFirstView.status,200);
+  assert.match(onceFirstView.headers.get("cache-control"),/no-store/);
+  assert.ok((await onceFirstView.arrayBuffer()).byteLength>0);
+  const onceSecondView=await fetch(base+"/api/messages/attachments/"+onceImageId+"/content",{headers:{Cookie:catalogBuyer.cookie}});
+  assert.equal(onceSecondView.status,410);
+  const senderStillCanRead=await fetch(base+"/api/messages/attachments/"+onceImageId+"/content",{headers:{Cookie:buyerLoginCookie}});
+  assert.equal(senderStillCanRead.status,200);
+  await senderStillCanRead.arrayBuffer();
+  const adminCannotRead=await fetch(base+"/api/messages/attachments/"+onceImageId+"/content",{headers:{Cookie:adminCookie}});
+  assert.equal(adminCannotRead.status,404);
+
+  const twiceImage=await uploadImage("twice");
+  assert.equal(twiceImage.response.status,201);
+  const twiceImageId=twiceImage.payload.data.attachments[0].id;
+  for(let view=0;view<2;view++) {
+    const response=await fetch(base+"/api/messages/attachments/"+twiceImageId+"/content",{headers:{Cookie:catalogBuyer.cookie}});
+    assert.equal(response.status,200);
+    await response.arrayBuffer();
+  }
+  const thirdView=await fetch(base+"/api/messages/attachments/"+twiceImageId+"/content",{headers:{Cookie:catalogBuyer.cookie}});
+  assert.equal(thirdView.status,410);
+
+  for(const mode of ["spoiler","full"]) {
+    const uploaded=await uploadImage(mode);
+    assert.equal(uploaded.response.status,201);
+    const attachmentId=uploaded.payload.data.attachments[0].id;
+    for(let view=0;view<2;view++) {
+      const response=await fetch(base+"/api/messages/attachments/"+attachmentId+"/content",{headers:{Cookie:catalogBuyer.cookie}});
+      assert.equal(response.status,200);
+      await response.arrayBuffer();
+    }
+  }
+  const unsupportedImage=await fetch(base+"/api/messages/conversations/"+conversationId+"/attachments",{
+    method:"POST",headers:{"Cookie":buyerLoginCookie,"Content-Type":"application/pdf","X-Gicomm-View-Mode":"full"},body:Buffer.from("not an image"),
+  });
+  assert.equal(unsupportedImage.status,415);
+  const invalidViewMode=await fetch(base+"/api/messages/conversations/"+conversationId+"/attachments",{
+    method:"POST",headers:{"Cookie":buyerLoginCookie,"Content-Type":"image/png","X-Gicomm-View-Mode":"unlimited"},body:testPng,
+  });
+  assert.equal(invalidViewMode.status,400);
   const duplicateConversation=await jsonRequest("/api/messages/conversations",{
     method:"POST",cookie:buyerLoginCookie,
     body:{recipient_id:catalogBuyer.payload.data.user.id},
@@ -421,6 +476,10 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   const friendThread=await jsonRequest("/api/messages/conversations/"+conversationId+"/messages",{cookie:catalogBuyer.cookie});
   assert.equal(friendThread.response.status,200);
   assert.equal(friendThread.payload.data[0].body,"Halo, apakah listing ini masih tersedia?");
+  const imageMessage=friendThread.payload.data.find((message)=>message.attachments?.length);
+  assert.ok(imageMessage);
+  assert.equal(imageMessage.attachments[0].mime_type,"image/png");
+  assert.equal(imageMessage.attachments[0].view_mode,"once");
   const reported=await jsonRequest("/api/messages/messages/"+sentMessage.payload.data.id+"/report",{
     method:"POST",cookie:catalogBuyer.cookie,body:{reason:"scam",detail:"Testing the reporting flow."},
   });
