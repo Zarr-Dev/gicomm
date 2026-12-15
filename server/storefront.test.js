@@ -93,7 +93,7 @@ test("wishlist is a manageable marketplace dialog, not a separate destination", 
   assert.match(marketplaceDialogsScript,/data-wishlist-remove/);
   assert.match(marketplaceDialogsScript,/clearGuestWishlist/);
   assert.match(marketplaceDialogsScript,/platform\.from\("saved_products"\)/);
-  assert.match(marketplaceDialogsScript,/type === "services"/);
+  assert.match(marketplaceDialogsScript,/serviceSlugs\.has\(category\?\.slug\)/);
 });
 
 test("Admin provides application review and editable digital marketplace policy settings", () => {
@@ -243,7 +243,7 @@ test("main storefront header has no primary tab navigation and exposes marketpla
     assert.match(html, new RegExp('id="'+id+'"'));
   }
   assert.match(html, /market-store-link/);
-  assert.match(script, /headerMessagesToggle/);
+  assert.match(marketplaceDialogsScript, /headerMessagesToggle/);
   assert.match(script, /headerNotificationsToggle/);
   assert.match(html, /Gicomm account/);
 });
@@ -347,9 +347,11 @@ test("marketplace footer remains in page flow and is pushed to the actual page b
 });
 
 test("messages dialog provides inbox contacts, chat, moderation and safe-link validation", () => {
-  for (const id of ["headerMessagesToggle","marketplaceDialog","messageConversationSearch","messageComposer","messageFeed","messageFindContacts","marketplaceDialogExpand"]) {
+  for (const id of ["headerMessagesToggle","marketplaceDialog","marketplaceDialogExpand"]) {
     assert.match(html,new RegExp('id="'+id+'"'));
-    assert.match(marketplaceDialogsScript,new RegExp(id));
+  }
+  for (const id of ["messageConversationSearch","messageComposer","messageFeed","messageFindContacts"]) {
+    assert.match(marketplaceDialogsScript,new RegExp('id="' + id + '"'));
   }
   for (const feature of ["listConversations","listContacts","createConversation","listMessages","sendMessage","archiveConversation","blockConversation","reportMessage"]) {
     assert.match(marketplaceDialogsScript,new RegExp(feature));
