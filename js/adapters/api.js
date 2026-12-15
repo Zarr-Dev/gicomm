@@ -1,3 +1,17 @@
+import {
+  demoMarketplaceSettings,
+  getDemoProfile,
+  getDemoUser,
+  hasDemoAccount,
+  isBackendUnavailable,
+  isDemoUser,
+  queryDemoData,
+  signInDemoAccount,
+  signOutDemo,
+  signUpDemoAccount,
+  updateDemoPassword,
+  updateDemoProfile,
+} from "../components/demo-mode.js";
 // Same-origin API adapter. All authorization and data filtering happens in the Node backend.
 const API_ROOT = "/api";
 
@@ -5,6 +19,7 @@ function toError(payload, fallback = "Layanan Gicomm tidak dapat dijangkau.") {
   const detail = payload?.error || payload;
   const error = new Error(detail?.message || fallback);
   if (detail?.code) error.code = detail.code;
+  if (payload?.status) error.status = payload.status;
   return error;
 }
 
@@ -20,10 +35,17 @@ async function request(path, options = {}) {
       ...options,
     });
     const payload = response.status === 204 ? null : await response.json().catch(() => null);
-    if (!response.ok) return { payload, error: toError(payload, "Permintaan Gicomm gagal (" + response.status + ").") };
+    if (!response.ok) {
+      const error = toError(payload, "Permintaan Gicomm gagal (" + response.status + ").");
+      error.status = response.status;
+      if (!error.code && [404, 502, 503, 504].includes(response.status)) error.code = "BACKEND_UNAVAILABLE";
+      return { payload, error };
+    }
     return { payload, error: null };
   } catch (cause) {
-    return { payload: null, error: new Error(cause?.message || "Backend Gicomm belum tersedia.") };
+    const error = new Error(cause?.message || "Backend Gicomm belum tersedia.");
+    error.code = "BACKEND_UNAVAILABLE";
+    return { payload: null, error };
   }
 }
 
@@ -90,20 +112,24 @@ class ApiQuery {
   }
 
   async execute() {
+    const queryBody = {
+      action: this.action,
+      columns: this.columns,
+      filters: this.filters,
+      orders: this.orders,
+      payload: this.payload,
+      returning: this.returning,
+      single: this.singleMode,
+      head: Boolean(this.options.head),
+      count: this.options.count || null,
+    };
     const { payload, error } = await request("/data/" + encodeURIComponent(this.table), {
       method: "POST",
-      body: JSON.stringify({
-        action: this.action,
-        columns: this.columns,
-        filters: this.filters,
-        orders: this.orders,
-        payload: this.payload,
-        returning: this.returning,
-        single: this.singleMode,
-        head: Boolean(this.options.head),
-        count: this.options.count || null,
-      }),
+      body: JSON.stringify(queryBody),
     });
+    if (error && isBackendUnavailable(error)) {
+      return queryDemoData({ table: this.table, ...queryBody });
+    }
     if (error) return { data: null, error, count: null };
     return {
       data: payload?.data ?? null,
@@ -119,9 +145,11 @@ class ApiQuery {
 
 const auth = {
   async getUser() {
+    const demo = getDemoUser();
+    if (demo.user) return { data: { user: demo.user, demo: true }, error: null };
     const { payload, error } = await request("/auth/me");
     if (error) return { data: { user: null }, error };
-    return { data: { user: payload?.user || null }, error: null };
+    return { data: { user: payload?.user || null, demo: false }, error: null };
   },
 
   async signUp({ email, password, options = {} }) {
@@ -140,7 +168,28 @@ const auth = {
         discovery_source: options.data?.discovery_source || "",
       }),
     });
-    if (error) return { data: null, error };
+    if (error) {
+      if (isBackendUnavailable(error)) {
+        try {
+          const data = await signUpDemoAccount({
+            email,
+            password,
+            display_name: options.data?.display_name || "",
+            username: options.data?.username || "",
+            accepted_terms: options.data?.accepted_terms === true,
+            accepted_privacy: options.data?.accepted_privacy === true,
+            terms_version: options.data?.terms_version || "",
+            privacy_version: options.data?.privacy_version || "",
+            favorite_categories: options.data?.favorite_categories || [],
+            discovery_source: options.data?.discovery_source || "",
+          });
+          return { data, error: null };
+        } catch (demoError) {
+          return { data: null, error: demoError };
+        }
+      }
+      return { data: null, error };
+    }
     return { data: payload?.data || null, error: null };
   },
 
@@ -159,15 +208,30 @@ const auth = {
   },
 
   async signInWithPassword({ email, password }) {
+    if (hasDemoAccount(email)) {
+      try {
+        return { data: await signInDemoAccount({ email, password }), error: null };
+      } catch (error) {
+        return { data: null, error };
+      }
+    }
     const { payload, error } = await request("/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
     });
+    if (error && isBackendUnavailable(error)) {
+      try {
+        return { data: await signInDemoAccount({ email, password }), error: null };
+      } catch (demoError) {
+        return { data: null, error: demoError };
+      }
+    }
     if (error) return { data: null, error };
     return { data: payload?.data || null, error: null };
   },
 
   async signOut() {
+    if (getDemoUser().user) return signOutDemo();
     const { error } = await request("/auth/logout", { method: "POST", body: "{}" });
     return { error };
   },
@@ -181,6 +245,7 @@ const auth = {
   },
 
   async updateUser({ password }) {
+    if (getDemoUser().user) return updateDemoPassword(password);
     const { payload, error } = await request("/auth/password", {
       method: "POST",
       body: JSON.stringify({ password }),
@@ -238,10 +303,12 @@ const functions = {
 const marketplace = {
   async getSettings() {
     const { payload, error } = await request("/marketplace/settings");
+    if (error && isBackendUnavailable(error)) return { data: demoMarketplaceSettings(), error: null, demo: true };
     return { data: payload?.data || null, error };
   },
   async getMySellerApplication() {
     const { payload, error } = await request("/seller/application");
+    if (error && isBackendUnavailable(error) && getDemoUser().user) return { data: null, error: null, demo: true };
     return { data: payload?.data || null, error };
   },
   async applyForSellerApplication(application) {
@@ -364,6 +431,10 @@ export const platform = {
   campaignBanners,
   async getProfile(userId) {
     const { payload, error } = await request("/profile/" + encodeURIComponent(userId));
+    if (error && isBackendUnavailable(error)) {
+      const profile = getDemoProfile(userId);
+      if (profile) return profile;
+    }
     if (error) throw error;
     return payload?.data || null;
   },
@@ -372,6 +443,9 @@ export const platform = {
       method: "PATCH",
       body: JSON.stringify(profile),
     });
+    if (error && isBackendUnavailable(error) && isDemoUser(getDemoUser().user)) {
+      return updateDemoProfile(userId, profile);
+    }
     if (error) throw error;
     return payload?.data || null;
   },
