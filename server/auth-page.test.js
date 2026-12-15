@@ -113,7 +113,7 @@ test("storefront provides a safe-area-aware bottom navigation on narrow screens"
   const storefrontCss = await readFile(new URL("../css/storefront-refinement.css", import.meta.url), "utf8");
   assert.match(storefront, /<nav class="market-mobile-nav" aria-label="Mobile navigation">/);
   assert.match(storefront, /href="#catalog"/);
-  assert.match(storefront, /href="wishlist\.html"/);
+  assert.match(storefront, /data-open-wishlist/);
   assert.match(storefrontCss, /\.market-mobile-nav\s*\{[^}]*position:\s*fixed/s);
   assert.match(storefrontCss, /env\(safe-area-inset-bottom\)/);
   assert.match(storefrontCss, /@media\s*\(max-width:\s*760px\)/);
@@ -207,13 +207,55 @@ test("authentication submissions prevent duplicate requests and map known backen
 });
 
 test("all Gicomm pages load the shared experience layer", async () => {
-  for (const path of ["index.html", "login.html", "signup.html", "dashboard.html", "admin.html", "product.html", "wishlist.html", "policies.html"]) {
+  for (const path of ["index.html", "login.html", "signup.html", "dashboard.html", "admin.html", "product.html", "policies.html"]) {
     const page = await readFile(new URL("../" + path, import.meta.url), "utf8");
-    assert.match(page, /css\/gicomm-experience\.css\?v=1/);
-    assert.match(page, /name="theme-color" content="#171717"/);
+    assert.match(page, /css\/gicomm-experience\.css\?v=\d+/);
+    assert.match(page, /name="theme-color" content="#f7f6ff"/);
   }
+  const legacyWishlist = await readFile(new URL("../wishlist.html", import.meta.url), "utf8");
+  assert.match(legacyWishlist, /index\.html\?panel=wishlist/);
   const experience = await readFile(new URL("../css/gicomm-experience.css", import.meta.url), "utf8");
-  assert.match(experience, /--gicomm-accent:\s*#c43b46/);
+  assert.match(experience, /--gicomm-accent:\s*#7554f6/);
   assert.match(experience, /prefers-reduced-motion:\s*reduce/);
   assert.match(experience, /:focus-visible/);
+});
+
+
+test("liquid design system uses one purple palette across light and dark themes", async () => {
+  const experience = await readFile(new URL("../css/gicomm-experience.css", import.meta.url), "utf8");
+  const preferences = await readFile(new URL("../js/components/i18n.js", import.meta.url), "utf8");
+  assert.match(experience, /--gicomm-accent:\s*#7554f6/);
+  assert.match(experience, /body\.dark\s*\{[\s\S]*?--gicomm-accent:\s*#a994ff/);
+  assert.match(experience, /backdrop-filter:\s*blur\(18px\)/);
+  assert.match(experience, /prefers-reduced-motion:\s*reduce/);
+  assert.match(experience, /grid-template-columns:\s*minmax\(190px,\s*\.27fr\)\s+minmax\(0,\s*1fr\)/);
+  assert.match(preferences, /document\.documentElement\.style\.colorScheme/);
+  assert.match(preferences, /themeColor\.setAttribute\("content", isDark \? "#100d19" : "#f7f6ff"\)/);
+});
+
+test("responsive account and admin navigation reserve space instead of overlapping content", async () => {
+  const experience = await readFile(new URL("../css/gicomm-experience.css", import.meta.url), "utf8");
+  assert.match(experience, /\.admin-sidebar\s*\{[\s\S]*?overflow-x:\s*auto/);
+  assert.match(experience, /\.dash-tab-list\s*\{[\s\S]*?overflow-x:\s*auto/);
+  assert.match(experience, /\.admin-table-wrap\s*\{\s*overflow-x:\s*auto/);
+  assert.match(experience, /max-width:\s*calc\(100vw - 20px\)/);
+  assert.match(experience, /scroll-padding-top:\s*92px/);
+});
+
+
+test("marketplace header compaction is stable and toast notifications use the bottom-right dock", async () => {
+  const experience = await readFile(new URL("../css/gicomm-experience.css", import.meta.url), "utf8");
+  const marketplace = await readFile(new URL("../js/pages/marketplace.js", import.meta.url), "utf8");
+  const wishlist = await readFile(new URL("../js/pages/wishlist.js", import.meta.url), "utf8");
+  const admin = await readFile(new URL("../js/pages/admin.js", import.meta.url), "utf8");
+  assert.match(experience, /inset:\s*auto max\(22px,\s*env\(safe-area-inset-right\)\) max\(22px,\s*env\(safe-area-inset-bottom\)\) auto/);
+  assert.match(experience, /\.market-toast\.show,\s*\.admin-toast\.show/);
+  assert.match(experience, /\.market-header-marketplace\.is-compact/);
+  assert.doesNotMatch(marketplace, /initScrollHeader|window\.addEventListener\("scroll"/);
+  assert.match(experience, /\.market-header-marketplace\s*\{[^}]*backdrop-filter:\s*none !important/s);
+  assert.match(marketplace, /node\.setAttribute\("aria-hidden","false"\)/);
+  assert.match(wishlist, /clearTimeout\(wishlistToastTimer\)/);
+  assert.match(wishlist, /node\.setAttribute\("aria-hidden", "true"\)/);
+  assert.match(admin, /node\.setAttribute\("aria-hidden", "false"\)/);
+  assert.match(admin, /clearTimeout\(toastTimer\)/);
 });

@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#171717">
+  <meta name="theme-color" content="#f7f6ff">
   <link rel="icon" type="image/png" href="/assets/gicomm-butterfly.png">
   <meta name="description"
     content="Gicomm — discover apps, ebooks, games, films, and digital work from independent creators.">
@@ -17,7 +17,7 @@
   <link href="css/style.css" rel="stylesheet">
   <link href="css/storefront-refinement.css?v=2" rel="stylesheet">
   <link href="css/brand-system.css" rel="stylesheet">
-  <link href="css/gicomm-experience.css?v=1" rel="stylesheet">
+  <link href="css/gicomm-experience.css?v=5" rel="stylesheet">
 </head>
 
 <body class="storefront">
@@ -45,12 +45,11 @@
     </form>
 
     <div class="market-header-tools">
-      <a class="market-header-action market-store-link" href="#catalog"><span
-          aria-hidden="true">▦</span><small>Marketplace</small></a>
-      <a class="market-header-action" href="wishlist.html" aria-label="Wishlist" title="Wishlist"><span
-          aria-hidden="true">♡</span><small>Wishlist</small></a>
+      <button class="market-header-icon" id="headerWishlistToggle" type="button" aria-label="Wishlist"
+        aria-expanded="false" aria-controls="marketplaceDialog" title="Wishlist"><span
+          aria-hidden="true">♡</span></button>
       <button class="market-header-icon" id="headerMessagesToggle" type="button" aria-label="Messages"
-        aria-expanded="false" title="Messages"><span aria-hidden="true">✉</span></button>
+        aria-expanded="false" aria-controls="marketplaceDialog" title="Messages"><span aria-hidden="true">✉</span></button>
       <button class="market-header-icon" id="headerNotificationsToggle" type="button" aria-label="Notifications"
         aria-expanded="false" title="Notifications"><span aria-hidden="true">♧</span></button>
       <button class="market-icon-button theme-toggle" data-theme-toggle="true" type="button" aria-label="Change theme"
@@ -69,7 +68,7 @@
             <div class="market-account-menu-identity"><strong id="headerAccountName">Gicomm account</strong><small
                 id="headerAccountEmail"></small></div>
             <a href="dashboard.html">Dashboard</a>
-            <a href="wishlist.html">My wishlist</a>
+            <button type="button" data-open-wishlist>My wishlist</button>
             <a href="dashboard.html?tab=Selling" id="headerSellerStudio" hidden>Seller access</a>
             <a href="admin.html" id="adminLink" hidden>Administrator</a>
             <button type="button" id="headerSignOut">Sign out</button>
@@ -106,9 +105,9 @@
     <section class="market-category-section" id="categories" data-reveal>
       <div class="market-section-heading">
         <div>
-          <span class="market-kicker">DISCOVER SOMETHING</span>
-          <h2>Browse categories</h2>
-          <p>Explore digital products, creative assets, and online services.</p>
+          <span class="market-kicker">FIND YOUR NEXT DIGITAL DISCOVERY</span>
+          <h2>Explore categories</h2>
+          <p>Choose a category to narrow the marketplace feed.</p>
         </div>
         <a class="market-heading-link" href="#catalog">View the full marketplace <span>↗</span></a>
       </div>
@@ -118,8 +117,8 @@
     <section class="market-catalog" id="catalog" data-reveal>
       <div class="market-section-heading catalog-heading">
         <div>
-          <span class="market-kicker">GICOMM MARKETPLACE</span>
-          <h2>Featured digital work</h2>
+          <span class="market-kicker">THE GICOMM MARKETPLACE</span>
+          <h2>Discover digital work</h2>
           <p id="resultText">Preparing marketplace...</p>
         </div>
         <div class="catalog-toolbar">
@@ -139,6 +138,12 @@
         </div>
       </div>
 
+      <nav class="market-feed-tabs" id="feedTabs" aria-label="Filter marketplace feed">
+        <button type="button" data-feed-mode="all" aria-pressed="true">All work</button>
+        <button type="button" data-feed-mode="products" aria-pressed="false">Digital products</button>
+        <button type="button" data-feed-mode="services" aria-pressed="false">Digital services</button>
+      </nav>
+
       <div class="market-catalog-status" id="catalogStatus" role="status" aria-live="polite" hidden>
         <span class="catalog-status-icon">↻</span>
         <div><strong>Connecting to the catalog service.</strong>
@@ -153,6 +158,11 @@
         <div class="market-product-skeleton"></div>
         <div class="market-product-skeleton"></div>
         <div class="market-product-skeleton"></div>
+      </div>
+
+      <div class="market-feed-more" id="loadMoreWrap" hidden>
+        <button type="button" id="loadMoreProducts">Load more work <span aria-hidden="true">↓</span></button>
+        <small id="feedRemaining" aria-live="polite"></small>
       </div>
 
       <div class="market-empty" id="emptyState" hidden>
@@ -203,41 +213,59 @@
         </details>
         <details>
           <summary>Are purchases and downloads available?</summary>
-          <p>Checkout, payments, and digital-file delivery are not enabled at this stage.</p>
+          <p>A guided checkout preview is available, but real payment processing, order creation, and digital-file delivery are not active yet.</p>
         </details>
       </div>
     </section>
   </main>
 
-  <footer class="market-footer">
+  <footer class="market-footer" aria-label="Gicomm footer">
     <div class="market-footer-main">
       <div class="market-footer-brand">
-        <a class="market-brand" href="#home" aria-label="Back to home"><img class="market-brand-icon"
-            src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true"><span>gicomm</span></a>
-        <p>A place to discover digital work and support the creators behind it.</p>
-        <span class="market-footer-tagline">Discover. Trade. Grow.</span>
+        <a class="market-brand" href="#home" aria-label="Gicomm home">
+          <img class="market-brand-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true">
+          <span>gicomm</span>
+        </a>
+        <p>Discover apps, games, ebooks, creative assets, and digital services from independent creators in one marketplace.</p>
+        <span class="market-footer-tagline">Discover. Create. Grow.</span>
       </div>
-      <div class="market-footer-column">
-        <strong>Explore</strong>
-        <a href="#categories">Categories</a>
-        <a href="#catalog">All work</a>
-      </div>
-      <div class="market-footer-column">
+
+      <nav class="market-footer-column" aria-label="Marketplace">
+        <strong>Marketplace</strong>
+        <a href="#catalog">Explore all products</a>
+        <a href="#categories">Browse categories</a>
+        <a href="#faq">How Gicomm works</a>
+        <button type="button" class="market-footer-action" data-open-wishlist>Saved items</button>
+      </nav>
+
+      <nav class="market-footer-column" aria-label="Digital categories">
+        <strong>Digital categories</strong>
+        <a href="#categories">Apps &amp; software</a>
+        <a href="#categories">Books &amp; learning</a>
+        <a href="#categories">Design assets</a>
+        <a href="#categories">Games &amp; game assets</a>
+        <a href="#categories">Audio, video &amp; motion</a>
+      </nav>
+
+      <nav class="market-footer-column" aria-label="Creators">
         <strong>For creators</strong>
-        <a href="#creator">About Seller Studio</a>
-        <a href="signup.html">Create an account</a>
-      </div>
-      <div class="market-footer-column">
-        <strong>Account &amp; help</strong>
+        <a href="#creator">Why sell on Gicomm</a>
+        <a href="signup.html">Join as a buyer</a>
+        <a href="dashboard.html">Seller Studio</a>
+        <a href="policies.html">Seller policies</a>
+      </nav>
+
+      <nav class="market-footer-column" aria-label="Support and account">
+        <strong>Help &amp; account</strong>
+        <a href="#faq">Frequently asked questions</a>
         <a href="login.html">Sign in</a>
-        <a href="dashboard.html">Dashboard</a>
-        <a href="policies.html">Terms &amp; policies</a>
-        <a href="#faq">Common questions</a>
-      </div>
+        <a href="dashboard.html">My account</a>
+        <a href="policies.html">Terms &amp; privacy</a>
+      </nav>
     </div>
     <div class="market-footer-bottom">
       <span>© 2026 Gicomm. All rights reserved.</span>
-      <span>Digital work marketplace · Built for creators and explorers.</span>
+      <span>Made for digital creators and curious explorers.</span>
       <a href="#home">Back to top ↑</a>
     </div>
   </footer>
@@ -249,16 +277,35 @@
     <a class="market-mobile-nav-link" href="#catalog">
       <span aria-hidden="true">⌕</span><small>Explore</small>
     </a>
-    <a class="market-mobile-nav-link" href="wishlist.html">
+    <button class="market-mobile-nav-link" type="button" data-open-wishlist aria-label="Open wishlist">
       <span aria-hidden="true">♡</span><small>Saved</small>
-    </a>
+    </button>
     <a class="market-mobile-nav-link" href="dashboard.html">
       <span aria-hidden="true">◎</span><small>Account</small>
     </a>
   </nav>
 
+  <dialog class="marketplace-dialog" id="marketplaceDialog" aria-labelledby="marketplaceDialogTitle">
+    <div class="marketplace-dialog-shell">
+      <header class="marketplace-dialog-header">
+        <div class="marketplace-dialog-heading">
+          <span class="market-kicker" id="marketplaceDialogKicker">YOUR SAVED COLLECTION</span>
+          <h2 id="marketplaceDialogTitle">Wishlist</h2>
+          <p id="marketplaceDialogSubtitle">Simpan dan kelola produk digital serta layanan favorit.</p>
+        </div>
+        <div class="marketplace-dialog-header-actions">
+          <button type="button" class="marketplace-dialog-expand" id="marketplaceDialogExpand" hidden
+            aria-label="Expand messages" title="Expand messages">⛶</button>
+          <button type="button" class="marketplace-dialog-close" id="marketplaceDialogClose"
+            aria-label="Close dialog" title="Close">×</button>
+        </div>
+      </header>
+      <div class="marketplace-dialog-status" id="marketplaceDialogStatus" role="status" aria-live="polite" hidden></div>
+      <div class="marketplace-dialog-body" id="marketplaceDialogBody"></div>
+    </div>
+  </dialog>
   <div class="market-toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="js/pages/marketplace.js?v=2"></script>
+  <script type="module" src="js/pages/marketplace.js?v=4"></script>
 </body>
 
 </html>

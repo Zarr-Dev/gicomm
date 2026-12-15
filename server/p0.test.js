@@ -184,6 +184,7 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(buyerProfileLogin.payload.data.user.email, "buyer-test@example.test");
   const buyerLoginCookie = buyerProfileLogin.cookie;
 
+
   const buyerProfileUpdate = await jsonRequest("/api/profile/" + buyerProfileLogin.payload.data.user.id, {
     method: "PATCH",
     cookie: buyerLoginCookie,
@@ -377,6 +378,125 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
     body: { email: "catalog-buyer@example.test", password: "Gicomm-Catalog-Buyer-2026!", display_name: "Catalog Buyer", username: "catalog_buyer", ...consent },
   });
   assert.equal(catalogBuyer.response.status, 201);
+  const contacts=await jsonRequest("/api/messages/contacts?q=catalog",{cookie:buyerLoginCookie});
+  assert.equal(contacts.response.status,200);
+  assert.equal(contacts.payload.data.some((contact)=>contact.id===catalogBuyer.payload.data.user.id),true);
+
+  const noMessageAuth=await jsonRequest("/api/messages/conversations");
+  assert.equal(noMessageAuth.response.status,401);
+  const conversation=await jsonRequest("/api/messages/conversations",{
+    method:"POST",cookie:buyerLoginCookie,
+    body:{recipient_id:catalogBuyer.payload.data.user.id},
+  });
+  assert.equal(conversation.response.status,201);
+  const conversationId=conversation.payload.data.id;
+
+  const testPng=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0c8AAAAASUVORK5CYII=","base64");
+  const uploadImage=async(viewMode)=> {
+    const response=await fetch(base+"/api/messages/conversations/"+conversationId+"/attachments",{
+      method:"POST",
+      headers:{"Cookie":buyerLoginCookie,"Content-Type":"image/png","X-Gicomm-View-Mode":viewMode},
+      body:testPng,
+    });
+    return {response,payload:await response.json()};
+  };
+  const onceImage=await uploadImage("once");
+  assert.equal(onceImage.response.status,201);
+  assert.equal(onceImage.payload.data.attachments[0].view_mode,"once");
+  const onceImageId=onceImage.payload.data.attachments[0].id;
+  const onceFirstView=await fetch(base+"/api/messages/attachments/"+onceImageId+"/content",{headers:{Cookie:catalogBuyer.cookie}});
+  assert.equal(onceFirstView.status,200);
+  assert.match(onceFirstView.headers.get("cache-control"),/no-store/);
+  assert.ok((await onceFirstView.arrayBuffer()).byteLength>0);
+  const onceSecondView=await fetch(base+"/api/messages/attachments/"+onceImageId+"/content",{headers:{Cookie:catalogBuyer.cookie}});
+  assert.equal(onceSecondView.status,410);
+  const senderStillCanRead=await fetch(base+"/api/messages/attachments/"+onceImageId+"/content",{headers:{Cookie:buyerLoginCookie}});
+  assert.equal(senderStillCanRead.status,200);
+  await senderStillCanRead.arrayBuffer();
+  const adminCannotRead=await fetch(base+"/api/messages/attachments/"+onceImageId+"/content",{headers:{Cookie:adminCookie}});
+  assert.equal(adminCannotRead.status,404);
+
+  const twiceImage=await uploadImage("twice");
+  assert.equal(twiceImage.response.status,201);
+  const twiceImageId=twiceImage.payload.data.attachments[0].id;
+  for(let view=0;view<2;view++) {
+    const response=await fetch(base+"/api/messages/attachments/"+twiceImageId+"/content",{headers:{Cookie:catalogBuyer.cookie}});
+    assert.equal(response.status,200);
+    await response.arrayBuffer();
+  }
+  const thirdView=await fetch(base+"/api/messages/attachments/"+twiceImageId+"/content",{headers:{Cookie:catalogBuyer.cookie}});
+  assert.equal(thirdView.status,410);
+
+  for(const mode of ["spoiler","full"]) {
+    const uploaded=await uploadImage(mode);
+    assert.equal(uploaded.response.status,201);
+    const attachmentId=uploaded.payload.data.attachments[0].id;
+    for(let view=0;view<2;view++) {
+      const response=await fetch(base+"/api/messages/attachments/"+attachmentId+"/content",{headers:{Cookie:catalogBuyer.cookie}});
+      assert.equal(response.status,200);
+      await response.arrayBuffer();
+    }
+  }
+  const unsupportedImage=await fetch(base+"/api/messages/conversations/"+conversationId+"/attachments",{
+    method:"POST",headers:{"Cookie":buyerLoginCookie,"Content-Type":"application/pdf","X-Gicomm-View-Mode":"full"},body:Buffer.from("not an image"),
+  });
+  assert.equal(unsupportedImage.status,415);
+  const invalidViewMode=await fetch(base+"/api/messages/conversations/"+conversationId+"/attachments",{
+    method:"POST",headers:{"Cookie":buyerLoginCookie,"Content-Type":"image/png","X-Gicomm-View-Mode":"unlimited"},body:testPng,
+  });
+  assert.equal(invalidViewMode.status,400);
+  const duplicateConversation=await jsonRequest("/api/messages/conversations",{
+    method:"POST",cookie:buyerLoginCookie,
+    body:{recipient_id:catalogBuyer.payload.data.user.id},
+  });
+  assert.equal(duplicateConversation.response.status,200);
+  assert.equal(duplicateConversation.payload.data.id,conversationId);
+
+  const unsafeMessage=await jsonRequest("/api/messages/conversations/"+conversationId+"/messages",{
+    method:"POST",cookie:buyerLoginCookie,
+    body:{body:"Please open javascript:alert(1)"},
+  });
+  assert.equal(unsafeMessage.response.status,400);
+  assert.equal(unsafeMessage.payload.error.code,"UNSAFE_MESSAGE_LINK");
+  const unsafeHttpLink=await jsonRequest("/api/messages/conversations/"+conversationId+"/messages",{
+    method:"POST",cookie:buyerLoginCookie,
+    body:{body:"http://example.com should not be sent"},
+  });
+  assert.equal(unsafeHttpLink.response.status,400);
+
+  const sentMessage=await jsonRequest("/api/messages/conversations/"+conversationId+"/messages",{
+    method:"POST",cookie:buyerLoginCookie,
+    body:{body:"Halo, apakah listing ini masih tersedia?"},
+  });
+  assert.equal(sentMessage.response.status,201);
+  const friendInbox=await jsonRequest("/api/messages/conversations",{cookie:catalogBuyer.cookie});
+  assert.equal(friendInbox.response.status,200);
+  assert.equal(friendInbox.payload.data[0].id,conversationId);
+  assert.equal(friendInbox.payload.data[0].unread_count,5);
+  const friendThread=await jsonRequest("/api/messages/conversations/"+conversationId+"/messages",{cookie:catalogBuyer.cookie});
+  assert.equal(friendThread.response.status,200);
+  const textMessage=friendThread.payload.data.find((message)=>message.body==="Halo, apakah listing ini masih tersedia?");
+  assert.ok(textMessage);
+  const imageMessage=friendThread.payload.data.find((message)=>message.attachments?.length);
+  assert.ok(imageMessage);
+  assert.equal(imageMessage.attachments[0].mime_type,"image/png");
+  assert.equal(imageMessage.attachments[0].view_mode,"once");
+  const reported=await jsonRequest("/api/messages/messages/"+sentMessage.payload.data.id+"/report",{
+    method:"POST",cookie:catalogBuyer.cookie,body:{reason:"scam",detail:"Testing the reporting flow."},
+  });
+  assert.equal(reported.response.status,201);
+  const blocked=await jsonRequest("/api/messages/conversations/"+conversationId+"/block",{
+    method:"POST",cookie:catalogBuyer.cookie,body:{},
+  });
+  assert.equal(blocked.response.status,200);
+  const blockedSend=await jsonRequest("/api/messages/conversations/"+conversationId+"/messages",{
+    method:"POST",cookie:buyerLoginCookie,body:{body:"This should not be delivered."},
+  });
+  assert.equal(blockedSend.response.status,403);
+  const archive=await jsonRequest("/api/messages/conversations/"+conversationId+"/archive",{
+    method:"POST",cookie:catalogBuyer.cookie,body:{},
+  });
+  assert.equal(archive.response.status,200);
   const privateOnboarding=await jsonRequest("/api/profile/"+buyerRegister.payload.data.user.id,{cookie:catalogBuyer.cookie});
   assert.equal(privateOnboarding.response.status,403);
 

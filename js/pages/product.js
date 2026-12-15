@@ -2,14 +2,16 @@ import { platform } from "../core/platform.js";
 import { initMotion } from "../components/interactions.js";
 import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
 import { initSitePreferences } from "../components/i18n.js";
+import { initCommercePreview } from "../components/commerce-preview.js";
 initSitePreferences();
 initMotion();
+const commercePreview = initCommercePreview();
 
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(window.location.search);
 const productId = params.get("id");
-const state = { user: null, product: null, saved: false, accountSaved: false, guestSaved: false };
+const state = { user: null, product: null, saved: false, accountSaved: false, guestSaved: false, coverUrl: null };
 const escapeHTML = (value = "") => String(value).replace(/[&<>"']/g, (c) => ({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
@@ -61,12 +63,14 @@ async function loadProduct() {
   $("productPrice").textContent = money(product.price, product.currency);
   $("productType").textContent = type.data?.name || "Digital product";
   $("productCategory").textContent = category.data?.name || "Digital";
-  $("productSeller").textContent = "Created by " + (seller.data?.display_name || "Gicomm creator");
+  const sellerName = seller.data?.display_name || "Gicomm creator";
+  $("productSeller").textContent = "Created by " + sellerName;
 
   if (asset.data?.asset_path) {
     const { data: signed, error: signedError } = await platform.storage
       .from("product-assets").createSignedUrl(asset.data.asset_path, 3600);
     if (!signedError && signed?.signedUrl) {
+      state.coverUrl = signed.signedUrl;
       $("productCover").innerHTML = '<img src="' + escapeHTML(signed.signedUrl) + '" alt="' + escapeHTML(product.title) + '">';
     }
   }
@@ -76,6 +80,8 @@ async function loadProduct() {
     category_name: category.data?.name || "Digital",
     category_slug: category.data?.slug || "",
     product_type_name: type.data?.name || "Digital product",
+    seller_name: sellerName,
+    cover_url: state.coverUrl,
   };
   const guestWishlist = readGuestWishlist();
   if (guestWishlist.error) console.warn("Temporary guest wishlist is unavailable:", guestWishlist.error);
@@ -153,6 +159,10 @@ async function toggleSaved() {
 }
 
 $("saveProduct").addEventListener("click", toggleSaved);
+$("productBuyNow")?.addEventListener("click", () => {
+  if (!state.product) return;
+  commercePreview.openProductPreview(state.product, { startAtCheckout: true });
+});
 try {
   await loadIdentity();
   await loadProduct();

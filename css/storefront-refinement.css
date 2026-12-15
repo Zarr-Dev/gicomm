@@ -1384,6 +1384,8 @@ button:disabled {
     transition: none !important;
   }
 
+}
+
   /* Wide, liquid marketplace presentation. */
   body.storefront {
     background:
@@ -1495,7 +1497,6 @@ button:disabled {
       grid-template-columns: 1fr;
     }
   }
-}
 
 /* Requested clean header, quieter instruction cards, and responsive search feedback. */
 .market-header {

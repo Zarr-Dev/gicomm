@@ -2,6 +2,10 @@ import { platform } from "../core/platform.js";
 import { initMotion } from "../components/interactions.js";
 import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
 import { initSitePreferences } from "../components/i18n.js";
+import "../components/marketplace-dialogs.js?v=4";
+import { initCommercePreview } from "../components/commerce-preview.js";
+
+const commercePreview = initCommercePreview();
 
 initSitePreferences();
 initMotion();
@@ -22,23 +26,25 @@ const FALLBACK_CATEGORIES = [
 ];
 
 const CATEGORY_VISUALS = {
-  applications:{icon:"⌘"},
-  ebooks:{icon:"▤"},
-  games:{icon:"◈"},
-  "films-media":{icon:"▷"},
-  "design-assets":{icon:"✎"},
-  "music-audio":{icon:"♫"},
-  "design-branding":{icon:"✦"},
-  "web-development":{icon:"⌘"},
-  "writing-translation":{icon:"✎"},
-  "marketing-social":{icon:"↗"},
-  "consulting-coaching":{icon:"◎"},
-  "other-digital-services":{icon:"✧"}
+  applications:{icon:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>'},
+  ebooks:{icon:'<svg viewBox="0 0 24 24"><path d="M12 6.2C9.8 4.8 6.7 4.5 3.5 5.6v13c3.2-1.1 6.3-.8 8.5.6"/><path d="M12 6.2c2.2-1.4 5.3-1.7 8.5-.6v13c-3.2-1.1-6.3-.8-8.5.6"/><path d="M12 6.2v13"/></svg>'},
+  "design-assets":{icon:'<svg viewBox="0 0 24 24"><path d="m4 16.8 1.1-4.2L16.8 1l6.2 6.2-11.6 11.6L7.2 20z"/><path d="m14.8 3 6.2 6.2M4 21h16"/></svg>'},
+  games:{icon:'<svg viewBox="0 0 24 24"><path d="M7.5 8h9a4.5 4.5 0 0 1 4.4 3.6l1 4.7a2.4 2.4 0 0 1-4 2.2l-2.5-2.2H8.6l-2.5 2.2a2.4 2.4 0 0 1-4-2.2l1-4.7A4.5 4.5 0 0 1 7.5 8Z"/><path d="M8 11v5M5.5 13.5h5M16.5 12.5h.01M19 15h.01"/></svg>'},
+  "music-audio":{icon:'<svg viewBox="0 0 24 24"><path d="M3 13v-1a9 9 0 0 1 18 0v1"/><path d="M3 13h3v7H5a2 2 0 0 1-2-2zM21 13h-3v7h1a2 2 0 0 0 2-2z"/><path d="M18 20c-.7 1-2 1.5-4 1.5"/></svg>'},
+  "films-media":{icon:'<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m10 8.5 6 3.5-6 3.5zM3.5 8h2M3.5 16h2M18.5 8h2M18.5 16h2"/></svg>'},
+  "design-branding":{icon:'<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.2a2.3 2.3 0 0 0 1.6-4 1.7 1.7 0 0 1 1.2-2.9H18a3 3 0 0 0 3-3A8 8 0 0 0 12 3Z"/><path d="M7.5 10h.01M10 7h.01M15 7.5h.01M17 11h.01"/></svg>'},
+  "web-development":{icon:'<svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>'},
+  "writing-translation":{icon:'<svg viewBox="0 0 24 24"><path d="m15.5 5.5 3 3M4 20l4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11z"/><path d="M13 20h8"/></svg>'},
+  "marketing-social":{icon:'<svg viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 13z"/><path d="M7 14.2 9 21h4l-2.2-6.1M21 10l2-1M21 15l2 1"/></svg>'},
+  "consulting-coaching":{icon:'<svg viewBox="0 0 24 24"><path d="M4 5.5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 3v-3.3a2 2 0 0 1-2-2v-8.7a2 2 0 0 1 2-2Z"/><path d="M7 10h10M7 14h6"/></svg>'},
+  "other-digital-services":{icon:'<svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>'}
 };
 const SERVICE_CATEGORY_SLUGS = new Set([
   "design-branding","web-development","writing-translation","marketing-social",
   "consulting-coaching","other-digital-services"
 ]);
+
+const PRODUCT_PAGE_SIZE = 24;
 
 const state = {
   user:null,
@@ -49,6 +55,8 @@ const state = {
   guestSaved:new Set(),
   saving:new Set(),
   category:"all",
+  feedMode:"all",
+  visibleLimit:PRODUCT_PAGE_SIZE,
   query:"",
   sort:"newest",
   view:"grid",
@@ -94,10 +102,14 @@ let toastTimer;
 function toast(message) {
   const node=el("toast");
   if(!node) return;
-  node.textContent=message;
+  node.textContent=String(message ?? "");
+  node.setAttribute("aria-hidden","false");
   node.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer=setTimeout(()=>node.classList.remove("show"),2600);
+  toastTimer=setTimeout(()=>{
+    node.classList.remove("show");
+    node.setAttribute("aria-hidden","true");
+  },2800);
 }
 
 function syncSearchControls() {
@@ -238,6 +250,12 @@ function updateViewControls() {
   });
 }
 
+function updateFeedTabs() {
+  document.querySelectorAll("[data-feed-mode]").forEach((button)=>{
+    button.setAttribute("aria-pressed",String(button.dataset.feedMode===state.feedMode));
+  });
+}
+
 async function loadIdentity() {
   try {
     const {data:{user}= {},error}=await platform.auth.getUser();
@@ -300,49 +318,62 @@ async function loadIdentity() {
 
 function categoryVisual(category) {
   const slug=String(category.slug||"").toLowerCase();
-  return CATEGORY_VISUALS[slug]||{icon:"✧"};
+  return CATEGORY_VISUALS[slug]||CATEGORY_VISUALS["other-digital-services"];
 }
 
 function renderCategories() {
   const renderButton=(category)=>{
     const visual=categoryVisual(category);
-    const count=category.id==="all"
-      ?state.products.length
-      :state.products.filter((product)=>product.category_id===category.id).length;
+    const count=state.products.filter((product)=>product.category_id===category.id).length;
     const detail=count===1?"1 listing":count+" listings";
     const selected=state.category===category.id;
 
     return '<button type="button" class="market-category-card '+(selected?"active":"")+
       '" data-category="'+escapeHTML(category.id)+'" aria-pressed="'+String(selected)+'" title="'+escapeHTML(category.description||category.name)+'">'+
-      '<span class="market-category-icon">'+(category.id==="all"?"✦":visual.icon)+'</span>'+
+      '<span class="market-category-icon">'+visual.icon+'</span>'+
       '<span class="market-category-copy"><strong>'+escapeHTML(category.name)+
       '</strong><small>'+escapeHTML(detail)+'</small></span>'+
       '</button>';
   };
-  const allButton=renderButton({id:"all",name:"All digital work",slug:"all",description:"Browse every digital product and service."});
+
   const groups=[
-    {title:"Digital products",categories:state.categories.filter((category)=>!SERVICE_CATEGORY_SLUGS.has(category.slug))},
-    {title:"Digital services",categories:state.categories.filter((category)=>SERVICE_CATEGORY_SLUGS.has(category.slug))}
+    {
+      key:"products",
+      title:"Digital products",
+      description:"Ready-to-use digital goods",
+      categories:state.categories.filter((category)=>!SERVICE_CATEGORY_SLUGS.has(category.slug))
+    },
+    {
+      key:"services",
+      title:"Digital services",
+      description:"Work and expertise delivered online",
+      categories:state.categories.filter((category)=>SERVICE_CATEGORY_SLUGS.has(category.slug))
+    }
   ];
-  el("categoryList").innerHTML=
-    '<div class="market-category-all">'+allButton+'</div>'+
-    groups.filter((group)=>group.categories.length).map((group)=>
-      '<section class="market-category-group" aria-label="'+group.title+'">'+
-        '<h3>'+group.title+'</h3>'+
-        '<div class="market-category-group-grid">'+group.categories.map((category)=>renderButton(category)).join("")+'</div>'+
-      '</section>'
-    ).join("");
+
+  el("categoryList").innerHTML=groups.filter((group)=>group.categories.length).map((group)=>
+    '<section class="market-category-group market-category-group--'+group.key+'" aria-label="'+group.title+'">'+
+      '<div class="market-category-group-head">'+
+        '<div><h3>'+group.title+'</h3><p>'+group.description+'</p></div>'+
+        '<span class="market-category-group-count">'+group.categories.length+' categories</span>'+
+      '</div>'+
+      '<div class="market-category-group-grid">'+group.categories.map((category)=>renderButton(category)).join("")+'</div>'+
+    '</section>'
+  ).join("");
 }
 
 function visibleProducts() {
   const query=normalizeSearch(state.query);
   const items=state.products.filter((product)=>{
     const category=state.categories.find((item)=>item.id===product.category_id);
+    const isService=SERVICE_CATEGORY_SLUGS.has(category?.slug);
+    const matchesFeed=state.feedMode==="products"?!isService:
+      state.feedMode==="services"?isService:true;
     const haystack=normalizeSearch([
       product.title,product.slug,product.description,product.type_name,product.seller_name,category?.name
     ].join(" "));
 
-    return (!query||haystack.includes(query))&&
+    return matchesFeed&&(!query||haystack.includes(query))&&
       (state.category==="all"||product.category_id===state.category);
   });
 
@@ -355,47 +386,96 @@ function visibleProducts() {
 
 function renderProducts() {
   const items=visibleProducts();
-  const hasFilters=Boolean(state.query)||state.category!=="all";
+  const visibleItems=items.slice(0,state.visibleLimit);
+  const hasFilters=Boolean(state.query)||state.category!=="all"||state.feedMode!=="all";
   const grid=el("productGrid");
 
   grid.setAttribute("aria-busy","false");
   grid.dataset.view=state.view;
   el("resultText").textContent=state.products.length
-    ?items.length+" of "+state.products.length+" works available"
+    ?"Menampilkan "+visibleItems.length+" dari "+items.length+" karya digital"
     :state.catalogError?"Catalog service unavailable":"Gicomm marketplace";
 
-  grid.innerHTML=items.map((product)=>{
+  grid.innerHTML=visibleItems.map((product)=>{
     const category=state.categories.find((item)=>item.id===product.category_id)?.name||"Digital";
     const cover=product.cover_url
-      ?'<img src="'+escapeHTML(product.cover_url)+'" alt="'+escapeHTML(product.title)+'" loading="lazy">'
-      :'<span aria-hidden="true">G</span>';
+      ?'<img src="'+escapeHTML(product.cover_url)+'" alt="'+escapeHTML(product.title)+'" loading="lazy" decoding="async">'
+      :'<span class="market-product-cover-fallback" aria-hidden="true">G</span>';
     const saved=state.saved.has(product.id);
     const saving=state.saving.has(product.id);
     const href="product.html?id="+encodeURIComponent(product.id);
 
     return '<article class="market-product-card">'+
-      '<a class="market-product-cover" href="'+href+'" aria-label="View '+escapeHTML(product.title)+'">'+cover+'</a>'+
+      '<a class="market-product-cover" data-cover-product="'+escapeHTML(product.id)+'" data-preview-product="'+escapeHTML(product.id)+'" href="'+href+'" aria-label="View '+escapeHTML(product.title)+'">'+cover+'</a>'+
       '<div class="market-product-info">'+
         '<div class="market-product-tags"><span>'+escapeHTML(product.type_name||"Digital product")+'</span><span>'+escapeHTML(category)+'</span></div>'+
-        '<h3><a href="'+href+'">'+escapeHTML(product.title)+'</a></h3>'+
+        '<h3><a data-preview-product="'+escapeHTML(product.id)+'" href="'+href+'">'+escapeHTML(product.title)+'</a></h3>'+
         '<p>'+escapeHTML(product.description||"Digital work from a Gicomm creator.")+'</p>'+
         '<div class="market-product-bottom"><span class="market-product-price">'+formatPrice(product.price,product.currency)+'</span>'+
-          '<div class="market-product-actions"><a href="'+href+'">Detail</a>'+
-          '<button type="button" data-save="'+escapeHTML(product.id)+'" aria-label="'+(saved?"Remove from wishlist":"Save to wishlist")+
+          '<div class="market-product-actions"><a data-preview-product="'+escapeHTML(product.id)+'" href="'+href+'">Detail</a>'+
+          '<button class="market-product-save" type="button" data-save="'+escapeHTML(product.id)+'" aria-label="'+(saved?"Remove from wishlist":"Save to wishlist")+
           '" aria-pressed="'+String(saved)+'" '+(saving?"disabled":"")+'>'+(saving?"…":saved?"♥":"♡")+'</button></div>'+
         '</div>'+
         '<span class="market-product-seller">By '+escapeHTML(product.seller_name||"Gicomm creator")+'</span>'+
       '</div></article>';
   }).join("");
 
+  const loadMoreWrap=el("loadMoreWrap");
+  const remaining=items.length-visibleItems.length;
+  loadMoreWrap.hidden=remaining<=0;
+  el("loadMoreProducts").disabled=false;
+  el("feedRemaining").textContent=remaining>0?remaining+" more listings":"";
   el("emptyState").hidden=state.catalogError||items.length>0||hasFilters;
   el("searchEmpty").hidden=state.catalogError||!hasFilters||items.length>0;
   el("catalogStatus").hidden=!state.catalogError;
   if(state.catalogError) {
     el("emptyState").hidden=true;
     el("searchEmpty").hidden=true;
+    loadMoreWrap.hidden=true;
   }
   updateViewControls();
+  updateFeedTabs();
+  void hydrateVisibleCovers(visibleItems);
+}
+
+async function hydrateVisibleCovers(products) {
+  const pending=products.filter((product)=>product.cover_path&&!product.cover_url&&!product.coverLoading&&!product.coverFailed);
+  if(!pending.length) return;
+  pending.forEach((product)=>{product.coverLoading=true;});
+
+  let cursor=0;
+  const worker=async()=>{
+    while(cursor<pending.length) {
+      const product=pending[cursor++];
+      try {
+        const {data,error}=await platform.storage.from("product-assets").createSignedUrl(product.cover_path,3600);
+        if(error) throw error;
+        product.cover_url=data?.signedUrl||null;
+        const coverLink=[...el("productGrid").querySelectorAll("[data-cover-product]")]
+          .find((node)=>node.dataset.coverProduct===String(product.id));
+        if(coverLink&&product.cover_url) {
+          const image=document.createElement("img");
+          image.src=product.cover_url;
+          image.alt=product.title;
+          image.loading="lazy";
+          image.decoding="async";
+          coverLink.replaceChildren(image);
+        } else if(coverLink) {
+          const fallback=document.createElement("span");
+          fallback.className="market-product-cover-fallback";
+          fallback.textContent="G";
+          fallback.setAttribute("aria-hidden","true");
+          coverLink.replaceChildren(fallback);
+        }
+      } catch(error) {
+        product.coverFailed=true;
+        console.warn("A Gicomm product cover could not be loaded:",error);
+      } finally {
+        product.coverLoading=false;
+      }
+    }
+  };
+  await Promise.all(Array.from({length:Math.min(4,pending.length)},()=>worker()));
 }
 
 function showCatalogError(error) {
@@ -444,12 +524,13 @@ async function loadCatalog() {
     ]);
 
     if(!assetResult.error) {
-      const signed=await Promise.all((assetResult.data||[]).map(async(asset)=>{
-        const {data}=await platform.storage.from("product-assets").createSignedUrl(asset.asset_path,3600);
-        return [asset.product_id,data?.signedUrl||null];
-      }));
-      const assetMap=new Map(signed);
-      state.products.forEach((product)=>{product.cover_url=assetMap.get(product.id)||null;});
+      const assetMap=new Map((assetResult.data||[]).map((asset)=>[asset.product_id,asset.asset_path]));
+      state.products.forEach((product)=>{
+        product.cover_path=assetMap.get(product.id)||null;
+        product.cover_url=null;
+        product.coverLoading=false;
+        product.coverFailed=false;
+      });
     }
 
     const sellers=new Map((profileResult.data||[]).map((profile)=>[profile.id,profile.display_name]));
@@ -537,53 +618,28 @@ async function toggleSaved(productId,button) {
   }
 }
 
-function initScrollHeader() {
-  const header=document.querySelector(".market-header-marketplace");
-  if(!header) return;
-  let previousY=window.scrollY;
-  let framePending=false;
-  window.addEventListener("scroll",()=>{
-    if(framePending) return;
-    framePending=true;
-    window.requestAnimationFrame(()=>{
-      const currentY=window.scrollY;
-      if(currentY<18) header.classList.remove("is-compact");
-      else if(currentY>previousY+4) header.classList.add("is-compact");
-      else if(currentY<previousY-4) header.classList.remove("is-compact");
-      previousY=currentY;
-      framePending=false;
-    });
-  },{passive:true});
-}
-
-
 function closeHeaderPopovers() {
   const popover=el("headerPopover");
   if(popover) popover.hidden=true;
-  ["headerMessagesToggle","headerNotificationsToggle"].forEach((id)=>{
-    const button=el(id);
-    if(button) button.setAttribute("aria-expanded","false");
-  });
+  const button=el("headerNotificationsToggle");
+  if(button) button.setAttribute("aria-expanded","false");
 }
-function openHeaderPopover(kind) {
-  const messages=kind==="messages";
-  const button=el(messages?"headerMessagesToggle":"headerNotificationsToggle");
+function openHeaderPopover() {
+  const button=el("headerNotificationsToggle");
   const popover=el("headerPopover");
   const wasOpen=!popover.hidden&&button.getAttribute("aria-expanded")==="true";
   closeHeaderPopovers();
   el("accountMenu").hidden=true;
   el("accountMenuToggle").setAttribute("aria-expanded","false");
   if(!wasOpen) {
-    el("headerPopoverTitle").textContent=messages?"Messages":"Notifications";
-    el("headerPopoverContent").innerHTML=messages
-      ?'<strong>Gicomm messages</strong><p>Direct messaging is not enabled yet. Find help and official updates in <a href="#faq">Common questions</a>.</p>'
-      :'<strong>No notifications yet</strong><p>Account updates, listing status, and marketplace information will appear here when notifications are enabled.</p>';
+    el("headerPopoverTitle").textContent="Notifications";
+    el("headerPopoverContent").innerHTML=
+      '<strong>No notifications yet</strong><p>Account updates, listing status, and marketplace information will appear here when notifications are enabled.</p>';
     popover.hidden=false;
     button.setAttribute("aria-expanded","true");
   }
 }
-el("headerMessagesToggle").addEventListener("click",()=>openHeaderPopover("messages"));
-el("headerNotificationsToggle").addEventListener("click",()=>openHeaderPopover("notifications"));
+el("headerNotificationsToggle").addEventListener("click",openHeaderPopover);
 el("headerPopoverClose").addEventListener("click",closeHeaderPopovers);
 el("accountMenuToggle").addEventListener("click",()=>{
   const menu=el("accountMenu");
@@ -638,6 +694,7 @@ el("searchForm").addEventListener("submit",(event)=>{
   searchForm.classList.remove("is-expanded","is-submitting");
   void searchForm.offsetWidth;
   searchForm.classList.add("is-submitting");
+  state.visibleLimit=PRODUCT_PAGE_SIZE;
   state.query=normalizeSearch(el("search").value);
   syncSearchControls();
   renderProducts();
@@ -645,6 +702,7 @@ el("searchForm").addEventListener("submit",(event)=>{
 });
 
 el("search").addEventListener("input",(event)=>{
+  state.visibleLimit=PRODUCT_PAGE_SIZE;
   state.query=normalizeSearch(event.target.value);
   syncSearchControls();
   renderProducts();
@@ -652,6 +710,7 @@ el("search").addEventListener("input",(event)=>{
 
 el("clearSearchInput").addEventListener("click",()=>{
   el("search").value="";
+  state.visibleLimit=PRODUCT_PAGE_SIZE;
   state.query="";
   syncSearchControls();
   renderProducts();
@@ -662,12 +721,30 @@ el("categoryList").addEventListener("click",(event)=>{
   const button=event.target.closest("[data-category]");
   if(!button) return;
   state.category=button.dataset.category;
+  state.feedMode="all";
+  state.visibleLimit=PRODUCT_PAGE_SIZE;
   renderCategories();
   renderProducts();
   el("catalog").scrollIntoView({behavior:"smooth",block:"start"});
 });
 
+el("feedTabs").addEventListener("click",(event)=>{
+  const button=event.target.closest("[data-feed-mode]");
+  if(!button) return;
+  state.feedMode=button.dataset.feedMode;
+  state.category="all";
+  state.visibleLimit=PRODUCT_PAGE_SIZE;
+  renderCategories();
+  renderProducts();
+});
+
+el("loadMoreProducts").addEventListener("click",()=>{
+  state.visibleLimit+=PRODUCT_PAGE_SIZE;
+  renderProducts();
+});
+
 el("sort").addEventListener("change",(event)=>{
+  state.visibleLimit=PRODUCT_PAGE_SIZE;
   state.sort=event.target.value;
   renderProducts();
 });
@@ -680,6 +757,16 @@ document.querySelectorAll(".catalog-view-switch [data-view]").forEach((button)=>
 });
 
 el("productGrid").addEventListener("click",(event)=>{
+  const preview=event.target.closest("[data-preview-product]");
+  if(preview) {
+    event.preventDefault();
+    const product=state.products.find((item)=>String(item.id)===String(preview.dataset.previewProduct));
+    if(product) {
+      const categoryName=state.categories.find((item)=>item.id===product.category_id)?.name||"Digital";
+      commercePreview.openProductPreview({ ...product, category_name: categoryName });
+    }
+    return;
+  }
   const save=event.target.closest("[data-save]");
   if(save) {
     event.preventDefault();
@@ -690,6 +777,8 @@ el("productGrid").addEventListener("click",(event)=>{
 el("clearSearch").addEventListener("click",()=>{
   state.query="";
   state.category="all";
+  state.feedMode="all";
+  state.visibleLimit=PRODUCT_PAGE_SIZE;
   el("search").value="";
   syncSearchControls();
   renderCategories();
@@ -740,8 +829,8 @@ initCampaignCarousel();
 void loadCampaignBanners();
 renderCategories();
 updateViewControls();
+updateFeedTabs();
 initSectionNavigation();
-initScrollHeader();
 
 try {
   await loadIdentity();

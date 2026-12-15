@@ -1,61 +1,14 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#171717">
-  <meta name="description" content="Your Gicomm saved products and digital services.">
-  <link rel="icon" type="image/png" href="/assets/gicomm-butterfly.png">
-  <title>Gicomm — Wishlist</title>
-  <link href="https://fonts.googleapis.com" rel="preconnect">
-  <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link href="css/style.css" rel="stylesheet">
-  <link href="css/brand-system.css" rel="stylesheet">
-  <link href="css/storefront-refinement.css" rel="stylesheet">
-  <link href="css/wishlist.css" rel="stylesheet">
-  <link href="css/gicomm-experience.css?v=1" rel="stylesheet">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="refresh" content="0;url=index.html?panel=wishlist">
+  <title>Opening Gicomm Wishlist</title>
+  <script>window.location.replace("index.html?panel=wishlist");</script>
 </head>
-<body class="storefront wishlist-page">
-  <header class="wishlist-header">
-    <a class="market-brand" href="index.html" aria-label="Gicomm home">
-      <img class="market-brand-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true">
-      <span>gicomm</span>
-    </a>
-    <nav aria-label="Wishlist navigation">
-      <a href="index.html#catalog">Explore</a>
-      <a id="wishlistAccountLink" href="login.html">Sign in</a>
-    </nav>
-  </header>
-
-  <main class="wishlist-main">
-    <div class="wishlist-intro">
-      <div>
-        <p class="market-kicker">YOUR PERSONAL COLLECTION</p>
-        <h1>Wishlist<span> that feels like you.</span></h1>
-        <p id="wishlistDescription">Save the digital finds you want to come back to.</p>
-      </div>
-      <button id="clearWishlistButton" class="wishlist-clear" type="button" hidden>Clear wishlist</button>
-    </div>
-
-    <div class="wishlist-retention" id="wishlistRetention" hidden>
-      Guest saves stay on this device for 30 days. Sign in to keep them in your account.
-    </div>
-    <div class="wishlist-tabs" role="tablist" aria-label="Filter saved items">
-      <button type="button" role="tab" aria-selected="true" data-wishlist-filter="all">All <span id="wishlistCountAll">0</span></button>
-      <button type="button" role="tab" aria-selected="false" data-wishlist-filter="products">Digital products <span id="wishlistCountProducts">0</span></button>
-      <button type="button" role="tab" aria-selected="false" data-wishlist-filter="services">Digital services <span id="wishlistCountServices">0</span></button>
-    </div>
-    <p class="wishlist-status" id="wishlistStatus" role="status" aria-live="polite">Loading your wishlist…</p>
-    <section class="wishlist-grid" id="wishlistGrid" aria-label="Saved products" aria-busy="true"></section>
-  </main>
-
-  <footer class="wishlist-footer">
-    <a class="market-brand" href="index.html"><img class="market-brand-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true"><span>gicomm</span></a>
-    <span>Made for curious people and creative finds.</span>
-    <a href="index.html#catalog">Back to marketplace ↗</a>
-  </footer>
-  <div class="market-toast" id="wishlistToast" role="status" aria-live="polite"></div>
-  <script type="module" src="js/pages/wishlist.js?v=1"></script>
+<body>
+  <p>Opening your Gicomm wishlist… <a href="index.html?panel=wishlist">Continue to marketplace</a>.</p>
 </body>
 </html>

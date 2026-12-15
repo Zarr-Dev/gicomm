@@ -6,6 +6,7 @@ const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const script = await readFile(new URL("../js/pages/marketplace.js", import.meta.url), "utf8");
 const css = await readFile(new URL("../css/style.css", import.meta.url), "utf8");
 const storefrontCss = await readFile(new URL("../css/storefront-refinement.css", import.meta.url), "utf8");
+const experienceCss = await readFile(new URL("../css/gicomm-experience.css", import.meta.url), "utf8");
 const loginHtml = await readFile(new URL("../login.html", import.meta.url), "utf8");
 const authCss = await readFile(new URL("../css/auth-refinement.css", import.meta.url), "utf8");
 const dashboardHtml = await readFile(new URL("../dashboard.html", import.meta.url), "utf8");
@@ -16,6 +17,10 @@ const dashboardMarketplaceCss = await readFile(new URL("../css/dashboard-marketp
 const wishlistHtml = await readFile(new URL("../wishlist.html", import.meta.url), "utf8");
 const wishlistScript = await readFile(new URL("../js/pages/wishlist.js", import.meta.url), "utf8");
 const wishlistCss = await readFile(new URL("../css/wishlist.css", import.meta.url), "utf8");
+const marketplaceDialogsScript = await readFile(new URL("../js/components/marketplace-dialogs.js", import.meta.url), "utf8");
+const messagingAdapter = await readFile(new URL("../js/adapters/api.js", import.meta.url), "utf8");
+const messagingBackend = await readFile(new URL("./index.js", import.meta.url), "utf8");
+const messagingDatabase = await readFile(new URL("./db.js", import.meta.url), "utf8");
 
 test("storefront module script has a complete closing tag before the document closes", () => {
   assert.match(html, /<script type="module" src="js\/pages\/marketplace\.js\?v=\d+"><\/script>/);
@@ -81,14 +86,17 @@ test("Buyer dashboard supports saved products, seller applications, and live pro
   assert.match(dashboardMarketplaceCss,/prefers-reduced-motion:reduce/);
 });
 
-test("wishlist is available to guests and signed-in accounts with useful product filters", () => {
-  assert.match(html,/href="wishlist\.html"/);
-  assert.match(wishlistHtml,/data-wishlist-filter="all"/);
-  assert.match(wishlistHtml,/data-wishlist-filter="products"/);
-  assert.match(wishlistHtml,/data-wishlist-filter="services"/);
-  assert.match(wishlistScript,/migrateGuestWishlist/);
-  assert.match(wishlistScript,/saved_products/);
-  assert.match(wishlistCss,/grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+test("wishlist is a manageable marketplace dialog, not a separate destination", () => {
+  assert.match(html,/id="headerWishlistToggle"/);
+  assert.match(html,/id="marketplaceDialog"/);
+  assert.match(html,/data-open-wishlist/);
+  assert.doesNotMatch(html,/href="wishlist\.html"/);
+  assert.match(wishlistHtml,/index\.html\?panel=wishlist/);
+  assert.match(marketplaceDialogsScript,/data-wishlist-filter/);
+  assert.match(marketplaceDialogsScript,/data-wishlist-remove/);
+  assert.match(marketplaceDialogsScript,/clearGuestWishlist/);
+  assert.match(marketplaceDialogsScript,/platform\.from\("saved_products"\)/);
+  assert.match(marketplaceDialogsScript,/serviceSlugs/);
 });
 
 test("Admin provides application review and editable digital marketplace policy settings", () => {
@@ -132,11 +140,9 @@ test("storefront header keeps a lightweight divider and card surfaces", () => {
   assert.match(storefrontCss, /\.market-header-marketplace\s*\{[^}]*width:\s*100%/s);
   assert.match(storefrontCss, /\.market-header-marketplace\s*\{[^}]*backdrop-filter:\s*none/s);
   assert.match(storefrontCss, /\.market-header-marketplace\s*\{[^}]*border-bottom:\s*1px solid var\(--market-line, #e8e4f1\) !important/s);
-  assert.match(storefrontCss, /\.market-header-marketplace\.is-compact\s*\{[^}]*backdrop-filter:\s*saturate\(125%\) blur\(9px\)/s);
   assert.match(storefrontCss, /position:\s*sticky/);
-  assert.match(script, /function initScrollHeader\(\)/);
-  assert.match(script, /header\.classList\.add\("is-compact"\)/);
-  assert.match(script, /header\.classList\.remove\("is-compact"\)/);
+  assert.match(experienceCss, /\.market-header-marketplace\s*\{[^}]*backdrop-filter:\s*none !important/s);
+  assert.doesNotMatch(script, /initScrollHeader|window\.addEventListener\("scroll"/);
   assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*border:\s*0/s);
   assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*background:\s*var\(--market-card\)/s);
 });
@@ -237,8 +243,10 @@ test("main storefront header has no primary tab navigation and exposes marketpla
   for (const id of ["searchForm","headerMessagesToggle","headerNotificationsToggle","accountMenuToggle","accountMenu","headerSignOut"]) {
     assert.match(html, new RegExp('id="'+id+'"'));
   }
-  assert.match(html, /market-store-link/);
-  assert.match(script, /headerMessagesToggle/);
+  assert.match(html, /id="headerWishlistToggle"/);
+  assert.match(html, /class="market-header-icon" id="headerWishlistToggle"/);
+  assert.doesNotMatch(html, /market-store-link|<small>Marketplace/);
+  assert.match(marketplaceDialogsScript, /headerMessagesToggle/);
   assert.match(script, /headerNotificationsToggle/);
   assert.match(html, /Gicomm account/);
 });
@@ -261,4 +269,196 @@ test("marketplace header uses a single wide row and collapses cleanly on narrow 
   assert.match(storefrontCss, /@media \(min-width: 1181px\)[\s\S]*?\.market-header-marketplace\s*\{[^}]*max-width:1480px/s);
   assert.match(storefrontCss, /@media \(min-width: 761px\)\s*\{\s*\.market-mobile-nav \{ display:none; \}/);
   assert.match(storefrontCss, /radial-gradient/);
+});
+
+
+
+test("marketplace feed has compact category chips and working product/service tabs", () => {
+  assert.match(html, /id="categoryList"/);
+  assert.match(html, /id="feedTabs"[\s\S]*?data-feed-mode="all"[\s\S]*?data-feed-mode="products"[\s\S]*?data-feed-mode="services"/);
+  assert.match(script, /state\.feedMode==="products"/);
+  assert.match(script, /state\.feedMode==="services"/);
+  assert.match(script, /el\("feedTabs"\)\.addEventListener\("click"/);
+  assert.match(experienceCss, /#categoryList\s*\{[^}]*overflow:\s*visible !important/s);
+  assert.match(experienceCss, /\.market-feed-tabs\s*\{[^}]*overflow-x:\s*auto/s);
+});
+
+test("marketplace feed uses a responsive six-column catalog and progressive rendering", () => {
+  assert.match(experienceCss, /grid-template-columns:\s*repeat\(6,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(experienceCss, /@media \(max-width: 1020px\)[\s\S]*?grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(experienceCss, /@media \(max-width: 560px\)[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(html, /id="loadMoreProducts"/);
+  assert.match(script, /const PRODUCT_PAGE_SIZE = 24/);
+  assert.match(script, /items\.slice\(0,state\.visibleLimit\)/);
+  assert.match(script, /state\.visibleLimit\+=PRODUCT_PAGE_SIZE/);
+});
+
+test("product cover URLs are signed only for visible feed cards", () => {
+  assert.match(script, /function hydrateVisibleCovers\(products\)/);
+  assert.match(script, /Math\.min\(4,pending\.length\)/);
+  assert.match(script, /loading="lazy" decoding="async"/);
+  assert.ok(!script.includes("Promise.all((assetResult.data||[]).map(async(asset)=>"));
+});
+
+test("feed product cards use low-cost surfaces and consistent image ratios", () => {
+  assert.match(experienceCss, /\.market-product-card\s*\{[^}]*backdrop-filter:\s*none !important/s);
+  assert.match(experienceCss, /\.market-product-cover\s*\{[^}]*aspect-ratio:\s*1 \/ 1/s);
+  assert.match(experienceCss, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?market-product-cover img[\s\S]*?transition:\s*none/s);
+});
+
+test("grid and list product views both remain functional and low-cost on mobile", () => {
+  assert.match(experienceCss, /\.market-product-grid\[data-view="list"\]\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s);
+  assert.match(experienceCss, /\.market-product-grid\[data-view="list"\] \.market-product-card\s*\{[^}]*display:\s*grid/s);
+  assert.match(experienceCss, /body\.storefront::before\s*\{[^}]*filter:\s*none/s);
+  assert.match(experienceCss, /body\.storefront::after\s*\{[^}]*display:\s*none/s);
+});
+
+
+test("creator marketplace banner maintains readable contrast in light and dark themes", () => {
+  assert.match(experienceCss, /body\.storefront \.market-creator h2\s*\{[^}]*color:\s*#251d3d !important/s);
+  assert.match(experienceCss, /body\.storefront \.market-creator p\s*\{[^}]*color:\s*#625b78 !important/s);
+  assert.match(experienceCss, /body\.dark\.storefront \.market-creator h2\s*\{[^}]*color:\s*#f5f1ff !important/s);
+  assert.match(experienceCss, /body\.storefront\.motion-ready \.market-creator\[data-reveal\]/);
+  assert.match(experienceCss, /market-creator \.creator-action > a\s*\{[^}]*color:\s*#fff !important/s);
+});
+
+test("category browser exposes separate product and service groups without horizontal scrolling", () => {
+  assert.match(script, /key:"products"[\s\S]*?title:"Digital products"/);
+  assert.match(script, /key:"services"[\s\S]*?title:"Digital services"/);
+  assert.match(script, /group\.categories\.length\+' categories</);
+  assert.match(script, /state\.categories\.filter\(\(category\)=>!SERVICE_CATEGORY_SLUGS\.has\(category\.slug\)\)/);
+  assert.match(script, /state\.categories\.filter\(\(category\)=>SERVICE_CATEGORY_SLUGS\.has\(category\.slug\)\)/);
+  assert.match(experienceCss, /#categoryList\s*\{[^}]*overflow:\s*visible !important/s);
+  assert.match(experienceCss, /market-category-group-grid\s*\{[^}]*grid-template-columns:\s*repeat\(3,/s);
+  assert.match(experienceCss, /@media \(max-width: 560px\)[\s\S]*?market-category-group-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,/s);
+});
+
+test("category cards use consistent line icons and show listing counts", () => {
+  assert.equal((script.match(/\{icon:'<svg/g) || []).length, 12, "All 12 product and service categories should have an SVG icon");
+  assert.ok(script.includes('const detail=count===1?"1 listing":count+" listings"'));
+  assert.match(experienceCss, /market-category-icon svg\s*\{[^}]*stroke:\s*currentColor/s);
+  assert.match(experienceCss, /market-category-copy small\s*\{[^}]*display:\s*block !important/s);
+});
+
+
+test("marketplace footer remains in page flow and is pushed to the actual page bottom", () => {
+  assert.match(experienceCss, /body\.storefront\s*\{[^}]*display:\s*flex !important/s);
+  assert.match(experienceCss, /body\.storefront > main#mainContent\s*\{[^}]*flex:\s*1 0 auto !important/s);
+  assert.match(experienceCss, /body\.storefront > footer\.market-footer\s*\{[^}]*position:\s*static !important/s);
+  assert.match(experienceCss, /body\.storefront > footer\.market-footer\s*\{[^}]*margin:\s*auto 0 0 !important/s);
+  assert.doesNotMatch(html, /<footer[^>]*style="[^"]*position:\s*(?:fixed|absolute)/);
+});
+
+test("messages dialog provides inbox contacts, chat, moderation and safe-link validation", () => {
+  for (const id of ["headerMessagesToggle","marketplaceDialog","marketplaceDialogExpand"]) {
+    assert.match(html,new RegExp('id="'+id+'"'));
+  }
+  for (const id of ["messageConversationSearch","messageComposer","messageFeed","messageFindContacts"]) {
+    assert.match(marketplaceDialogsScript,new RegExp('id="' + id + '"'));
+  }
+  for (const feature of ["listConversations","listContacts","createConversation","listMessages","sendMessage","archiveConversation","blockConversation","reportMessage"]) {
+    assert.match(marketplaceDialogsScript,new RegExp(feature));
+  }
+  assert.match(marketplaceDialogsScript,/demoContacts/);
+  assert.match(marketplaceDialogsScript,/unsafeLinkText/);
+  assert.match(marketplaceDialogsScript,/escapeHTML\(message\.body\)/);
+  assert.match(marketplaceDialogsScript,/startInboxPolling/);
+  assert.match(experienceCss,/\.message-workspace\s*\{/);
+  assert.ok(experienceCss.includes("width: min(1240px, calc(100vw - 28px))"));
+});
+
+test("guest wishlist remains usable without an account API and demo inbox is clearly separated", () => {
+  assert.match(marketplaceDialogsScript,/identityUnavailable/);
+  assert.match(marketplaceDialogsScript,/Wishlist guest tersimpan di perangkat ini/);
+  assert.match(marketplaceDialogsScript,/demoStorageKey/);
+  assert.match(marketplaceDialogsScript,/DEMO CHAT/);
+  assert.match(marketplaceDialogsScript,/data-select-demo/);
+});
+
+test("category groups omit the aggregate all-digital-work chip", () => {
+  assert.doesNotMatch(script,/name:"All digital work"/);
+  assert.doesNotMatch(script,/market-category-all/);
+  assert.match(script,/title:"Digital products"/);
+  assert.match(script,/title:"Digital services"/);
+  assert.equal((script.match(/categories\.filter\(\(category\)=>/g)||[]).length >= 2,true);
+});
+
+test("legacy wishlist entry redirects into the unified marketplace dialog", () => {
+  assert.match(wishlistHtml,/http-equiv="refresh"/);
+  assert.match(wishlistHtml,/index\.html\?panel=wishlist/);
+  assert.match(marketplaceDialogsScript,/requestedPanel === "wishlist"/);
+});
+
+test("marketplace header does not present a disabled message popover", () => {
+  assert.doesNotMatch(script,/Direct messaging is not enabled yet/);
+  assert.match(script,/el\("headerNotificationsToggle"\)\.addEventListener/);
+  assert.doesNotMatch(script,/el\("headerMessagesToggle"\)\.addEventListener\("click",\(\)=>openHeaderPopover/);
+});
+
+
+test("wishlist and messages open compactly, then expand on item or contact selection", () => {
+  assert.match(marketplaceDialogsScript,/function setDialogExpanded\(expanded\)/);
+  assert.match(marketplaceDialogsScript,/data-wishlist-open/);
+  assert.match(marketplaceDialogsScript,/data-wishlist-expand/);
+  assert.match(marketplaceDialogsScript,/data-select-demo/);
+  assert.match(marketplaceDialogsScript,/setDialogExpanded\(true\)/);
+  assert.match(marketplaceDialogsScript,/expandButton\.hidden = false/);
+  assert.ok(experienceCss.includes("width: min(480px, calc(100vw - 28px))"));
+  assert.ok(experienceCss.includes("width: min(1240px, calc(100vw - 28px))"));
+});
+
+test("chat supports Enter-to-send, Shift+Enter new lines, and simple image attachments", () => {
+  assert.match(marketplaceDialogsScript,/event\.key === "Enter" && !event\.shiftKey/);
+  assert.match(marketplaceDialogsScript,/data-open-image/);
+  assert.match(marketplaceDialogsScript,/const viewMode = "full"/);
+  assert.match(marketplaceDialogsScript,/id="messageSendButton"[^>]*aria-label="Kirim pesan"/);
+  assert.match(marketplaceDialogsScript,/id="messageAttachButton"[^>]*aria-label="Lampirkan gambar"/);
+  assert.doesNotMatch(marketplaceDialogsScript,/messageImageMode|data-load-spoiler|data-reveal-spoiler|loadSpoilerPreview/);
+  assert.match(messagingAdapter,/async uploadImage/);
+  assert.match(messagingAdapter,/async openImage/);
+  assert.match(messagingBackend,/async function uploadMessageAttachment/);
+  assert.match(messagingBackend,/function serveMessageAttachment/);
+  assert.match(messagingDatabase,/CREATE TABLE IF NOT EXISTS message_attachments/);
+  assert.match(messagingDatabase,/CREATE TABLE IF NOT EXISTS message_attachment_views/);
+});
+
+test("marketplace scroll path does not mutate the header or trigger backdrop-filter repaint", () => {
+  assert.doesNotMatch(script,/initScrollHeader|window\.addEventListener\("scroll"/);
+  assert.match(experienceCss,/\.market-header-marketplace\s*\{[^}]*transition:\s*none !important/s);
+  assert.match(experienceCss,/\.market-header-marketplace\s*\{[^}]*backdrop-filter:\s*none !important/s);
+  assert.match(experienceCss,/body\.storefront::before\s*\{[^}]*filter:\s*none/s);
+  assert.match(experienceCss,/body\.storefront::after\s*\{[^}]*display:\s*none/s);
+});
+
+test("messaging API enforces attachment access, file type and one/two-view limits", () => {
+  assert.match(messagingBackend,/ATTACHMENT_VIEW_EXPIRED/);
+  assert.match(messagingBackend,/UNSUPPORTED_ATTACHMENT_TYPE/);
+  assert.match(messagingBackend,/INVALID_ATTACHMENT_IMAGE/);
+  assert.match(messagingBackend,/MAX_MESSAGE_ATTACHMENT/);
+  assert.match(messagingBackend,/viewer\.id/);
+  assert.match(messagingBackend,/Cache-Control":"private, no-store/);
+});
+
+
+test("chat composer uses accessible icon actions and keeps image attachments simple", () => {
+  assert.match(marketplaceDialogsScript, /id="messageAttachButton"[^>]*aria-label="Lampirkan gambar"/);
+  assert.match(marketplaceDialogsScript, /id="messageSendButton"[^>]*aria-label="Kirim pesan"/);
+  assert.match(marketplaceDialogsScript, /const viewMode = "full"/);
+  assert.doesNotMatch(marketplaceDialogsScript, /messageImageMode|data-load-spoiler|data-reveal-spoiler|loadSpoilerPreview/);
+  assert.match(marketplaceDialogsScript, /data-message-back/);
+});
+
+test("message polling preserves the reading position and ignores stale conversation responses", () => {
+  assert.match(marketplaceDialogsScript, /selectionSequence/);
+  assert.match(marketplaceDialogsScript, /wasNearBottom/);
+  assert.match(marketplaceDialogsScript, /selectionToken !== inbox\.selectionSequence/);
+  assert.match(marketplaceDialogsScript, /fingerprint\(nextMessages\) !== fingerprint\(inbox\.messages\)/);
+});
+
+test("marketplace dialogs and tab controls have lightweight motion with reduced-motion support", () => {
+  assert.match(experienceCss, /interpolate-size:\s*allow-keywords/);
+  assert.match(experienceCss, /@starting-style/);
+  assert.match(experienceCss, /market-feed-tabs button\[aria-pressed="true"\]::after/);
+  assert.match(experienceCss, /message-send-button/);
+  assert.match(experienceCss, /prefers-reduced-motion:\s*reduce/);
 });

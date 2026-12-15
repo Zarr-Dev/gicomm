@@ -253,6 +253,104 @@ const marketplace = {
   },
 };
 
+
+const messages = {
+  async uploadImage(conversationId, file, viewMode = "full") {
+    try {
+      const response = await fetch(API_ROOT + "/messages/conversations/" + encodeURIComponent(conversationId) + "/attachments", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": file.type,
+          "X-Gicomm-View-Mode": viewMode,
+        },
+        body: file,
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) return { data: null, error: toError(payload, "Gambar gagal dikirim (" + response.status + ").") };
+      return { data: payload?.data || null, error: null };
+    } catch (cause) {
+      return { data: null, error: new Error(cause?.message || "Gambar tidak dapat dikirim.") };
+    }
+  },
+  async openImage(attachmentId) {
+    try {
+      const response = await fetch(API_ROOT + "/messages/attachments/" + encodeURIComponent(attachmentId) + "/content", {
+        credentials: "same-origin",
+        headers: { "Accept": "image/*" },
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        return { blob: null, error: toError(payload, "Gambar tidak tersedia (" + response.status + ").") };
+      }
+      const blob = await response.blob();
+      if (!blob.type.startsWith("image/")) return { blob: null, error: new Error("Respons bukan file gambar.") };
+      return { blob, error: null };
+    } catch (cause) {
+      return { blob: null, error: new Error(cause?.message || "Gambar tidak dapat dibuka.") };
+    }
+  },
+  async listContacts(query = "") {
+    const params = new URLSearchParams();
+    if (query) params.set("q", query);
+    const suffix = params.toString() ? "?" + params.toString() : "";
+    const { payload, error } = await request("/messages/contacts" + suffix);
+    return { data: payload?.data || [], error };
+  },
+  async listConversations() {
+    const { payload, error } = await request("/messages/conversations");
+    return { data: payload?.data || [], error };
+  },
+  async createConversation(recipientId) {
+    const { payload, error } = await request("/messages/conversations", {
+      method: "POST",
+      body: JSON.stringify({ recipient_id: recipientId }),
+    });
+    return { data: payload?.data || null, error };
+  },
+  async listMessages(conversationId) {
+    const { payload, error } = await request("/messages/conversations/" + encodeURIComponent(conversationId) + "/messages");
+    return { data: payload?.data || [], error };
+  },
+  async sendMessage(conversationId, body) {
+    const { payload, error } = await request("/messages/conversations/" + encodeURIComponent(conversationId) + "/messages", {
+      method: "POST",
+      body: JSON.stringify({ body }),
+    });
+    return { data: payload?.data || null, error };
+  },
+  async markRead(conversationId) {
+    const { error } = await request("/messages/conversations/" + encodeURIComponent(conversationId) + "/read", {
+      method: "POST",
+      body: "{}",
+    });
+    return { error };
+  },
+  async archiveConversation(conversationId) {
+    const { error } = await request("/messages/conversations/" + encodeURIComponent(conversationId) + "/archive", {
+      method: "POST",
+      body: "{}",
+    });
+    return { error };
+  },
+  async blockConversation(conversationId) {
+    const { error } = await request("/messages/conversations/" + encodeURIComponent(conversationId) + "/block", {
+      method: "POST",
+      body: "{}",
+    });
+    return { error };
+  },
+  async reportMessage(messageId, reason, detail = "") {
+    const { payload, error } = await request("/messages/messages/" + encodeURIComponent(messageId) + "/report", {
+      method: "POST",
+      body: JSON.stringify({ reason, detail }),
+    });
+    return { data: payload?.data || null, error };
+  },
+};
+
 export const platform = {
   mode: "api",
   from(table) {
@@ -262,6 +360,7 @@ export const platform = {
   storage,
   functions,
   marketplace,
+  messages,
   campaignBanners,
   async getProfile(userId) {
     const { payload, error } = await request("/profile/" + encodeURIComponent(userId));

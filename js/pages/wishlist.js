@@ -50,11 +50,18 @@ function setStatus(message, kind = "") {
   $("wishlistGrid").setAttribute("aria-busy", "false");
 }
 
+let wishlistToastTimer;
 function toast(message) {
   const node = $("wishlistToast");
-  node.textContent = message;
+  if (!node) return;
+  node.textContent = String(message ?? "");
+  node.setAttribute("aria-hidden", "false");
   node.classList.add("show");
-  window.setTimeout(() => node.classList.remove("show"), 2400);
+  window.clearTimeout(wishlistToastTimer);
+  wishlistToastTimer = window.setTimeout(() => {
+    node.classList.remove("show");
+    node.setAttribute("aria-hidden", "true");
+  }, 2800);
 }
 
 function productKind(product) {

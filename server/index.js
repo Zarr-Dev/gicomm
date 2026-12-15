@@ -12,8 +12,10 @@ const COOKIE = "gicomm_session";
 const SESSION_DAYS = 7;
 const MAX_BODY = 1_000_000;
 const MAX_BANNER_UPLOAD = 8 * 1024 * 1024;
+const MAX_MESSAGE_ATTACHMENT = 8 * 1024 * 1024;
 const MEDIA_ROOT = resolve(process.env.GICOMM_MEDIA_DIR || "./data/media");
 const BANNER_MEDIA_DIR = resolve(MEDIA_ROOT,"campaign-banners");
+const MESSAGE_MEDIA_DIR = resolve(MEDIA_ROOT,"messages");
 const GOOGLE_JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs";
 const googleNonceChallenges = new Map();
 let googleJwksCache = { keys: [], expiresAt: 0 };
@@ -257,6 +259,82 @@ function removeBannerMedia(imageUrl) {
   if(!match) return;
   const filePath=resolve(BANNER_MEDIA_DIR,match[1]);
   if(filePath.startsWith(BANNER_MEDIA_DIR+sep)&&existsSync(filePath)) unlinkSync(filePath);
+}
+
+function serveMessageAttachment(req,res,attachmentId) {
+  const viewer=requireUser(currentUser(req));
+  if(!/^[a-f0-9-]{36}$/i.test(attachmentId)) throw new HttpError(404,"Gambar pesan tidak ditemukan.");
+  const attachment=db.prepare("SELECT a.id,a.message_id,a.storage_name,a.mime_type,a.size_bytes,a.view_mode,a.created_at,m.conversation_id,m.sender_id FROM message_attachments a JOIN messages m ON m.id=a.message_id WHERE a.id=?").get(attachmentId);
+  if(!attachment) throw new HttpError(404,"Gambar pesan tidak ditemukan.");
+  getConversationForMember(attachment.conversation_id,viewer.id);
+
+  if(attachment.sender_id!==viewer.id&&(attachment.view_mode==="once"||attachment.view_mode==="twice")) {
+    const limit=attachment.view_mode==="once"?1:2;
+    const count=db.prepare("SELECT view_count FROM message_attachment_views WHERE attachment_id=? AND viewer_id=?")
+      .get(attachment.id,viewer.id)?.view_count||0;
+    if(count>=limit) throw new HttpError(410,"Batas melihat gambar ini sudah habis.","ATTACHMENT_VIEW_EXPIRED");
+    db.prepare("INSERT INTO message_attachment_views (attachment_id,viewer_id,view_count,last_viewed_at) VALUES (?,?,1,?) ON CONFLICT(attachment_id,viewer_id) DO UPDATE SET view_count=message_attachment_views.view_count+1,last_viewed_at=excluded.last_viewed_at")
+      .run(attachment.id,viewer.id,now());
+  }
+
+  const filename=attachment.storage_name;
+  if(!/^[a-f0-9-]{36}\.(jpg|png|webp|avif)$/i.test(filename)) throw new HttpError(404,"Gambar pesan tidak ditemukan.");
+  const filePath=resolve(MESSAGE_MEDIA_DIR,filename);
+  if(!filePath.startsWith(MESSAGE_MEDIA_DIR+sep)||!existsSync(filePath)||!statSync(filePath).isFile()) throw new HttpError(404,"Gambar pesan tidak ditemukan.");
+  const size=statSync(filePath).size;
+  if(size!==attachment.size_bytes) throw new HttpError(410,"File gambar tidak utuh.","ATTACHMENT_CORRUPT");
+  res.writeHead(200,{
+    "Content-Type":attachment.mime_type,
+    "Content-Length":size,
+    "Cache-Control":"private, no-store, max-age=0",
+    "Pragma":"no-cache",
+    "X-Content-Type-Options":"nosniff",
+    "Cross-Origin-Resource-Policy":"same-origin",
+    "Content-Security-Policy":"default-src 'none'; sandbox"
+  });
+  createReadStream(filePath).pipe(res);
+  return true;
+}
+
+async function uploadMessageAttachment(req,res,user,conversationId) {
+  sameOrigin(req);
+  const actor=requireUser(user);
+  rateLimit(req,"message_attachment_upload",12,15*60_000);
+  const conversation=getConversationForMember(conversationId,actor.id);
+  assertMessagePeerAllowed(actor.id,conversation.contact_id);
+  const contentType=String(req.headers["content-type"]||"").split(";")[0].trim().toLowerCase();
+  const extension=imageExtensionFromContentType(contentType);
+  if(!extension) throw new HttpError(415,"Gambar harus JPG, PNG, WebP, atau AVIF.","UNSUPPORTED_ATTACHMENT_TYPE");
+  const viewMode=String(req.headers["x-gicomm-view-mode"]||"full").toLowerCase();
+  if(!["once","twice","spoiler","full"].includes(viewMode)) throw new HttpError(400,"Mode tampilan gambar tidak valid.","INVALID_ATTACHMENT_MODE");
+  const buffer=await readBinaryBody(req,MAX_MESSAGE_ATTACHMENT);
+  if(!imageSignatureMatches(buffer,contentType)) throw new HttpError(415,"Isi file tidak cocok dengan format gambar.","INVALID_ATTACHMENT_IMAGE");
+  mkdirSync(MESSAGE_MEDIA_DIR,{recursive:true});
+  const id=randomUUID();
+  const filename=id+"."+extension;
+  const path=resolve(MESSAGE_MEDIA_DIR,filename);
+  if(!path.startsWith(MESSAGE_MEDIA_DIR+sep)) throw new HttpError(400,"Lokasi file tidak valid.");
+  writeFileSync(path,buffer,{flag:"wx"});
+  const messageId=randomUUID(),created=now();
+  try {
+    db.transaction(()=>{
+      db.prepare("INSERT INTO messages (id,conversation_id,sender_id,body,created_at) VALUES (?,?,?,?,?)")
+        .run(messageId,conversation.id,actor.id,"[Image attachment]",created);
+      db.prepare("INSERT INTO message_attachments (id,message_id,storage_name,mime_type,size_bytes,view_mode,created_at) VALUES (?,?,?,?,?,?,?)")
+        .run(id,messageId,filename,contentType,buffer.length,viewMode,created);
+      db.prepare("UPDATE conversations SET updated_at=? WHERE id=?").run(created,conversation.id);
+      db.prepare("UPDATE conversation_members SET last_read_at=? WHERE conversation_id=? AND user_id=?")
+        .run(created,conversation.id,actor.id);
+    })();
+  } catch(error) {
+    try{unlinkSync(path);}catch{}
+    throw error;
+  }
+  return send(res,201,{data:{
+    id:messageId,conversation_id:conversation.id,sender_id:actor.id,body:"",
+    created_at:created,
+    attachments:[{id,mime_type:contentType,size_bytes:buffer.length,view_mode:viewMode,created_at:created}]
+  }});
 }
 
 function serveCampaignMedia(req,res,filename) {
@@ -887,6 +965,49 @@ function adminFunction(res,user,body){
   throw new HttpError(400,"Aksi Admin tidak dikenal.");
 }
 
+
+function normalizeMessageBody(value) {
+  if(typeof value!=="string") throw new HttpError(400,"Isi pesan harus berupa teks.","INVALID_MESSAGE");
+  const body=value.replace(/[\u200B-\u200F\uFEFF]/g,"").trim();
+  if(!body||body.length>2000) throw new HttpError(400,"Pesan harus berisi 1–2.000 karakter.","INVALID_MESSAGE");
+  if(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/u.test(body)) {
+    throw new HttpError(400,"Pesan mengandung karakter yang tidak diizinkan.","INVALID_MESSAGE");
+  }
+  if(/\b(?:javascript|data|file|vbscript|blob|ftp)\s*:/i.test(body)) {
+    throw new HttpError(400,"Skema tautan ini tidak aman. Gunakan tautan HTTPS publik.","UNSAFE_MESSAGE_LINK");
+  }
+  const urlTokens=body.match(/(?:https?:\/\/|www\.)[^\s<>"']+/gi)||[];
+  const shorteners=new Set(["bit.ly","tinyurl.com","t.co","goo.gl","ow.ly","is.gd","rb.gy","cutt.ly"]);
+  for(const token of urlTokens) {
+    const candidate=token.replace(/[),.!?;:]+$/g,"");
+    if(!/^https:\/\//i.test(candidate)) {
+      throw new HttpError(400,"Tautan harus menggunakan HTTPS lengkap.","UNSAFE_MESSAGE_LINK");
+    }
+    let parsed;
+    try { parsed=new URL(candidate); } catch { throw new HttpError(400,"Format tautan tidak valid.","UNSAFE_MESSAGE_LINK"); }
+    const host=parsed.hostname.toLowerCase().replace(/\.$/,"");
+    if(parsed.protocol!=="https:"||parsed.username||parsed.password||parsed.port||
+      isIP(host)||!host.includes(".")||host==="localhost"||
+      /\.(?:local|internal|test|example|invalid)$/.test(host)||shorteners.has(host)) {
+      throw new HttpError(400,"Tautan lokal, tersembunyi, atau berisiko tidak dapat dikirim.","UNSAFE_MESSAGE_LINK");
+    }
+  }
+  return body;
+}
+
+function getConversationForMember(conversationId,userId) {
+  const conversation=db.prepare("SELECT c.id,c.participant_a_id,c.participant_b_id,other.user_id AS contact_id FROM conversations c JOIN conversation_members mine ON mine.conversation_id=c.id AND mine.user_id=? JOIN conversation_members other ON other.conversation_id=c.id AND other.user_id<>mine.user_id WHERE c.id=?")
+    .get(userId,conversationId);
+  if(!conversation) throw new HttpError(404,"Percakapan tidak ditemukan.","CONVERSATION_NOT_FOUND");
+  return conversation;
+}
+
+function assertMessagePeerAllowed(userId,peerId) {
+  const blocked=db.prepare("SELECT 1 FROM message_blocks WHERE (blocker_id=? AND blocked_user_id=?) OR (blocker_id=? AND blocked_user_id=?) LIMIT 1")
+    .get(userId,peerId,peerId,userId);
+  if(blocked) throw new HttpError(403,"Percakapan ini dibatasi karena salah satu pihak memblokir kontak.","MESSAGING_BLOCKED");
+}
+
 async function api(req,res,url){
   requireTrustedVercelProxy(req);
   const user=currentUser(req);
@@ -898,6 +1019,135 @@ async function api(req,res,url){
   if(req.method==="GET"&&url.pathname==="/api/marketplace/settings") {
     return send(res,200,{data:getMarketplaceSettings()});
   }
+
+  if(url.pathname==="/api/messages/contacts"&&req.method==="GET") {
+    const actor=requireUser(user);
+    const search=String(url.searchParams.get("q")||"").trim().slice(0,60).replace(/[%_]/g,"");
+    const pattern="%"+search+"%";
+    const contacts=db.prepare("SELECT u.id,u.display_name,u.role,p.username FROM users u LEFT JOIN profiles p ON p.id=u.id WHERE u.is_active=1 AND u.id<>? AND u.role IN ('buyer','seller') AND (u.display_name LIKE ? COLLATE NOCASE OR COALESCE(p.username,'') LIKE ? COLLATE NOCASE) AND NOT EXISTS (SELECT 1 FROM message_blocks b WHERE (b.blocker_id=? AND b.blocked_user_id=u.id) OR (b.blocker_id=u.id AND b.blocked_user_id=?)) ORDER BY CASE WHEN u.role='seller' THEN 0 ELSE 1 END,u.display_name COLLATE NOCASE LIMIT 30")
+      .all(actor.id,pattern,pattern,actor.id,actor.id);
+    return send(res,200,{data:contacts});
+  }
+
+  if(url.pathname==="/api/messages/conversations"&&req.method==="GET") {
+    const actor=requireUser(user);
+    const conversations=db.prepare("SELECT c.id,c.created_at,c.updated_at,peer.user_id AS contact_id,u.display_name AS contact_name,u.role AS contact_role,p.username AS contact_username,(SELECT m.body FROM messages m WHERE m.conversation_id=c.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message,(SELECT m.created_at FROM messages m WHERE m.conversation_id=c.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message_at,(SELECT COUNT(*) FROM messages m WHERE m.conversation_id=c.id AND m.sender_id<>? AND m.created_at>COALESCE(mine.last_read_at,c.created_at)) AS unread_count,EXISTS(SELECT 1 FROM message_blocks b WHERE b.blocker_id=? AND b.blocked_user_id=peer.user_id) AS blocked_by_me FROM conversations c JOIN conversation_members mine ON mine.conversation_id=c.id AND mine.user_id=? JOIN conversation_members peer ON peer.conversation_id=c.id AND peer.user_id<>mine.user_id JOIN users u ON u.id=peer.user_id AND u.is_active=1 LEFT JOIN profiles p ON p.id=u.id WHERE mine.is_archived=0 ORDER BY COALESCE(last_message_at,c.updated_at) DESC,c.created_at DESC LIMIT 100")
+      .all(actor.id,actor.id,actor.id);
+    return send(res,200,{data:conversations});
+  }
+
+  if(url.pathname==="/api/messages/conversations"&&req.method==="POST") {
+    sameOrigin(req);
+    const actor=requireUser(user);
+    rateLimit(req,"message_conversation",20,60_000);
+    const body=await readBody(req);
+    const recipientId=String(body.recipient_id||"");
+    if(!/^[a-f0-9-]{36}$/i.test(recipientId)||recipientId===actor.id) throw new HttpError(400,"Pilih kontak Gicomm yang valid.","INVALID_RECIPIENT");
+    const recipient=db.prepare("SELECT id,display_name,role FROM users WHERE id=? AND is_active=1 AND role IN ('buyer','seller')").get(recipientId);
+    if(!recipient) throw new HttpError(404,"Kontak tidak tersedia.","CONTACT_NOT_FOUND");
+    assertMessagePeerAllowed(actor.id,recipient.id);
+    const [participantA,participantB]=[actor.id,recipient.id].sort();
+    let conversation=db.prepare("SELECT id FROM conversations WHERE participant_a_id=? AND participant_b_id=?").get(participantA,participantB);
+    let created=false;
+    if(!conversation) {
+      const id=randomUUID(),createdAt=now();
+      db.transaction(()=>{
+        db.prepare("INSERT INTO conversations (id,participant_a_id,participant_b_id,created_at,updated_at) VALUES (?,?,?,?,?)").run(id,participantA,participantB,createdAt,createdAt);
+        const addMember=db.prepare("INSERT INTO conversation_members (conversation_id,user_id,joined_at,last_read_at,is_archived) VALUES (?,?,?,?,0)");
+        addMember.run(id,participantA,createdAt,createdAt);
+        addMember.run(id,participantB,createdAt,null);
+      })();
+      conversation={id};
+      created=true;
+    } else {
+      db.prepare("UPDATE conversation_members SET is_archived=0 WHERE conversation_id=? AND user_id=?").run(conversation.id,actor.id);
+    }
+    return send(res,created?201:200,{data:{id:conversation.id,contact_id:recipient.id,contact_name:recipient.display_name,contact_role:recipient.role}});
+  }
+
+  const attachmentContentMatch=url.pathname.match(/^\/api\/messages\/attachments\/([a-f0-9-]{36})\/content$/i);
+  if(attachmentContentMatch&&req.method==="GET") return serveMessageAttachment(req,res,attachmentContentMatch[1]);
+
+  const attachmentUploadMatch=url.pathname.match(/^\/api\/messages\/conversations\/([a-f0-9-]{36})\/attachments$/i);
+  if(attachmentUploadMatch&&req.method==="POST") return await uploadMessageAttachment(req,res,user,attachmentUploadMatch[1]);
+
+  const conversationMessagesMatch=url.pathname.match(/^\/api\/messages\/conversations\/([a-f0-9-]{36})\/messages$/i);
+  if(conversationMessagesMatch&&req.method==="GET") {
+    const actor=requireUser(user);
+    const conversation=getConversationForMember(conversationMessagesMatch[1],actor.id);
+    const messages=db.prepare("SELECT id,conversation_id,sender_id,body,created_at,edited_at FROM messages WHERE conversation_id=? ORDER BY created_at DESC,id DESC LIMIT 100").all(conversation.id).reverse();
+    const messageIds=messages.map((message)=>message.id);
+    if(messageIds.length) {
+      const placeholders=messageIds.map(()=>"?").join(",");
+      const attachments=db.prepare("SELECT id,message_id,mime_type,size_bytes,view_mode,created_at FROM message_attachments WHERE message_id IN ("+placeholders+") ORDER BY created_at").all(...messageIds);
+      const grouped=new Map();
+      for(const item of attachments) {
+        if(!grouped.has(item.message_id)) grouped.set(item.message_id,[]);
+        grouped.get(item.message_id).push({id:item.id,mime_type:item.mime_type,size_bytes:item.size_bytes,view_mode:item.view_mode,created_at:item.created_at});
+      }
+      for(const message of messages) {
+        message.attachments=grouped.get(message.id)||[];
+        if(message.attachments.length) message.body="";
+      }
+    }
+    db.prepare("UPDATE conversation_members SET last_read_at=? WHERE conversation_id=? AND user_id=?").run(now(),conversation.id,actor.id);
+    return send(res,200,{data:messages});
+  }
+  if(conversationMessagesMatch&&req.method==="POST") {
+    sameOrigin(req);
+    const actor=requireUser(user);
+    rateLimit(req,"message_send",30,60_000);
+    const conversation=getConversationForMember(conversationMessagesMatch[1],actor.id);
+    assertMessagePeerAllowed(actor.id,conversation.contact_id);
+    const body=await readBody(req);
+    const message=normalizeMessageBody(body.body);
+    const id=randomUUID(),createdAt=now();
+    db.transaction(()=>{
+      db.prepare("INSERT INTO messages (id,conversation_id,sender_id,body,created_at) VALUES (?,?,?,?,?)").run(id,conversation.id,actor.id,message,createdAt);
+      db.prepare("UPDATE conversations SET updated_at=? WHERE id=?").run(createdAt,conversation.id);
+      db.prepare("UPDATE conversation_members SET last_read_at=? WHERE conversation_id=? AND user_id=?").run(createdAt,conversation.id,actor.id);
+    })();
+    return send(res,201,{data:{id,conversation_id:conversation.id,sender_id:actor.id,body:message,created_at:createdAt}});
+  }
+
+  const conversationActionMatch=url.pathname.match(/^\/api\/messages\/conversations\/([a-f0-9-]{36})\/(read|archive|block)$/i);
+  if(conversationActionMatch&&req.method==="POST") {
+    sameOrigin(req);
+    const actor=requireUser(user);
+    const conversation=getConversationForMember(conversationActionMatch[1],actor.id);
+    const action=conversationActionMatch[2].toLowerCase();
+    if(action==="read") {
+      db.prepare("UPDATE conversation_members SET last_read_at=? WHERE conversation_id=? AND user_id=?").run(now(),conversation.id,actor.id);
+      return send(res,200,{data:{success:true}});
+    }
+    if(action==="archive") {
+      db.prepare("UPDATE conversation_members SET is_archived=1 WHERE conversation_id=? AND user_id=?").run(conversation.id,actor.id);
+      return send(res,200,{data:{success:true}});
+    }
+    if(action==="block") {
+      db.prepare("INSERT OR IGNORE INTO message_blocks (blocker_id,blocked_user_id,created_at) VALUES (?,?,?)").run(actor.id,conversation.contact_id,now());
+      return send(res,200,{data:{success:true}});
+    }
+  }
+
+  const messageReportMatch=url.pathname.match(/^\/api\/messages\/messages\/([a-f0-9-]{36})\/report$/i);
+  if(messageReportMatch&&req.method==="POST") {
+    sameOrigin(req);
+    const actor=requireUser(user);
+    rateLimit(req,"message_report",10,3600_000);
+    const body=await readBody(req);
+    const reason=String(body.reason||"other");
+    const detail=String(body.detail||"").trim().slice(0,500);
+    if(!["spam","scam","illegal_link","harassment","other"].includes(reason)) throw new HttpError(400,"Alasan laporan tidak valid.","INVALID_REPORT_REASON");
+    const message=db.prepare("SELECT id,conversation_id,sender_id FROM messages WHERE id=?").get(messageReportMatch[1]);
+    if(!message) throw new HttpError(404,"Pesan tidak ditemukan.","MESSAGE_NOT_FOUND");
+    getConversationForMember(message.conversation_id,actor.id);
+    if(message.sender_id===actor.id) throw new HttpError(400,"Pesan sendiri tidak dapat dilaporkan.","INVALID_REPORT");
+    const id=randomUUID();
+    db.prepare("INSERT INTO message_reports (id,message_id,reporter_id,reason,detail,created_at) VALUES (?,?,?,?,?,?)").run(id,message.id,actor.id,reason,detail,now());
+    return send(res,201,{data:{id,success:true}});
+  }
+
   if(req.method==="GET"&&url.pathname==="/api/seller/application") {
     const actor=requireUser(user);
     const application=db.prepare("SELECT id,store_name,business_description,category_ids_json,portfolio_url,accepted_seller_policy_version,status,review_note,reviewed_at,created_at,updated_at FROM seller_applications WHERE user_id=? ORDER BY created_at DESC LIMIT 1").get(actor.id);
