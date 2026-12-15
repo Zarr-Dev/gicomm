@@ -184,77 +184,6 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(buyerProfileLogin.payload.data.user.email, "buyer-test@example.test");
   const buyerLoginCookie = buyerProfileLogin.cookie;
 
-  const friendRegister=await jsonRequest("/api/auth/register",{
-    method:"POST",
-    body:{
-      email:"friend-test@example.test",
-      password:"Gicomm-Friend-Test-2026!",
-      display_name:"Friend Test",
-      username:"friend_test",
-      ...consent,
-    },
-  });
-  assert.equal(friendRegister.response.status,201);
-  const friendCookie=friendRegister.cookie;
-  const contacts=await jsonRequest("/api/messages/contacts?q=friend",{cookie:buyerLoginCookie});
-  assert.equal(contacts.response.status,200);
-  assert.equal(contacts.payload.data.some((contact)=>contact.id===friendRegister.payload.data.user.id),true);
-
-  const noMessageAuth=await jsonRequest("/api/messages/conversations");
-  assert.equal(noMessageAuth.response.status,401);
-  const conversation=await jsonRequest("/api/messages/conversations",{
-    method:"POST",cookie:buyerLoginCookie,
-    body:{recipient_id:friendRegister.payload.data.user.id},
-  });
-  assert.equal(conversation.response.status,201);
-  const conversationId=conversation.payload.data.id;
-  const duplicateConversation=await jsonRequest("/api/messages/conversations",{
-    method:"POST",cookie:buyerLoginCookie,
-    body:{recipient_id:friendRegister.payload.data.user.id},
-  });
-  assert.equal(duplicateConversation.response.status,200);
-  assert.equal(duplicateConversation.payload.data.id,conversationId);
-
-  const unsafeMessage=await jsonRequest("/api/messages/conversations/"+conversationId+"/messages",{
-    method:"POST",cookie:buyerLoginCookie,
-    body:{body:"Please open javascript:alert(1)"},
-  });
-  assert.equal(unsafeMessage.response.status,400);
-  assert.equal(unsafeMessage.payload.error.code,"UNSAFE_MESSAGE_LINK");
-  const unsafeHttpLink=await jsonRequest("/api/messages/conversations/"+conversationId+"/messages",{
-    method:"POST",cookie:buyerLoginCookie,
-    body:{body:"http://example.com should not be sent"},
-  });
-  assert.equal(unsafeHttpLink.response.status,400);
-
-  const sentMessage=await jsonRequest("/api/messages/conversations/"+conversationId+"/messages",{
-    method:"POST",cookie:buyerLoginCookie,
-    body:{body:"Halo, apakah listing ini masih tersedia?"},
-  });
-  assert.equal(sentMessage.response.status,201);
-  const friendInbox=await jsonRequest("/api/messages/conversations",{cookie:friendCookie});
-  assert.equal(friendInbox.response.status,200);
-  assert.equal(friendInbox.payload.data[0].id,conversationId);
-  assert.equal(friendInbox.payload.data[0].unread_count,1);
-  const friendThread=await jsonRequest("/api/messages/conversations/"+conversationId+"/messages",{cookie:friendCookie});
-  assert.equal(friendThread.response.status,200);
-  assert.equal(friendThread.payload.data[0].body,"Halo, apakah listing ini masih tersedia?");
-  const reported=await jsonRequest("/api/messages/messages/"+sentMessage.payload.data.id+"/report",{
-    method:"POST",cookie:friendCookie,body:{reason:"scam",detail:"Testing the reporting flow."},
-  });
-  assert.equal(reported.response.status,201);
-  const blocked=await jsonRequest("/api/messages/conversations/"+conversationId+"/block",{
-    method:"POST",cookie:friendCookie,body:{},
-  });
-  assert.equal(blocked.response.status,200);
-  const blockedSend=await jsonRequest("/api/messages/conversations/"+conversationId+"/messages",{
-    method:"POST",cookie:buyerLoginCookie,body:{body:"This should not be delivered."},
-  });
-  assert.equal(blockedSend.response.status,403);
-  const archive=await jsonRequest("/api/messages/conversations/"+conversationId+"/archive",{
-    method:"POST",cookie:friendCookie,body:{},
-  });
-  assert.equal(archive.response.status,200);
 
   const buyerProfileUpdate = await jsonRequest("/api/profile/" + buyerProfileLogin.payload.data.user.id, {
     method: "PATCH",
@@ -449,6 +378,77 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
     body: { email: "catalog-buyer@example.test", password: "Gicomm-Catalog-Buyer-2026!", display_name: "Catalog Buyer", username: "catalog_buyer", ...consent },
   });
   assert.equal(catalogBuyer.response.status, 201);
+  const catalogBuyer=await jsonRequest("/api/auth/register",{
+    method:"POST",
+    body:{
+      email:"friend-test@example.test",
+      password:"Gicomm-Friend-Test-2026!",
+      display_name:"Friend Test",
+      username:"friend_test",
+      ...consent,
+    },
+  });
+  assert.equal(catalogBuyer.response.status,201);
+  const catalogBuyer.cookie=catalogBuyer.cookie;
+  const contacts=await jsonRequest("/api/messages/contacts?q=catalog",{cookie:buyerLoginCookie});
+  assert.equal(contacts.response.status,200);
+  assert.equal(contacts.payload.data.some((contact)=>contact.id===catalogBuyer.payload.data.user.id),true);
+
+  const noMessageAuth=await jsonRequest("/api/messages/conversations");
+  assert.equal(noMessageAuth.response.status,401);
+  const conversation=await jsonRequest("/api/messages/conversations",{
+    method:"POST",cookie:buyerLoginCookie,
+    body:{recipient_id:catalogBuyer.payload.data.user.id},
+  });
+  assert.equal(conversation.response.status,201);
+  const conversationId=conversation.payload.data.id;
+  const duplicateConversation=await jsonRequest("/api/messages/conversations",{
+    method:"POST",cookie:buyerLoginCookie,
+    body:{recipient_id:catalogBuyer.payload.data.user.id},
+  });
+  assert.equal(duplicateConversation.response.status,200);
+  assert.equal(duplicateConversation.payload.data.id,conversationId);
+
+  const unsafeMessage=await jsonRequest("/api/messages/conversations/"+conversationId+"/messages",{
+    method:"POST",cookie:buyerLoginCookie,
+    body:{body:"Please open javascript:alert(1)"},
+  });
+  assert.equal(unsafeMessage.response.status,400);
+  assert.equal(unsafeMessage.payload.error.code,"UNSAFE_MESSAGE_LINK");
+  const unsafeHttpLink=await jsonRequest("/api/messages/conversations/"+conversationId+"/messages",{
+    method:"POST",cookie:buyerLoginCookie,
+    body:{body:"http://example.com should not be sent"},
+  });
+  assert.equal(unsafeHttpLink.response.status,400);
+
+  const sentMessage=await jsonRequest("/api/messages/conversations/"+conversationId+"/messages",{
+    method:"POST",cookie:buyerLoginCookie,
+    body:{body:"Halo, apakah listing ini masih tersedia?"},
+  });
+  assert.equal(sentMessage.response.status,201);
+  const friendInbox=await jsonRequest("/api/messages/conversations",{cookie:catalogBuyer.cookie});
+  assert.equal(friendInbox.response.status,200);
+  assert.equal(friendInbox.payload.data[0].id,conversationId);
+  assert.equal(friendInbox.payload.data[0].unread_count,1);
+  const friendThread=await jsonRequest("/api/messages/conversations/"+conversationId+"/messages",{cookie:catalogBuyer.cookie});
+  assert.equal(friendThread.response.status,200);
+  assert.equal(friendThread.payload.data[0].body,"Halo, apakah listing ini masih tersedia?");
+  const reported=await jsonRequest("/api/messages/messages/"+sentMessage.payload.data.id+"/report",{
+    method:"POST",cookie:catalogBuyer.cookie,body:{reason:"scam",detail:"Testing the reporting flow."},
+  });
+  assert.equal(reported.response.status,201);
+  const blocked=await jsonRequest("/api/messages/conversations/"+conversationId+"/block",{
+    method:"POST",cookie:catalogBuyer.cookie,body:{},
+  });
+  assert.equal(blocked.response.status,200);
+  const blockedSend=await jsonRequest("/api/messages/conversations/"+conversationId+"/messages",{
+    method:"POST",cookie:buyerLoginCookie,body:{body:"This should not be delivered."},
+  });
+  assert.equal(blockedSend.response.status,403);
+  const archive=await jsonRequest("/api/messages/conversations/"+conversationId+"/archive",{
+    method:"POST",cookie:catalogBuyer.cookie,body:{},
+  });
+  assert.equal(archive.response.status,200);
   const privateOnboarding=await jsonRequest("/api/profile/"+buyerRegister.payload.data.user.id,{cookie:catalogBuyer.cookie});
   assert.equal(privateOnboarding.response.status,403);
 
