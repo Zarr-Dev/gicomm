@@ -447,11 +447,11 @@ async function hydrateVisibleCovers(products) {
           image.decoding="async";
           coverLink.replaceChildren(image);
         } else if(coverLink) {
-          coverLink.replaceChildren(Object.assign(document.createElement("span"),{
-            className:"market-product-cover-fallback",
-            textContent:"G",
-            ariaHidden:true
-          }));
+          const fallback=document.createElement("span");
+          fallback.className="market-product-cover-fallback";
+          fallback.textContent="G";
+          fallback.setAttribute("aria-hidden","true");
+          coverLink.replaceChildren(fallback);
         }
       } catch(error) {
         product.coverFailed=true;
