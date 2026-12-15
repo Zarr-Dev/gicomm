@@ -18,6 +18,9 @@ const wishlistHtml = await readFile(new URL("../wishlist.html", import.meta.url)
 const wishlistScript = await readFile(new URL("../js/pages/wishlist.js", import.meta.url), "utf8");
 const wishlistCss = await readFile(new URL("../css/wishlist.css", import.meta.url), "utf8");
 const marketplaceDialogsScript = await readFile(new URL("../js/components/marketplace-dialogs.js", import.meta.url), "utf8");
+const messagingAdapter = await readFile(new URL("../js/adapters/api.js", import.meta.url), "utf8");
+const messagingBackend = await readFile(new URL("./index.js", import.meta.url), "utf8");
+const messagingDatabase = await readFile(new URL("./db.js", import.meta.url), "utf8");
 
 test("storefront module script has a complete closing tag before the document closes", () => {
   assert.match(html, /<script type="module" src="js\/pages\/marketplace\.js\?v=\d+"><\/script>/);
@@ -137,11 +140,9 @@ test("storefront header keeps a lightweight divider and card surfaces", () => {
   assert.match(storefrontCss, /\.market-header-marketplace\s*\{[^}]*width:\s*100%/s);
   assert.match(storefrontCss, /\.market-header-marketplace\s*\{[^}]*backdrop-filter:\s*none/s);
   assert.match(storefrontCss, /\.market-header-marketplace\s*\{[^}]*border-bottom:\s*1px solid var\(--market-line, #e8e4f1\) !important/s);
-  assert.match(storefrontCss, /\.market-header-marketplace\.is-compact\s*\{[^}]*backdrop-filter:\s*saturate\(125%\) blur\(9px\)/s);
   assert.match(storefrontCss, /position:\s*sticky/);
-  assert.match(script, /function initScrollHeader\(\)/);
-  assert.match(script, /header\.classList\.toggle\("is-compact",window\.scrollY>72\)/);
-  assert.doesNotMatch(script, /currentY>previousY\+4/);
+  assert.match(experienceCss, /\.market-header-marketplace\s*\{[^}]*backdrop-filter:\s*none !important/s);
+  assert.doesNotMatch(script, /initScrollHeader|addEventListener\("scroll"/);
   assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*border:\s*0/s);
   assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*background:\s*var\(--market-card\)/s);
 });
@@ -242,7 +243,7 @@ test("main storefront header has no primary tab navigation and exposes marketpla
   for (const id of ["searchForm","headerMessagesToggle","headerNotificationsToggle","accountMenuToggle","accountMenu","headerSignOut"]) {
     assert.match(html, new RegExp('id="'+id+'"'));
   }
-  assert.match(html, /market-store-link/);
+  assert.match(html, /id="headerWishlistToggle"/);\n  assert.match(html, /class="market-header-icon" id="headerWishlistToggle"/);\n  assert.doesNotMatch(html, /market-store-link|<small>Marketplace<\\/small>/);
   assert.match(marketplaceDialogsScript, /headerMessagesToggle/);
   assert.match(script, /headerNotificationsToggle/);
   assert.match(html, /Gicomm account/);
@@ -390,4 +391,52 @@ test("marketplace header does not present a disabled message popover", () => {
   assert.doesNotMatch(script,/Direct messaging is not enabled yet/);
   assert.match(script,/el\("headerNotificationsToggle"\)\.addEventListener/);
   assert.doesNotMatch(script,/el\("headerMessagesToggle"\)\.addEventListener\("click",\(\)=>openHeaderPopover/);
+});
+
+
+test("wishlist and messages open compactly, then expand on item or contact selection", () => {
+  assert.match(marketplaceDialogsScript,/function setDialogExpanded\(expanded\)/);
+  assert.match(marketplaceDialogsScript,/data-wishlist-open/);
+  assert.match(marketplaceDialogsScript,/data-wishlist-expand/);
+  assert.match(marketplaceDialogsScript,/data-select-demo/);
+  assert.match(marketplaceDialogsScript,/setDialogExpanded\(true\)/);
+  assert.match(marketplaceDialogsScript,/expandButton\.hidden = false/);
+  assert.match(experienceCss,/marketplace-dialog\s*\{[^}]*width:\s*min\(480px/);
+  assert.match(experienceCss,/\.marketplace-dialog\.is-expanded[^}]*width:\s*min\(1240px/);
+});
+
+test("chat supports Enter-to-send, Shift+Enter new lines, and all four image display modes", () => {
+  assert.match(marketplaceDialogsScript,/event\.key === "Enter" && !event\.shiftKey/);
+  assert.match(marketplaceDialogsScript,/data-open-image/);
+  assert.match(marketplaceDialogsScript,/data-load-spoiler/);
+  assert.match(marketplaceDialogsScript,/data-reveal-spoiler/);
+  assert.match(marketplaceDialogsScript,/view_mode/);
+  assert.match(marketplaceDialogsScript,/option value="once"/);
+  assert.match(marketplaceDialogsScript,/option value="twice"/);
+  assert.match(marketplaceDialogsScript,/option value="spoiler"/);
+  assert.match(marketplaceDialogsScript,/option value="full"/);
+  assert.match(messagingAdapter,/async uploadImage/);
+  assert.match(messagingAdapter,/async openImage/);
+  assert.match(messagingBackend,/async function uploadMessageAttachment/);
+  assert.match(messagingBackend,/function serveMessageAttachment/);
+  assert.match(messagingDatabase,/CREATE TABLE IF NOT EXISTS message_attachments/);
+  assert.match(messagingDatabase,/CREATE TABLE IF NOT EXISTS message_attachment_views/);
+  assert.match(experienceCss,/\.message-spoiler-preview\s*\{[^}]*filter:\s*blur\(13px\)/);
+});
+
+test("marketplace scroll path does not mutate the header or trigger backdrop-filter repaint", () => {
+  assert.doesNotMatch(script,/initScrollHeader|addEventListener\("scroll"/);
+  assert.match(experienceCss,/\.market-header-marketplace\s*\{[^}]*transition:\s*none !important/s);
+  assert.match(experienceCss,/\.market-header-marketplace\s*\{[^}]*backdrop-filter:\s*none !important/s);
+  assert.match(experienceCss,/body\.storefront::before\s*\{[^}]*filter:\s*none/s);
+  assert.match(experienceCss,/body\.storefront::after\s*\{[^}]*display:\s*none/s);
+});
+
+test("messaging API enforces attachment access, file type and one/two-view limits", () => {
+  assert.match(messagingBackend,/ATTACHMENT_VIEW_EXPIRED/);
+  assert.match(messagingBackend,/UNSUPPORTED_ATTACHMENT_TYPE/);
+  assert.match(messagingBackend,/INVALID_ATTACHMENT_IMAGE/);
+  assert.match(messagingBackend,/MAX_MESSAGE_ATTACHMENT/);
+  assert.match(messagingBackend,/viewer\.id/);
+  assert.match(messagingBackend,/Cache-Control":"private, no-store/);
 });
