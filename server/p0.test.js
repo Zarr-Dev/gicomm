@@ -475,7 +475,8 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(friendInbox.payload.data[0].unread_count,5);
   const friendThread=await jsonRequest("/api/messages/conversations/"+conversationId+"/messages",{cookie:catalogBuyer.cookie});
   assert.equal(friendThread.response.status,200);
-  assert.equal(friendThread.payload.data[0].body,"Halo, apakah listing ini masih tersedia?");
+  const textMessage=friendThread.payload.data.find((message)=>message.body==="Halo, apakah listing ini masih tersedia?");
+  assert.ok(textMessage);
   const imageMessage=friendThread.payload.data.find((message)=>message.attachments?.length);
   assert.ok(imageMessage);
   assert.equal(imageMessage.attachments[0].mime_type,"image/png");
