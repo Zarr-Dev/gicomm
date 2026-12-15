@@ -184,6 +184,58 @@ db.exec(`
   CREATE UNIQUE INDEX IF NOT EXISTS one_pending_seller_application ON seller_applications(user_id) WHERE status='pending';
 `);
 
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS conversations (
+    id TEXT PRIMARY KEY,
+    participant_a_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    participant_b_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    CHECK(participant_a_id < participant_b_id),
+    UNIQUE(participant_a_id, participant_b_id)
+  );
+  CREATE TABLE IF NOT EXISTS conversation_members (
+    conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    joined_at TEXT NOT NULL,
+    last_read_at TEXT,
+    is_archived INTEGER NOT NULL DEFAULT 0 CHECK(is_archived IN (0,1)),
+    PRIMARY KEY(conversation_id, user_id)
+  );
+  CREATE TABLE IF NOT EXISTS messages (
+    id TEXT PRIMARY KEY,
+    conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    sender_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 2000),
+    created_at TEXT NOT NULL,
+    edited_at TEXT,
+    deleted_at TEXT
+  );
+  CREATE TABLE IF NOT EXISTS message_blocks (
+    blocker_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    blocked_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY(blocker_id, blocked_user_id),
+    CHECK(blocker_id <> blocked_user_id)
+  );
+  CREATE TABLE IF NOT EXISTS message_reports (
+    id TEXT PRIMARY KEY,
+    message_id TEXT NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+    reporter_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    reason TEXT NOT NULL CHECK(reason IN ('spam','scam','illegal_link','harassment','other')),
+    detail TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE(message_id, reporter_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_conversations_updated ON conversations(updated_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_conversation_members_user ON conversation_members(user_id, is_archived);
+  CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_messages_sender ON messages(sender_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_message_blocks_target ON message_blocks(blocked_user_id, blocker_id);
+  CREATE INDEX IF NOT EXISTS idx_message_reports_created ON message_reports(created_at DESC);
+`);
+
 const legacyUserColumns = db.pragma("table_info(users)");
 if (!legacyUserColumns.some((column) => column.name === "google_sub")) {
   db.exec("ALTER TABLE users ADD COLUMN google_sub TEXT");
