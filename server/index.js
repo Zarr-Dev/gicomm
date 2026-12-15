@@ -510,8 +510,8 @@ function parseProductList(value,maxItems,maxLength){
   if(typeof entries==="string"){
     const trimmed=entries.trim();
     if(!trimmed) return [];
-    try { const parsed=JSON.parse(trimmed); entries=Array.isArray(parsed)?parsed:trimmed.split(/\\r?\\n/); }
-    catch { entries=trimmed.split(/\\r?\\n/); }
+    try { const parsed=JSON.parse(trimmed); entries=Array.isArray(parsed)?parsed:trimmed.split(/\r?\n/); }
+    catch { entries=trimmed.split(/\r?\n/); }
   }
   if(!Array.isArray(entries)) entries=[];
   return entries.slice(0,maxItems).map((entry)=>String(entry??"").trim().slice(0,maxLength)).filter(Boolean);
@@ -521,8 +521,8 @@ function parseIncludedFiles(value){
   if(typeof entries==="string"){
     const trimmed=entries.trim();
     if(!trimmed) return [];
-    try { const parsed=JSON.parse(trimmed); entries=Array.isArray(parsed)?parsed:trimmed.split(/\\r?\\n/); }
-    catch { entries=trimmed.split(/\\r?\\n/); }
+    try { const parsed=JSON.parse(trimmed); entries=Array.isArray(parsed)?parsed:trimmed.split(/\r?\n/); }
+    catch { entries=trimmed.split(/\r?\n/); }
   }
   if(!Array.isArray(entries)) entries=[];
   return entries.slice(0,20).map((entry)=>{
@@ -559,8 +559,8 @@ function normalizeProductAsset(record){
   const kind=String(record.asset_kind||"").trim().toLowerCase();
   const altText=String(record.alt_text||"").trim();
   const sortOrder=Number(record.sort_order??0);
-  const safeExternal=/^https:\\/\\/[^\\s]{4,2000}$/i.test(assetPath);
-  const safeLocal=/^\\/(?:assets|api\\/media)\\/[a-z0-9_./%-]{1,1900}$/i.test(assetPath);
+  const safeExternal = /^https:\/\/[^\s]{4,2000}$/i.test(assetPath);
+  const safeLocal = /^\/(?:assets|api\/media)\/[a-z0-9_./%-]{1,1900}$/i.test(assetPath);
   const safeStorage = /^[a-z0-9][a-z0-9_./%-]{0,1900}$/i.test(assetPath) && !assetPath.includes("..");
   if(!productId||!(safeExternal||safeLocal||safeStorage)) throw new HttpError(400,"Use a valid HTTPS media URL or a safe product storage path.");
   if(!["cover","gallery","video"].includes(kind)) throw new HttpError(400,"Media type must be cover, gallery, or video.");
@@ -744,7 +744,7 @@ function queryData(res,table,body,user) {
         .run(details.product_id,details.tagline,details.highlights_json,details.included_files_json,details.requirements_json,
           details.compatibility_json,details.languages_json,details.license_type,details.version_label,details.update_policy,
           details.support_policy,created,created);
-      return send(res,201,{data:body.returning?db.prepare("SELECT "+columns.map(c=>'\\"'+c+'\\"').join(",")+" FROM product_details WHERE product_id=?").get(details.product_id):null,count:1});
+      return send(res,201,{data:body.returning?db.prepare("SELECT "+columns.map(c=>'"'+c+'"').join(", ")+" FROM product_details WHERE product_id=?").get(details.product_id):null,count:1});
     }
     if(table==="product_assets"){
       const actor=requireRole(user,["seller","admin"]);
@@ -756,7 +756,7 @@ function queryData(res,table,body,user) {
       const id=randomUUID(),created=now();
       db.prepare("INSERT INTO product_assets (id,product_id,asset_path,asset_kind,alt_text,sort_order,created_at) VALUES (?,?,?,?,?,?,?)")
         .run(id,asset.product_id,asset.asset_path,asset.asset_kind,asset.alt_text,asset.sort_order,created);
-      const saved=db.prepare("SELECT "+columns.map(c=>'\\"'+c+'\\"').join(",")+" FROM product_assets WHERE id=?").get(id);
+      const saved=db.prepare("SELECT "+columns.map(c=>'"'+c+'"').join(", ")+" FROM product_assets WHERE id=?").get(id);
       return send(res,201,{data:body.returning?saved:null,count:1});
     }
     if(table==="products"){
