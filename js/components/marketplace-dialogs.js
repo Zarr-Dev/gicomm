@@ -18,6 +18,7 @@ const closeButton = document.getElementById("marketplaceDialogClose");
 if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButton) {
   console.warn("Gicomm marketplace dialog markup is incomplete.");
 } else {
+  let dialogRequestSequence = 0;
   const serviceSlugs = new Set([
     "design-branding", "web-development", "writing-translation",
     "marketing-social", "consulting-coaching", "other-digital-services",
@@ -70,6 +71,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     query: "",
     selectedId: null,
     loading: false,
+    loadToken: 0,
   };
   const inbox = {
     user: null,
@@ -84,6 +86,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     sending: false,
     poll: null,
     expanded: false,
+    loadToken: 0,
     pendingFile: null,
     pendingPreviewUrl: null,
     imageUrls: new Map(),
@@ -162,14 +165,16 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   }
 
   function openDialog(mode) {
+    const requestSequence = ++dialogRequestSequence;
     stopInboxPolling();
     inbox.selectionSequence += 1;
+    if (mode !== "messages") clearPendingImage();
     inbox.expanded = false;
     inbox.current = null;
     setDialogMode(mode);
     if (!dialog.open) dialog.showModal();
-    if (mode === "messages") void loadInbox();
-    else void loadWishlist();
+    if (mode === "messages") void loadInbox(requestSequence);
+    else void loadWishlist(requestSequence);
     syncHeaderButtons(mode, true);
   }
 
@@ -181,6 +186,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   }
 
   function closeDialog() {
+    dialogRequestSequence += 1;
     stopInboxPolling();
     inbox.selectionSequence += 1;
     inbox.expanded = false;
@@ -195,8 +201,10 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     return serviceSlugs.has(category?.slug) ? "services" : "products";
   }
 
-  async function loadWishlist() {
-    if (wishlist.loading) return;
+  async function loadWishlist(requestSequence = dialogRequestSequence) {
+    const loadToken = ++wishlist.loadToken;
+    const isCurrent = () => requestSequence === dialogRequestSequence &&
+      loadToken === wishlist.loadToken && dialog.open && dialog.dataset.mode === "wishlist";
     wishlist.loading = true;
     setStatus("Memuat wishlist…");
     body.innerHTML = '<div class="dialog-loading"><span class="dialog-spinner" aria-hidden="true"></span><strong>Menyiapkan koleksi kamu</strong><small>Memuat item tersimpan.</small></div>';
@@ -206,20 +214,25 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       let identityUnavailable = false;
       try {
         const identity = await platform.auth.getUser();
+        if (!isCurrent()) return;
         identityUser = identity.error ? null : identity.data?.user || null;
         identityUnavailable = Boolean(identity.error);
       } catch {
+        if (!isCurrent()) return;
         identityUnavailable = true;
       }
+      if (!isCurrent()) return;
       wishlist.user = identityUser;
       wishlist.guestItems = local.items || [];
       wishlist.guestIds = new Set(wishlist.guestItems.map((item) => item.id));
       if (wishlist.user) {
         const migration = await migrateGuestWishlist(platform, wishlist.user);
+        if (!isCurrent()) return;
         if (!migration.error) wishlist.guestItems = migration.items || wishlist.guestItems;
         const saved = await platform.from("saved_products")
           .select("product_id,created_at").eq("user_id", wishlist.user.id)
           .order("created_at", { ascending: false });
+        if (!isCurrent()) return;
         if (saved.error) throw saved.error;
         wishlist.persisted = new Set((saved.data || []).map((row) => row.product_id));
         wishlist.guestIds = new Set(wishlist.guestItems.map((item) => item.id));
@@ -243,6 +256,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
           platform.from("categories").select("id,name,slug"),
           platform.from("product_types").select("id,name"),
         ]);
+        if (!isCurrent()) return;
         if (productsResult.error) {
           if (wishlist.user) throw productsResult.error;
         } else {
@@ -255,6 +269,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
           wishlist.types = new Map((typesResult.data || []).map((item) => [item.id, item]));
         }
       }
+      if (!isCurrent()) return;
       for (const item of wishlist.guestItems) {
         if (!item.snapshot) continue;
         const snapshot = item.snapshot;
@@ -275,12 +290,13 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
         ? "Mode guest aktif; layanan akun belum tersambung. Koleksi lokal tetap dapat dikelola."
         : "Wishlist guest tersimpan di perangkat ini.", "warning");
     } catch (error) {
+      if (!isCurrent()) return;
       body.innerHTML = '<div class="dialog-empty"><strong>Wishlist belum dapat dimuat</strong><p>' +
         escapeHTML(error.message || "Periksa koneksi lalu coba kembali.") +
         '</p><button type="button" class="dialog-primary" data-wishlist-retry>Try again</button></div>';
       setStatus(error.message || "Wishlist tidak tersedia.", "error");
     } finally {
-      wishlist.loading = false;
+      if (loadToken === wishlist.loadToken) wishlist.loading = false;
     }
   }
 
@@ -445,7 +461,10 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     return false;
   }
 
-  async function loadInbox() {
+  async function loadInbox(requestSequence = dialogRequestSequence) {
+    const loadToken = ++inbox.loadToken;
+    const isCurrent = () => requestSequence === dialogRequestSequence &&
+      loadToken === inbox.loadToken && dialog.open && dialog.dataset.mode === "messages";
     inbox.demos = readDemoInbox();
     inbox.user = null;
     inbox.conversations = [];
@@ -457,15 +476,19 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     inbox.expanded = false;
     try {
       const identity = await platform.auth.getUser();
+      if (!isCurrent()) return;
       if (!identity.error) inbox.user = identity.data?.user || null;
       if (inbox.user) {
         const result = await platform.messages.listConversations();
+        if (!isCurrent()) return;
         if (result.error) throw result.error;
         inbox.conversations = result.data || [];
       }
     } catch (error) {
+      if (!isCurrent()) return;
       setStatus(error.message || "Daftar pesan belum dapat dimuat.", "error");
     }
+    if (!isCurrent()) return;
     renderMessageWorkspace();
     setDialogExpanded(false);
   }
@@ -662,6 +685,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     if (inbox.current?.id === selection.id && inbox.current?.type === selection.type) return;
     const selectionToken = ++inbox.selectionSequence;
     stopInboxPolling();
+    clearPendingImage();
     for (const url of inbox.imageUrls.values()) URL.revokeObjectURL(url);
     inbox.imageUrls.clear();
     inbox.current = selection;
