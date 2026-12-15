@@ -615,23 +615,6 @@ async function toggleSaved(productId,button) {
   }
 }
 
-function initScrollHeader() {
-  const header=document.querySelector(".market-header-marketplace");
-  if(!header) return;
-  let framePending=false;
-  const syncHeader=()=>{
-    if(framePending) return;
-    framePending=true;
-    window.requestAnimationFrame(()=>{
-      header.classList.toggle("is-compact",window.scrollY>72);
-      framePending=false;
-    });
-  };
-  syncHeader();
-  window.addEventListener("scroll",syncHeader,{passive:true});
-}
-
-
 function closeHeaderPopovers() {
   const popover=el("headerPopover");
   if(popover) popover.hidden=true;
@@ -835,7 +818,6 @@ renderCategories();
 updateViewControls();
 updateFeedTabs();
 initSectionNavigation();
-initScrollHeader();
 
 try {
   await loadIdentity();
