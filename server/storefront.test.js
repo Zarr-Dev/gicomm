@@ -325,9 +325,12 @@ test("creator marketplace banner maintains readable contrast in light and dark t
 test("category browser exposes separate product and service groups without horizontal scrolling", () => {
   assert.match(script, /key:"products"[\s\S]*?title:"Digital products"/);
   assert.match(script, /key:"services"[\s\S]*?title:"Digital services"/);
+  assert.match(script, /function isServiceCategory\(category\)/);
+  assert.match(script, /SERVICE_CATEGORY_SLUG_ALIASES/);
+  assert.match(script, /function completeCategoryTaxonomy\(liveCategories\)/);
   assert.match(script, /group\.categories\.length\+' categories</);
-  assert.match(script, /state\.categories\.filter\(\(category\)=>!SERVICE_CATEGORY_SLUGS\.has\(category\.slug\)\)/);
-  assert.match(script, /state\.categories\.filter\(\(category\)=>SERVICE_CATEGORY_SLUGS\.has\(category\.slug\)\)/);
+  assert.match(script, /categories:state\.categories\.filter\(\(category\)=>!isServiceCategory\(category\)\)/);
+  assert.match(script, /categories:state\.categories\.filter\(\(category\)=>isServiceCategory\(category\)\)/);
   assert.match(experienceCss, /#categoryList\s*\{[^}]*overflow:\s*visible !important/s);
   assert.match(experienceCss, /market-category-group-grid\s*\{[^}]*grid-template-columns:\s*repeat\(3,/s);
   assert.match(experienceCss, /@media \(max-width: 560px\)[\s\S]*?market-category-group-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,/s);
