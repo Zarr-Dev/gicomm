@@ -921,3 +921,295 @@ body.auth-signup-workspace { padding-bottom: 78px; }
   }
   body::before { filter: none; }
 }
+
+
+/* Final interaction polish: calm header, soft controls and predictable toast placement. */
+.market-header-marketplace {
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  width: 100%;
+  min-height: 72px;
+  padding-block: 10px;
+  border: 0 !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--gicomm-accent) 11%, transparent) !important;
+  background: color-mix(in srgb, var(--surface-solid) 72%, transparent) !important;
+  box-shadow: 0 6px 26px rgba(35, 24, 79, .045);
+  backdrop-filter: saturate(155%) blur(22px);
+  -webkit-backdrop-filter: saturate(155%) blur(22px);
+  transition:
+    min-height 300ms var(--gicomm-ease),
+    padding 300ms var(--gicomm-ease),
+    background 300ms var(--gicomm-ease),
+    box-shadow 300ms var(--gicomm-ease),
+    border-color 300ms var(--gicomm-ease);
+}
+.market-header-marketplace > * {
+  min-width: 0;
+}
+.market-header-marketplace .market-brand {
+  transform-origin: left center;
+  transition: transform 300ms var(--gicomm-ease), opacity 220ms ease;
+}
+.market-header-marketplace .market-brand-icon {
+  transition: width 300ms var(--gicomm-ease), height 300ms var(--gicomm-ease), filter 300ms ease;
+}
+.market-header-marketplace .market-search {
+  border: 1px solid var(--gicomm-line) !important;
+  background: color-mix(in srgb, var(--surface-solid) 82%, transparent) !important;
+  box-shadow: 0 5px 20px rgba(57, 39, 116, .045);
+  transition:
+    height 300ms var(--gicomm-ease),
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    transform 300ms var(--gicomm-ease);
+}
+.market-header-marketplace .market-search:focus-within {
+  border-color: color-mix(in srgb, var(--gicomm-accent) 48%, var(--gicomm-line)) !important;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--gicomm-accent) 10%, transparent), 0 8px 24px rgba(57, 39, 116, .07);
+}
+.market-header-marketplace .market-header-action,
+.market-header-marketplace .market-header-icon,
+.market-header-marketplace .market-icon-button,
+.market-header-marketplace .market-account-trigger,
+.market-header-marketplace .market-login {
+  border-radius: 13px;
+  transition:
+    color 220ms var(--gicomm-ease),
+    background 220ms var(--gicomm-ease),
+    border-color 220ms var(--gicomm-ease),
+    box-shadow 220ms var(--gicomm-ease),
+    transform 220ms var(--gicomm-ease);
+}
+.market-header-marketplace .market-header-action:hover,
+.market-header-marketplace .market-header-icon:hover,
+.market-header-marketplace .market-icon-button:hover,
+.market-header-marketplace .market-account-trigger:hover,
+.market-header-marketplace .market-login:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--gicomm-accent) 11%, transparent);
+}
+.market-header-marketplace .market-header-icon[aria-expanded="true"],
+.market-header-marketplace .market-account-trigger[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--gicomm-accent) 38%, var(--gicomm-line));
+  background: var(--gicomm-accent-soft);
+  color: var(--gicomm-accent-strong);
+}
+.market-header-marketplace .market-account-menu,
+.market-header-marketplace .market-header-popover {
+  border: 1px solid var(--gicomm-line);
+  border-radius: 17px;
+  box-shadow: 0 20px 56px rgba(32, 22, 76, .15);
+  background: var(--gicomm-glass-strong);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  transform-origin: top right;
+  animation: gicomm-menu-enter 180ms var(--gicomm-ease) both;
+}
+.market-header-marketplace .market-account-menu a,
+.market-header-marketplace .market-account-menu button {
+  min-height: 40px;
+  border-radius: 10px;
+}
+.market-header-marketplace .market-header-popover-head {
+  min-height: 54px;
+  padding-inline: 17px;
+}
+.market-header-marketplace .market-header-popover-content {
+  padding: 17px;
+}
+.market-header-marketplace.is-compact {
+  min-height: 60px;
+  padding-block: 5px;
+  background: color-mix(in srgb, var(--surface-solid) 86%, transparent) !important;
+  border-bottom-color: var(--gicomm-line) !important;
+  box-shadow: 0 9px 28px rgba(35, 24, 79, .075);
+  backdrop-filter: saturate(165%) blur(24px);
+  -webkit-backdrop-filter: saturate(165%) blur(24px);
+}
+.market-header-marketplace.is-compact .market-brand-icon {
+  width: 30px;
+  height: 30px;
+}
+.market-header-marketplace.is-compact .market-search {
+  height: 39px;
+}
+.market-header-marketplace.is-compact .market-header-icon,
+.market-header-marketplace.is-compact .market-icon-button {
+  width: 34px;
+  height: 34px;
+}
+body.dark .market-header-marketplace {
+  background: rgba(17, 13, 28, .76) !important;
+  border-bottom-color: rgba(204, 190, 255, .11) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .16);
+}
+body.dark .market-header-marketplace.is-compact {
+  background: rgba(17, 13, 28, .9) !important;
+  border-bottom-color: rgba(204, 190, 255, .16) !important;
+}
+body.dark .market-header-marketplace .market-search {
+  border-color: var(--gicomm-line) !important;
+  background: rgba(30, 24, 46, .8) !important;
+}
+body.dark .market-header-marketplace .market-account-menu,
+body.dark .market-header-marketplace .market-header-popover {
+  background: rgba(27, 22, 42, .94);
+}
+@keyframes gicomm-menu-enter {
+  from { opacity: 0; transform: translateY(-5px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Buttons and click targets: no tiny hit areas or abrupt feedback. */
+:where(button, .market-header-action, .market-login, .market-hero-cta, .market-heading-link,
+  .market-product-actions a, .market-product-actions button, .market-category-card,
+  .market-footer a, .wishlist-tabs button, .wishlist-clear, .admin-nav-item,
+  .admin-primary, .auth-submit, .signup-next, .signup-back):not(:disabled) {
+  touch-action: manipulation;
+}
+:where(button, input, select, textarea) {
+  font-family: inherit;
+}
+:where(button, a[href], [role="button"]) {
+  -webkit-tap-highlight-color: transparent;
+}
+:where(button, .market-header-action, .market-login, .market-hero-cta,
+  .market-product-actions button, .wishlist-tabs button, .wishlist-clear,
+  .admin-nav-item, .admin-primary, .auth-submit, .signup-next, .signup-back) {
+  transition:
+    color 180ms var(--gicomm-ease),
+    background-color 180ms var(--gicomm-ease),
+    border-color 180ms var(--gicomm-ease),
+    box-shadow 220ms var(--gicomm-ease),
+    transform 220ms var(--gicomm-ease),
+    opacity 180ms ease;
+}
+:where(button, input, select, textarea):disabled {
+  cursor: not-allowed !important;
+  opacity: .56;
+  filter: saturate(.65);
+}
+:where(button, a[href], [role="button"]):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--gicomm-accent) 58%, transparent);
+  outline-offset: 3px;
+}
+.market-search button,
+.market-product-actions button,
+.market-catalog-status button,
+.market-search-empty button,
+.market-icon-button,
+.wishlist-clear,
+.wishlist-remove,
+.admin-primary,
+.admin-secondary,
+.auth-submit,
+.signup-next,
+.signup-back {
+  border-radius: 12px;
+}
+
+/* One predictable bottom-right toast system across marketplace, wishlist and Admin. */
+.market-toast,
+.admin-toast {
+  position: fixed !important;
+  inset: auto max(22px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) auto !important;
+  z-index: 1200 !important;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 36px));
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px !important;
+  border: 1px solid color-mix(in srgb, #c9baff 24%, transparent) !important;
+  border-radius: 15px !important;
+  color: #f7f4ff !important;
+  background: rgba(31, 24, 55, .94) !important;
+  box-shadow: 0 16px 46px rgba(23, 15, 51, .25) !important;
+  font: 600 12px/1.5 "Inter", sans-serif !important;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, 12px, 0) scale(.985) !important;
+  transition:
+    opacity 220ms var(--gicomm-ease),
+    visibility 220ms ease,
+    transform 260ms var(--gicomm-ease) !important;
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+}
+.market-toast.show,
+.admin-toast.show {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: translate3d(0, 0, 0) scale(1) !important;
+}
+.market-toast:not(.show),
+.admin-toast:not(.show) {
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .market-header-marketplace {
+    width: 100%;
+    min-height: 0;
+    padding: 10px 14px !important;
+    border-radius: 0;
+  }
+  .market-header-marketplace.is-compact {
+    min-height: 0;
+    padding-block: 6px !important;
+  }
+  .market-header-marketplace.is-compact .market-search {
+    height: 36px;
+    min-height: 36px;
+  }
+  .market-header-marketplace .market-header-tools {
+    min-width: 0;
+    flex-wrap: nowrap;
+  }
+  .market-header-marketplace .market-header-action,
+  .market-header-marketplace .market-header-icon,
+  .market-header-marketplace .market-icon-button {
+    flex-shrink: 0;
+  }
+  .market-header-marketplace .market-account-menu,
+  .market-header-marketplace .market-header-popover {
+    top: calc(100% + 8px);
+    right: 12px;
+    max-width: calc(100vw - 24px);
+  }
+  .market-toast {
+    bottom: calc(78px + env(safe-area-inset-bottom)) !important;
+    right: 14px !important;
+    max-width: calc(100vw - 28px);
+  }
+  .admin-toast {
+    bottom: max(18px, env(safe-area-inset-bottom)) !important;
+    right: 14px !important;
+    max-width: calc(100vw - 28px);
+  }
+}
+@media (max-width: 390px) {
+  .market-header-marketplace { padding-inline: 10px !important; gap: 8px 8px; }
+  .market-header-marketplace .market-brand { font-size: 17px; }
+  .market-header-marketplace .market-header-tools { gap: 1px; }
+  .market-header-marketplace .market-header-action { min-width: 28px; }
+  .market-header-marketplace .market-header-action small { font-size: 6px; }
+  .market-header-marketplace .market-header-icon,
+  .market-header-marketplace .market-icon-button { width: 29px; height: 29px; }
+  .market-toast { right: 10px !important; max-width: calc(100vw - 20px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .market-header-marketplace,
+  .market-header-marketplace *,
+  .market-toast,
+  .admin-toast,
+  .market-header-marketplace .market-account-menu,
+  .market-header-marketplace .market-header-popover {
+    animation: none !important;
+    transition: none !important;
+  }
+}
