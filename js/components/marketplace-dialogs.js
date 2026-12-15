@@ -778,6 +778,8 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       const result = await platform.messages.listMessages(selection.id);
       if (selectionToken !== inbox.selectionSequence || !dialog.open || dialog.dataset.mode !== "messages") return;
       if (result.error) {
+        const feed = document.getElementById("messageFeed");
+        if (feed) feed.innerHTML = '<div class="message-feed-empty">Pesan belum dapat dimuat.<br><button type="button" class="message-retry-button" data-message-retry>Coba lagi</button></div>';
         setStatus(result.error.message || "Pesan tidak dapat dimuat.", "error");
       } else {
         inbox.messages = result.data || [];
@@ -1199,6 +1201,13 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     }
     if (target.hasAttribute("data-message-back")) {
       setDialogExpanded(false);
+      return;
+    }
+    if (target.hasAttribute("data-message-retry")) {
+      const current = inbox.current ? { ...inbox.current } : null;
+      saveCurrentDraft();
+      inbox.current = null;
+      if (current) void selectConversation(current);
       return;
     }
     if (target.hasAttribute("data-image-remove")) {
