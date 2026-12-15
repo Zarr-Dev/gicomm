@@ -255,6 +255,43 @@ const marketplace = {
 
 
 const messages = {
+  async uploadImage(conversationId, file, viewMode = "full") {
+    try {
+      const response = await fetch(API_ROOT + "/messages/conversations/" + encodeURIComponent(conversationId) + "/attachments", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": file.type,
+          "X-Gicomm-View-Mode": viewMode,
+        },
+        body: file,
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) return { data: null, error: toError(payload, "Gambar gagal dikirim (" + response.status + ").") };
+      return { data: payload?.data || null, error: null };
+    } catch (cause) {
+      return { data: null, error: new Error(cause?.message || "Gambar tidak dapat dikirim.") };
+    }
+  },
+  async openImage(attachmentId) {
+    try {
+      const response = await fetch(API_ROOT + "/messages/attachments/" + encodeURIComponent(attachmentId) + "/content", {
+        credentials: "same-origin",
+        headers: { "Accept": "image/*" },
+        cache: "no-store",
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        return { blob: null, error: toError(payload, "Gambar tidak tersedia (" + response.status + ").") };
+      }
+      const blob = await response.blob();
+      if (!blob.type.startsWith("image/")) return { blob: null, error: new Error("Respons bukan file gambar.") };
+      return { blob, error: null };
+    } catch (cause) {
+      return { blob: null, error: new Error(cause?.message || "Gambar tidak dapat dibuka.") };
+    }
+  },
   async listContacts(query = "") {
     const params = new URLSearchParams();
     if (query) params.set("q", query);
