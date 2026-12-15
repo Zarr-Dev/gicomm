@@ -321,13 +321,8 @@ function categoryVisual(category) {
 function renderCategories() {
   const renderButton=(category)=>{
     const visual=categoryVisual(category);
-    const isAll=category.id==="all";
-    const count=isAll
-      ?state.categories.length
-      :state.products.filter((product)=>product.category_id===category.id).length;
-    const detail=isAll
-      ?count+" categories"
-      :count===1?"1 listing":count+" listings";
+    const count=state.products.filter((product)=>product.category_id===category.id).length;
+    const detail=count===1?"1 listing":count+" listings";
     const selected=state.category===category.id;
 
     return '<button type="button" class="market-category-card '+(selected?"active":"")+
@@ -352,25 +347,16 @@ function renderCategories() {
       categories:state.categories.filter((category)=>SERVICE_CATEGORY_SLUGS.has(category.slug))
     }
   ];
-  const total=state.categories.length;
-  const allButton=renderButton({
-    id:"all",
-    name:"All digital work",
-    slug:"all",
-    description:"Browse all "+total+" digital product and service categories."
-  });
 
-  el("categoryList").innerHTML=
-    '<div class="market-category-all">'+allButton+'</div>'+
-    groups.filter((group)=>group.categories.length).map((group)=>
-      '<section class="market-category-group market-category-group--'+group.key+'" aria-label="'+group.title+'">'+
-        '<div class="market-category-group-head">'+
-          '<div><h3>'+group.title+'</h3><p>'+group.description+'</p></div>'+
-          '<span class="market-category-group-count">'+group.categories.length+' categories</span>'+
-        '</div>'+
-        '<div class="market-category-group-grid">'+group.categories.map((category)=>renderButton(category)).join("")+'</div>'+
-      '</section>'
-    ).join("");
+  el("categoryList").innerHTML=groups.filter((group)=>group.categories.length).map((group)=>
+    '<section class="market-category-group market-category-group--'+group.key+'" aria-label="'+group.title+'">'+
+      '<div class="market-category-group-head">'+
+        '<div><h3>'+group.title+'</h3><p>'+group.description+'</p></div>'+
+        '<span class="market-category-group-count">'+group.categories.length+' categories</span>'+
+      '</div>'+
+      '<div class="market-category-group-grid">'+group.categories.map((category)=>renderButton(category)).join("")+'</div>'+
+    '</section>'
+  ).join("");
 }
 
 function visibleProducts() {
