@@ -887,6 +887,58 @@ function adminFunction(res,user,body){
   throw new HttpError(400,"Aksi Admin tidak dikenal.");
 }
 
+
+function normalizeMessageBody(value) {
+  if(typeof value!=="string") throw new HttpError(400,"Isi pesan harus berupa teks.","INVALID_MESSAGE");
+  const body=value.replace(/[\\u200B-\\u200F\\uFEFF]/g,"").trim();
+  if(!body||body.length>2000) throw new HttpError(400,"Pesan harus berisi 1–2.000 karakter.","INVALID_MESSAGE");
+  if(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/u.test(body)) {
+    throw new HttpError(400,"Pesan mengandung karakter yang tidak diizinkan.","INVALID_MESSAGE");
+  }
+  if(/\\b(?:javascript|data|file|vbscript|blob|ftp)\\s*:/i.test(body)) {
+    throw new HttpError(400,"Skema tautan ini tidak aman. Gunakan tautan HTTPS publik.","UNSAFE_MESSAGE_LINK");
+  }
+  const urlTokens=body.match(/(?:https?:\\/\\/|www\\.)[^\\s<>"']+/gi)||[];
+  const shorteners=new Set(["bit.ly","tinyurl.com","t.co","goo.gl","ow.ly","is.gd","rb.gy","cutt.ly"]);
+  for(const token of urlTokens) {
+    const candidate=token.replace(/[),.!?;:]+$/g,"");
+    if(!/^https:\\/\\//i.test(candidate)) {
+      throw new HttpError(400,"Tautan harus menggunakan HTTPS lengkap.","UNSAFE_MESSAGE_LINK");
+    }
+    let parsed;
+    try { parsed=new URL(candidate); } catch { throw new HttpError(400,"Format tautan tidak valid.","UNSAFE_MESSAGE_LINK"); }
+    const host=parsed.hostname.toLowerCase().replace(/\\.$/,"");
+    if(parsed.protocol!=="https:"||parsed.username||parsed.password||parsed.port||
+      isIP(host)||!host.includes(".")||host==="localhost"||
+      /\\.(?:local|internal|test|example|invalid)$/.test(host)||shorteners.has(host)) {
+      throw new HttpError(400,"Tautan lokal, tersembunyi, atau berisiko tidak dapat dikirim.","UNSAFE_MESSAGE_LINK");
+    }
+  }
+  return body;
+}
+
+function getConversationForMember(conversationId,userId) {
+  const conversation=db.prepare(`
+    SELECT c.id,c.participant_a_id,c.participant_b_id,other.user_id AS contact_id
+    FROM conversations c
+    JOIN conversation_members mine ON mine.conversation_id=c.id AND mine.user_id=?
+    JOIN conversation_members other ON other.conversation_id=c.id AND other.user_id<>mine.user_id
+    WHERE c.id=?
+  `).get(userId,conversationId);
+  if(!conversation) throw new HttpError(404,"Percakapan tidak ditemukan.","CONVERSATION_NOT_FOUND");
+  return conversation;
+}
+
+function assertMessagePeerAllowed(userId,peerId) {
+  const blocked=db.prepare(`
+    SELECT 1 FROM message_blocks
+    WHERE (blocker_id=? AND blocked_user_id=?)
+       OR (blocker_id=? AND blocked_user_id=?)
+    LIMIT 1
+  `).get(userId,peerId,peerId,userId);
+  if(blocked) throw new HttpError(403,"Percakapan ini dibatasi karena salah satu pihak memblokir kontak.","MESSAGING_BLOCKED");
+}
+
 async function api(req,res,url){
   requireTrustedVercelProxy(req);
   const user=currentUser(req);
@@ -898,6 +950,157 @@ async function api(req,res,url){
   if(req.method==="GET"&&url.pathname==="/api/marketplace/settings") {
     return send(res,200,{data:getMarketplaceSettings()});
   }
+
+  if(url.pathname==="/api/messages/contacts"&&req.method==="GET") {
+    const actor=requireUser(user);
+    const search=String(url.searchParams.get("q")||"").trim().slice(0,60).replace(/[%_]/g,"");
+    const pattern="%"+search+"%";
+    const contacts=db.prepare(`
+      SELECT u.id,u.display_name,u.role,p.username
+      FROM users u
+      LEFT JOIN profiles p ON p.id=u.id
+      WHERE u.is_active=1 AND u.id<>? AND u.role IN ('buyer','seller')
+        AND (u.display_name LIKE ? COLLATE NOCASE OR COALESCE(p.username,'') LIKE ? COLLATE NOCASE)
+        AND NOT EXISTS (
+          SELECT 1 FROM message_blocks b
+          WHERE (b.blocker_id=? AND b.blocked_user_id=u.id)
+             OR (b.blocker_id=u.id AND b.blocked_user_id=?)
+        )
+      ORDER BY CASE WHEN u.role='seller' THEN 0 ELSE 1 END,u.display_name COLLATE NOCASE
+      LIMIT 30
+    `).all(actor.id,pattern,pattern,actor.id,actor.id);
+    return send(res,200,{data:contacts});
+  }
+
+  if(url.pathname==="/api/messages/conversations"&&req.method==="GET") {
+    const actor=requireUser(user);
+    const conversations=db.prepare(`
+      SELECT c.id,c.created_at,c.updated_at,
+        peer.user_id AS contact_id,u.display_name AS contact_name,u.role AS contact_role,p.username AS contact_username,
+        (SELECT m.body FROM messages m WHERE m.conversation_id=c.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message,
+        (SELECT m.created_at FROM messages m WHERE m.conversation_id=c.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message_at,
+        (SELECT COUNT(*) FROM messages m
+          WHERE m.conversation_id=c.id AND m.sender_id<>?
+            AND m.created_at>COALESCE(mine.last_read_at,c.created_at)) AS unread_count,
+        EXISTS(SELECT 1 FROM message_blocks b WHERE b.blocker_id=? AND b.blocked_user_id=peer.user_id) AS blocked_by_me
+      FROM conversations c
+      JOIN conversation_members mine ON mine.conversation_id=c.id AND mine.user_id=?
+      JOIN conversation_members peer ON peer.conversation_id=c.id AND peer.user_id<>mine.user_id
+      JOIN users u ON u.id=peer.user_id AND u.is_active=1
+      LEFT JOIN profiles p ON p.id=u.id
+      WHERE mine.is_archived=0
+      ORDER BY COALESCE(last_message_at,c.updated_at) DESC,c.created_at DESC
+      LIMIT 100
+    `).all(actor.id,actor.id,actor.id);
+    return send(res,200,{data:conversations});
+  }
+
+  if(url.pathname==="/api/messages/conversations"&&req.method==="POST") {
+    sameOrigin(req);
+    const actor=requireUser(user);
+    rateLimit(req,"message_conversation",20,60_000);
+    const body=await readBody(req);
+    const recipientId=String(body.recipient_id||"");
+    if(!/^[a-f0-9-]{36}$/i.test(recipientId)||recipientId===actor.id) {
+      throw new HttpError(400,"Pilih kontak Gicomm yang valid.","INVALID_RECIPIENT");
+    }
+    const recipient=db.prepare("SELECT id,display_name,role FROM users WHERE id=? AND is_active=1 AND role IN ('buyer','seller')").get(recipientId);
+    if(!recipient) throw new HttpError(404,"Kontak tidak tersedia.","CONTACT_NOT_FOUND");
+    assertMessagePeerAllowed(actor.id,recipient.id);
+    const [participantA,participantB]=[actor.id,recipient.id].sort();
+    let conversation=db.prepare("SELECT id FROM conversations WHERE participant_a_id=? AND participant_b_id=?").get(participantA,participantB);
+    let created=false;
+    if(!conversation) {
+      const id=randomUUID(),createdAt=now();
+      db.transaction(()=>{
+        db.prepare("INSERT INTO conversations (id,participant_a_id,participant_b_id,created_at,updated_at) VALUES (?,?,?,?,?)")
+          .run(id,participantA,participantB,createdAt,createdAt);
+        const addMember=db.prepare("INSERT INTO conversation_members (conversation_id,user_id,joined_at,last_read_at,is_archived) VALUES (?,?,?,?,0)");
+        addMember.run(id,participantA,createdAt,createdAt);
+        addMember.run(id,participantB,createdAt,null);
+      })();
+      conversation={id};
+      created=true;
+    } else {
+      db.prepare("UPDATE conversation_members SET is_archived=0 WHERE conversation_id=? AND user_id=?")
+        .run(conversation.id,actor.id);
+    }
+    return send(res,created?201:200,{data:{id:conversation.id,contact_id:recipient.id,contact_name:recipient.display_name,contact_role:recipient.role}});
+  }
+
+  const conversationMessagesMatch=url.pathname.match(/^\\/api\\/messages\\/conversations\\/([a-f0-9-]{36})\\/messages$/i);
+  if(conversationMessagesMatch&&req.method==="GET") {
+    const actor=requireUser(user);
+    const conversation=getConversationForMember(conversationMessagesMatch[1],actor.id);
+    const messages=db.prepare("SELECT id,conversation_id,sender_id,body,created_at,edited_at FROM messages WHERE conversation_id=? ORDER BY created_at DESC,id DESC LIMIT 100")
+      .all(conversation.id).reverse();
+    db.prepare("UPDATE conversation_members SET last_read_at=? WHERE conversation_id=? AND user_id=?")
+      .run(now(),conversation.id,actor.id);
+    return send(res,200,{data:messages});
+  }
+  if(conversationMessagesMatch&&req.method==="POST") {
+    sameOrigin(req);
+    const actor=requireUser(user);
+    rateLimit(req,"message_send",30,60_000);
+    const conversation=getConversationForMember(conversationMessagesMatch[1],actor.id);
+    assertMessagePeerAllowed(actor.id,conversation.contact_id);
+    const body=await readBody(req);
+    const message=normalizeMessageBody(body.body);
+    const id=randomUUID(),createdAt=now();
+    db.transaction(()=>{
+      db.prepare("INSERT INTO messages (id,conversation_id,sender_id,body,created_at) VALUES (?,?,?,?,?)")
+        .run(id,conversation.id,actor.id,message,createdAt);
+      db.prepare("UPDATE conversations SET updated_at=? WHERE id=?").run(createdAt,conversation.id);
+      db.prepare("UPDATE conversation_members SET last_read_at=? WHERE conversation_id=? AND user_id=?")
+        .run(createdAt,conversation.id,actor.id);
+    })();
+    return send(res,201,{data:{id,conversation_id:conversation.id,sender_id:actor.id,body:message,created_at:createdAt}});
+  }
+
+  const conversationActionMatch=url.pathname.match(/^\\/api\\/messages\\/conversations\\/([a-f0-9-]{36})\\/(read|archive|block)$/i);
+  if(conversationActionMatch&&req.method==="POST") {
+    sameOrigin(req);
+    const actor=requireUser(user);
+    const conversation=getConversationForMember(conversationActionMatch[1],actor.id);
+    const action=conversationActionMatch[2].toLowerCase();
+    if(action==="read") {
+      db.prepare("UPDATE conversation_members SET last_read_at=? WHERE conversation_id=? AND user_id=?")
+        .run(now(),conversation.id,actor.id);
+      return send(res,200,{data:{success:true}});
+    }
+    if(action==="archive") {
+      db.prepare("UPDATE conversation_members SET is_archived=1 WHERE conversation_id=? AND user_id=?")
+        .run(conversation.id,actor.id);
+      return send(res,200,{data:{success:true}});
+    }
+    if(action==="block") {
+      db.prepare("INSERT OR IGNORE INTO message_blocks (blocker_id,blocked_user_id,created_at) VALUES (?,?,?)")
+        .run(actor.id,conversation.contact_id,now());
+      return send(res,200,{data:{success:true}});
+    }
+  }
+
+  const messageReportMatch=url.pathname.match(/^\\/api\\/messages\\/messages\\/([a-f0-9-]{36})\\/report$/i);
+  if(messageReportMatch&&req.method==="POST") {
+    sameOrigin(req);
+    const actor=requireUser(user);
+    rateLimit(req,"message_report",10,3600_000);
+    const body=await readBody(req);
+    const reason=String(body.reason||"other");
+    const detail=String(body.detail||"").trim().slice(0,500);
+    if(!["spam","scam","illegal_link","harassment","other"].includes(reason)) {
+      throw new HttpError(400,"Alasan laporan tidak valid.","INVALID_REPORT_REASON");
+    }
+    const message=db.prepare("SELECT id,conversation_id,sender_id FROM messages WHERE id=?").get(messageReportMatch[1]);
+    if(!message) throw new HttpError(404,"Pesan tidak ditemukan.","MESSAGE_NOT_FOUND");
+    getConversationForMember(message.conversation_id,actor.id);
+    if(message.sender_id===actor.id) throw new HttpError(400,"Pesan sendiri tidak dapat dilaporkan.","INVALID_REPORT");
+    const id=randomUUID();
+    db.prepare("INSERT INTO message_reports (id,message_id,reporter_id,reason,detail,created_at) VALUES (?,?,?,?,?,?)")
+      .run(id,message.id,actor.id,reason,detail,now());
+    return send(res,201,{data:{id,success:true}});
+  }
+
   if(req.method==="GET"&&url.pathname==="/api/seller/application") {
     const actor=requireUser(user);
     const application=db.prepare("SELECT id,store_name,business_description,category_ids_json,portfolio_url,accepted_seller_policy_version,status,review_note,reviewed_at,created_at,updated_at FROM seller_applications WHERE user_id=? ORDER BY created_at DESC LIMIT 1").get(actor.id);
