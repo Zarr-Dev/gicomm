@@ -761,7 +761,10 @@ el("productGrid").addEventListener("click",(event)=>{
   if(preview) {
     event.preventDefault();
     const product=state.products.find((item)=>String(item.id)===String(preview.dataset.previewProduct));
-    if(product) commercePreview.openProductPreview(product);
+    if(product) {
+      const categoryName=state.categories.find((item)=>item.id===product.category_id)?.name||"Digital";
+      commercePreview.openProductPreview({ ...product, category_name: categoryName });
+    }
     return;
   }
   const save=event.target.closest("[data-save]");
