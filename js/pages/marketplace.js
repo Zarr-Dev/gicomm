@@ -94,10 +94,14 @@ let toastTimer;
 function toast(message) {
   const node=el("toast");
   if(!node) return;
-  node.textContent=message;
+  node.textContent=String(message ?? "");
+  node.setAttribute("aria-hidden","false");
   node.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer=setTimeout(()=>node.classList.remove("show"),2600);
+  toastTimer=setTimeout(()=>{
+    node.classList.remove("show");
+    node.setAttribute("aria-hidden","true");
+  },2800);
 }
 
 function syncSearchControls() {
@@ -540,20 +544,17 @@ async function toggleSaved(productId,button) {
 function initScrollHeader() {
   const header=document.querySelector(".market-header-marketplace");
   if(!header) return;
-  let previousY=window.scrollY;
   let framePending=false;
-  window.addEventListener("scroll",()=>{
+  const syncHeader=()=>{
     if(framePending) return;
     framePending=true;
     window.requestAnimationFrame(()=>{
-      const currentY=window.scrollY;
-      if(currentY<18) header.classList.remove("is-compact");
-      else if(currentY>previousY+4) header.classList.add("is-compact");
-      else if(currentY<previousY-4) header.classList.remove("is-compact");
-      previousY=currentY;
+      header.classList.toggle("is-compact",window.scrollY>72);
       framePending=false;
     });
-  },{passive:true});
+  };
+  syncHeader();
+  window.addEventListener("scroll",syncHeader,{passive:true});
 }
 
 
