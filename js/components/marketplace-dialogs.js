@@ -768,8 +768,11 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
 
     const input = document.getElementById("messageInput");
     input?.addEventListener("input", () => {
+      input.style.height = "auto";
+      input.style.height = Math.min(input.scrollHeight, 132) + "px";
       const hint = document.getElementById("messageCharacterHint");
-      if (hint) hint.textContent = input.value.length + " / 2,000 · Enter kirim · Shift+Enter baris baru";
+      if (hint) hint.textContent = input.value.length + " / 2,000 · ↵ · Shift+↵ baris baru";
+      updateComposerControls();
     });
     input?.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
@@ -805,6 +808,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       event.preventDefault();
       void sendCurrentMessage();
     });
+    updateComposerControls();
   }
 
   function renderPendingImagePreview() {
@@ -966,7 +970,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       if (isStillCurrent()) {
         if (textSent && input) input.value = "";
         const hint = document.getElementById("messageCharacterHint");
-        if (hint) hint.textContent = "Enter kirim · Shift+Enter baris baru";
+        if (hint) hint.textContent = "↵ · Shift+↵ baris baru";
         if (imageSent) clearPendingImage();
         setStatus(textSent && imageSent ? "Pesan dan gambar terkirim." : imageSent ? "Gambar terkirim." : "Pesan terkirim.");
         renderThreadMessages();
