@@ -794,8 +794,13 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   function updateComposerControls() {
     const input = document.getElementById("messageInput");
     const sendButton = document.getElementById("messageSendButton");
-    if (!sendButton) return;
+    const attachButton = document.getElementById("messageAttachButton");
+    const fileInput = document.getElementById("messageImageInput");
     const hasContent = Boolean(String(input?.value || "").trim() || inbox.pendingFile);
+    if (input) input.disabled = inbox.sending;
+    if (attachButton) attachButton.disabled = inbox.sending;
+    if (fileInput) fileInput.disabled = inbox.sending;
+    if (!sendButton) return;
     sendButton.disabled = inbox.sending || !hasContent;
     sendButton.setAttribute("aria-disabled", String(sendButton.disabled));
   }
@@ -1067,10 +1072,8 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       }
     } finally {
       inbox.sending = false;
-      if (sendButton?.isConnected) {
-        sendButton.removeAttribute("aria-busy");
-        updateComposerControls();
-      }
+      if (sendButton?.isConnected) sendButton.removeAttribute("aria-busy");
+      updateComposerControls();
       if (isStillCurrent()) input?.focus({ preventScroll: true });
     }
   }
