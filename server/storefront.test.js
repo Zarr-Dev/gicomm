@@ -245,7 +245,7 @@ test("main storefront header has no primary tab navigation and exposes marketpla
   }
   assert.match(html, /id="headerWishlistToggle"/);
   assert.match(html, /class="market-header-icon" id="headerWishlistToggle"/);
-  assert.doesNotMatch(html, /market-store-link|<small>Marketplace<\\/small>/);
+  assert.doesNotMatch(html, /market-store-link|<small>Marketplace/);
   assert.match(marketplaceDialogsScript, /headerMessagesToggle/);
   assert.match(script, /headerNotificationsToggle/);
   assert.match(html, /Gicomm account/);
