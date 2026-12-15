@@ -4,6 +4,7 @@ import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestP
 import { initSitePreferences } from "../components/i18n.js";
 import "../components/marketplace-dialogs.js?v=5";
 import { initCommercePreview } from "../components/commerce-preview.js";
+import { DEMO_PRODUCTS } from "../components/demo-products.js";
 
 const commercePreview = initCommercePreview();
 
@@ -436,19 +437,22 @@ function renderProducts() {
     const saved=state.saved.has(product.id);
     const saving=state.saving.has(product.id);
     const href="product.html?id="+encodeURIComponent(product.id);
-
+    const demoBadge=product.is_demo?'<span class="market-product-demo-badge">'+escapeHTML("DEMO LISTING")+'</span>':"";
+    const rating=Number.isFinite(Number(product.rating))
+      ?'<span class="market-product-rating" aria-label="'+escapeHTML(String(product.rating))+' out of 5 stars">★ '+escapeHTML(String(product.rating))+' <small>('+escapeHTML(String(product.review_count||0))+')</small></span>'
+      :"";
     return '<article class="market-product-card">'+
-      '<a class="market-product-cover" data-cover-product="'+escapeHTML(product.id)+'" data-preview-product="'+escapeHTML(product.id)+'" href="'+href+'" aria-label="View '+escapeHTML(product.title)+'">'+cover+'</a>'+
+      '<a class="market-product-cover" data-cover-product="'+escapeHTML(product.id)+'" data-preview-product="'+escapeHTML(product.id)+'" href="'+href+'" aria-label="View '+escapeHTML(product.title)+'">'+cover+demoBadge+'</a>'+
       '<div class="market-product-info">'+
         '<div class="market-product-tags"><span>'+escapeHTML(product.type_name||"Digital product")+'</span><span>'+escapeHTML(category)+'</span></div>'+
         '<h3><a data-preview-product="'+escapeHTML(product.id)+'" href="'+href+'">'+escapeHTML(product.title)+'</a></h3>'+
         '<p>'+escapeHTML(product.description||"Digital work from a Gicomm creator.")+'</p>'+
+        '<div class="market-product-review-row">'+rating+'<span class="market-product-seller">By '+escapeHTML(product.seller_name||"Gicomm creator")+'</span></div>'+
         '<div class="market-product-bottom"><span class="market-product-price">'+formatPrice(product.price,product.currency)+'</span>'+
-          '<div class="market-product-actions"><a data-preview-product="'+escapeHTML(product.id)+'" href="'+href+'">Detail</a>'+
+          '<div class="market-product-actions"><a data-preview-product="'+escapeHTML(product.id)+'" href="'+href+'">Quick view</a>'+
           '<button class="market-product-save" type="button" data-save="'+escapeHTML(product.id)+'" aria-label="'+(saved?"Remove from wishlist":"Save to wishlist")+
           '" aria-pressed="'+String(saved)+'" '+(saving?"disabled":"")+'>'+(saving?"…":saved?"♥":"♡")+'</button></div>'+
         '</div>'+
-        '<span class="market-product-seller">By '+escapeHTML(product.seller_name||"Gicomm creator")+'</span>'+
       '</div></article>';
   }).join("");
 
@@ -514,13 +518,30 @@ function showCatalogError(error) {
   console.error("Gicomm catalog failed to load:",error);
   state.catalogError=true;
   state.categories=FALLBACK_CATEGORIES;
-  state.products=[];
+  state.products=buildDemoCatalogProducts();
   renderCategories();
   renderProducts();
   el("catalogStatus").hidden=false;
   el("catalogStatus").querySelector("strong").textContent="The marketplace is not connected to the catalog service.";
   el("catalogStatus").querySelector("p").textContent=
     "Categories remain available, but product and account data are unavailable at this address. Check the service connection and try again.";
+}
+
+function buildDemoCatalogProducts() {
+  const categoriesBySlug=new Map(state.categories.map((category)=>[category.slug,category]));
+  return DEMO_PRODUCTS.map((demo)=> {
+    const category=categoriesBySlug.get(demo.category_slug)||FALLBACK_CATEGORIES.find((item)=>item.slug===demo.category_slug);
+    return {
+      ...demo,
+      category_id:category?.id||("fallback-"+demo.category_slug),
+      category_name:category?.name||demo.category_name||"Digital",
+      type_name:demo.type_name||"Digital product",
+      seller_name:demo.seller_name||"Gicomm Demo Studio",
+      cover_path:null,
+      coverLoading:false,
+      coverFailed:false
+    };
+  });
 }
 
 async function loadCatalog() {
@@ -541,9 +562,10 @@ async function loadCatalog() {
 
   const liveCategories=categoryResult.data||[];
   state.categories=completeCategoryTaxonomy(liveCategories);
-  state.products=productResult.data||[];
+  const publishedProducts=productResult.data||[];
+  state.products=publishedProducts.length?publishedProducts:buildDemoCatalogProducts();
 
-  const productIds=state.products.map((product)=>product.id);
+  const productIds=publishedProducts.map((product)=>product.id);
   if(productIds.length) {
     const sellerIds=[...new Set(state.products.map((product)=>product.seller_id))];
     const typeIds=[...new Set(state.products.map((product)=>product.product_type_id))];
@@ -588,6 +610,22 @@ async function toggleSaved(productId,button) {
 
   const exists=state.saved.has(productId);
   const product=state.products.find((item)=>item.id===productId);
+  if(product?.is_demo) {
+    const result=exists?removeGuestProduct(productId):saveGuestProduct(productId,{
+      id:product.id,title:product.title,description:product.description,price:product.price,
+      currency:product.currency,slug:product.slug,category_name:product.category_name,
+      cover_url:product.cover_url,is_demo:true
+    });
+    if(result.error) {
+      toast(result.error.message||"Wishlist could not be updated.");
+      return;
+    }
+    state.guestSaved=new Set(result.items.map((item)=>item.id));
+    state.saved=new Set([...state.accountSaved,...state.guestSaved]);
+    toast(exists?"Demo item removed from wishlist.":"Demo item saved on this device.");
+    renderProducts();
+    return;
+  }
   const category=product&&state.categories.find((item)=>item.id===product.category_id);
   const snapshot=product?{
     title:product.title,
