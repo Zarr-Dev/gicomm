@@ -297,3 +297,11 @@ test("feed product cards use low-cost surfaces and consistent image ratios", () 
   assert.match(experienceCss, /.market-product-covers*{[^}]*aspect-ratio:s*1 / 1/s);
   assert.match(experienceCss, /@media (prefers-reduced-motion: reduce)[sS]*?market-product-cover img[sS]*?transition:s*none/s);
 });
+
+
+test("grid and list product views both remain functional and low-cost on mobile", () => {
+  assert.match(experienceCss, /.market-product-grid[data-view="list"]s*{[^}]*grid-template-columns:s*minmax(0,s*1fr)/s);
+  assert.match(experienceCss, /.market-product-grid[data-view="list"] .market-product-cards*{[^}]*display:s*grid/s);
+  assert.match(experienceCss, /body.storefront::befores*{[^}]*filter:s*none/s);
+  assert.match(experienceCss, /body.storefront::afters*{[^}]*display:s*none/s);
+});
