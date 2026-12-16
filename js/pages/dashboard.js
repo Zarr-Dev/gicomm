@@ -320,18 +320,22 @@ async function loadBuyerSummary() {
     const listings=await platform.from("products").select("id",{count:"exact",head:true}).eq("seller_id",user.id);
     if(listings.error) setStat(3,"Listings","—","Could not load your listings");
     else setStat(3,"Listings",String(listings.count||0),"Your digital products");
+  } else if(role==="buyer") {
+    setStat(3,"Become a Seller","Soon","Seller Studio is not released yet");
+  }
+  if(role!=="buyer"&&role!=="seller")return;
+  if(isDemoUser(user)) {
+    setStat(4,"Messages","Preview","Demo inbox only");
     return;
   }
-  if(role!=="buyer") return;
-  const result=await platform.marketplace.getMySellerApplication();
-  if(result.error) {
-    setStat(3,"Seller access","—","Application status unavailable");
-    return;
+  const inbox=await platform.messages.listConversations();
+  if(inbox.error) {
+    setStat(4,"Messages","—","Inbox is currently unavailable");
+  } else {
+    const conversations=inbox.data||[];
+    const unread=conversations.reduce((sum,item)=>sum+Number(item.unread_count||0),0);
+    setStat(4,"Messages",String(unread),conversations.length+" conversation(s) · unread messages");
   }
-  sellerApplication=result.data;
-  const status=sellerApplication?.status||"not applied";
-  const labels={pending:"Pending",approved:"Approved",rejected:"Update needed"};
-  setStat(3,"Seller access",labels[status]||"Not applied","Admin review required");
 }
 
 async function renderSavedProducts() {
@@ -372,7 +376,17 @@ async function renderSavedProducts() {
 }
 
 async function renderSellerApplication() {
-  showContent("Seller access","A Gicomm Admin reviews every Buyer-to-Seller application.","<p class='muted'>Loading Seller application…</p>");
+  showContent("Become a Seller","Seller Studio is a separate workspace and is not open yet.","");
+  if(role==="buyer") {
+    setStat(3,"Become a Seller","Soon","Seller Studio is not released yet");
+    activities.innerHTML="<div class='buyer-seller-teaser buyer-seller-teaser-large'><div><span class='eyebrow'>COMING SOON</span><h4>Become a Seller on Gicomm</h4><p>We are preparing a dedicated Seller Studio for store profiles, digital listings, product moderation, and creator analytics. Buyer accounts remain unchanged while this workspace is being built.</p></div><button type='button' disabled aria-disabled='true'>Become a Seller · Not available yet</button></div>";
+    return;
+  }
+  if(role!=="seller") {
+    activities.innerHTML="<div class='seller-empty'><b>Seller tools are not available for this account.</b></div>";
+    return;
+  }
+  showContent("Seller Studio","Manage your digital listings and creator workspace.","<p class='muted'>Loading Seller Studio…</p>");
   if(isDemoUser(user)) {
     setStat(3,"Seller access","Preview only","Demo Mode does not submit real applications");
     activities.innerHTML="<div class='seller-empty'><b>Seller access preview</b><p>Demo accounts can explore the dashboard and account settings, but Seller applications and role changes require the connected Gicomm service.</p><a href='index.html#catalog'>Explore digital products ↗</a></div>";
