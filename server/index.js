@@ -1082,6 +1082,7 @@ function buildAdminAnalytics(rangeDays=30) {
   if(![7,30,90].includes(days)) throw new HttpError(400,"Analytics range must be 7, 30, or 90 days.","INVALID_ANALYTICS_RANGE");
   const cutoff=new Date(Date.now()-days*86400_000).toISOString();
   const since24h=new Date(Date.now()-86400_000).toISOString();
+  const since7d=new Date(Date.now()-7*86400_000).toISOString();
   const users={
     total:count("SELECT COUNT(*) AS count FROM users"),
     newInRange:count("SELECT COUNT(*) AS count FROM users WHERE created_at>=?",[cutoff]),
@@ -1108,7 +1109,7 @@ function buildAdminAnalytics(rangeDays=30) {
     newConversations:count("SELECT COUNT(*) AS count FROM conversations WHERE created_at>=?",[cutoff]),
     messages:count("SELECT COUNT(*) AS count FROM messages"),
     messagesInRange:count("SELECT COUNT(*) AS count FROM messages WHERE created_at>=?",[cutoff]),
-    activeConversations7d:count("SELECT COUNT(*) AS count FROM conversations WHERE updated_at>=?",[since24h]),
+    activeConversations7d:count("SELECT COUNT(*) AS count FROM conversations WHERE updated_at>=?",[since7d]),
     attachments:count("SELECT COUNT(*) AS count FROM message_attachments"),
   };
   const applications={
