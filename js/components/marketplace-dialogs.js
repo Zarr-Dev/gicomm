@@ -1164,8 +1164,27 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     try {
       const result = await platform.messages.createConversation(contactId);
       if (result.error) throw result.error;
-      await refreshConversations();
-      await selectConversation({ type: "real", id: result.data.id });
+      const created=result.data;
+      if(!created?.id) throw new Error("Server did not confirm the conversation.");
+      try {
+        await refreshConversations();
+      } catch(error) {
+        setStatus("Percakapan sudah dibuat, tetapi daftar inbox belum dapat diperbarui: "+(error.message||"coba lagi."),"warning");
+      }
+      if(!inbox.conversations.some((item)=>item.id===created.id)) {
+        inbox.conversations.unshift({
+          id:created.id,
+          contact_id:created.contact_id||contactId,
+          contact_name:created.contact_name||inbox.contactResults.find((item)=>item.id===contactId)?.display_name||"Gicomm member",
+          contact_role:created.contact_role||inbox.contactResults.find((item)=>item.id===contactId)?.role||"buyer",
+          created_at:new Date().toISOString(),
+          updated_at:new Date().toISOString(),
+          last_message:"",
+          last_message_at:null,
+          unread_count:0,
+        });
+      }
+      await selectConversation({ type: "real", id: created.id });
       const results = document.getElementById("messageContactResults");
       if (results) results.innerHTML = "";
       setStatus("Conversation ready.");
@@ -1206,6 +1225,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       dialog.open && dialog.dataset.mode === "messages";
     let textSent = false;
     let imageSent = false;
+    let conversationRefreshFailed = false;
 
     inbox.sending = true;
     inbox.drafts.delete(draftKey);
@@ -1238,7 +1258,8 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
           if (!result.data?.id) throw new Error("Pesan belum mendapat konfirmasi dari server.");
           textSent = true;
           if (isStillCurrent()) appendMessageOnce(result.data);
-          await refreshConversations();
+          try { await refreshConversations(selectionToken); }
+          catch { conversationRefreshFailed = true; }
         }
       }
 
@@ -1277,7 +1298,8 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       if (isStillCurrent()) {
         const hint = document.getElementById("messageCharacterHint");
         if (hint) hint.textContent = "↵ · Shift+↵ baris baru";
-        setStatus(textSent && imageSent ? "Pesan dan gambar terkirim." : imageSent ? "Gambar terkirim." : "Pesan terkirim.");
+        const sentMessage=textSent&&imageSent?"Pesan dan gambar terkirim.":imageSent?"Gambar terkirim.":"Pesan terkirim.";
+        setStatus(conversationRefreshFailed?sentMessage+" Inbox belum sempat diperbarui; pesan tetap tersimpan.":sentMessage,conversationRefreshFailed?"warning":"");
         renderThreadMessages();
       } else if (dialog.open && dialog.dataset.mode === "messages") {
         const contactName = current.contact?.contact_name || inbox.demos.find((item) => item.id === current.id)?.name || "kontak sebelumnya";
@@ -1335,32 +1357,42 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   }
 
   async function archiveCurrentConversation() {
-    if (!inbox.current || inbox.current.type !== "real") return;
+    const current=inbox.current;
+    if (!current || current.type !== "real") return;
     if (!window.confirm("Archive this conversation from your inbox?")) return;
-    const result = await platform.messages.archiveConversation(inbox.current.id);
+    const selectionToken=inbox.selectionSequence;
+    const result = await platform.messages.archiveConversation(current.id);
     if (result.error) {
       setStatus(result.error.message || "Percakapan tidak dapat diarsipkan.", "error");
       return;
     }
-    inbox.current = null;
     await refreshConversations();
-    document.getElementById("messageThread").hidden = true;
-    document.getElementById("messageChatEmpty").hidden = false;
+    if(selectionToken===inbox.selectionSequence&&inbox.current?.id===current.id) {
+      inbox.current = null;
+      stopInboxPolling();
+      document.getElementById("messageThread").hidden = true;
+      document.getElementById("messageChatEmpty").hidden = false;
+    }
     setStatus("Conversation archived.");
   }
 
   async function blockCurrentConversation() {
-    if (!inbox.current || inbox.current.type !== "real") return;
+    const current=inbox.current;
+    if (!current || current.type !== "real") return;
     if (!window.confirm("Block this contact? They will no longer be able to message you.")) return;
-    const result = await platform.messages.blockConversation(inbox.current.id);
+    const selectionToken=inbox.selectionSequence;
+    const result = await platform.messages.blockConversation(current.id);
     if (result.error) {
       setStatus(result.error.message || "Kontak tidak dapat diblokir.", "error");
       return;
     }
-    inbox.current = null;
     await refreshConversations();
-    document.getElementById("messageThread").hidden = true;
-    document.getElementById("messageChatEmpty").hidden = false;
+    if(selectionToken===inbox.selectionSequence&&inbox.current?.id===current.id) {
+      inbox.current = null;
+      stopInboxPolling();
+      document.getElementById("messageThread").hidden = true;
+      document.getElementById("messageChatEmpty").hidden = false;
+    }
     setStatus("Contact blocked.");
   }
 
@@ -1535,7 +1567,12 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     if (event.target === dialog) closeDialog();
     else handleDialogClick(event);
   });
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    closeDialog();
+  });
   dialog.addEventListener("close", () => {
+    if (dialog.dataset.mode === "messages") saveCurrentDraft();
     stopInboxPolling();
     inbox.selectionSequence += 1;
     inbox.expanded = false;
