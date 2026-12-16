@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f7f6ff">
   <meta name="description" content="Explore digital products, previews, specifications, files, and creator information on Gicomm.">
   <link rel="icon" type="image/png" href="/assets/gicomm-butterfly.png">
@@ -13,10 +13,10 @@
   <link href="css/style.css" rel="stylesheet">
   <link href="css/brand-system.css" rel="stylesheet">
   <link href="css/gicomm-experience.css?v=7" rel="stylesheet">
-  <link href="css/product-catalog.css?v=1" rel="stylesheet">
+  <link href="css/product-catalog.css?v=2" rel="stylesheet">
 </head>
 <body class="product-detail-page">
-  <div class="market-topline">
+  <div class="market-topline product-market-topline" id="top">
     <img class="market-topline-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true">
     <span>Discover digital work.</span><span class="market-topline-separator">·</span>
     <span>Support independent creators.</span><span class="market-topline-tail">Welcome to Gicomm.</span>
@@ -140,11 +140,55 @@
     <p id="productLightboxCaption"></p>
   </dialog>
 
-  <footer class="market-footer">
-    <a class="market-brand" href="index.html"><img class="market-brand-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true"><span>gicomm</span></a>
-    <span>© 2026 Gicomm. Digital marketplace.</span>
-    <div><a href="index.html">Marketplace</a><a href="policies.html">Policies</a><a href="login.html">Account</a></div>
+  <footer class="market-footer product-market-footer" aria-label="Gicomm footer">
+    <div class="market-footer-main">
+      <div class="market-footer-brand">
+        <a class="market-brand" href="index.html" aria-label="Gicomm home">
+          <img class="market-brand-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true">
+          <span>gicomm</span>
+        </a>
+        <p>Discover apps, games, e-books, and creative digital work from independent creators.</p>
+        <span class="market-footer-tagline">Discover. Create. Grow.</span>
+      </div>
+
+      <nav class="market-footer-column" aria-label="Marketplace links">
+        <strong>Marketplace</strong>
+        <a href="index.html#catalog">Explore products</a>
+        <a href="index.html#categories">Browse categories</a>
+        <a href="index.html?panel=wishlist">Saved products</a>
+        <a href="index.html">Marketplace home</a>
+      </nav>
+
+      <nav class="market-footer-column" aria-label="Product information">
+        <strong>This product</strong>
+        <a href="#productTitle">Product overview</a>
+        <a href="#productPanelGallery" data-product-footer-tab="gallery">Gallery</a>
+        <a href="#productPanelFiles" data-product-footer-tab="files">What's included</a>
+        <a href="#productPanelSpecs" data-product-footer-tab="specs">Specifications</a>
+        <a href="#productPanelReviews" data-product-footer-tab="reviews">Reviews</a>
+      </nav>
+
+      <nav class="market-footer-column" aria-label="Creators">
+        <strong>For creators</strong>
+        <a href="signup.html">Join Gicomm</a>
+        <a href="dashboard.html">Seller Studio</a>
+        <a href="policies.html#seller">Seller policies</a>
+      </nav>
+
+      <nav class="market-footer-column" aria-label="Help and account">
+        <strong>Help &amp; account</strong>
+        <a href="policies.html#terms">Terms of use</a>
+        <a href="policies.html#privacy">Privacy policy</a>
+        <a href="login.html">Sign in</a>
+        <a href="dashboard.html">My account</a>
+      </nav>
+    </div>
+    <div class="market-footer-bottom">
+      <span>© 2026 Gicomm. All rights reserved.</span>
+      <span>Made for digital creators and curious explorers.</span>
+      <a href="#top">Back to top ↑</a>
+    </div>
   </footer>
-  <script type="module" src="js/pages/product.js?v=4"></script>
+  <script type="module" src="js/pages/product.js?v=5"></script>
 </body>
 </html>
