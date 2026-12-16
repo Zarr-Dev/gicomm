@@ -601,7 +601,6 @@ async function loadCatalog() {
 
 async function toggleSaved(productId,button) {
   if(state.saving.has(productId)) return;
-
   state.saving.add(productId);
   if(button) {
     button.disabled=true;
@@ -610,79 +609,80 @@ async function toggleSaved(productId,button) {
 
   const exists=state.saved.has(productId);
   const product=state.products.find((item)=>item.id===productId);
-  if(product?.is_demo) {
-    const result=exists?removeGuestProduct(productId):saveGuestProduct(productId,{
-      id:product.id,title:product.title,description:product.description,price:product.price,
-      currency:product.currency,slug:product.slug,category_name:product.category_name,
-      cover_url:product.cover_url,is_demo:true
-    });
-    if(result.error) {
-      toast(result.error.message||"Wishlist could not be updated.");
+  try {
+    if(!product) throw new Error("Product is no longer available in this catalog.");
+
+    if(product.is_demo) {
+      const result=exists
+        ? removeGuestProduct(productId)
+        : saveGuestProduct(productId,{
+            id:product.id,
+            title:product.title,
+            description:product.description,
+            price:product.price,
+            currency:product.currency,
+            slug:product.slug,
+            category_id:product.category_id,
+            category_name:product.category_name,
+            category_slug:product.category_slug,
+            product_type_id:product.product_type_id,
+            product_type_name:product.type_name,
+            is_demo:true
+          });
+      if(result.error) throw result.error;
+      state.guestSaved=new Set(result.items.map((item)=>item.id));
+      toast(exists?"Demo item removed from wishlist.":"Demo item saved on this device.");
       return;
     }
-    state.guestSaved=new Set(result.items.map((item)=>item.id));
-    state.saved=new Set([...state.accountSaved,...state.guestSaved]);
-    toast(exists?"Demo item removed from wishlist.":"Demo item saved on this device.");
-    renderProducts();
-    return;
-  }
-  const category=product&&state.categories.find((item)=>item.id===product.category_id);
-  const snapshot=product?{
-    title:product.title,
-    description:product.description,
-    price:product.price,
-    currency:product.currency,
-    slug:product.slug,
-    category_id:product.category_id,
-    category_name:category?.name||"",
-    category_slug:category?.slug||"",
-    product_type_id:product.product_type_id,
-    product_type_name:product.type_name||""
-  }:null;
-  try {
+
+    const category=state.categories.find((item)=>item.id===product.category_id);
+    const snapshot={
+      title:product.title,
+      description:product.description,
+      price:product.price,
+      currency:product.currency,
+      slug:product.slug,
+      category_id:product.category_id,
+      category_name:category?.name||"",
+      category_slug:category?.slug||"",
+      product_type_id:product.product_type_id,
+      product_type_name:product.type_name||""
+    };
+
     if(state.user) {
       if(exists) {
         if(state.accountSaved.has(productId)) {
           const result=await platform.from("saved_products").delete()
             .eq("user_id",state.user.id).eq("product_id",productId);
-          if(result.error) {
-            toast(result.error.message);
-            return;
-          }
+          if(result.error) throw result.error;
           state.accountSaved.delete(productId);
         }
         if(state.guestSaved.has(productId)) {
           const result=removeGuestProduct(productId);
-          if(result.error) {
-            toast(result.error.message);
-            return;
-          }
+          if(result.error) throw result.error;
           state.guestSaved=new Set(result.items.map((item)=>item.id));
         }
       } else {
-        const result=await platform.from("saved_products").insert({user_id:state.user.id,product_id:productId});
-        if(result.error) {
-          toast(result.error.message);
-          return;
-        }
+        const result=await platform.from("saved_products").insert({
+          user_id:state.user.id,
+          product_id:productId
+        });
+        if(result.error) throw result.error;
         state.accountSaved.add(productId);
       }
-      state.saved=new Set([...state.accountSaved,...state.guestSaved]);
     } else {
       const result=exists?removeGuestProduct(productId):saveGuestProduct(productId,snapshot);
-      if(result.error) {
-        toast(result.error.message);
-        return;
-      }
+      if(result.error) throw result.error;
       state.guestSaved=new Set(result.items.map((item)=>item.id));
-      state.saved=new Set(state.guestSaved);
     }
+
     toast(exists?"Product removed from wishlist.":state.user
       ?"Product saved to wishlist."
       :"Saved on this device for 30 days.");
   } catch(error) {
     toast(error?.message||"Wishlist could not be updated.");
   } finally {
+    state.saved=new Set([...state.accountSaved,...state.guestSaved]);
     state.saving.delete(productId);
     renderProducts();
   }
