@@ -122,13 +122,26 @@ function setStat(index, label, value, note) {
 setStat(0,"Saved","—","Loading saved products");
 setStat(1,"Library","0","Digital delivery is not active");
 setStat(2,"Orders","0","Checkout is not active");
-setStat(3,role === "seller" ? "Listings" : "Seller access","—",role === "seller" ? "Your digital products" : "Apply as a Buyer");
+setStat(3,role === "seller" ? "Listings" : "Become a Seller","—",role === "seller" ? "Your digital products" : "Seller Studio is coming soon");
+setStat(4,"Messages","—","Loading your inbox");
 
 const sections = {
   Overview:{
     title:role==="seller"?"Seller dashboard":"Buyer dashboard",
     subtitle:role==="seller"?"Your account, listings, and marketplace activity.":"Your account, saved products, and marketplace activity.",
-    content:"<div class='seller-empty'><b>Your Gicomm account is active</b><p>"+(role==="seller"?"Manage your digital listings and Seller Studio.":"Browse digital products, keep a wishlist, and apply for Seller access when you are ready.")+"</p><button type='button' data-open-tab='Saved'>View saved products</button><button type='button' data-open-tab='Selling'>"+(role==="seller"?"Open Seller Studio":"Seller access")+"</button></div>",
+    content:role==="seller"
+      ?"<div class='seller-empty'><b>Your Gicomm Seller workspace is ready</b><p>Manage your creator listings in Seller Studio.</p><button type='button' data-open-tab='Selling'>Open Seller Studio</button></div>"
+      :"<div class='buyer-hub'>"+
+        "<section class='buyer-hub-welcome'><span class='eyebrow'>BUYER WORKSPACE</span><h4>Your digital discovery space</h4><p>Keep track of saved products, contact creators, and manage your account from one place.</p></section>"+
+        "<div class='buyer-hub-actions'>"+
+          "<a href='index.html#catalog'><span class='buyer-action-icon'><svg viewBox='0 0 24 24' aria-hidden='true'><circle cx='10.5' cy='10.5' r='6.5'/><path d='m16 16 5 5'/></svg></span><strong>Explore marketplace</strong><small>Discover digital products</small></a>"+
+          "<button type='button' data-open-tab='Saved'><span class='buyer-action-icon'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M20.8 8.8c0 5.2-8.8 10.2-8.8 10.2S3.2 14 3.2 8.8A4.5 4.5 0 0 1 12 6.4a4.5 4.5 0 0 1 8.8 2.4Z'/></svg></span><strong>Saved collection</strong><small>Return to your wishlist</small></button>"+
+          "<a href='index.html?panel=messages'><span class='buyer-action-icon'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M4 5h16v12H9l-5 4z'/><path d='M8 10h8M8 13h5'/></svg></span><strong>Messages</strong><small>Talk with Gicomm members</small></a>"+
+          "<button type='button' data-open-tab='Settings'><span class='buyer-action-icon'><svg viewBox='0 0 24 24' aria-hidden='true'><circle cx='12' cy='8' r='4'/><path d='M4 21a8 8 0 0 1 16 0'/></svg></span><strong>Account settings</strong><small>Profile and preferences</small></button>"+
+        "</div>"+
+        "<div class='buyer-feature-status'><article><b>My Library</b><span>Available after digital delivery launches.</span></article><article><b>Orders</b><span>Checkout and payment are not active yet.</span></article></div>"+
+        "<div class='buyer-seller-teaser'><div><strong>Build your creator presence</strong><p>Seller Studio is being prepared as a separate workspace.</p></div><button type='button' disabled>Become a Seller · Soon</button></div>"+
+      "</div>",
   },
   "My Library":{
     title:"My library",
@@ -139,6 +152,11 @@ const sections = {
     title:"Saved products",
     subtitle:"Digital products you want to revisit.",
     content:"<p class='muted'>Loading wishlist...</p>",
+  },
+  Messages:{
+    title:"Messages",
+    subtitle:"Your conversations with Gicomm members and creators.",
+    content:"<div class='buyer-message-panel'><div class='buyer-action-icon'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M4 5h16v12H9l-5 4z'/><path d='M8 10h8M8 13h5'/></svg></div><h4>Keep your conversations in one place</h4><p>Open the Gicomm inbox to continue existing chats or start a conversation with another member.</p><a class='primary' href='index.html?panel=messages'>Open messages inbox ↗</a></div>",
   },
   Orders:{
     title:"Orders",
