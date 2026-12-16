@@ -756,12 +756,12 @@ if(role==="buyer") {
   sellerNavButton.removeAttribute("aria-controls");
   sellerNavButton.removeAttribute("data-tab");
   sellerNavButton.disabled=true;
-  sellerNavButton.textContent="Become a Seller · Soon";
+  sellerNavButton.querySelector("span").textContent="Become a Seller · Soon";
   sellerNavButton.title="Seller Studio is being prepared and cannot be opened yet.";
   sellerAccessPlaceholder.hidden=false;
   sellerAccessPlaceholder.append(sellerNavButton);
 } else if(role==="seller") {
-  sellerNavButton.textContent="Seller Studio";
+  sellerNavButton.querySelector("span").textContent="Seller Studio";
   sellerAccessPlaceholder.hidden=true;
 } else {
   sellerNavButton.hidden=true;
