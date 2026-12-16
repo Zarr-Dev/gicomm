@@ -338,6 +338,9 @@ const functions = {
     if (name !== "gicomm-admin") return { data: null, error: new Error("Layanan fungsi tidak dikenal.") };
     const demoUser = getDemoUser().user;
     if (isDemoUser(demoUser) && demoUser.app_metadata?.role === "admin") {
+      if (body.action === "get_system_health") {
+        return { data: null, error: new Error("Demo Admin tidak dapat memeriksa backend sungguhan. Masuk menggunakan akun Admin server yang terhubung.") };
+      }
       if (body.action === "get_marketplace_settings") {
         return { data: demoMarketplaceSettings(), error: null };
       }
