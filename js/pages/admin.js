@@ -81,9 +81,9 @@ function setHealthStatus(title,detail,kind="") {
 
 function sanitizeIncidentText(value) {
   return String(value||"")
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi,"[redacted-email]")
-    .replace(/https?:\\/\\/[^\\s]+/gi,"[url]")
-    .replace(/\\beyJ[A-Za-z0-9_-]{16,}\\.[A-Za-z0-9_-]{16,}\\.[A-Za-z0-9_-]{8,}\\b/g,"[redacted-token]")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,"[redacted-email]")
+    .replace(/https?:\/\/[^\s]+/gi,"[url]")
+    .replace(/\beyJ[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{8,}\b/g,"[redacted-token]")
     .slice(0,360);
 }
 function renderClientDiagnostics() {
