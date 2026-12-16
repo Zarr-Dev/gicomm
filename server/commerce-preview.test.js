@@ -51,3 +51,24 @@ test("checkout preview has reduced-motion support and responsive layouts", () =>
   assert.match(experienceCss, /\.commerce-product-layout,\s*\.commerce-checkout-layout\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\)/);
   assert.match(experienceCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*\.commerce-preview-dialog\s*\*/);
 });
+
+test("product preview dialog animates stage changes and closes accessibly", () => {
+  assert.match(commerceScript, /stage\.setAttribute\("aria-live",\s*"polite"\)/);
+  assert.match(commerceScript, /function setStageContent\(/);
+  assert.match(commerceScript, /function closeDialog\(/);
+  assert.match(commerceScript, /addEventListener\("cancel"/);
+  assert.match(commerceScript, /prefers-reduced-motion:\s*reduce/);
+  assert.match(experienceCss, /\.commerce-preview-dialog\[open\][\s\S]*animation:\s*commerce-dialog-enter/);
+  assert.match(experienceCss, /\.commerce-preview-dialog\.is-closing[\s\S]*animation:\s*commerce-dialog-exit/);
+  assert.match(experienceCss, /\.commerce-preview-stage\.is-entering\s*>\s*:first-child/);
+});
+
+test("product detail gallery and controls support keyboard and active feedback", () => {
+  assert.match(productScript, /productMediaThumbs"\)\.addEventListener\("keydown"/);
+  assert.match(productScript, /button\.classList\.toggle\("is-saved",state\.saved\)/);
+  assert.match(productScript, /panel\.setAttribute\("aria-hidden",String\(!active\)\)/);
+  assert.match(productScript, /tab\.scrollIntoView\(/);
+  assert.match(experienceCss, /body\.storefront \.market-product-actions a:hover/);
+  assert.match(await readFile(new URL("../css/product-catalog.css", import.meta.url), "utf8"), /\.product-media-stage\.is-updating/);
+  assert.match(await readFile(new URL("../css/product-catalog.css", import.meta.url), "utf8"), /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+});
