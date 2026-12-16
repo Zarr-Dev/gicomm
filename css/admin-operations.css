@@ -113,3 +113,41 @@
   .admin-health-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-topbar-meta { display: none; }
 }
+
+.admin-client-diagnostics { margin-top: 18px; }
+.admin-client-diagnostics .admin-card-heading { align-items: flex-start; }
+.admin-diagnostics-count { margin: 12px 0; color: var(--market-muted, var(--muted)); font-size: 11px; }
+.admin-diagnostics-list { display: grid; gap: 8px; max-height: 360px; overflow: auto; }
+.admin-diagnostic-item {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--gicomm-line, var(--line));
+  border-radius: 10px;
+  background: var(--market-card, var(--surface-solid));
+}
+.admin-diagnostic-item > div { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.admin-diagnostic-item strong { color: var(--market-text, var(--text)); font-size: 11px; }
+.admin-diagnostic-item time,
+.admin-diagnostic-item small { color: var(--market-muted, var(--muted)); font-size: 9px; }
+.admin-diagnostic-item p { margin: 7px 0; color: var(--market-text, var(--text)); font: 11px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+.admin-diagnostic-item small { display: block; overflow-wrap: anywhere; }
+.admin-platform-status {
+  display: block;
+  margin: 12px 0;
+  padding: 11px 13px;
+  border: 1px solid var(--gicomm-line, var(--line));
+  border-radius: 10px;
+  background: var(--market-card, var(--surface-solid));
+  color: var(--market-muted, var(--muted));
+  font-size: 11px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.admin-main [data-go="health"] { min-height: 38px; }
+.admin-health-status[data-kind="healthy"] + .admin-health-summary {}
+@media (max-width: 760px) {
+  .admin-client-diagnostics .admin-card-heading { flex-direction: column; }
+  .admin-client-diagnostics .admin-form-actions { width: 100%; flex-wrap: wrap; }
+  .admin-client-diagnostics .admin-form-actions button { flex: 1 1 auto; }
+  .admin-diagnostic-item > div { flex-direction: column; }
+}
