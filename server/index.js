@@ -1327,6 +1327,12 @@ async function api(req,res,url){
   if(req.method==="GET"&&url.pathname==="/api/marketplace/settings") {
     return send(res,200,{data:getMarketplaceSettings()});
   }
+  if(req.method==="GET"&&url.pathname==="/api/storefront/config") {
+    const controls=getPlatformControls();
+    const popularity=db.prepare("SELECT sp.product_id,COUNT(*) AS save_count FROM saved_products sp JOIN products p ON p.id=sp.product_id WHERE p.status='published' GROUP BY sp.product_id LIMIT 1000")
+      .all().map((row)=>({product_id:row.product_id,save_count:Number(row.save_count)}));
+    return send(res,200,{data:{controls,popularity,generated_at:now()}});
+  }
 
   if(url.pathname==="/api/messages/contacts"&&req.method==="GET") {
     const actor=requireUser(user);
