@@ -509,6 +509,15 @@
         <div class="admin-health-grid" id="systemHealthChecks">
           <p class="admin-health-empty">Run checks to view backend, database, security, storage, and feature readiness.</p>
         </div>
+        <article class="admin-card admin-client-diagnostics">
+          <div class="admin-card-heading">
+            <div><span class="market-kicker">BROWSER INCIDENTS</span><h2>Administrator frontend diagnostics</h2><p>Runtime errors detected in this Admin browser tab only. Entries remain in memory and are not uploaded automatically.</p></div>
+            <div class="admin-form-actions"><button class="admin-secondary" id="copyAdminDiagnostics" type="button">Copy diagnostic report</button><button class="admin-secondary" id="clearAdminDiagnostics" type="button">Clear session log</button></div>
+          </div>
+          <div class="admin-diagnostics-count" id="adminDiagnosticsCount">No frontend incidents recorded in this session.</div>
+          <div class="admin-diagnostics-list" id="adminDiagnosticsList"><p class="admin-health-empty">No browser errors have been captured.</p></div>
+          <p class="admin-analytics-note">This helps identify and share reproducible Admin UI problems. It does not inspect other users' browsers, access private messages, or automatically modify application code.</p>
+        </article>
         <p class="admin-analytics-note">Auto-refresh runs every 30 seconds only while this panel is open. This is periodic polling, not a WebSocket or push stream. No changes are made to user data or marketplace settings.</p>
       </section>
 
