@@ -14,7 +14,7 @@ const isDemoAdmin = currentUser.app_metadata?.demo_mode === true &&
 const state = {
   products:[],categories:[],types:[],mappings:[],revisions:[],users:[],banners:[],applications:[],
   editingProduct:null,editingBanner:null,platformControls:null,analytics:null,snapshots:[],audit:[],
-  analyticsTimer:null,analyticsRequest:0,
+  analyticsTimer:null,analyticsRequest:0,healthTimer:null,healthRequest:0,health:null,
 };
 const $ = (id) => document.getElementById(id);
 const esc = (v="") => String(v).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -69,6 +69,87 @@ function setAnalyticsStatus(message,kind="") {
   node.dataset.kind=kind;
   $("analyticsFreshness").textContent=message;
 }
+
+function setHealthStatus(title,detail,kind="") {
+  const titleNode=$("systemHealthTitle");
+  const detailNode=$("systemHealthFreshness");
+  if(titleNode)titleNode.textContent=title;
+  if(detailNode)detailNode.textContent=detail;
+  const statusNode=$("systemHealthStatus");
+  if(statusNode)statusNode.dataset.kind=kind;
+}
+function stopHealthPolling() {
+  if(state.healthTimer)window.clearInterval(state.healthTimer);
+  state.healthTimer=null;
+}
+function renderSystemHealth(data) {
+  state.health=data;
+  const status=data.status==="healthy"?"healthy":"degraded";
+  const checks=Array.isArray(data.checks)?data.checks:[];
+  const summary=data.summary||{};
+  const generated= data.generatedAt ? new Date(data.generatedAt) : new Date();
+  const timestamp=Number.isNaN(generated.getTime())?"Time unavailable":generated.toLocaleString("id-ID");
+  setHealthStatus(
+    status==="healthy"?"Backend checks completed":"Backend checks found critical issues",
+    "Server report · "+timestamp+" · "+(data.production?"Production runtime":"Non-production runtime"),
+    status
+  );
+  $("systemHealthSummary").innerHTML=[
+    ["Checks",fmtInteger(summary.total)],
+    ["Passed",fmtInteger(summary.passed)],
+    ["Notes",fmtInteger(summary.warnings)],
+    ["Failed",fmtInteger(summary.failed)],
+  ].map(([label,value])=>'<article><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></article>').join("");
+  $("systemHealthChecks").innerHTML=checks.map((check)=>{
+    const kind=["ok","warn","info","fail"].includes(check.status)?check.status:"info";
+    const label={ok:"Passed",warn:"Warning",info:"Informational",fail:"Failed"}[kind];
+    return '<article class="admin-health-check" data-kind="'+kind+'">'+
+      '<div class="admin-health-check-heading"><strong>'+esc(check.label)+'</strong><span class="admin-health-badge">'+label+'</span></div>'+
+      '<p>'+esc(check.detail)+'</p>'+
+      '<small>'+esc(check.group||"System")+' · '+(check.critical?"Critical check":"Non-critical check")+' · '+fmtInteger(check.durationMs)+' ms</small>'+
+    '</article>';
+  }).join("")||'<p class="admin-health-empty">The server returned no checks.</p>';
+  const overviewTitle=$("overviewHealthTitle");
+  const overviewSummary=$("overviewHealthSummary");
+  const overviewState=$("overviewHealthState");
+  if(overviewTitle)overviewTitle.textContent=status==="healthy"?"Backend checks completed":"Backend requires attention";
+  if(overviewSummary)overviewSummary.textContent=fmtInteger(summary.passed)+" checks passed, "+fmtInteger(summary.warnings)+" informational or warning items, and "+fmtInteger(summary.failed)+" critical failures. Last verified: "+timestamp+".";
+  if(overviewState) {
+    overviewState.dataset.kind=status;
+    overviewState.textContent=status==="healthy"?"Server report received · "+fmtInteger(summary.total)+" checks":"Critical server checks need attention";
+  }
+}
+function renderHealthUnavailable(error) {
+  const message=String(error?.message||"The backend health endpoint could not be reached.");
+  state.health=null;
+  setHealthStatus(isDemoAdmin?"Not available in Demo Admin":"Health report unavailable",message,"error");
+  $("systemHealthSummary").innerHTML="";
+  $("systemHealthChecks").innerHTML='<p class="admin-health-empty">No server health data is available. Check the backend connection and try again. No status is inferred from the frontend.</p>';
+  if($("overviewHealthTitle"))$("overviewHealthTitle").textContent="System health not verified";
+  if($("overviewHealthSummary"))$("overviewHealthSummary").textContent=isDemoAdmin
+    ?"Demo Admin is read-only and cannot inspect the real backend."
+    :"The frontend could not obtain a server health report. Backend status is unknown, not healthy.";
+  if($("overviewHealthState")) {
+    $("overviewHealthState").dataset.kind="error";
+    $("overviewHealthState").textContent="Not verified · "+message;
+  }
+}
+async function loadSystemHealth() {
+  const request=++state.healthRequest;
+  setHealthStatus("Running read-only checks…","Contacting the authenticated Gicomm health endpoint.","");
+  try {
+    const result=await platform.functions.invoke("gicomm-admin",{body:{action:"get_system_health"}});
+    if(request!==state.healthRequest)return;
+    if(result.error)throw result.error;
+    if(!result.data||!Array.isArray(result.data.checks))throw new Error("The health response did not contain a valid check list.");
+    renderSystemHealth(result.data);
+  } catch(error) {
+    if(request!==state.healthRequest)return;
+    renderHealthUnavailable(error);
+  }
+}
+$("refreshSystemHealth").addEventListener("click",()=>void loadSystemHealth());
+
 function fmtInteger(value) {
   return new Intl.NumberFormat("id-ID",{maximumFractionDigits:0}).format(Number(value)||0);
 }
@@ -256,10 +337,12 @@ async function loadAdminAudit() {
   ).join(""):'<tr><td colspan="5">No administrator actions recorded yet.</td></tr>';
 }
 $("refreshAdminAudit").addEventListener("click",()=>void loadAdminAudit());
-window.addEventListener("beforeunload",stopAnalyticsPolling);
+window.addEventListener("beforeunload",()=>{stopAnalyticsPolling();stopHealthPolling();});
+void loadSystemHealth();
 
 function setPanel(name) {
   if(name!=="analytics")stopAnalyticsPolling();
+  if(name!=="health")stopHealthPolling();
   document.querySelectorAll(".admin-nav-item").forEach((button) => button.classList.toggle("active",button.dataset.panel===name));
   document.querySelectorAll(".admin-panel").forEach((panel) => panel.classList.toggle("active",panel.id==="panel-"+name));
   const labels = {
@@ -275,6 +358,7 @@ function setPanel(name) {
     analytics:["Growth analytics","Monitor platform activity and save fixed metric snapshots."],
     layout:["Storefront & ranking","Control actual marketplace layout, catalog size, and recommendation weights."],
     audit:["Admin activity","Review the latest server-recorded administrator actions."],
+    health:["System health","Read-only server diagnostics and feature readiness. Refreshes every 30 seconds while this panel is open."],
   };
   $("adminPageTitle").textContent = labels[name][0];
   $("adminPageSubtitle").textContent = labels[name][1];
@@ -289,6 +373,10 @@ function setPanel(name) {
   }
   if(name==="layout") void loadPlatformControls();
   if(name==="audit") void loadAdminAudit();
+  if(name==="health") {
+    void loadSystemHealth();
+    if(!isDemoAdmin&&!state.healthTimer)state.healthTimer=window.setInterval(()=>void loadSystemHealth(),30000);
+  }
 }
 document.querySelectorAll("[data-panel]").forEach((button) => button.addEventListener("click",() => setPanel(button.dataset.panel)));
 document.querySelectorAll("[data-go]").forEach((button) => button.addEventListener("click",() => setPanel(button.dataset.go)));
@@ -790,7 +878,11 @@ async function loadMarketplaceSettings() {
   $("privacyText").value=data.privacy_text||"";
   $("sellerPolicyVersion").value=data.seller_policy_version||"";
   $("sellerPolicyText").value=data.seller_policy_text||"";
-  $("marketplaceSettingsMessage").textContent="Settings loaded. Policy text is shown publicly and its accepted version is recorded.";
+  $("sellerApplicationsEnabled").disabled=data.seller_onboarding_ready!==true;
+  $("sellerApplicationsReadiness").textContent=data.seller_onboarding_ready===true
+    ?"Seller onboarding feature flag is enabled. Applications can be accepted according to the marketplace setting."
+    :"Seller application submission is locked. The separate Seller Studio has not been released; the feature flag remains off on the backend.";
+  $("marketplaceSettingsMessage").textContent="Settings loaded. Policy text is shown publicly and its accepted version is recorded."; 
 }
 $("marketplaceSettingsForm").addEventListener("submit",async(event)=>{
   event.preventDefault();
