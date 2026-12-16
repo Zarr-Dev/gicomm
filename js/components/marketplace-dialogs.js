@@ -174,6 +174,11 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   }
 
   function openDialog(mode) {
+    if (dialog.open && dialog.dataset.mode === mode) {
+      setDialogExpanded(true);
+      return;
+    }
+    if (dialog.open && dialog.dataset.mode === "messages") saveCurrentDraft();
     const requestSequence = ++dialogRequestSequence;
     stopInboxPolling();
     inbox.selectionSequence += 1;
@@ -195,6 +200,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   }
 
   function closeDialog() {
+    if (dialog.dataset.mode === "messages") saveCurrentDraft();
     dialogRequestSequence += 1;
     stopInboxPolling();
     inbox.selectionSequence += 1;
@@ -934,7 +940,19 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   }
 
   async function selectConversation(selection) {
+    if (!selection?.id || !["demo","real"].includes(selection.type)) {
+      setStatus("Pilih percakapan Gicomm yang valid.", "error");
+      return;
+    }
     if (inbox.current?.id === selection.id && inbox.current?.type === selection.type) return;
+    const contact = selection.type === "demo"
+      ? inbox.demos.find((item) => item.id === selection.id)
+      : inbox.conversations.find((item) => item.id === selection.id);
+    if (!contact) {
+      setStatus("Percakapan sudah tidak tersedia. Segarkan daftar lalu coba lagi.", "warning");
+      renderConversationList();
+      return;
+    }
     saveCurrentDraft();
     const selectionToken = ++inbox.selectionSequence;
     stopInboxPolling();
@@ -955,18 +973,13 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     empty.hidden = true;
     thread.hidden = false;
 
-    let contact = null;
     if (selection.type === "demo") {
-      contact = inbox.demos.find((item) => item.id === selection.id);
-      if (!contact) return;
       inbox.current = { type: "demo", id: contact.id, demoMessages: contact.messages };
       document.getElementById("messageThreadActions").innerHTML = '<span class="message-demo-pill">DEMO CHAT</span>' + messagePinButton(inbox.current);
       document.getElementById("messagePeerRole").textContent = contact.role + " · Demo account";
       document.getElementById("messageComposerWrap").hidden = false;
       inbox.messages = [];
     } else {
-      contact = inbox.conversations.find((item) => item.id === selection.id);
-      if (!contact) return;
       inbox.current = { type: "real", id: contact.id, contact };
       document.getElementById("messagePeerRole").textContent =
         (contact.contact_role === "seller" ? "Seller" : "Buyer") +
@@ -1303,6 +1316,24 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     }
   }
 
+  function returnToConversationList() {
+    saveCurrentDraft();
+    stopInboxPolling();
+    inbox.selectionSequence += 1;
+    inbox.current = null;
+    inbox.messages = [];
+    const input = document.getElementById("messageInput");
+    if (input) input.value = "";
+    clearPendingImage();
+    const thread = document.getElementById("messageThread");
+    const empty = document.getElementById("messageChatEmpty");
+    if (thread) thread.hidden = true;
+    if (empty) empty.hidden = false;
+    setDialogExpanded(false);
+    renderConversationList();
+    setStatus("Draft percakapan tersimpan. Pilih kontak untuk melanjutkan.");
+  }
+
   async function archiveCurrentConversation() {
     if (!inbox.current || inbox.current.type !== "real") return;
     if (!window.confirm("Archive this conversation from your inbox?")) return;
@@ -1427,7 +1458,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       return;
     }
     if (target.hasAttribute("data-message-back")) {
-      setDialogExpanded(false);
+      returnToConversationList();
       return;
     }
     if (target.hasAttribute("data-message-retry")) {
