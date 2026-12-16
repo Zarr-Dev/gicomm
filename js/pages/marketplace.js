@@ -320,16 +320,18 @@ async function loadIdentity() {
     el("headerAccountAvatar").textContent=initials;
     el("headerAccountRole").textContent=role==="admin"?"Administrator":role==="seller"?"Seller":"Buyer";
     const sellerAccessLink=el("headerSellerStudio");
-    sellerAccessLink.hidden=role==="admin";
-    sellerAccessLink.textContent=role==="seller"?"Seller Studio":"Seller access";
+    sellerAccessLink.hidden=role!=="seller";
+    sellerAccessLink.textContent="Seller Studio";
     sellerAccessLink.href="dashboard.html?tab=Selling";
     if(role==="admin") el("adminLink").hidden=false;
     const creatorActionLink=el("creatorActionLink");
     const creatorActionNote=el("creatorActionNote");
     if(role==="buyer") {
-      creatorActionLink.href="dashboard.html?tab=Selling";
-      creatorActionLink.innerHTML="Apply for Seller access <span>↗</span>";
-      creatorActionNote.textContent="Your account stays Buyer until an Admin approves your application.";
+      creatorActionLink.href="dashboard.html";
+      creatorActionLink.innerHTML="Become a Seller · Soon";
+      creatorActionNote.textContent="Seller Studio is being prepared separately. Seller applications are not open yet.";
+      creatorActionLink.setAttribute("aria-disabled","true");
+      creatorActionLink.addEventListener("click",(event)=>event.preventDefault(),{once:true});
     } else if(role==="seller") {
       creatorActionLink.href="dashboard.html?tab=Selling";
       creatorActionLink.innerHTML="Open Seller Studio <span>↗</span>";
