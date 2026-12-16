@@ -5540,3 +5540,134 @@ body.storefront .market-product-cover { position: relative; }
   .commerce-product-copy h3 { font-size: 18px; }
   .market-product-review-row { gap: 4px; }
 }
+
+
+/* Product interaction polish: short, composited transitions with reduced-motion support. */
+@keyframes commerce-dialog-enter {
+  from { opacity: 0; transform: translateY(12px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes commerce-dialog-exit {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(8px) scale(.99); }
+}
+@keyframes commerce-backdrop-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes commerce-backdrop-exit {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes commerce-stage-enter {
+  from { opacity: .35; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes commerce-step-pop {
+  0% { transform: scale(.82); }
+  70% { transform: scale(1.09); }
+  100% { transform: scale(1); }
+}
+.commerce-preview-dialog[open] {
+  animation: commerce-dialog-enter 220ms cubic-bezier(.2,.75,.25,1) both;
+}
+.commerce-preview-dialog[open]::backdrop {
+  animation: commerce-backdrop-enter 180ms ease-out both;
+}
+.commerce-preview-dialog.is-closing {
+  animation: commerce-dialog-exit 145ms ease-in both;
+  pointer-events: none;
+}
+.commerce-preview-dialog.is-closing::backdrop {
+  animation: commerce-backdrop-exit 145ms ease-in both;
+}
+.commerce-preview-stage.is-entering > :first-child {
+  animation: commerce-stage-enter 230ms cubic-bezier(.2,.7,.25,1) both;
+}
+.commerce-preview-steps > span,
+.commerce-preview-steps i {
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+.commerce-preview-steps .is-current i,
+.commerce-preview-steps .is-complete i {
+  animation: commerce-step-pop 220ms cubic-bezier(.2,.7,.25,1) both;
+}
+.commerce-preview-close {
+  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease, transform 180ms ease;
+}
+.commerce-preview-close:hover { transform: rotate(90deg); }
+.commerce-product-cover img {
+  transition: transform 320ms cubic-bezier(.2,.7,.25,1), opacity 200ms ease;
+}
+.commerce-product-visual:hover .commerce-product-cover img { transform: scale(1.025); }
+.commerce-primary-button,
+.commerce-secondary-button,
+.commerce-secondary-link,
+.commerce-payment-option,
+.market-product-actions a,
+.market-product-actions button {
+  -webkit-tap-highlight-color: transparent;
+}
+.commerce-primary-button,
+.commerce-secondary-button {
+  transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 180ms ease, filter 160ms ease;
+}
+.commerce-primary-button:active,
+.commerce-secondary-button:active,
+.commerce-payment-option:active { transform: scale(.985); }
+.commerce-primary-button:focus-visible,
+.commerce-secondary-button:focus-visible,
+.commerce-secondary-link:focus-visible,
+.commerce-payment-option:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--gicomm-accent, #7656df) 42%, transparent);
+  outline-offset: 3px;
+}
+.commerce-primary-button:hover { box-shadow: 0 10px 24px color-mix(in srgb, var(--gicomm-accent, #7656df) 28%, transparent); }
+.commerce-secondary-link { transition: color 150ms ease, text-decoration-color 150ms ease; text-underline-offset: 3px; }
+.commerce-payment-option {
+  transition: transform 160ms ease, border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+.commerce-payment-option.is-selected {
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--gicomm-accent, #7656df) 10%, transparent);
+}
+.commerce-payment-option.is-selected .commerce-payment-mark { transform: scale(1.04); }
+.commerce-payment-mark { transition: transform 180ms ease, background-color 180ms ease; }
+.commerce-product-layout,
+.commerce-checkout-layout,
+.commerce-complete-state { will-change: opacity, transform; }
+body.storefront .market-product-actions a {
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+body.storefront .market-product-actions a:hover {
+  border-color: color-mix(in srgb, var(--gicomm-accent) 35%, var(--market-line));
+  background: color-mix(in srgb, var(--gicomm-accent) 7%, var(--market-card));
+  color: var(--gicomm-accent-strong);
+  transform: translateY(-1px);
+}
+body.storefront .market-product-actions button:active { transform: scale(.92); }
+body.storefront .market-product-save[aria-pressed="true"] { animation: commerce-step-pop 220ms ease both; }
+body.storefront .market-product-card:focus-within {
+  border-color: color-mix(in srgb, var(--gicomm-accent) 40%, var(--market-line)) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gicomm-accent) 11%, transparent) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .commerce-preview-dialog[open],
+  .commerce-preview-dialog[open]::backdrop,
+  .commerce-preview-dialog.is-closing,
+  .commerce-preview-dialog.is-closing::backdrop,
+  .commerce-preview-stage.is-entering > :first-child,
+  .commerce-preview-steps .is-current i,
+  .commerce-preview-steps .is-complete i,
+  body.storefront .market-product-save[aria-pressed="true"] {
+    animation: none !important;
+  }
+  .commerce-preview-close:hover,
+  .commerce-product-visual:hover .commerce-product-cover img,
+  .commerce-payment-option:active,
+  .commerce-primary-button:active,
+  .commerce-secondary-button:active,
+  body.storefront .market-product-actions a:hover,
+  body.storefront .market-product-actions button:active {
+    transform: none !important;
+  }
+}
