@@ -1291,7 +1291,8 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
           if (!result.data?.id) throw new Error("Gambar belum mendapat konfirmasi dari server.");
           imageSent = true;
           if (isStillCurrent()) appendMessageOnce(result.data);
-          await refreshConversations();
+          try { await refreshConversations(selectionToken); }
+          catch { conversationRefreshFailed = true; }
         }
       }
 
@@ -1366,14 +1367,15 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       setStatus(result.error.message || "Percakapan tidak dapat diarsipkan.", "error");
       return;
     }
-    await refreshConversations();
+    let refreshFailed=false;
+    try { await refreshConversations(); } catch { refreshFailed=true; }
     if(selectionToken===inbox.selectionSequence&&inbox.current?.id===current.id) {
       inbox.current = null;
       stopInboxPolling();
       document.getElementById("messageThread").hidden = true;
       document.getElementById("messageChatEmpty").hidden = false;
     }
-    setStatus("Conversation archived.");
+    setStatus(refreshFailed?"Conversation archived, but the inbox list could not be refreshed.":"Conversation archived.",refreshFailed?"warning":"");
   }
 
   async function blockCurrentConversation() {
@@ -1386,14 +1388,15 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       setStatus(result.error.message || "Kontak tidak dapat diblokir.", "error");
       return;
     }
-    await refreshConversations();
+    let refreshFailed=false;
+    try { await refreshConversations(); } catch { refreshFailed=true; }
     if(selectionToken===inbox.selectionSequence&&inbox.current?.id===current.id) {
       inbox.current = null;
       stopInboxPolling();
       document.getElementById("messageThread").hidden = true;
       document.getElementById("messageChatEmpty").hidden = false;
     }
-    setStatus("Contact blocked.");
+    setStatus(refreshFailed?"Contact blocked, but the inbox list could not be refreshed.":"Contact blocked.",refreshFailed?"warning":"");
   }
 
   async function reportMessage(messageId) {
