@@ -125,22 +125,26 @@ test("marketplace retains the required discovery and creator sections", () => {
   }
 });
 
-test("Buyer dashboard supports saved products, seller applications, and live profile completion", () => {
-  assert.match(dashboardHtml,/Welcome back<span id="accountWelcome"><\/span>/);
-  for(const id of ["dashboardStat0","dashboardStat1","dashboardStat2","dashboardStat3","profileCompletionPercent","profileCompletionBar","profileUsername"]) {
+test("Buyer dashboard supports saved products and messaging while Seller Studio stays unavailable", () => {
+  assert.match(dashboardHtml,/Welcome back<span id="accountWelcome"><\\/span>/);
+  for(const id of ["dashboardStat0","dashboardStat1","dashboardStat2","dashboardStat3","dashboardStat4","profileCompletionPercent","profileCompletionBar","profileUsername"]) {
     assert.match(dashboardHtml,new RegExp(`id="${id}"`));
   }
-  assert.match(dashboardScript,/platform\.marketplace\.getMySellerApplication\(\)/);
-  assert.match(dashboardScript,/platform\.marketplace\.applyForSellerApplication/);
-  assert.match(dashboardScript,/Manage your digital listings and Seller Studio/);
-  assert.match(dashboardScript,/Open Seller Studio/);
-  assert.match(dashboardScript,/accepted_seller_policy:true/);
-  assert.match(dashboardScript,/Only after Admin approval|Admin approval/);
-  assert.match(dashboardMarketplaceCss,/seller-category-choice/);
-  assert.match(dashboardMarketplaceCss,/min-height:17px/);
-  assert.match(dashboardHtml,/href="wishlist\.html"/);
+  for(const tab of ["Overview","My Library","Saved","Messages","Orders","Settings"]) {
+    assert.match(dashboardHtml,new RegExp(`data-tab="${tab}"`));
+  }
   assert.match(dashboardHtml,/role="tablist" aria-label="Account sections"/);
   assert.match(dashboardHtml,/role="tabpanel" aria-labelledby="tabOverview"/);
+  assert.match(dashboardHtml,/id="sellerAccessPlaceholder"/);
+  assert.match(dashboardScript,/Seller Studio is a separate workspace and is not open yet/);
+  assert.match(dashboardScript,/Become a Seller · Soon/);
+  assert.match(dashboardScript,/sellerNavButton.disabled=true/);
+  assert.match(dashboardScript,/sellerNavButton.removeAttribute\("data-tab"\)/);
+  assert.doesNotMatch(dashboardScript,/applyForSellerApplication/);
+  assert.doesNotMatch(dashboardScript,/getMySellerApplication/);
+  assert.match(dashboardScript,/Open Seller Studio/);
+  assert.match(dashboardScript,/index\\.html\\?panel=messages/);
+  assert.match(dashboardScript,/tabList.scrollTo/);
   assert.match(dashboardScript,/ArrowRight.*ArrowDown/);
   assert.match(dashboardScript,/aria-selected/);
   assert.match(dashboardScript,/favorite_categories:selected/);
