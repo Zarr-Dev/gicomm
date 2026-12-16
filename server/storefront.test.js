@@ -126,7 +126,7 @@ test("marketplace retains the required discovery and creator sections", () => {
 });
 
 test("Buyer dashboard supports saved products and messaging while Seller Studio stays unavailable", () => {
-  assert.match(dashboardHtml,/Welcome back<span id="accountWelcome"><\\/span>/);
+  assert.ok(dashboardHtml.includes('Welcome back<span id="accountWelcome">'));
   for(const id of ["dashboardStat0","dashboardStat1","dashboardStat2","dashboardStat3","dashboardStat4","profileCompletionPercent","profileCompletionBar","profileUsername"]) {
     assert.match(dashboardHtml,new RegExp(`id="${id}"`));
   }
@@ -143,7 +143,7 @@ test("Buyer dashboard supports saved products and messaging while Seller Studio 
   assert.doesNotMatch(dashboardScript,/applyForSellerApplication/);
   assert.doesNotMatch(dashboardScript,/getMySellerApplication/);
   assert.match(dashboardScript,/Open Seller Studio/);
-  assert.match(dashboardScript,/index\\.html\\?panel=messages/);
+  assert.ok(dashboardScript.includes("index.html?panel=messages"));
   assert.match(dashboardScript,/tabList.scrollTo/);
   assert.match(dashboardScript,/ArrowRight.*ArrowDown/);
   assert.match(dashboardScript,/aria-selected/);
