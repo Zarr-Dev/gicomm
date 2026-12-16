@@ -93,7 +93,7 @@ test("website language selector provides ten supported locales and complete prod
   const mapsStart=i18nScript.indexOf("const productUiMaps = ",translationsStart);
   const messages=JSON.parse(i18nScript.slice(messagesStart,translationsStart).trim().replace(/;\s*$/,""));
   const translations=JSON.parse(i18nScript.slice(translationsStart+"const productUiTranslations = ".length,mapsStart).trim().replace(/;\s*$/,""));
-  assert.equal(messages.length,150);
+  assert.equal(messages.length,164);
   for(const locale of ["id","es","fr","de","pt","ja","zh","ar","hi"]) {
     assert.equal(translations[locale].length,messages.length,"Incomplete product UI translations for "+locale);
   }
