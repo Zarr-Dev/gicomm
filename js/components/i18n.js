@@ -658,6 +658,20 @@ const productUiMessages = [
   "Removed from this device's wishlist.",
   "Demo checkout only. This sample listing does not create a real purchase or deliver a file.",
   "Preview only. Real payments, order creation, and file delivery are not active yet."
+  "Discover apps, games, e-books, and creative digital work from independent creators.",
+  "Discover. Create. Grow.",
+  "Saved products",
+  "Marketplace home",
+  "This product",
+  "For creators",
+  "Join Gicomm",
+  "Seller policies",
+  "Help & account",
+  "Terms of use",
+  "Privacy policy",
+  "My account",
+  "Made for digital creators and curious explorers.",
+  "Back to top ↑",
 ];
 const productUiTranslations = {
   "id": [
@@ -811,6 +825,21 @@ const productUiTranslations = {
     "Dihapus dari wishlist perangkat ini.",
     "Checkout demo saja. Listing contoh ini tidak membuat pembelian nyata atau mengirim file.",
     "Hanya pratinjau. Pembayaran, pesanan, dan pengiriman file nyata belum aktif."
+
+    "Jelajahi aplikasi, game, e-book, dan karya digital kreatif dari kreator independen.",
+    "Temukan. Ciptakan. Berkembang.",
+    "Produk tersimpan",
+    "Beranda marketplace",
+    "Produk ini",
+    "Untuk kreator",
+    "Bergabung dengan Gicomm",
+    "Kebijakan penjual",
+    "Bantuan & akun",
+    "Ketentuan penggunaan",
+    "Kebijakan privasi",
+    "Akun saya",
+    "Dibuat untuk kreator digital dan penjelajah yang ingin tahu.",
+    "Kembali ke atas ↑",
   ],
   "es": [
     "Vista rápida",
@@ -963,6 +992,21 @@ const productUiTranslations = {
     "Eliminado de la lista de favoritos de este dispositivo.",
     "Solo es una vista previa del pago. Este anuncio de muestra no crea una compra real ni entrega archivos.",
     "Solo vista previa. Los pagos, pedidos y entregas reales de archivos aún no están activos."
+
+    "Descubre aplicaciones, juegos, libros electrónicos y creaciones digitales de autores independientes.",
+    "Descubre. Crea. Crece.",
+    "Productos guardados",
+    "Inicio del mercado",
+    "Este producto",
+    "Para creadores",
+    "Únete a Gicomm",
+    "Políticas para vendedores",
+    "Ayuda y cuenta",
+    "Términos de uso",
+    "Política de privacidad",
+    "Mi cuenta",
+    "Hecho para creadores digitales y exploradores curiosos.",
+    "Volver arriba ↑",
   ],
   "fr": [
     "Aperçu rapide",
@@ -1115,6 +1159,21 @@ const productUiTranslations = {
     "Retiré de la liste de souhaits de cet appareil.",
     "Aperçu du paiement uniquement. Cette annonce exemple ne crée aucun achat réel et ne livre aucun fichier.",
     "Aperçu uniquement. Les paiements, commandes et livraisons réels ne sont pas encore actifs."
+
+    "Découvrez des applications, des jeux, des livres numériques et des créations digitales de créateurs indépendants.",
+    "Découvrir. Créer. Grandir.",
+    "Produits enregistrés",
+    "Accueil de la marketplace",
+    "Ce produit",
+    "Pour les créateurs",
+    "Rejoindre Gicomm",
+    "Politiques des vendeurs",
+    "Aide et compte",
+    "Conditions d’utilisation",
+    "Politique de confidentialité",
+    "Mon compte",
+    "Conçu pour les créateurs numériques et les curieux.",
+    "Retour en haut ↑",
   ],
   "de": [
     "Schnellansicht",
@@ -1267,6 +1326,21 @@ const productUiTranslations = {
     "Aus der Merkliste dieses Geräts entfernt.",
     "Nur Checkout-Vorschau. Dieses Demo-Angebot erstellt keinen echten Kauf und liefert keine Dateien.",
     "Nur Vorschau. Echte Zahlungen, Bestellungen und Dateilieferungen sind noch nicht aktiv."
+
+    "Entdecke Apps, Spiele, E-Books und digitale Werke unabhängiger Kreativer.",
+    "Entdecken. Gestalten. Wachsen.",
+    "Gespeicherte Produkte",
+    "Marketplace-Startseite",
+    "Dieses Produkt",
+    "Für Kreative",
+    "Gicomm beitreten",
+    "Verkäuferrichtlinien",
+    "Hilfe & Konto",
+    "Nutzungsbedingungen",
+    "Datenschutzerklärung",
+    "Mein Konto",
+    "Für digitale Kreative und neugierige Entdecker gemacht.",
+    "Nach oben ↑",
   ],
   "pt": [
     "Visualização rápida",
@@ -1419,6 +1493,21 @@ const productUiTranslations = {
     "Removido da lista de desejos deste dispositivo.",
     "Somente prévia do pagamento. Este anúncio de demonstração não cria uma compra real nem entrega arquivos.",
     "Somente prévia. Pagamentos, pedidos e entrega de arquivos reais ainda não estão ativos."
+
+    "Descubra aplicativos, jogos, e-books e criações digitais de criadores independentes.",
+    "Descubra. Crie. Cresça.",
+    "Produtos salvos",
+    "Início do marketplace",
+    "Este produto",
+    "Para criadores",
+    "Entre para a Gicomm",
+    "Políticas do vendedor",
+    "Ajuda e conta",
+    "Termos de uso",
+    "Política de privacidade",
+    "Minha conta",
+    "Feito para criadores digitais e exploradores curiosos.",
+    "Voltar ao topo ↑",
   ],
   "ja": [
     "クイックプレビュー",
@@ -1571,6 +1660,21 @@ const productUiTranslations = {
     "この端末のウィッシュリストから削除しました。",
     "決済画面のプレビューのみです。このデモ出品では実際の購入やファイル配信は行われません。",
     "プレビューのみ。実際の決済、注文、ファイル配信はまだ有効ではありません。"
+
+    "独立系クリエイターのアプリ、ゲーム、電子書籍、デジタル作品を見つけましょう。",
+    "見つける。創る。成長する。",
+    "保存した商品",
+    "マーケットプレイスのホーム",
+    "この商品",
+    "クリエイター向け",
+    "Gicommに参加",
+    "販売者ポリシー",
+    "ヘルプとアカウント",
+    "利用規約",
+    "プライバシーポリシー",
+    "マイアカウント",
+    "デジタルクリエイターと好奇心旺盛な探求者のために。",
+    "トップへ戻る ↑",
   ],
   "zh": [
     "快速预览",
@@ -1723,6 +1827,21 @@ const productUiTranslations = {
     "已从此设备的愿望清单中移除。",
     "仅为结账预览。此演示商品不会创建真实购买或交付文件。",
     "仅供预览。真实付款、订单和文件交付尚未启用。"
+
+    "发现独立创作者带来的应用、游戏、电子书和创意数字作品。",
+    "发现。创造。成长。",
+    "已保存的商品",
+    "市场首页",
+    "此商品",
+    "创作者专区",
+    "加入 Gicomm",
+    "卖家政策",
+    "帮助与账户",
+    "使用条款",
+    "隐私政策",
+    "我的账户",
+    "为数字创作者和好奇的探索者而打造。",
+    "返回顶部 ↑",
   ],
   "ar": [
     "معاينة سريعة",
@@ -1875,6 +1994,21 @@ const productUiTranslations = {
     "تمت الإزالة من قائمة الرغبات على هذا الجهاز.",
     "معاينة الدفع فقط. لا ينشئ هذا الإعلان التجريبي عملية شراء فعلية أو يسلّم الملفات.",
     "معاينة فقط. المدفوعات والطلبات وتسليم الملفات الفعلي غير متاح بعد."
+
+    "اكتشف التطبيقات والألعاب والكتب الإلكترونية والأعمال الرقمية الإبداعية من المبدعين المستقلين.",
+    "اكتشف. ابتكر. تطوّر.",
+    "المنتجات المحفوظة",
+    "الصفحة الرئيسية للسوق",
+    "هذا المنتج",
+    "للمبدعين",
+    "انضم إلى Gicomm",
+    "سياسات البائعين",
+    "المساعدة والحساب",
+    "شروط الاستخدام",
+    "سياسة الخصوصية",
+    "حسابي",
+    "صُمم للمبدعين الرقميين والمستكشفين الفضوليين.",
+    "العودة إلى الأعلى ↑",
   ],
   "hi": [
     "त्वरित पूर्वावलोकन",
@@ -2027,6 +2161,21 @@ const productUiTranslations = {
     "इस डिवाइस की इच्छा-सूची से हटा दिया गया।",
     "केवल चेकआउट पूर्वावलोकन। यह डेमो लिस्टिंग वास्तविक खरीदारी या फ़ाइल डिलीवरी नहीं करती।",
     "केवल पूर्वावलोकन। वास्तविक भुगतान, ऑर्डर और फ़ाइल डिलीवरी अभी सक्रिय नहीं हैं।"
+
+    "स्वतंत्र क्रिएटर्स के ऐप, गेम, ई-बुक और रचनात्मक डिजिटल कार्य खोजें।",
+    "खोजें। बनाएँ। आगे बढ़ें।",
+    "सहेजे गए उत्पाद",
+    "मार्केटप्लेस होम",
+    "यह उत्पाद",
+    "क्रिएटर्स के लिए",
+    "Gicomm से जुड़ें",
+    "विक्रेता नीतियाँ",
+    "सहायता और खाता",
+    "उपयोग की शर्तें",
+    "गोपनीयता नीति",
+    "मेरा खाता",
+    "डिजिटल क्रिएटर्स और जिज्ञासु खोजकर्ताओं के लिए बनाया गया।",
+    "ऊपर जाएँ ↑",
   ]
 };
 const productUiMaps = Object.fromEntries(Object.entries(productUiTranslations).map(([locale, values]) => {
