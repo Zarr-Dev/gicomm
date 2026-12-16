@@ -671,7 +671,7 @@ const productUiMessages = [
   "Privacy policy",
   "My account",
   "Made for digital creators and curious explorers.",
-  "Back to top ↑",
+  "Back to top ↑"
 ];
 const productUiTranslations = {
   "id": [
@@ -839,7 +839,7 @@ const productUiTranslations = {
     "Kebijakan privasi",
     "Akun saya",
     "Dibuat untuk kreator digital dan penjelajah yang ingin tahu.",
-    "Kembali ke atas ↑",
+    "Kembali ke atas ↑"
   ],
   "es": [
     "Vista rápida",
@@ -1006,7 +1006,7 @@ const productUiTranslations = {
     "Política de privacidad",
     "Mi cuenta",
     "Hecho para creadores digitales y exploradores curiosos.",
-    "Volver arriba ↑",
+    "Volver arriba ↑"
   ],
   "fr": [
     "Aperçu rapide",
@@ -1173,7 +1173,7 @@ const productUiTranslations = {
     "Politique de confidentialité",
     "Mon compte",
     "Conçu pour les créateurs numériques et les curieux.",
-    "Retour en haut ↑",
+    "Retour en haut ↑"
   ],
   "de": [
     "Schnellansicht",
@@ -1340,7 +1340,7 @@ const productUiTranslations = {
     "Datenschutzerklärung",
     "Mein Konto",
     "Für digitale Kreative und neugierige Entdecker gemacht.",
-    "Nach oben ↑",
+    "Nach oben ↑"
   ],
   "pt": [
     "Visualização rápida",
@@ -1507,7 +1507,7 @@ const productUiTranslations = {
     "Política de privacidade",
     "Minha conta",
     "Feito para criadores digitais e exploradores curiosos.",
-    "Voltar ao topo ↑",
+    "Voltar ao topo ↑"
   ],
   "ja": [
     "クイックプレビュー",
@@ -1674,7 +1674,7 @@ const productUiTranslations = {
     "プライバシーポリシー",
     "マイアカウント",
     "デジタルクリエイターと好奇心旺盛な探求者のために。",
-    "トップへ戻る ↑",
+    "トップへ戻る ↑"
   ],
   "zh": [
     "快速预览",
@@ -1841,7 +1841,7 @@ const productUiTranslations = {
     "隐私政策",
     "我的账户",
     "为数字创作者和好奇的探索者而打造。",
-    "返回顶部 ↑",
+    "返回顶部 ↑"
   ],
   "ar": [
     "معاينة سريعة",
@@ -2008,7 +2008,7 @@ const productUiTranslations = {
     "سياسة الخصوصية",
     "حسابي",
     "صُمم للمبدعين الرقميين والمستكشفين الفضوليين.",
-    "العودة إلى الأعلى ↑",
+    "العودة إلى الأعلى ↑"
   ],
   "hi": [
     "त्वरित पूर्वावलोकन",
@@ -2175,7 +2175,7 @@ const productUiTranslations = {
     "गोपनीयता नीति",
     "मेरा खाता",
     "डिजिटल क्रिएटर्स और जिज्ञासु खोजकर्ताओं के लिए बनाया गया।",
-    "ऊपर जाएँ ↑",
+    "ऊपर जाएँ ↑"
   ]
 };
 const productUiMaps = Object.fromEntries(Object.entries(productUiTranslations).map(([locale, values]) => {
