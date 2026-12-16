@@ -29,7 +29,7 @@ test("conversation drafts are isolated by contact and restore text and image fil
 test("message sends require a server-confirmed message and avoid duplicate rendering", () => {
   assert.match(sendSource, /if \(!result\.data\?\.id\) throw new Error\("Pesan belum mendapat konfirmasi dari server\."/);
   assert.match(sendSource, /appendMessageOnce\(result\.data\)/);
-  assert.match(sendSource, /imageSent = true;[\s\S]*?await refreshConversations\(\)/);
+  assert.match(sendSource, /imageSent = true;[\s\S]*?refreshConversations\(selectionToken\)/);
   assert.match(component, /function appendMessageOnce\(message\)/);
   assert.match(component, /inbox\.messages\.some\(\(item\) => item\.id === message\.id\)/);
 });
@@ -83,6 +83,7 @@ test("chat preserves drafts on close and returns to inbox without losing the dra
   assert.match(component, /function returnToConversationList\(\)[\s\S]*?saveCurrentDraft\(\)[\s\S]*?inbox\.drafts/);
   assert.match(component, /target\.hasAttribute\("data-message-back"\)[\s\S]*?returnToConversationList\(\)/);
   assert.match(component, /dialog\.addEventListener\("cancel"/);
+  assert.match(component, /function saveCurrentDraft\\(\\)[\\s\\S]*?inbox\\.drafts\\.set/);
 });
 
 test("chat rejects stale conversation selections before replacing the active thread", () => {
@@ -97,7 +98,7 @@ test("chat rejects stale conversation selections before replacing the active thr
 test("a confirmed message is not reported as unsent when inbox refresh fails", () => {
   assert.match(sendSource, /let conversationRefreshFailed = false/);
   assert.match(sendSource, /try \{ await refreshConversations\(selectionToken\); \}[\s\S]*?catch \{ conversationRefreshFailed = true; \}/);
-  assert.match(sendSource, /Pesan tetap tersimpan/);
+  assert.match(sendSource, /pesan tetap tersimpan/i);
 });
 
 test("new conversation and moderation actions keep UI state safe during refresh failures or contact switching", () => {
