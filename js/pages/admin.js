@@ -83,7 +83,9 @@ function sanitizeIncidentText(value) {
   return String(value||"")
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,"[redacted-email]")
     .replace(/https?:\/\/[^\s]+/gi,"[url]")
+    .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi,"Bearer [redacted-token]")
     .replace(/\beyJ[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{8,}\b/g,"[redacted-token]")
+    .replace(/\b(password|passwd|secret|authorization|cookie|api[_-]?key|access[_-]?token|refresh[_-]?token)\b(\s*[:=]\s*)[^\s,;]+/gi,"$1$2[redacted]")
     .slice(0,360);
 }
 function renderClientDiagnostics() {
