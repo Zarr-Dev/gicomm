@@ -306,6 +306,33 @@ const campaignBanners = {
   },
 };
 
+const demoPlatformControls = {
+  layout:{sections:[
+    {id:"home",enabled:true,order:0},
+    {id:"categories",enabled:true,order:1},
+    {id:"catalog",enabled:true,order:2},
+    {id:"creator",enabled:true,order:3},
+    {id:"faq",enabled:true,order:4},
+  ]},
+  ranking:{mode:"balanced",recencyWeight:60,popularityWeight:40,freshnessDays:30},
+  catalog:{productsPerPage:24,showDemoWhenEmpty:true},
+};
+function demoAnalytics(rangeDays=30) {
+  const days=Math.min(30,Math.max(7,Number(rangeDays)||30));
+  const labels=Array.from({length:days},(_,i)=>new Date(Date.now()-(days-i-1)*86400000).toISOString().slice(0,10));
+  const trend=(base)=>labels.map((date,index)=>({date,count:Math.max(0,Math.round(base*(.7+index/days*.4)))}));
+  return {
+    rangeDays:days,generatedAt:new Date().toISOString(),isDemo:true,
+    users:{total:42,newInRange:9,active24h:6,buyers:31,sellers:10,admins:1},
+    products:{total:18,published:12,draft:4,pendingReview:1,archived:1,newInRange:5},
+    wishlist:{totalSaves:86,newInRange:22,productsSaved:11},
+    messaging:{conversations:14,newConversations:4,messages:128,messagesInRange:39,activeConversations7d:5,attachments:8},
+    applications:{pending:1,approved:8,rejected:2,newInRange:3},
+    moderation:{pendingProductRevisions:1,publishedReviews:17,activeCampaignBanners:2},
+    trends:{users:trend(2),products:trend(1),saves:trend(4),messages:trend(6)},
+    commerce:{paymentsEnabled:false,revenueAvailable:false,ordersAvailable:false},
+  };
+}
 const functions = {
   async invoke(name, { body = {} } = {}) {
     if (name !== "gicomm-admin") return { data: null, error: new Error("Layanan fungsi tidak dikenal.") };
@@ -323,6 +350,18 @@ const functions = {
       if (body.action === "list_seller_applications") {
         return { data: { applications: [] }, error: null };
       }
+      if (body.action === "get_platform_controls") {
+        return { data: structuredClone(demoPlatformControls), error: null, demo: true };
+      }
+      if (body.action === "get_admin_analytics") {
+        return { data: demoAnalytics(body.range_days), error: null, demo: true };
+      }
+      if (body.action === "list_analytics_snapshots") {
+        return { data: { snapshots: [] }, error: null, demo: true };
+      }
+      if (body.action === "list_admin_audit") {
+        return { data: { entries: [] }, error: null, demo: true };
+      }
       return {
         data: null,
         error: new Error("Demo administrator is read-only. This action cannot change backend or production data."),
@@ -337,6 +376,17 @@ const functions = {
 };
 
 const marketplace = {
+  async getStorefrontConfig() {
+    const { payload, error } = await request("/storefront/config");
+    if (error && isBackendUnavailable(error)) {
+      return {
+        data: { controls: structuredClone(demoPlatformControls), popularity: [], generated_at: new Date().toISOString() },
+        error: null,
+        demo: true,
+      };
+    }
+    return { data: payload?.data || null, error };
+  },
   async getSettings() {
     const { payload, error } = await request("/marketplace/settings");
     if (error && isBackendUnavailable(error)) return { data: demoMarketplaceSettings(), error: null, demo: true };
