@@ -366,6 +366,19 @@ document.querySelector(".product-tab-list").addEventListener("keydown",(event)=>
   const next=event.key==="Home"?0:event.key==="End"?tabs.length-1:(current+(event.key==="ArrowRight"?1:-1)+tabs.length)%tabs.length;
   tabs[next].focus(); updateTab(tabs[next]);
 });
+document.querySelector(".product-market-footer")?.addEventListener("click",(event)=>{
+  const link=event.target.closest("[data-product-footer-tab]");
+  if(!link) return;
+  const tab=[...document.querySelectorAll("[data-product-tab]")].find((item)=>item.dataset.productTab===link.dataset.productFooterTab);
+  if(!tab) return;
+  event.preventDefault();
+  updateTab(tab);
+  tab.focus({preventScroll:true});
+  document.querySelector(".product-tab-list").scrollIntoView({
+    behavior:window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches?"auto":"smooth",
+    block:"start",
+  });
+});
 $("productMediaThumbs").addEventListener("click",(event)=>{
   const button=event.target.closest("[data-product-media]");
   if(!button) return;
