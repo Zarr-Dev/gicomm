@@ -76,3 +76,33 @@ test("wishlist supports sorting, filtering, and user-initiated share or copy", (
   assert.match(component, /async function shareWishlist\(\)/);
   assert.match(component, /navigator\.share|navigator\.clipboard\?\.writeText/);
 });
+
+
+test("chat preserves drafts on close and returns to inbox without losing the draft", () => {
+  assert.match(component, /function closeDialog\(\)[\s\S]*?saveCurrentDraft\(\)/);
+  assert.match(component, /function returnToConversationList\(\)[\s\S]*?saveCurrentDraft\(\)[\s\S]*?inbox\.drafts/);
+  assert.match(component, /target\.hasAttribute\("data-message-back"\)[\s\S]*?returnToConversationList\(\)/);
+  assert.match(component, /dialog\.addEventListener\("cancel"/);
+});
+
+test("chat rejects stale conversation selections before replacing the active thread", () => {
+  const selected = component.slice(selectionStart, selectionEnd);
+  const validation = selected.indexOf("if (!contact)");
+  const assignment = selected.indexOf("inbox.current = selection");
+  assert.ok(validation > 0);
+  assert.ok(assignment > validation);
+  assert.match(selected, /Percakapan sudah tidak tersedia/);
+});
+
+test("a confirmed message is not reported as unsent when inbox refresh fails", () => {
+  assert.match(sendSource, /let conversationRefreshFailed = false/);
+  assert.match(sendSource, /try \{ await refreshConversations\(selectionToken\); \}[\s\S]*?catch \{ conversationRefreshFailed = true; \}/);
+  assert.match(sendSource, /Pesan tetap tersimpan/);
+});
+
+test("new conversation and moderation actions keep UI state safe during refresh failures or contact switching", () => {
+  assert.match(component, /async function startConversation\(contactId\)[\s\S]*?if\(!inbox\.conversations\.some/);
+  assert.match(component, /async function archiveCurrentConversation\(\)[\s\S]*?selectionToken===inbox\.selectionSequence/);
+  assert.match(component, /async function blockCurrentConversation\(\)[\s\S]*?selectionToken===inbox\.selectionSequence/);
+  assert.match(component, /Conversation archived, but the inbox list could not be refreshed/);
+});
