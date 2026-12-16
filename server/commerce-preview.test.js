@@ -8,6 +8,7 @@ const productHtml = await readFile(new URL("../product.html", import.meta.url), 
 const productScript = await readFile(new URL("../js/pages/product.js", import.meta.url), "utf8");
 const commerceScript = await readFile(new URL("../js/components/commerce-preview.js", import.meta.url), "utf8");
 const experienceCss = await readFile(new URL("../css/gicomm-experience.css", import.meta.url), "utf8");
+const productCss = await readFile(new URL("../css/product-catalog.css", import.meta.url), "utf8");
 
 test("marketplace product links open the preview dialog while retaining a direct-page fallback", () => {
   assert.match(marketplaceScript, /data-preview-product/);
@@ -69,6 +70,6 @@ test("product detail gallery and controls support keyboard and active feedback",
   assert.match(productScript, /panel\.setAttribute\("aria-hidden",String\(!active\)\)/);
   assert.match(productScript, /tab\.scrollIntoView\(/);
   assert.match(experienceCss, /body\.storefront \.market-product-actions a:hover/);
-  assert.match(await readFile(new URL("../css/product-catalog.css", import.meta.url), "utf8"), /\.product-media-stage\.is-updating/);
-  assert.match(await readFile(new URL("../css/product-catalog.css", import.meta.url), "utf8"), /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+  assert.match(productCss, /\.product-media-stage\.is-updating/);
+  assert.match(productCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
 });
