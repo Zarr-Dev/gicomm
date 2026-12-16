@@ -79,7 +79,15 @@ function completeCategoryTaxonomy(liveCategories) {
   return categories;
 }
 
-const PRODUCT_PAGE_SIZE = 24;
+let PRODUCT_PAGE_SIZE = 24;
+const DEFAULT_STOREFRONT_CONFIG = {
+  layout:{sections:[
+    {id:"home",enabled:true,order:0},{id:"categories",enabled:true,order:1},
+    {id:"catalog",enabled:true,order:2},{id:"creator",enabled:true,order:3},{id:"faq",enabled:true,order:4}
+  ]},
+  ranking:{mode:"balanced",recencyWeight:60,popularityWeight:40,freshnessDays:30},
+  catalog:{productsPerPage:24,showDemoWhenEmpty:true}
+};
 
 const state = {
   user:null,
@@ -93,8 +101,10 @@ const state = {
   feedMode:"all",
   visibleLimit:PRODUCT_PAGE_SIZE,
   query:"",
-  sort:"newest",
+  sort:"recommended",
   view:"grid",
+  storefrontConfig:DEFAULT_STOREFRONT_CONFIG,
+  popularity:new Map(),
   catalogError:false
 };
 const initialGuestWishlist = readGuestWishlist();
@@ -395,6 +405,22 @@ function renderCategories() {
   ).join("");
 }
 
+function recommendationScore(product) {
+  const ranking=state.storefrontConfig?.ranking||DEFAULT_STOREFRONT_CONFIG.ranking;
+  const now=Date.now();
+  const created=new Date(product.created_at||now).getTime();
+  const ageDays=Math.max(0,(now-(Number.isFinite(created)?created:now))/86400000);
+  const recency=Math.max(0,1-ageDays/Math.max(1,Number(ranking.freshnessDays)||30));
+  const maxSaves=Math.max(1,...[...state.popularity.values()].map((value)=>Number(value)||0));
+  const saves=Number(state.popularity.get(product.id)||0);
+  const popularity=Math.min(1,saves/maxSaves);
+  if(ranking.mode==="newest")return recency;
+  if(ranking.mode==="popular")return popularity;
+  const recencyWeight=Number(ranking.recencyWeight)||0;
+  const popularityWeight=Number(ranking.popularityWeight)||0;
+  return (recency*recencyWeight+popularity*popularityWeight)/Math.max(1,recencyWeight+popularityWeight);
+}
+
 function visibleProducts() {
   const query=normalizeSearch(state.query);
   const items=state.products.filter((product)=>{
@@ -405,7 +431,6 @@ function visibleProducts() {
     const haystack=normalizeSearch([
       product.title,product.slug,product.description,product.type_name,product.seller_name,category?.name
     ].join(" "));
-
     return matchesFeed&&(!query||haystack.includes(query))&&
       (state.category==="all"||product.category_id===state.category);
   });
@@ -414,7 +439,52 @@ function visibleProducts() {
   if(state.sort==="price-low") items.sort((a,b)=>Number(a.price)-Number(b.price));
   if(state.sort==="price-high") items.sort((a,b)=>Number(b.price)-Number(a.price));
   if(state.sort==="newest") items.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  if(state.sort==="recommended") items.sort((a,b)=>
+    recommendationScore(b)-recommendationScore(a)||
+    new Date(b.created_at||0)-new Date(a.created_at||0)
+  );
   return items;
+}
+
+function applyStorefrontLayout() {
+  const main=el("mainContent");
+  const sections=state.storefrontConfig?.layout?.sections;
+  if(!main||!Array.isArray(sections))return;
+  const byId=new Map([...main.children].filter((node)=>node.id).map((node)=>[node.id,node]));
+  const config=sections.slice().sort((a,b)=>a.order-b.order);
+  for(const item of config) {
+    const section=byId.get(item.id);
+    if(!section)continue;
+    section.hidden=!item.enabled;
+    main.appendChild(section);
+    document.querySelectorAll('a[href="#'+item.id+'"]').forEach((link)=>{link.hidden=!item.enabled;});
+  }
+  if(!document.querySelector('a[href="#home"]')&&!byId.has("home"))return;
+}
+
+async function loadStorefrontConfiguration() {
+  try {
+    const result=await platform.marketplace.getStorefrontConfig();
+    if(result.error)throw result.error;
+    const incoming=result.data?.controls;
+    if(incoming) {
+      state.storefrontConfig={
+        layout:incoming.layout||DEFAULT_STOREFRONT_CONFIG.layout,
+        ranking:incoming.ranking||DEFAULT_STOREFRONT_CONFIG.ranking,
+        catalog:incoming.catalog||DEFAULT_STOREFRONT_CONFIG.catalog
+      };
+      PRODUCT_PAGE_SIZE=[12,24,36].includes(Number(state.storefrontConfig.catalog.productsPerPage))
+        ?Number(state.storefrontConfig.catalog.productsPerPage):24;
+    }
+    state.popularity=new Map((result.data?.popularity||[]).map((item)=>[item.product_id,Number(item.save_count)||0]));
+  } catch(error) {
+    console.warn("Gicomm storefront configuration could not be loaded; defaults remain active.",error);
+    state.storefrontConfig=DEFAULT_STOREFRONT_CONFIG;
+    state.popularity=new Map();
+    PRODUCT_PAGE_SIZE=24;
+  }
+  applyStorefrontLayout();
+  return state.storefrontConfig;
 }
 
 function renderProducts() {
@@ -563,7 +633,8 @@ async function loadCatalog() {
   const liveCategories=categoryResult.data||[];
   state.categories=completeCategoryTaxonomy(liveCategories);
   const publishedProducts=productResult.data||[];
-  state.products=publishedProducts.length?publishedProducts:buildDemoCatalogProducts();
+  state.products=publishedProducts.length?publishedProducts:
+    state.storefrontConfig?.catalog?.showDemoWhenEmpty!==false?buildDemoCatalogProducts():[];
 
   const productIds=publishedProducts.map((product)=>product.id);
   if(productIds.length) {
@@ -900,9 +971,9 @@ void loadCampaignBanners();
 renderCategories();
 updateViewControls();
 updateFeedTabs();
-initSectionNavigation();
-
 try {
+  await loadStorefrontConfiguration();
+  initSectionNavigation();
   await loadIdentity();
   await loadCatalog();
 } catch(error) {
