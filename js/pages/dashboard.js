@@ -776,8 +776,8 @@ const dashboardPanel=$("#dashboardPanel");
 const tabList=document.querySelector(".dash-tab-list");
 function revealSelectedTab(button) {
   if(!tabList||tabList.scrollWidth<=tabList.clientWidth)return;
-  const left=button.offsetLeft;
-  const target=Math.max(0,left-(tabList.clientWidth-button.offsetWidth)/2);
+  const relativeLeft=button.getBoundingClientRect().left-tabList.getBoundingClientRect().left+tabList.scrollLeft;
+  const target=Math.max(0,relativeLeft-(tabList.clientWidth-button.clientWidth)/2);
   tabList.scrollTo({left:target,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
 }
 
