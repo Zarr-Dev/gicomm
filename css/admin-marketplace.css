@@ -291,3 +291,40 @@ body[data-admin-demo="true"] .admin-platform-controls input,
 body[data-admin-demo="true"] .admin-platform-controls select {
   opacity: .72;
 }
+
+.admin-trend-group { display: grid; gap: 6px; }
+.admin-trend-group-title,
+.admin-trend-axis {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.admin-trend-group-title strong {
+  color: var(--text);
+  font: 700 10px Inter, sans-serif;
+}
+.admin-trend-group-title small,
+.admin-trend-axis {
+  color: var(--market-muted);
+  font: 500 9px/1.4 Inter, sans-serif;
+}
+.admin-trend-spark {
+  display: flex;
+  height: 58px;
+  min-width: 0;
+  align-items: end;
+  gap: 3px;
+  padding: 4px 1px 0;
+  border-bottom: 1px solid var(--gicomm-line);
+}
+.admin-trend-spark span {
+  display: block;
+  min-width: 2px;
+  flex: 1 1 0;
+  height: var(--trend-height);
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, #9b86f3, #644bc9);
+}
+.admin-trend-spark span:hover { opacity: .72; }
