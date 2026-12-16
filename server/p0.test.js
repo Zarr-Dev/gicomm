@@ -100,6 +100,7 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(adminHealth.response.status,200);
   assert.equal(adminHealth.payload.data.status,"healthy");
   assert.ok(adminHealth.payload.data.checks.some((item)=>item.id==="database_connection"&&item.status==="ok"));
+  assert.ok(adminHealth.payload.data.checks.some((item)=>item.id==="database_integrity"&&item.status==="ok"));
   assert.ok(adminHealth.payload.data.checks.some((item)=>item.id==="foreign_keys"&&item.status==="ok"));
   assert.equal(adminHealth.payload.data.summary.failed,0);
   assert.equal(JSON.stringify(adminHealth.payload.data).includes(adminPassword),false);
