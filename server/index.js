@@ -1179,14 +1179,21 @@ function buildAdminSystemHealth() {
   addCheck("schema_tables","Core schema","Database",true,()=>{
     const required=[
       "users","sessions","profiles","products","saved_products","conversations",
-      "conversation_members","messages","seller_applications","campaign_banners",
-      "admin_audit_log","admin_analytics_snapshots",
+      "conversation_members","messages","message_attachments","seller_applications",
+      "campaign_banners","app_meta","admin_audit_log","admin_analytics_snapshots",
     ];
     const placeholders=required.map(()=>"?").join(",");
     const found=new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ("+placeholders+")").all(...required).map((row)=>row.name));
     const missing=required.filter((name)=>!found.has(name));
     if(missing.length) return {status:"fail",detail:"Missing required tables: "+missing.join(", ")+ "."};
     return {detail:required.length+" required tables are present."};
+  });
+
+  addCheck("database_integrity","Database quick integrity check","Database",true,()=>{
+    const result=String(db.pragma("quick_check",{simple:true})||"").toLowerCase();
+    return result==="ok"
+      ?{detail:"SQLite quick_check returned ok."}
+      :{status:"fail",detail:"SQLite quick_check detected an integrity issue."};
   });
 
   addCheck("foreign_keys","Referential integrity enforcement","Database",true,()=>{
