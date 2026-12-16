@@ -9,6 +9,8 @@ initMotion();
 const context = await requireAdmin();
 if (!context) throw new Error("Admin authorization required.");
 const currentUser = context.user;
+const isDemoAdmin = currentUser.app_metadata?.demo_mode === true &&
+  currentUser.app_metadata?.role === "admin";
 const state = { products:[], categories:[], types:[], mappings:[], revisions:[], users:[], banners:[], applications:[], editingProduct:null, editingBanner:null };
 const $ = (id) => document.getElementById(id);
 const esc = (v="") => String(v).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -35,6 +37,27 @@ function notice(message) {
   const node = $("adminNotice");
   node.hidden = !message;
   node.textContent = message;
+}
+
+function enableDemoAdminReadOnlyMode() {
+  if (!isDemoAdmin) return;
+  document.body.dataset.adminDemo = "true";
+  document.querySelectorAll("form button[type='submit']").forEach((button) => {
+    button.disabled = true;
+    button.title = "Read-only demo: changes are not saved.";
+  });
+  document.addEventListener("click", (event) => {
+    const writeAction = event.target.closest([
+      "[data-edit-campaign-banner]", "[data-delete-campaign-banner]",
+      "[data-edit-product]", "[data-product-status]", "[data-category-toggle]",
+      "[data-type-toggle]", "[data-remove-mapping]", "[data-review]",
+      "[data-seller-review]", "[data-demote-seller]",
+    ].join(","));
+    if (!writeAction) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    notify("Read-only demo administrator: this action does not change server data.");
+  }, true);
 }
 
 function setPanel(name) {
@@ -627,9 +650,12 @@ $("adminLogout").addEventListener("click",async()=>{
 });
 
 async function boot(){
+  if (isDemoAdmin) enableDemoAdminReadOnlyMode();
   try{
     await Promise.all([loadProducts(),loadTaxonomy(),loadOverview()]);
-    notice("Gicomm backend is active. Roles, listing ownership, and moderation are enforced by the server. File uploads are not active yet.");
+    notice(isDemoAdmin
+      ? "DEMO ADMIN · Read-only preview. Sample data is stored in this browser only; no server roles, backend records, payments, or production settings can be changed."
+      : "Gicomm backend is active. Roles, listing ownership, and moderation are enforced by the server. File uploads are not active yet.");
   }catch(error){notice("Some Admin data could not be loaded: "+(error.message||"Unknown error"));}
 }
 await boot();
