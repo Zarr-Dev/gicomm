@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - fix/gicomm-auth-ux-and-experience
+      - feat/admin-operations-buyer-dashboard
   pull_request:
     branches:
       - master
