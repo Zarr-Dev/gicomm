@@ -658,3 +658,104 @@ body.dark.product-detail-page .product-review-notice { color: #e1bd7d; border-co
     transition-duration: .01ms !important;
   }
 }
+
+/* Product detail interactions: clear active states, soft media transitions, and keyboard focus. */
+@keyframes product-media-swap {
+  from { opacity: .45; transform: scale(.99) translateY(4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes product-detail-dialog-in {
+  from { opacity: 0; transform: translateY(9px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes product-detail-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.product-media-stage.is-updating > img,
+.product-media-stage.is-updating > video,
+.product-media-stage.is-updating > .product-media-stage-empty {
+  animation: product-media-swap 220ms cubic-bezier(.2,.7,.25,1) both;
+}
+.product-media-thumb,
+.product-gallery-tile,
+.product-save-button,
+.product-buy-button,
+.product-tab-list button,
+.product-lightbox-close {
+  -webkit-tap-highlight-color: transparent;
+}
+.product-media-thumb,
+.product-gallery-tile,
+.product-save-button,
+.product-buy-button {
+  transition: transform 170ms ease, border-color 170ms ease, box-shadow 190ms ease, background-color 170ms ease, color 170ms ease;
+}
+.product-media-thumb:active,
+.product-gallery-tile:active,
+.product-save-button:active,
+.product-buy-button:active { transform: scale(.985); }
+.product-media-thumb:focus-visible,
+.product-gallery-tile:focus-visible,
+.product-save-button:focus-visible,
+.product-buy-button:focus-visible,
+.product-tab-list button:focus-visible,
+.product-lightbox-close:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--product-accent) 40%, transparent);
+  outline-offset: 3px;
+}
+.product-media-thumb[aria-pressed="true"] {
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--product-accent) 12%, transparent), 0 7px 16px rgba(36, 26, 74, .08);
+}
+.product-gallery-tile:hover img { transform: scale(1.025); }
+.product-gallery-tile img { transition: transform 260ms cubic-bezier(.2,.7,.25,1); }
+.product-file-row,
+.product-spec-card,
+.product-review-card {
+  transition: transform 170ms ease, border-color 170ms ease, box-shadow 180ms ease;
+}
+.product-file-row:hover,
+.product-spec-card:hover,
+.product-review-card:hover {
+  border-color: color-mix(in srgb, var(--product-accent) 23%, var(--product-line));
+  box-shadow: 0 8px 20px rgba(42, 31, 83, .055);
+}
+.product-file-row:hover { transform: translateX(2px); }
+.product-save-button.is-saved { animation: product-media-swap 220ms ease both; }
+.product-save-button[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--product-accent) 32%, var(--product-line));
+  background: color-mix(in srgb, var(--product-accent) 7%, var(--product-card));
+  color: var(--product-accent);
+}
+.product-tab-list button { transition: color 180ms ease, transform 160ms ease; }
+.product-tab-list button:active { transform: translateY(1px); }
+.product-tab-list button:focus-visible { border-radius: 5px; }
+.product-lightbox[open] {
+  animation: product-detail-dialog-in 190ms cubic-bezier(.2,.75,.25,1) both;
+}
+.product-lightbox[open]::backdrop {
+  animation: product-detail-backdrop-in 170ms ease-out both;
+}
+.product-lightbox-close { transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease; }
+.product-lightbox-close:hover { transform: rotate(90deg); background: rgba(255,255,255,.16); }
+@media (prefers-reduced-motion: reduce) {
+  .product-media-stage.is-updating > img,
+  .product-media-stage.is-updating > video,
+  .product-media-stage.is-updating > .product-media-stage-empty,
+  .product-save-button.is-saved,
+  .product-lightbox[open],
+  .product-lightbox[open]::backdrop {
+    animation: none !important;
+  }
+  .product-media-thumb:active,
+  .product-gallery-tile:active,
+  .product-save-button:active,
+  .product-buy-button:active,
+  .product-file-row:hover,
+  .product-lightbox-close:hover,
+  .product-tab-list button:active {
+    transform: none !important;
+  }
+  .product-gallery-tile:hover img { transform: none !important; }
+}
