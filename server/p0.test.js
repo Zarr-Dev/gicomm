@@ -54,6 +54,7 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
       GOOGLE_CLIENT_ID: "",
       GICOMM_ADMIN_EMAIL: adminEmail,
       GICOMM_ADMIN_PASSWORD: adminPassword,
+      GICOMM_SELLER_ONBOARDING_ENABLED: "true",
     },
     stdio: "ignore",
   });
@@ -93,6 +94,15 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(adminLogin.response.status, 200);
   assert.equal(adminLogin.payload.data.user.app_metadata.role, "admin");
   const adminCookie = adminLogin.cookie;
+  const adminHealth=await jsonRequest("/api/functions/gicomm-admin",{
+    method:"POST",cookie:adminCookie,body:{action:"get_system_health"},
+  });
+  assert.equal(adminHealth.response.status,200);
+  assert.equal(adminHealth.payload.data.status,"healthy");
+  assert.ok(adminHealth.payload.data.checks.some((item)=>item.id==="database_connection"&&item.status==="ok"));
+  assert.ok(adminHealth.payload.data.checks.some((item)=>item.id==="foreign_keys"&&item.status==="ok"));
+  assert.equal(adminHealth.payload.data.summary.failed,0);
+  assert.equal(JSON.stringify(adminHealth.payload.data).includes(adminPassword),false);
   assert.ok(adminCookie);
   const removedSharedDemo = await jsonRequest("/api/auth/login", {
     method: "POST",
@@ -104,6 +114,7 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(marketplaceSettings.response.status,200);
   assert.equal(marketplaceSettings.payload.data.buyer_registration_enabled,true);
   assert.equal(marketplaceSettings.payload.data.seller_applications_enabled,true);
+  assert.equal(marketplaceSettings.payload.data.seller_onboarding_ready,true);
   assert.equal(marketplaceSettings.payload.data.currency,"IDR");
   assert.equal(marketplaceSettings.payload.data.payments_enabled,false);
   assert.match(marketplaceSettings.payload.data.terms_text,/DRAFT/);
@@ -231,6 +242,10 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(buyerRegister.response.status, 201);
   assert.equal(buyerRegister.payload.data.user.app_metadata.role, "buyer");
   const buyerCookie = buyerRegister.cookie;
+  const buyerHealth=await jsonRequest("/api/functions/gicomm-admin",{
+    method:"POST",cookie:buyerCookie,body:{action:"get_system_health"},
+  });
+  assert.equal(buyerHealth.response.status,403);
   const buyerOnboarding=await jsonRequest("/api/profile/"+buyerRegister.payload.data.user.id,{cookie:buyerCookie});
   assert.equal(buyerOnboarding.response.status,200);
   assert.deepEqual(buyerOnboarding.payload.data.favorite_categories,["applications","design-assets"]);
