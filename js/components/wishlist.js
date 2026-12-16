@@ -23,7 +23,7 @@ function normalizeSnapshot(snapshot) {
     category_slug: text(snapshot.category_slug, 120),
     product_type_id: text(snapshot.product_type_id, 80),
     product_type_name: text(snapshot.product_type_name, 120),
-    is_demo: snapshot.is_demo === true,
+    ...(snapshot.is_demo === true ? { is_demo: true } : {}),
   };
 }
 
