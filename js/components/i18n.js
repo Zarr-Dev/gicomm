@@ -657,7 +657,7 @@ const productUiMessages = [
   "Saved on this device for 30 days. Sign in to keep it in your account.",
   "Removed from this device's wishlist.",
   "Demo checkout only. This sample listing does not create a real purchase or deliver a file.",
-  "Preview only. Real payments, order creation, and file delivery are not active yet."
+  "Preview only. Real payments, order creation, and file delivery are not active yet.",
   "Discover apps, games, e-books, and creative digital work from independent creators.",
   "Discover. Create. Grow.",
   "Saved products",
