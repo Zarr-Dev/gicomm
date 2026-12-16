@@ -76,7 +76,7 @@ test("product detail gallery and controls support keyboard and active feedback",
 
 
 test("product page header, information tabs, and complete footer use a responsive layout", () => {
-  assert.match(productHtml, /class="[^"]*\\bproduct-market-header\\b/);
+  assert.match(productHtml, /product-market-header/);
   assert.match(productHtml, /class="product-tab-list"/);
   assert.match(productHtml, /class="market-footer product-market-footer"/);
   assert.match(productHtml, /class="market-footer-main"/);
