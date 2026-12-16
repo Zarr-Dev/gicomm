@@ -251,6 +251,14 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(buyerProfileLogin.payload.data.user.email, "buyer-test@example.test");
   const buyerLoginCookie = buyerProfileLogin.cookie;
 
+  const buyerCannotReadAdminAnalytics=await jsonRequest("/api/functions/gicomm-admin",{
+    method:"POST",cookie:buyerLoginCookie,body:{action:"get_admin_analytics",range_days:7},
+  });
+  assert.equal(buyerCannotReadAdminAnalytics.response.status,403);
+  const buyerCannotChangePlatformControls=await jsonRequest("/api/functions/gicomm-admin",{
+    method:"POST",cookie:buyerLoginCookie,body:{action:"update_platform_controls",controls:{}},
+  });
+  assert.equal(buyerCannotChangePlatformControls.response.status,403);
 
   const buyerProfileUpdate = await jsonRequest("/api/profile/" + buyerProfileLogin.payload.data.user.id, {
     method: "PATCH",
