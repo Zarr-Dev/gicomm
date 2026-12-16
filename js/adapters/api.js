@@ -129,6 +129,10 @@ class ApiQuery {
       head: Boolean(this.options.head),
       count: this.options.count || null,
     };
+    const demoUser = getDemoUser().user;
+    if (isDemoUser(demoUser) && demoUser.app_metadata?.role === "admin") {
+      return queryDemoData({ table: this.table, ...queryBody });
+    }
     const { payload, error } = await request("/data/" + encodeURIComponent(this.table), {
       method: "POST",
       body: JSON.stringify(queryBody),
@@ -272,6 +276,10 @@ const storage = {
 
 const campaignBanners = {
   async upload(id,file) {
+    const demoUser = getDemoUser().user;
+    if (isDemoUser(demoUser) && demoUser.app_metadata?.role === "admin") {
+      return { data: null, error: new Error("Demo administrator is read-only. Banner uploads are disabled in this browser preview.") };
+    }
     try {
       const response = await fetch(API_ROOT + "/admin/campaign-banners/" + encodeURIComponent(id) + "/image", {
         method: "POST",
@@ -291,6 +299,25 @@ const campaignBanners = {
 const functions = {
   async invoke(name, { body = {} } = {}) {
     if (name !== "gicomm-admin") return { data: null, error: new Error("Layanan fungsi tidak dikenal.") };
+    const demoUser = getDemoUser().user;
+    if (isDemoUser(demoUser) && demoUser.app_metadata?.role === "admin") {
+      if (body.action === "get_marketplace_settings") {
+        return { data: demoMarketplaceSettings(), error: null };
+      }
+      if (body.action === "list_users") {
+        const result = queryDemoData({ table: "demo_users" });
+        return result.error
+          ? { data: null, error: result.error }
+          : { data: { users: result.data || [] }, error: null };
+      }
+      if (body.action === "list_seller_applications") {
+        return { data: { applications: [] }, error: null };
+      }
+      return {
+        data: null,
+        error: new Error("Demo administrator is read-only. This action cannot change backend or production data."),
+      };
+    }
     const { payload, error } = await request("/functions/gicomm-admin", {
       method: "POST",
       body: JSON.stringify(body),
