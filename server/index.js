@@ -4,7 +4,7 @@ import { extname, resolve, sep } from "node:path";
 import { isIP } from "node:net";
 import { createHash, randomBytes, randomUUID, timingSafeEqual, createPublicKey, verify as cryptoVerify } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { db, hashPassword, verifyPassword, bootstrapAdminFromEnvironment, publicUser, auditAdminAction } from "./db.js";
+import { db, hashPassword, verifyPassword, bootstrapAdminFromEnvironment, publicUser, auditAdminAction, defaultPlatformControls } from "./db.js";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const PORT = Number(process.env.PORT || 3000);
@@ -1023,8 +1023,167 @@ async function authRoute(req,res,url,user){
   return false;
 }
 
+function getPlatformControls() {
+  const stored=db.prepare("SELECT value FROM app_meta WHERE key='platform_controls_json'").get()?.value;
+  if(!stored) return structuredClone(defaultPlatformControls);
+  try { return normalizePlatformControls(JSON.parse(stored)); }
+  catch { return structuredClone(defaultPlatformControls); }
+}
+
+function normalizePlatformControls(input) {
+  if(!input||typeof input!=="object"||Array.isArray(input)) throw new HttpError(400,"Platform controls must be an object.","INVALID_PLATFORM_CONTROLS");
+  const allowedSections=["home","categories","catalog","creator","faq"];
+  const supplied=input.layout?.sections;
+  if(!Array.isArray(supplied)||supplied.length!==allowedSections.length) {
+    throw new HttpError(400,"Exactly five configurable storefront sections are required.","INVALID_PLATFORM_LAYOUT");
+  }
+  const seen=new Set(),orders=new Set();
+  const sections=supplied.map((item)=>{
+    const id=String(item?.id||"");
+    const order=Number(item?.order);
+    if(!allowedSections.includes(id)||seen.has(id)||!Number.isInteger(order)||order<0||order>4||orders.has(order)||typeof item.enabled!=="boolean") {
+      throw new HttpError(400,"Storefront section configuration is invalid.","INVALID_PLATFORM_LAYOUT");
+    }
+    seen.add(id);orders.add(order);
+    return {id,enabled:item.enabled,order};
+  }).sort((a,b)=>a.order-b.order);
+  if(allowedSections.some((id)=>!seen.has(id))) throw new HttpError(400,"A required storefront section is missing.","INVALID_PLATFORM_LAYOUT");
+
+  const ranking=input.ranking||{};
+  const mode=String(ranking.mode||"");
+  const recencyWeight=Number(ranking.recencyWeight);
+  const popularityWeight=Number(ranking.popularityWeight);
+  const freshnessDays=Number(ranking.freshnessDays);
+  if(!["balanced","newest","popular"].includes(mode)||
+    !Number.isInteger(recencyWeight)||!Number.isInteger(popularityWeight)||
+    recencyWeight<0||popularityWeight<0||recencyWeight+popularityWeight!==100||
+    !Number.isInteger(freshnessDays)||freshnessDays<1||freshnessDays>365) {
+    throw new HttpError(400,"Ranking configuration is invalid. Weights must total 100 and freshness must be 1–365 days.","INVALID_PLATFORM_RANKING");
+  }
+
+  const catalog=input.catalog||{};
+  const productsPerPage=Number(catalog.productsPerPage);
+  if(![12,24,36].includes(productsPerPage)||typeof catalog.showDemoWhenEmpty!=="boolean") {
+    throw new HttpError(400,"Catalog configuration is invalid.","INVALID_PLATFORM_CATALOG");
+  }
+  return {
+    layout:{sections},
+    ranking:{mode,recencyWeight,popularityWeight,freshnessDays},
+    catalog:{productsPerPage,showDemoWhenEmpty:catalog.showDemoWhenEmpty},
+  };
+}
+
+function count(sql,params=[]) {
+  return Number(db.prepare(sql).get(...params)?.count||0);
+}
+
+function buildAdminAnalytics(rangeDays=30) {
+  const days=Number(rangeDays);
+  if(![7,30,90].includes(days)) throw new HttpError(400,"Analytics range must be 7, 30, or 90 days.","INVALID_ANALYTICS_RANGE");
+  const cutoff=new Date(Date.now()-days*86400_000).toISOString();
+  const since24h=new Date(Date.now()-86400_000).toISOString();
+  const users={
+    total:count("SELECT COUNT(*) AS count FROM users"),
+    newInRange:count("SELECT COUNT(*) AS count FROM users WHERE created_at>=?",[cutoff]),
+    active24h:count("SELECT COUNT(*) AS count FROM users WHERE last_sign_in_at>=?",[since24h]),
+    buyers:count("SELECT COUNT(*) AS count FROM users WHERE role='buyer'"),
+    sellers:count("SELECT COUNT(*) AS count FROM users WHERE role='seller'"),
+    admins:count("SELECT COUNT(*) AS count FROM users WHERE role='admin'"),
+  };
+  const products={
+    total:count("SELECT COUNT(*) AS count FROM products"),
+    published:count("SELECT COUNT(*) AS count FROM products WHERE status='published'"),
+    draft:count("SELECT COUNT(*) AS count FROM products WHERE status='draft'"),
+    pendingReview:count("SELECT COUNT(*) AS count FROM products WHERE status='pending_review'"),
+    archived:count("SELECT COUNT(*) AS count FROM products WHERE status='archived'"),
+    newInRange:count("SELECT COUNT(*) AS count FROM products WHERE created_at>=?",[cutoff]),
+  };
+  const wishlist={
+    totalSaves:count("SELECT COUNT(*) AS count FROM saved_products"),
+    newInRange:count("SELECT COUNT(*) AS count FROM saved_products WHERE created_at>=?",[cutoff]),
+    productsSaved:count("SELECT COUNT(DISTINCT product_id) AS count FROM saved_products"),
+  };
+  const messaging={
+    conversations:count("SELECT COUNT(*) AS count FROM conversations"),
+    newConversations:count("SELECT COUNT(*) AS count FROM conversations WHERE created_at>=?",[cutoff]),
+    messages:count("SELECT COUNT(*) AS count FROM messages"),
+    messagesInRange:count("SELECT COUNT(*) AS count FROM messages WHERE created_at>=?",[cutoff]),
+    activeConversations7d:count("SELECT COUNT(*) AS count FROM conversations WHERE updated_at>=?",[since24h]),
+    attachments:count("SELECT COUNT(*) AS count FROM message_attachments"),
+  };
+  const applications={
+    pending:count("SELECT COUNT(*) AS count FROM seller_applications WHERE status='pending'"),
+    approved:count("SELECT COUNT(*) AS count FROM seller_applications WHERE status='approved'"),
+    rejected:count("SELECT COUNT(*) AS count FROM seller_applications WHERE status='rejected'"),
+    newInRange:count("SELECT COUNT(*) AS count FROM seller_applications WHERE created_at>=?",[cutoff]),
+  };
+  const moderation={
+    pendingProductRevisions:count("SELECT COUNT(*) AS count FROM product_revisions WHERE status='pending_review'"),
+    publishedReviews:count("SELECT COUNT(*) AS count FROM product_reviews WHERE status='published'"),
+    activeCampaignBanners:count("SELECT COUNT(*) AS count FROM campaign_banners WHERE is_active=1"),
+  };
+  const trendDays=Math.min(days,30);
+  const labels=[];
+  for(let offset=trendDays-1;offset>=0;offset--){
+    const date=new Date(Date.now()-offset*86400_000);
+    labels.push(date.toISOString().slice(0,10));
+  }
+  const buildDaily=(table,column) => {
+    const rows=db.prepare("SELECT date("+column+") AS day,COUNT(*) AS count FROM "+table+" WHERE "+column+">=? GROUP BY date("+column+")").all(cutoff);
+    const map=new Map(rows.map((row)=>[row.day,Number(row.count)]));
+    return labels.map((day)=>({date:day,count:map.get(day)||0}));
+  };
+  const trends={
+    users:buildDaily("users","created_at"),
+    products:buildDaily("products","created_at"),
+    saves:buildDaily("saved_products","created_at"),
+    messages:buildDaily("messages","created_at"),
+  };
+  return {
+    rangeDays:days,
+    generatedAt:now(),
+    users,products,wishlist,messaging,applications,moderation,trends,
+    commerce:{paymentsEnabled:false,revenueAvailable:false,ordersAvailable:false},
+  };
+}
+
 function adminFunction(res,user,body){
   requireRole(user,["admin"]);
+  if(body.action==="get_platform_controls") {
+    return send(res,200,{data:getPlatformControls()});
+  }
+  if(body.action==="update_platform_controls") {
+    if(Object.keys(body).some((key)=>!["action","controls"].includes(key))) throw new HttpError(400,"Unsupported platform control field.");
+    const controls=normalizePlatformControls(body.controls);
+    const value=JSON.stringify(controls);
+    db.prepare("INSERT INTO app_meta (key,value) VALUES ('platform_controls_json',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(value);
+    auditAdminAction(user.id,"platform.controls_updated","platform","controls",{layout:controls.layout,ranking:controls.ranking,catalog:controls.catalog});
+    return send(res,200,{data:controls});
+  }
+  if(body.action==="get_admin_analytics") {
+    return send(res,200,{data:buildAdminAnalytics(body.range_days??30)});
+  }
+  if(body.action==="save_analytics_snapshot") {
+    const label=String(body.label||"").trim();
+    const rangeDays=Number(body.range_days??30);
+    if(label.length<1||label.length>80) throw new HttpError(400,"Snapshot label must be 1–80 characters.");
+    const snapshot=buildAdminAnalytics(rangeDays);
+    const id=randomUUID(),created=now();
+    db.prepare("INSERT INTO admin_analytics_snapshots (id,created_by,label,range_days,snapshot_json,created_at) VALUES (?,?,?,?,?,?)")
+      .run(id,user.id,label,rangeDays,JSON.stringify(snapshot),created);
+    auditAdminAction(user.id,"analytics.snapshot_saved","analytics_snapshot",id,{label,range_days:rangeDays});
+    return send(res,201,{data:{id,label,range_days:rangeDays,snapshot,created_at:created}});
+  }
+  if(body.action==="list_analytics_snapshots") {
+    const snapshots=db.prepare("SELECT id,created_by,label,range_days,snapshot_json,created_at FROM admin_analytics_snapshots ORDER BY created_at DESC LIMIT 50")
+      .all().map((row)=>({id:row.id,created_by:row.created_by,label:row.label,range_days:row.range_days,created_at:row.created_at,snapshot:JSON.parse(row.snapshot_json)}));
+    return send(res,200,{data:{snapshots}});
+  }
+  if(body.action==="list_admin_audit") {
+    const rows=db.prepare("SELECT a.id,a.actor_id,u.email AS actor_email,a.action,a.target_type,a.target_id,a.detail_json,a.created_at FROM admin_audit_log a JOIN users u ON u.id=a.actor_id ORDER BY a.created_at DESC LIMIT 100")
+      .all().map((row)=>({...row,detail:JSON.parse(row.detail_json)}));
+    return send(res,200,{data:{entries:rows}});
+  }
   if(body.action==="get_marketplace_settings") {
     return send(res,200,{data:getMarketplaceSettings()});
   }
