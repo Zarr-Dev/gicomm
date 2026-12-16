@@ -14,7 +14,7 @@
     rel="stylesheet">
   <link href="css/style.css" rel="stylesheet">
   <link href="css/admin-campaign-banners.css" rel="stylesheet">
-  <link href="css/admin-marketplace.css?v=1" rel="stylesheet">
+  <link href="css/admin-marketplace.css?v=2" rel="stylesheet">
   <link href="css/brand-system.css" rel="stylesheet">
   <link href="css/gicomm-experience.css?v=1" rel="stylesheet">
 </head>
@@ -39,6 +39,10 @@
       <button class="admin-nav-item" data-panel="applications"><span>↗</span> Seller applications</button>
       <button class="admin-nav-item" data-panel="settings"><span>⚙</span> Marketplace settings</button>
       <button class="admin-nav-item" data-panel="users"><span>◎</span> Users & roles</button>
+      <div class="admin-side-label">INTELLIGENCE</div>
+      <button class="admin-nav-item" data-panel="analytics"><span>⌁</span> Growth analytics</button>
+      <button class="admin-nav-item" data-panel="layout"><span>▧</span> Storefront & ranking</button>
+      <button class="admin-nav-item" data-panel="audit"><span>≡</span> Admin activity</button>
       <div class="admin-sidebar-bottom"><a href="index.html">← Back to marketplace</a><small>Gicomm Admin ·
           Marketplace operations</small></div>
     </aside>
@@ -387,11 +391,125 @@
           <p id="marketplaceSettingsMessage" class="admin-settings-message" role="status" aria-live="polite"></p>
           <div class="admin-form-actions"><button class="admin-primary" id="saveMarketplaceSettings" type="submit">Save marketplace settings</button></div>
         </form>
+      <section class="admin-panel" id="panel-analytics">
+        <div class="admin-section-toolbar">
+          <div>
+            <h2>Growth analytics</h2>
+            <p>Monitor verified platform activity, then save a fixed snapshot for later comparison.</p>
+          </div>
+          <div class="admin-analytics-toolbar">
+            <label>Period
+              <select id="analyticsRange">
+                <option value="7">Last 7 days</option>
+                <option value="30" selected>Last 30 days</option>
+                <option value="90">Last 90 days</option>
+              </select>
+            </label>
+            <button class="admin-secondary" id="refreshAnalytics" type="button">Refresh now</button>
+          </div>
+        </div>
+        <div class="admin-analytics-status" id="analyticsStatus" role="status" aria-live="polite">
+          <span class="admin-live-dot"></span><span id="analyticsFreshness">Waiting for analytics…</span>
+        </div>
+        <div class="admin-analytics-grid" id="analyticsMetrics">
+          <article class="admin-analytics-card"><small>Registered users</small><strong id="analyticsUsers">—</strong><span id="analyticsUsersMeta">Loading</span></article>
+          <article class="admin-analytics-card"><small>Published products</small><strong id="analyticsPublished">—</strong><span id="analyticsProductsMeta">Loading</span></article>
+          <article class="admin-analytics-card"><small>Wishlist saves</small><strong id="analyticsSaves">—</strong><span id="analyticsSavesMeta">Loading</span></article>
+          <article class="admin-analytics-card"><small>Messages</small><strong id="analyticsMessages">—</strong><span id="analyticsMessagesMeta">Loading</span></article>
+          <article class="admin-analytics-card"><small>Active conversations</small><strong id="analyticsConversations">—</strong><span>Updated from message activity</span></article>
+          <article class="admin-analytics-card"><small>Pending review</small><strong id="analyticsPending">—</strong><span id="analyticsPendingMeta">Products & revisions</span></article>
+          <article class="admin-analytics-card"><small>Seller applications</small><strong id="analyticsApplications">—</strong><span id="analyticsApplicationsMeta">Pending</span></article>
+          <article class="admin-analytics-card"><small>Active users · 24h</small><strong id="analyticsActiveUsers">—</strong><span>Based on recent sign-in</span></article>
+        </div>
+        <div class="admin-analytics-charts">
+          <article class="admin-card admin-analytics-chart">
+            <div class="admin-card-heading"><div><span class="market-kicker">ACTIVITY TREND</span><h2>Daily growth</h2></div></div>
+            <div id="analyticsTrend" class="admin-trend-list"><p>Trend data will appear here.</p></div>
+            <p class="admin-analytics-note">Daily user registrations, product listings, saves, and messages. Refreshes approximately every 30 seconds while this panel is open.</p>
+          </article>
+          <article class="admin-card admin-analytics-chart">
+            <div class="admin-card-heading"><div><span class="market-kicker">ECONOMICS</span><h2>Commercial readiness</h2></div></div>
+            <div class="admin-analytics-readiness">
+              <div><span>Payments</span><strong id="analyticsPayments">Not enabled</strong></div>
+              <div><span>Orders</span><strong id="analyticsOrders">Not available</strong></div>
+              <div><span>Revenue</span><strong id="analyticsRevenue">Not available</strong></div>
+            </div>
+            <p class="admin-analytics-note">Gicomm does not currently record completed payments or orders. Revenue is intentionally not estimated from wishlist or message activity.</p>
+          </article>
+        </div>
+        <div class="admin-card admin-snapshot-card">
+          <div class="admin-card-heading">
+            <div><span class="market-kicker">FIXED RECORD</span><h2>Save an analytics snapshot</h2><p>A saved snapshot keeps the metrics as they were at capture time.</p></div>
+          </div>
+          <form id="analyticsSnapshotForm" class="admin-snapshot-form">
+            <label>Snapshot name<input id="analyticsSnapshotLabel" required minlength="1" maxlength="80" placeholder="Example: December growth review"></label>
+            <button class="admin-primary" id="saveAnalyticsSnapshot" type="submit">Save snapshot</button>
+          </form>
+          <p id="analyticsSnapshotStatus" class="admin-settings-message" role="status" aria-live="polite"></p>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Snapshot</th><th>Period</th><th>Captured</th><th>Owner</th><th>Action</th></tr></thead>
+              <tbody id="analyticsSnapshotRows"><tr><td colspan="5">No saved snapshots loaded yet.</td></tr></tbody>
+            </table>
+          </div>
+          <pre id="analyticsSnapshotDetail" class="admin-snapshot-detail" hidden></pre>
+        </div>
+      </section>
+
+      <section class="admin-panel" id="panel-layout">
+        <div class="admin-section-toolbar">
+          <div>
+            <h2>Storefront & ranking controls</h2>
+            <p>Configure the actual marketplace section order, visibility, catalog density, and recommendation weighting.</p>
+          </div>
+        </div>
+        <form id="platformControlsForm" class="admin-platform-controls">
+          <article class="admin-card">
+            <div class="admin-card-heading"><div><span class="market-kicker">STOREFRONT COMPOSITION</span><h2>Section layout</h2><p>Header and footer stay fixed for navigation and accessibility.</p></div></div>
+            <div class="admin-layout-controls">
+              <div class="admin-layout-control-head"><span>Section</span><span>Visible</span><span>Order</span></div>
+              <div class="admin-layout-control"><strong>Campaign banner</strong><label class="admin-setting-toggle"><input id="layoutHomeEnabled" type="checkbox" checked><span>Show</span></label><label><span class="sr-only">Campaign banner order</span><select id="layoutHomeOrder"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option></select></label></div>
+              <div class="admin-layout-control"><strong>Categories</strong><label class="admin-setting-toggle"><input id="layoutCategoriesEnabled" type="checkbox" checked><span>Show</span></label><label><span class="sr-only">Categories order</span><select id="layoutCategoriesOrder"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option></select></label></div>
+              <div class="admin-layout-control"><strong>Product catalog</strong><label class="admin-setting-toggle"><input id="layoutCatalogEnabled" type="checkbox" checked><span>Show</span></label><label><span class="sr-only">Product catalog order</span><select id="layoutCatalogOrder"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option></select></label></div>
+              <div class="admin-layout-control"><strong>Creator introduction</strong><label class="admin-setting-toggle"><input id="layoutCreatorEnabled" type="checkbox" checked><span>Show</span></label><label><span class="sr-only">Creator section order</span><select id="layoutCreatorOrder"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option></select></label></div>
+              <div class="admin-layout-control"><strong>FAQ</strong><label class="admin-setting-toggle"><input id="layoutFaqEnabled" type="checkbox" checked><span>Show</span></label><label><span class="sr-only">FAQ order</span><select id="layoutFaqOrder"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option></select></label></div>
+            </div>
+          </article>
+          <article class="admin-card">
+            <div class="admin-card-heading"><div><span class="market-kicker">RECOMMENDATION LOGIC</span><h2>Product ranking</h2><p>Weights are applied to recency and aggregate saves, not private buyer data.</p></div></div>
+            <div class="admin-form-grid">
+              <label>Ranking strategy<select id="rankingMode"><option value="balanced">Balanced recommendations</option><option value="newest">Newest first</option><option value="popular">Most saved first</option></select></label>
+              <label>Freshness window · days<input id="rankingFreshnessDays" type="number" min="1" max="365" value="30"></label>
+              <label>Recency weight · %<input id="rankingRecencyWeight" type="number" min="0" max="100" value="60"></label>
+              <label>Popularity weight · %<input id="rankingPopularityWeight" type="number" min="0" max="100" value="40"></label>
+              <label>Products per page<select id="catalogProductsPerPage"><option value="12">12 products</option><option value="24">24 products</option><option value="36">36 products</option></select></label>
+              <label class="admin-setting-toggle"><input id="catalogShowDemoWhenEmpty" type="checkbox" checked><span>Show demo listings when no published products are available</span></label>
+            </div>
+            <div class="admin-algorithm-note"><strong>Balanced score</strong><code>score = recency × recencyWeight + save popularity × popularityWeight</code><span>Newness is measured against the freshness window. Popularity uses aggregate wishlist saves for published products. The algorithm does not infer purchases or sales.</span></div>
+          </article>
+          <div class="admin-form-actions"><button class="admin-primary" id="savePlatformControls" type="submit">Save storefront & algorithm settings</button><span id="platformControlsStatus" class="admin-settings-message" role="status" aria-live="polite"></span></div>
+        </form>
+      </section>
+
+      <section class="admin-panel" id="panel-audit">
+        <div class="admin-section-toolbar">
+          <div><h2>Administrator activity</h2><p>Recent server-recorded administrative operations.</p></div>
+          <button class="admin-secondary" id="refreshAdminAudit" type="button">Refresh</button>
+        </div>
+        <div class="admin-card">
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Time</th><th>Administrator</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead>
+              <tbody id="adminAuditRows"><tr><td colspan="5">Loading audit activity…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
       </section>
     </main>
   </div>
   <div class="admin-toast" id="adminToast" role="status" aria-live="polite"></div>
-  <script type="module" src="js/pages/admin.js?v=2"></script>
+  <script type="module" src="js/pages/admin.js?v=3"></script>
 </body>
 
 </html>

@@ -17,7 +17,7 @@
   <link href="css/style.css" rel="stylesheet">
   <link href="css/storefront-refinement.css?v=2" rel="stylesheet">
   <link href="css/brand-system.css" rel="stylesheet">
-  <link href="css/gicomm-experience.css?v=5" rel="stylesheet">
+  <link href="css/gicomm-experience.css?v=6" rel="stylesheet">
 </head>
 
 <body class="storefront">
@@ -124,6 +124,7 @@
         <div class="catalog-toolbar">
           <label class="catalog-sort-label" for="sort">Sort</label>
           <select id="sort" aria-label="Sort products">
+            <option value="recommended" selected>Recommended</option>
             <option value="newest">Newest</option>
             <option value="title">Name A–Z</option>
             <option value="price-low">Lowest price</option>
@@ -305,7 +306,7 @@
     </div>
   </dialog>
   <div class="market-toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="js/pages/marketplace.js?v=4"></script>
+  <script type="module" src="js/pages/marketplace.js?v=6"></script>
 </body>
 
 </html>

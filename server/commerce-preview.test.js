@@ -8,12 +8,13 @@ const productHtml = await readFile(new URL("../product.html", import.meta.url), 
 const productScript = await readFile(new URL("../js/pages/product.js", import.meta.url), "utf8");
 const commerceScript = await readFile(new URL("../js/components/commerce-preview.js", import.meta.url), "utf8");
 const experienceCss = await readFile(new URL("../css/gicomm-experience.css", import.meta.url), "utf8");
+const productCss = await readFile(new URL("../css/product-catalog.css", import.meta.url), "utf8");
 
 test("marketplace product links open the preview dialog while retaining a direct-page fallback", () => {
   assert.match(marketplaceScript, /data-preview-product/);
   assert.match(marketplaceScript, /commercePreview\.openProductPreview/);
   assert.match(marketplaceScript, /const href="product\.html\?id="/);
-  assert.match(commerceScript, /Open full product page/);
+  assert.match(commerceScript, /View full details/);
 });
 
 test("checkout preview has product, checkout, and completion stages", () => {
@@ -33,9 +34,10 @@ test("checkout preview clearly avoids creating real orders or processing payment
 });
 
 test("product detail page enters the same checkout preview without disabling its CTA", () => {
-  assert.match(productHtml, /id="productBuyNow"[^>]*>Continue to checkout/);
+  assert.match(productHtml, /id="productBuyNow"/);
+  assert.match(productHtml, />Continue to checkout <span aria-hidden="true">→<\/span><\/button>/);
   assert.doesNotMatch(productHtml, /id="productBuyNow"[^>]*disabled/);
-  assert.match(productScript, /commercePreview\.openProductPreview\(state\.product, \{ startAtCheckout: true \}\)/);
+  assert.match(productScript, /commercePreview\.openProductPreview\(\{[\s\S]*?category_name:state\.product\.category_name,[\s\S]*?\},\{startAtCheckout:true\}\)/);
 });
 
 test("marketplace content frame is centered independently of header and footer", () => {
@@ -49,4 +51,53 @@ test("marketplace content frame is centered independently of header and footer",
 test("checkout preview has reduced-motion support and responsive layouts", () => {
   assert.match(experienceCss, /\.commerce-product-layout,\s*\.commerce-checkout-layout\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\)/);
   assert.match(experienceCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*\.commerce-preview-dialog\s*\*/);
+});
+
+test("product preview dialog animates stage changes and closes accessibly", () => {
+  assert.match(commerceScript, /stage\.setAttribute\("aria-live",\s*"polite"\)/);
+  assert.match(commerceScript, /function setStageContent\(/);
+  assert.match(commerceScript, /function closeDialog\(/);
+  assert.match(commerceScript, /addEventListener\("cancel"/);
+  assert.match(commerceScript, /prefers-reduced-motion:\s*reduce/);
+  assert.match(experienceCss, /\.commerce-preview-dialog\[open\][\s\S]*animation:\s*commerce-dialog-enter/);
+  assert.match(experienceCss, /\.commerce-preview-dialog\.is-closing[\s\S]*animation:\s*commerce-dialog-exit/);
+  assert.match(experienceCss, /\.commerce-preview-stage\.is-entering\s*>\s*:first-child/);
+});
+
+test("product detail gallery and controls support keyboard and active feedback", () => {
+  assert.match(productScript, /productMediaThumbs"\)\.addEventListener\("keydown"/);
+  assert.match(productScript, /button\.classList\.toggle\("is-saved",state\.saved\)/);
+  assert.match(productScript, /panel\.setAttribute\("aria-hidden",String\(!active\)\)/);
+  assert.match(productScript, /tab\.scrollIntoView\(/);
+  assert.match(experienceCss, /body\.storefront \.market-product-actions a:hover/);
+  assert.match(productCss, /\.product-media-stage\.is-updating/);
+  assert.match(productCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+});
+
+
+test("product page header, information tabs, and complete footer use a responsive layout", () => {
+  assert.match(productHtml, /product-market-header/);
+  assert.match(productHtml, /class="product-tab-list"/);
+  assert.match(productHtml, /class="market-footer product-market-footer"/);
+  assert.match(productHtml, /class="market-footer-main"/);
+  assert.match(productHtml, /class="market-footer-bottom"/);
+  assert.match(productHtml, /data-product-footer-tab="gallery"/);
+  assert.match(productScript, /product-market-footer"\)\?\.addEventListener\("click"/);
+  assert.match(productScript, /updateTab\(tab\)/);
+  assert.match(productCss, /box-sizing:\s*border-box/);
+  assert.match(productCss, /@media\s*\(max-width:\s*760px\)/);
+  assert.match(productCss, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(productCss, /@media\s*\(orientation:\s*landscape\)\s*and\s*\(max-height:\s*560px\)/);
+  assert.match(productCss, /env\(safe-area-inset-bottom\)/);
+  assert.match(productCss, /\.product-full-description \{[\s\S]*?font-size:\s*14px/);
+  assert.match(productCss, /body\.product-detail-page \.market-footer-main/);
+});
+
+test("product route keeps the marketplace theme and assets consistent", () => {
+  assert.match(productHtml, /gicomm-butterfly\.png/);
+  assert.match(productHtml, /css\/gicomm-experience\.css\?v=7/);
+  assert.match(productHtml, /css\/product-catalog\.css\?v=2/);
+  assert.match(productHtml, /product\.js\?v=5/);
+  assert.match(productCss, /body\.dark\.product-detail-page/);
+  assert.match(productCss, /\.product-tab-list button\[aria-selected="true"\]/);
 });

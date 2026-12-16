@@ -2,6 +2,7 @@ const STORAGE_KEY = "gicomm.guest-wishlist.v1";
 export const GUEST_WISHLIST_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 const productIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const demoProductIdPattern = /^demo-[a-z0-9]+(?:-[a-z0-9]+)*$/i;
 
 function normalizeSnapshot(snapshot) {
   if (!snapshot || typeof snapshot !== "object" || typeof snapshot.title !== "string") return null;
@@ -22,6 +23,7 @@ function normalizeSnapshot(snapshot) {
     category_slug: text(snapshot.category_slug, 120),
     product_type_id: text(snapshot.product_type_id, 80),
     product_type_name: text(snapshot.product_type_name, 120),
+    ...(snapshot.is_demo === true ? { is_demo: true } : {}),
   };
 }
 
@@ -70,11 +72,13 @@ export function readGuestWishlist(now = Date.now()) {
   const items = [];
   for (const item of stored.items) {
     const id = String(item?.id || "");
-    if (!productIdPattern.test(id) || !Number.isFinite(item.savedAt) || item.savedAt > now ||
+    const snapshot = normalizeSnapshot(item?.snapshot);
+    const isDemo = item?.is_demo === true && snapshot?.is_demo === true && demoProductIdPattern.test(id);
+    if ((!productIdPattern.test(id) && !isDemo) || !Number.isFinite(item.savedAt) || item.savedAt > now ||
         now - item.savedAt >= GUEST_WISHLIST_RETENTION_MS || seen.has(id)) continue;
     seen.add(id);
     const normalized = { id, savedAt: item.savedAt };
-    const snapshot = normalizeSnapshot(item.snapshot);
+    if (isDemo) normalized.is_demo = true;
     if (snapshot) normalized.snapshot = snapshot;
     items.push(normalized);
   }
@@ -87,15 +91,18 @@ export function readGuestWishlist(now = Date.now()) {
 }
 
 export function saveGuestProduct(productId, snapshot) {
-  if (!productIdPattern.test(String(productId || ""))) {
+  const id = String(productId || "");
+  const normalizedSnapshot = normalizeSnapshot(snapshot);
+  const isDemo = demoProductIdPattern.test(id) && normalizedSnapshot?.is_demo === true;
+  if (!productIdPattern.test(id) && !isDemo) {
     return { items: [], error: new Error("This product cannot be added to the temporary wishlist.") };
   }
   const current = readGuestWishlist();
   if (current.error) return current;
-  if (current.items.some((item) => item.id === productId)) return current;
+  if (current.items.some((item) => item.id === id)) return current;
 
-  const item = { id: productId, savedAt: Date.now() };
-  const normalizedSnapshot = normalizeSnapshot(snapshot);
+  const item = { id, savedAt: Date.now() };
+  if (isDemo) item.is_demo = true;
   if (normalizedSnapshot) item.snapshot = normalizedSnapshot;
   const items = [item, ...current.items];
   const error = persist(items);
@@ -123,6 +130,11 @@ export async function migrateGuestWishlist(platform, user) {
   const remaining = [];
   let firstError = null;
   for (const item of current.items) {
+    // Demo fixtures are browser-only and must never be submitted to the server FK.
+    if (item.is_demo === true) {
+      remaining.push(item);
+      continue;
+    }
     try {
       const result = await platform.from("saved_products").insert({
         user_id: user.id,

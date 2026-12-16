@@ -93,6 +93,34 @@ db.exec(`
     sort_order INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS product_details (
+    product_id TEXT PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
+    tagline TEXT NOT NULL DEFAULT '',
+    highlights_json TEXT NOT NULL DEFAULT '[]',
+    included_files_json TEXT NOT NULL DEFAULT '[]',
+    requirements_json TEXT NOT NULL DEFAULT '[]',
+    compatibility_json TEXT NOT NULL DEFAULT '[]',
+    languages_json TEXT NOT NULL DEFAULT '[]',
+    license_type TEXT NOT NULL DEFAULT 'Personal use',
+    version_label TEXT NOT NULL DEFAULT '',
+    update_policy TEXT NOT NULL DEFAULT '',
+    support_policy TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS product_reviews (
+    id TEXT PRIMARY KEY,
+    product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    reviewer_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','published','hidden')),
+    is_verified_purchase INTEGER NOT NULL DEFAULT 0 CHECK(is_verified_purchase IN (0,1)),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(product_id,reviewer_id)
+  );
   CREATE TABLE IF NOT EXISTS product_files (
     id TEXT PRIMARY KEY,
     product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
@@ -172,13 +200,25 @@ db.exec(`
     detail_json TEXT NOT NULL DEFAULT '{}',
     created_at TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS admin_analytics_snapshots (
+    id TEXT PRIMARY KEY,
+    created_by TEXT NOT NULL REFERENCES users(id),
+    label TEXT NOT NULL CHECK(length(label) BETWEEN 1 AND 80),
+    range_days INTEGER NOT NULL CHECK(range_days IN (7,30,90)),
+    snapshot_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
   CREATE UNIQUE INDEX IF NOT EXISTS one_primary_admin ON users(role) WHERE role='admin';
   CREATE INDEX IF NOT EXISTS idx_products_public ON products(status,created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_products_seller ON products(seller_id,created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_product_assets_gallery ON product_assets(product_id,asset_kind,sort_order);
+  CREATE INDEX IF NOT EXISTS idx_product_reviews_public ON product_reviews(product_id,status,created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_revisions_queue ON product_revisions(status,created_at);
   CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at);
   CREATE INDEX IF NOT EXISTS idx_saved_user ON saved_products(user_id,created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_campaign_banners_public ON campaign_banners(is_active,sort_order);
+  CREATE INDEX IF NOT EXISTS idx_admin_audit_created ON admin_audit_log(created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_analytics_snapshots_created ON admin_analytics_snapshots(created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_seller_applications_queue ON seller_applications(status,created_at);
   CREATE INDEX IF NOT EXISTS idx_seller_applications_user ON seller_applications(user_id,created_at DESC);
   CREATE UNIQUE INDEX IF NOT EXISTS one_pending_seller_application ON seller_applications(user_id) WHERE status='pending';
@@ -277,6 +317,33 @@ const seedMarketplaceSettings=db.transaction(()=>{
   for(const [key,value] of Object.entries(defaultMarketplaceSettings)) insert.run("marketplace_"+key,value);
 });
 seedMarketplaceSettings();
+
+export const defaultPlatformControls = Object.freeze({
+  layout: {
+    sections: [
+      { id: "home", enabled: true, order: 0 },
+      { id: "categories", enabled: true, order: 1 },
+      { id: "catalog", enabled: true, order: 2 },
+      { id: "creator", enabled: true, order: 3 },
+      { id: "faq", enabled: true, order: 4 },
+    ],
+  },
+  ranking: {
+    mode: "balanced",
+    recencyWeight: 60,
+    popularityWeight: 40,
+    freshnessDays: 30,
+  },
+  catalog: {
+    productsPerPage: 24,
+    showDemoWhenEmpty: true,
+  },
+});
+const seedPlatformControls = db.transaction(() => {
+  db.prepare("INSERT OR IGNORE INTO app_meta (key,value) VALUES ('platform_controls_json',?)")
+    .run(JSON.stringify(defaultPlatformControls));
+});
+seedPlatformControls();
 
 const seedCatalog = db.transaction(() => {
   const categories = [

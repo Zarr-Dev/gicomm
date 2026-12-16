@@ -9,7 +9,13 @@ initMotion();
 const context = await requireAdmin();
 if (!context) throw new Error("Admin authorization required.");
 const currentUser = context.user;
-const state = { products:[], categories:[], types:[], mappings:[], revisions:[], users:[], banners:[], applications:[], editingProduct:null, editingBanner:null };
+const isDemoAdmin = currentUser.app_metadata?.demo_mode === true &&
+  currentUser.app_metadata?.role === "admin";
+const state = {
+  products:[],categories:[],types:[],mappings:[],revisions:[],users:[],banners:[],applications:[],
+  editingProduct:null,editingBanner:null,platformControls:null,analytics:null,snapshots:[],audit:[],
+  analyticsTimer:null,analyticsRequest:0,
+};
 const $ = (id) => document.getElementById(id);
 const esc = (v="") => String(v).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const slugify = (v="") => String(v).normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
@@ -37,7 +43,223 @@ function notice(message) {
   node.textContent = message;
 }
 
+function enableDemoAdminReadOnlyMode() {
+  if (!isDemoAdmin) return;
+  document.body.dataset.adminDemo = "true";
+  document.querySelectorAll("form button[type='submit']").forEach((button) => {
+    button.disabled = true;
+    button.title = "Read-only demo: changes are not saved.";
+  });
+  document.addEventListener("click", (event) => {
+    const writeAction = event.target.closest([
+      "[data-edit-campaign-banner]", "[data-delete-campaign-banner]",
+      "[data-edit-product]", "[data-product-status]", "[data-category-toggle]",
+      "[data-type-toggle]", "[data-remove-mapping]", "[data-review]",
+      "[data-seller-review]", "[data-demote-seller]",
+    ].join(","));
+    if (!writeAction) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    notify("Read-only demo administrator: this action does not change server data.");
+  }, true);
+}
+
+function setAnalyticsStatus(message,kind="") {
+  const node=$("analyticsStatus");
+  node.dataset.kind=kind;
+  $("analyticsFreshness").textContent=message;
+}
+function fmtInteger(value) {
+  return new Intl.NumberFormat("id-ID",{maximumFractionDigits:0}).format(Number(value)||0);
+}
+function stopAnalyticsPolling() {
+  if(state.analyticsTimer) window.clearInterval(state.analyticsTimer);
+  state.analyticsTimer=null;
+}
+function renderAnalytics(data) {
+  state.analytics=data;
+  const set=(id,value)=>{const node=$(id);if(node)node.textContent=fmtInteger(value);};
+  set("analyticsUsers",data.users?.total);
+  set("analyticsPublished",data.products?.published);
+  set("analyticsSaves",data.wishlist?.totalSaves);
+  set("analyticsMessages",data.messaging?.messages);
+  set("analyticsConversations",data.messaging?.activeConversations7d);
+  set("analyticsPending",(data.products?.pendingReview||0)+(data.moderation?.pendingProductRevisions||0));
+  set("analyticsApplications",data.applications?.pending);
+  set("analyticsActiveUsers",data.users?.active24h);
+  $("analyticsUsersMeta").textContent=fmtInteger(data.users?.newInRange)+" new in period";
+  $("analyticsProductsMeta").textContent=fmtInteger(data.products?.newInRange)+" new listings";
+  $("analyticsSavesMeta").textContent=fmtInteger(data.wishlist?.newInRange)+" new saves";
+  $("analyticsMessagesMeta").textContent=fmtInteger(data.messaging?.messagesInRange)+" in period";
+  $("analyticsPendingMeta").textContent=fmtInteger(data.moderation?.pendingProductRevisions)+" revision(s) awaiting review";
+  $("analyticsApplicationsMeta").textContent=fmtInteger(data.applications?.approved)+" approved · "+fmtInteger(data.applications?.rejected)+" rejected";
+  $("analyticsPayments").textContent=data.commerce?.paymentsEnabled?"Enabled":"Not enabled";
+  $("analyticsOrders").textContent=data.commerce?.ordersAvailable?"Available":"Not available";
+  $("analyticsRevenue").textContent=data.commerce?.revenueAvailable?"Available":"Not available";
+  const series=[
+    ["Users",data.trends?.users||[]],
+    ["Products",data.trends?.products||[]],
+    ["Wishlist saves",data.trends?.saves||[]],
+    ["Messages",data.trends?.messages||[]],
+  ];
+  $("analyticsTrend").innerHTML=series.map(([label,points])=>{
+    const visible=points.slice(-14);
+    const maximum=Math.max(1,...visible.map((point)=>Number(point.count)||0));
+    return '<section class="admin-trend-group"><div class="admin-trend-group-title"><strong>'+esc(label)+'</strong><small>'+fmtInteger(visible.reduce((sum,point)=>sum+(Number(point.count)||0),0))+' total</small></div>'+
+      '<div class="admin-trend-spark" role="img" aria-label="'+esc(label)+' daily activity">'+visible.map((point)=>
+        '<span style="--trend-height:'+Math.max(3,Math.round((Number(point.count)||0)/maximum*100))+'%" title="'+esc(point.date)+': '+fmtInteger(point.count)+'"></span>'
+      ).join("")+'</div>'+
+      '<div class="admin-trend-axis"><span>'+esc(visible[0]?.date||"")+'</span><span>'+esc(visible[visible.length-1]?.date||"")+'</span></div></section>';
+  }).join("");
+}
+async function loadAnalytics() {
+  const request=++state.analyticsRequest;
+  const range=Number($("analyticsRange").value||30);
+  setAnalyticsStatus(isDemoAdmin?"DEMO SAMPLE DATA · Not live":"Updating from the Gicomm database…");
+  try {
+    const result=await platform.functions.invoke("gicomm-admin",{body:{action:"get_admin_analytics",range_days:range}});
+    if(request!==state.analyticsRequest)return;
+    if(result.error)throw result.error;
+    if(!result.data)throw new Error("Analytics response was empty.");
+    renderAnalytics(result.data);
+    const timestamp=new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"medium"}).format(new Date(result.data.generatedAt||Date.now()));
+    setAnalyticsStatus(isDemoAdmin?"DEMO SAMPLE DATA · Example figures only · "+timestamp:"Live database refresh · "+timestamp);
+    await loadAnalyticsSnapshots();
+  } catch(error) {
+    if(request!==state.analyticsRequest)return;
+    setAnalyticsStatus("Analytics unavailable · "+(error.message||"Try again"),"error");
+  }
+}
+function renderAnalyticsSnapshots() {
+  const rows=$("analyticsSnapshotRows");
+  rows.innerHTML=state.snapshots.length?state.snapshots.map((snapshot)=>
+    '<tr><td><strong>'+esc(snapshot.label)+'</strong><small>'+esc(snapshot.id)+'</small></td>'+
+    '<td>'+fmtInteger(snapshot.range_days)+' days</td>'+
+    '<td>'+esc(new Date(snapshot.created_at).toLocaleString("id-ID"))+'</td>'+
+    '<td>'+esc(snapshot.created_by===currentUser.id?"You":snapshot.created_by||"Admin")+'</td>'+
+    '<td><button type="button" data-analytics-snapshot="'+esc(snapshot.id)+'">View fixed record</button></td></tr>'
+  ).join(""):'<tr><td colspan="5">No saved snapshots yet. Capture one to keep a fixed record.</td></tr>';
+}
+async function loadAnalyticsSnapshots() {
+  const result=await platform.functions.invoke("gicomm-admin",{body:{action:"list_analytics_snapshots"}});
+  if(result.error) {
+    $("analyticsSnapshotRows").innerHTML='<tr><td colspan="5">'+esc(result.error.message)+'</td></tr>';
+    return;
+  }
+  state.snapshots=result.data?.snapshots||[];
+  renderAnalyticsSnapshots();
+}
+$("refreshAnalytics").addEventListener("click",()=>void loadAnalytics());
+$("analyticsRange").addEventListener("change",()=>void loadAnalytics());
+$("analyticsSnapshotForm").addEventListener("submit",async(event)=>{
+  event.preventDefault();
+  const label=$("analyticsSnapshotLabel").value.trim();
+  const button=$("saveAnalyticsSnapshot");
+  if(!label){$("analyticsSnapshotStatus").textContent="Enter a snapshot name.";return;}
+  button.disabled=true;
+  $("analyticsSnapshotStatus").textContent="Capturing current database metrics…";
+  try {
+    const result=await platform.functions.invoke("gicomm-admin",{body:{
+      action:"save_analytics_snapshot",label,range_days:Number($("analyticsRange").value||30)
+    }});
+    if(result.error)throw result.error;
+    $("analyticsSnapshotLabel").value="";
+    $("analyticsSnapshotStatus").textContent="Fixed analytics snapshot saved.";
+    await loadAnalyticsSnapshots();
+  } catch(error) {
+    $("analyticsSnapshotStatus").textContent=error.message||"Snapshot could not be saved.";
+  } finally {button.disabled=false;}
+});
+$("analyticsSnapshotRows").addEventListener("click",(event)=>{
+  const button=event.target.closest("[data-analytics-snapshot]");
+  if(!button)return;
+  const item=state.snapshots.find((snapshot)=>snapshot.id===button.dataset.analyticsSnapshot);
+  if(!item)return;
+  $("analyticsSnapshotDetail").hidden=false;
+  $("analyticsSnapshotDetail").textContent=JSON.stringify({
+    label:item.label,range_days:item.range_days,created_at:item.created_at,snapshot:item.snapshot
+  },null,2);
+});
+async function loadPlatformControls() {
+  $("platformControlsStatus").textContent="Loading saved storefront settings…";
+  const result=await platform.functions.invoke("gicomm-admin",{body:{action:"get_platform_controls"}});
+  if(result.error) {
+    $("platformControlsStatus").textContent=result.error.message;
+    return;
+  }
+  const controls=result.data;
+  state.platformControls=controls;
+  const idMap={home:"Home",categories:"Categories",catalog:"Catalog",creator:"Creator",faq:"Faq"};
+  controls.layout.sections.forEach((section)=>{
+    const key=idMap[section.id];
+    $("layout"+key+"Enabled").checked=Boolean(section.enabled);
+    $("layout"+key+"Order").value=String(section.order);
+  });
+  $("rankingMode").value=controls.ranking.mode;
+  $("rankingFreshnessDays").value=controls.ranking.freshnessDays;
+  $("rankingRecencyWeight").value=controls.ranking.recencyWeight;
+  $("rankingPopularityWeight").value=controls.ranking.popularityWeight;
+  $("catalogProductsPerPage").value=String(controls.catalog.productsPerPage);
+  $("catalogShowDemoWhenEmpty").checked=Boolean(controls.catalog.showDemoWhenEmpty);
+  $("platformControlsStatus").textContent="Saved settings loaded from the server.";
+}
+$("platformControlsForm").addEventListener("submit",async(event)=>{
+  event.preventDefault();
+  const button=$("savePlatformControls");
+  const status=$("platformControlsStatus");
+  const idMap={home:"Home",categories:"Categories",catalog:"Catalog",creator:"Creator",faq:"Faq"};
+  const sections=Object.entries(idMap).map(([id,key])=>({
+    id,enabled:$("layout"+key+"Enabled").checked,order:Number($("layout"+key+"Order").value)
+  }));
+  const recencyWeight=Number($("rankingRecencyWeight").value);
+  const popularityWeight=Number($("rankingPopularityWeight").value);
+  if(recencyWeight+popularityWeight!==100) {
+    status.textContent="Recency and popularity weights must total 100%.";
+    return;
+  }
+  const controls={
+    layout:{sections},
+    ranking:{
+      mode:$("rankingMode").value,
+      recencyWeight,popularityWeight,
+      freshnessDays:Number($("rankingFreshnessDays").value)
+    },
+    catalog:{
+      productsPerPage:Number($("catalogProductsPerPage").value),
+      showDemoWhenEmpty:$("catalogShowDemoWhenEmpty").checked
+    }
+  };
+  button.disabled=true;status.textContent="Validating and saving platform controls…";
+  try {
+    const result=await platform.functions.invoke("gicomm-admin",{body:{action:"update_platform_controls",controls}});
+    if(result.error)throw result.error;
+    state.platformControls=result.data;
+    status.textContent="Storefront layout, ranking, and catalog settings saved. The storefront will use them on its next config refresh.";
+  } catch(error) {
+    status.textContent=error.message||"Platform controls could not be saved.";
+  } finally {button.disabled=false;}
+});
+async function loadAdminAudit() {
+  $("adminAuditRows").innerHTML='<tr><td colspan="5">Loading audit activity…</td></tr>';
+  const result=await platform.functions.invoke("gicomm-admin",{body:{action:"list_admin_audit"}});
+  if(result.error) {
+    $("adminAuditRows").innerHTML='<tr><td colspan="5">'+esc(result.error.message)+'</td></tr>';
+    return;
+  }
+  state.audit=result.data?.entries||[];
+  $("adminAuditRows").innerHTML=state.audit.length?state.audit.map((entry)=>
+    '<tr><td>'+esc(new Date(entry.created_at).toLocaleString("id-ID"))+'</td>'+
+    '<td>'+esc(entry.actor_email||entry.actor_id)+'</td>'+
+    '<td><strong>'+esc(entry.action)+'</strong></td>'+
+    '<td>'+esc(entry.target_type)+(entry.target_id?" · "+esc(entry.target_id):"")+'</td>'+
+    '<td>'+esc(JSON.stringify(entry.detail||{}).slice(0,360))+'</td></tr>'
+  ).join(""):'<tr><td colspan="5">No administrator actions recorded yet.</td></tr>';
+}
+$("refreshAdminAudit").addEventListener("click",()=>void loadAdminAudit());
+window.addEventListener("beforeunload",stopAnalyticsPolling);
+
 function setPanel(name) {
+  if(name!=="analytics")stopAnalyticsPolling();
   document.querySelectorAll(".admin-nav-item").forEach((button) => button.classList.toggle("active",button.dataset.panel===name));
   document.querySelectorAll(".admin-panel").forEach((panel) => panel.classList.toggle("active",panel.id==="panel-"+name));
   const labels = {
@@ -50,6 +272,9 @@ function setPanel(name) {
     applications:["Seller applications","Review Buyer applications and approve eligible Seller access."],
     settings:["Marketplace settings","Manage account registration, Seller applications, and policy drafts."],
     users:["Users & roles","Manage user roles and administrative access."],
+    analytics:["Growth analytics","Monitor platform activity and save fixed metric snapshots."],
+    layout:["Storefront & ranking","Control actual marketplace layout, catalog size, and recommendation weights."],
+    audit:["Admin activity","Review the latest server-recorded administrator actions."],
   };
   $("adminPageTitle").textContent = labels[name][0];
   $("adminPageSubtitle").textContent = labels[name][1];
@@ -58,6 +283,12 @@ function setPanel(name) {
   if(name==="applications") loadSellerApplications();
   if(name==="settings") loadMarketplaceSettings();
   if(name==="banners") loadCampaignBanners();
+  if(name==="analytics") {
+    void loadAnalytics();
+    if(!isDemoAdmin&&!state.analyticsTimer) state.analyticsTimer=window.setInterval(()=>void loadAnalytics(),30000);
+  }
+  if(name==="layout") void loadPlatformControls();
+  if(name==="audit") void loadAdminAudit();
 }
 document.querySelectorAll("[data-panel]").forEach((button) => button.addEventListener("click",() => setPanel(button.dataset.panel)));
 document.querySelectorAll("[data-go]").forEach((button) => button.addEventListener("click",() => setPanel(button.dataset.go)));
@@ -627,9 +858,12 @@ $("adminLogout").addEventListener("click",async()=>{
 });
 
 async function boot(){
+  if (isDemoAdmin) enableDemoAdminReadOnlyMode();
   try{
     await Promise.all([loadProducts(),loadTaxonomy(),loadOverview()]);
-    notice("Gicomm backend is active. Roles, listing ownership, and moderation are enforced by the server. File uploads are not active yet.");
+    notice(isDemoAdmin
+      ? "DEMO ADMIN · Read-only preview. Sample data is stored in this browser only; no server roles, backend records, payments, or production settings can be changed."
+      : "Gicomm backend is active. Roles, listing ownership, and moderation are enforced by the server. File uploads are not active yet.");
   }catch(error){notice("Some Admin data could not be loaded: "+(error.message||"Unknown error"));}
 }
 await boot();

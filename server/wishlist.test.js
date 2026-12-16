@@ -104,3 +104,55 @@ test("guest wishlist migration retains only items rejected by the account API", 
     storage.restore();
   }
 });
+
+
+test("demo product IDs are stored locally and never migrated to the server saved_products table", async () => {
+  const storage = installStorage();
+  try {
+    const demoId = "demo-focusflow-ui-kit";
+    const saved = saveGuestProduct(demoId, {
+      title: "FocusFlow UI Kit",
+      description: "Browser-only demo product.",
+      price: 45000,
+      currency: "IDR",
+      is_demo: true,
+    });
+    assert.equal(saved.error, null);
+    assert.equal(saved.items[0].id, demoId);
+    assert.equal(saved.items[0].is_demo, true);
+    assert.equal(saved.items[0].snapshot.is_demo, true);
+
+    const inserts = [];
+    const platform = {
+      from(table) {
+        assert.equal(table, "saved_products");
+        return {
+          async insert(payload) {
+            inserts.push(payload);
+            return { error: null };
+          },
+        };
+      },
+    };
+    const migrated = await migrateGuestWishlist(platform, { id: "buyer-id" });
+    assert.equal(inserts.length, 0);
+    assert.equal(migrated.error, null);
+    assert.deepEqual(migrated.items.map((item) => item.id), [demoId]);
+    assert.equal(readGuestWishlist().items[0].is_demo, true);
+  } finally {
+    storage.restore();
+  }
+});
+
+test("demo-looking IDs without the explicit demo marker remain invalid", () => {
+  const storage = installStorage();
+  try {
+    const result = saveGuestProduct("demo-not-a-real-demo-product", {
+      title: "Not marked as demo",
+    });
+    assert.ok(result.error);
+    assert.deepEqual(readGuestWishlist().items, []);
+  } finally {
+    storage.restore();
+  }
+});

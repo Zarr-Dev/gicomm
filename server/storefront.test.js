@@ -21,6 +21,11 @@ const marketplaceDialogsScript = await readFile(new URL("../js/components/market
 const messagingAdapter = await readFile(new URL("../js/adapters/api.js", import.meta.url), "utf8");
 const messagingBackend = await readFile(new URL("./index.js", import.meta.url), "utf8");
 const messagingDatabase = await readFile(new URL("./db.js", import.meta.url), "utf8");
+const productHtml = await readFile(new URL("../product.html", import.meta.url), "utf8");
+const productScript = await readFile(new URL("../js/pages/product.js", import.meta.url), "utf8");
+const productCss = await readFile(new URL("../css/product-catalog.css", import.meta.url), "utf8");
+const demoProducts = await readFile(new URL("../js/components/demo-products.js", import.meta.url), "utf8");
+const i18nScript = await readFile(new URL("../js/components/i18n.js", import.meta.url), "utf8");
 
 test("storefront module script has a complete closing tag before the document closes", () => {
   assert.match(html, /<script type="module" src="js\/pages\/marketplace\.js\?v=\d+"><\/script>/);
@@ -46,6 +51,64 @@ test("all in-page navigation links have a matching target", () => {
   const targets = [...html.matchAll(/\bhref="#([^"]+)"/g)].map((match) => match[1]);
   const missing = [...new Set(targets.filter((id) => !ids.has(id)))];
   assert.deepEqual(missing, [], "Navigation links have missing targets");
+});
+
+
+test("digital product detail page provides buyer-first overview, media, files, specifications, and reviews", () => {
+  for (const id of ["productDetail","productMediaStage","productMediaThumbs","productTitle","productTagline","productSeller","productRatingSummary","productPrice","productBuyNow","productPanelOverview","productPanelGallery","productPanelFiles","productPanelSpecs","productPanelReviews","productReviewsList","productLightbox"]) {
+    assert.match(productHtml,new RegExp('id="'+id+'"'));
+  }
+  for (const tab of ["overview","gallery","files","specs","reviews"]) {
+    assert.match(productHtml,new RegExp('data-product-tab="'+tab+'"'));
+    assert.match(productHtml,new RegExp('data-product-panel="'+tab+'"'));
+  }
+  for (const feature of ["loadRealProduct","loadDemoProductData","renderMediaStage","renderIncludedFiles","renderSpecs","renderReviews","showLightbox","toggleSaved"]) {
+    assert.match(productScript,new RegExp("function "+feature+"|async function "+feature));
+  }
+  assert.match(productCss,/\.product-tab-list\s*\{/);
+  assert.match(productCss,/\.product-gallery-grid\s*\{/);
+  assert.match(productCss,/\.product-rating-bars\s*\{/);
+  assert.match(productCss,/prefers-reduced-motion:\s*reduce/);
+});
+
+test("demo product catalogue has distinct artwork, media, complete listing metadata, and clearly marked sample reviews", () => {
+  for (const id of ["demo-focusflow-ui-kit","demo-aurora-audio-pack","demo-pixel-quest-assets"]) {
+    assert.ok(demoProducts.includes(id), "Missing demo listing: "+id);
+  }
+  for (const field of ["tagline:","media:","rating:","review_count:","reviews:","highlights:","included_files:","requirements:","compatibility:","license:","version:","update_policy:","support_policy:"]) {
+    assert.ok(demoProducts.includes(field), "Missing demo listing field: "+field);
+  }
+  assert.match(demoProducts,/This is a demonstration review|Demo review only|sample content for the Gicomm demo/);
+  assert.match(demoProducts,/focusflow-cover\.svg/);
+  assert.match(demoProducts,/aurora-cover\.svg/);
+  assert.match(demoProducts,/pixel-quest-cover\.svg/);
+});
+
+test("website language selector provides ten supported locales and complete product UI dictionaries", () => {
+  const supported=i18nScript.slice(i18nScript.indexOf("export const SUPPORTED_LANGUAGES"),i18nScript.indexOf("const translations"));
+  const localeCodes=[...supported.matchAll(/code:\s*"([a-z-]+)"/g)].map((match)=>match[1]);
+  assert.deepEqual(localeCodes,["en","id","es","fr","de","pt","ja","zh","ar","hi"]);
+  const messagesStart=i18nScript.indexOf("const productUiMessages = ")+ "const productUiMessages = ".length;
+  const translationsStart=i18nScript.indexOf("const productUiTranslations = ",messagesStart);
+  const mapsStart=i18nScript.indexOf("const productUiMaps = ",translationsStart);
+  const messages=JSON.parse(i18nScript.slice(messagesStart,translationsStart).trim().replace(/;\s*$/,""));
+  const translations=JSON.parse(i18nScript.slice(translationsStart+"const productUiTranslations = ".length,mapsStart).trim().replace(/;\s*$/,""));
+  assert.equal(messages.length,164);
+  for(const locale of ["id","es","fr","de","pt","ja","zh","ar","hi"]) {
+    assert.equal(translations[locale].length,messages.length,"Incomplete product UI translations for "+locale);
+  }
+  assert.match(i18nScript,/productUiMaps\[locale\]/);
+});
+
+test("Seller Studio provides a complete reusable digital listing template and secure media metadata flow", () => {
+  for(const id of ["sellerTagline","sellerVersion","sellerLicense","sellerHighlights","sellerIncludedFiles","sellerRequirements","sellerCompatibility","sellerLanguages","sellerUpdatePolicy","sellerSupportPolicy","sellerCoverUrl","sellerGalleryUrls","sellerVideoUrl"]) {
+    assert.ok(dashboardScript.includes("id='"+id+"'"),"Missing seller template field: "+id);
+  }
+  assert.match(dashboardScript,/async function saveSellerProductMetadata/);
+  assert.match(dashboardScript,/async function loadSellerProductMetadata/);
+  assert.match(dashboardScript,/parsed\.protocol!==\"https:\"/);
+  assert.match(dashboardScript,/platform\.from\(\"product_details\"\)\.insert/);
+  assert.match(dashboardScript,/platform\.from\(\"product_assets\"\)\.insert/);
 });
 
 test("marketplace retains the required discovery and creator sections", () => {
@@ -288,7 +351,7 @@ test("marketplace feed uses a responsive six-column catalog and progressive rend
   assert.match(experienceCss, /@media \(max-width: 1020px\)[\s\S]*?grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(experienceCss, /@media \(max-width: 560px\)[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(html, /id="loadMoreProducts"/);
-  assert.match(script, /const PRODUCT_PAGE_SIZE = 24/);
+  assert.match(script, /let PRODUCT_PAGE_SIZE = 24/);
   assert.match(script, /items\.slice\(0,state\.visibleLimit\)/);
   assert.match(script, /state\.visibleLimit\+=PRODUCT_PAGE_SIZE/);
 });
@@ -325,9 +388,12 @@ test("creator marketplace banner maintains readable contrast in light and dark t
 test("category browser exposes separate product and service groups without horizontal scrolling", () => {
   assert.match(script, /key:"products"[\s\S]*?title:"Digital products"/);
   assert.match(script, /key:"services"[\s\S]*?title:"Digital services"/);
+  assert.match(script, /function isServiceCategory\(category\)/);
+  assert.match(script, /SERVICE_CATEGORY_SLUG_ALIASES/);
+  assert.match(script, /function completeCategoryTaxonomy\(liveCategories\)/);
   assert.match(script, /group\.categories\.length\+' categories</);
-  assert.match(script, /state\.categories\.filter\(\(category\)=>!SERVICE_CATEGORY_SLUGS\.has\(category\.slug\)\)/);
-  assert.match(script, /state\.categories\.filter\(\(category\)=>SERVICE_CATEGORY_SLUGS\.has\(category\.slug\)\)/);
+  assert.match(script, /categories:state\.categories\.filter\(\(category\)=>!isServiceCategory\(category\)\)/);
+  assert.match(script, /categories:state\.categories\.filter\(\(category\)=>isServiceCategory\(category\)\)/);
   assert.match(experienceCss, /#categoryList\s*\{[^}]*overflow:\s*visible !important/s);
   assert.match(experienceCss, /market-category-group-grid\s*\{[^}]*grid-template-columns:\s*repeat\(3,/s);
   assert.match(experienceCss, /@media \(max-width: 560px\)[\s\S]*?market-category-group-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,/s);
@@ -461,4 +527,23 @@ test("marketplace dialogs and tab controls have lightweight motion with reduced-
   assert.match(experienceCss, /market-feed-tabs button\[aria-pressed="true"\]::after/);
   assert.match(experienceCss, /message-send-button/);
   assert.match(experienceCss, /prefers-reduced-motion:\s*reduce/);
+});
+
+
+test("administrator platform controls are persistent, validated and applied to the actual storefront", () => {
+  assert.match(adminHtml, /data-panel="analytics"/);
+  assert.match(adminHtml, /data-panel="layout"/);
+  assert.match(adminHtml, /data-panel="audit"/);
+  assert.match(adminHtml, /id="analyticsSnapshotForm"/);
+  assert.match(adminHtml, /id="platformControlsForm"/);
+  assert.match(adminScript, /action:"get_admin_analytics"/);
+  assert.match(adminScript, /action:"save_analytics_snapshot"/);
+  assert.match(adminScript, /action:"update_platform_controls"/);
+  assert.match(adminScript, /setInterval\(\(\)=>void loadAnalytics\(\),30000\)/);
+  assert.match(script, /loadStorefrontConfiguration\(\)/);
+  assert.match(script, /applyStorefrontLayout\(\)/);
+  assert.match(script, /recommendationScore\(product\)/);
+  assert.match(script, /state\.popularity\.get\(product\.id\)/);
+  assert.match(script, /showDemoWhenEmpty!==false/);
+  assert.match(html, /value="recommended" selected/);
 });

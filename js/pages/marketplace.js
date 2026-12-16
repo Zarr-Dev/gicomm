@@ -2,8 +2,9 @@ import { platform } from "../core/platform.js";
 import { initMotion } from "../components/interactions.js";
 import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
 import { initSitePreferences } from "../components/i18n.js";
-import "../components/marketplace-dialogs.js?v=4";
+import "../components/marketplace-dialogs.js?v=5";
 import { initCommercePreview } from "../components/commerce-preview.js";
+import { DEMO_PRODUCTS } from "../components/demo-products.js";
 
 const commercePreview = initCommercePreview();
 
@@ -43,8 +44,50 @@ const SERVICE_CATEGORY_SLUGS = new Set([
   "design-branding","web-development","writing-translation","marketing-social",
   "consulting-coaching","other-digital-services"
 ]);
+const SERVICE_CATEGORY_SLUG_ALIASES = {
+  "design-and-branding":"design-branding",
+  "graphic-design":"design-branding",
+  "branding":"design-branding",
+  "web-app-development":"web-development",
+  "website-development":"web-development",
+  "writing-editing-translation":"writing-translation",
+  "translation-localization":"writing-translation",
+  "digital-marketing":"marketing-social",
+  "social-media-marketing":"marketing-social",
+  "consulting":"consulting-coaching",
+  "coaching":"consulting-coaching",
+  "other-services":"other-digital-services"
+};
+const DEFAULT_CAMPAIGN_BANNERS = [
+  {id:"general-template",type:"general",image_url:"/campaign-templates/general.svg",alt_text:"Gicomm digital discovery banner",sort_order:10},
+  {id:"commercial-template",type:"commercial",image_url:"/campaign-templates/commercial.svg",alt_text:"Gicomm creator marketplace banner",sort_order:20}
+];
+const normalizeCategorySlug = (value="") => String(value).trim().toLowerCase()
+  .normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"")
+  .replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+function isServiceCategory(category) {
+  const slug=normalizeCategorySlug(category?.slug||"");
+  return SERVICE_CATEGORY_SLUGS.has(slug)||SERVICE_CATEGORY_SLUGS.has(SERVICE_CATEGORY_SLUG_ALIASES[slug]);
+}
+function completeCategoryTaxonomy(liveCategories) {
+  const categories=Array.isArray(liveCategories)?[...liveCategories]:[];
+  if(!categories.length) return FALLBACK_CATEGORIES;
+  const known=new Set(categories.map((category)=>normalizeCategorySlug(category.slug)).filter(Boolean));
+  FALLBACK_CATEGORIES.forEach((fallback)=>{
+    if(!known.has(fallback.slug)) categories.push({...fallback,discoveryOnly:true});
+  });
+  return categories;
+}
 
-const PRODUCT_PAGE_SIZE = 24;
+let PRODUCT_PAGE_SIZE = 24;
+const DEFAULT_STOREFRONT_CONFIG = {
+  layout:{sections:[
+    {id:"home",enabled:true,order:0},{id:"categories",enabled:true,order:1},
+    {id:"catalog",enabled:true,order:2},{id:"creator",enabled:true,order:3},{id:"faq",enabled:true,order:4}
+  ]},
+  ranking:{mode:"balanced",recencyWeight:60,popularityWeight:40,freshnessDays:30},
+  catalog:{productsPerPage:24,showDemoWhenEmpty:true}
+};
 
 const state = {
   user:null,
@@ -58,8 +101,10 @@ const state = {
   feedMode:"all",
   visibleLimit:PRODUCT_PAGE_SIZE,
   query:"",
-  sort:"newest",
+  sort:"recommended",
   view:"grid",
+  storefrontConfig:DEFAULT_STOREFRONT_CONFIG,
+  popularity:new Map(),
   catalogError:false
 };
 const initialGuestWishlist = readGuestWishlist();
@@ -127,11 +172,11 @@ function renderCampaignCarousel(banners) {
   const controls=el("campaignControls");
   if(!viewport||!track||!controls) return;
 
-  campaignBanners=banners.filter((banner)=>["general","commercial"].includes(banner.type));
-  if(!campaignBanners.length) {
-    el("home").hidden=true;
-    return;
-  }
+  const configured=(Array.isArray(banners)?banners:[]).filter((banner)=>
+    ["general","commercial"].includes(banner.type)&&
+    typeof banner.image_url==="string"&&banner.image_url.trim()
+  );
+  campaignBanners=configured.length?configured:DEFAULT_CAMPAIGN_BANNERS;
   el("home").hidden=false;
   track.innerHTML=campaignBanners.map((banner,index)=>{
     const image='<img class="market-campaign-image" src="'+escapeHTML(banner.image_url)+'" alt="'+escapeHTML(banner.alt_text||"Gicomm banner")+'" draggable="false">';
@@ -157,11 +202,8 @@ async function loadCampaignBanners() {
     if(result.error) throw result.error;
     renderCampaignCarousel(result.data||[]);
   } catch(error) {
-    console.warn("Gicomm campaign banner service unavailable; showing blank templates:",error);
-    renderCampaignCarousel([
-      {id:"general-template",type:"general",image_url:"/campaign-templates/general.svg",alt_text:"General Gicomm banner"},
-      {id:"commercial-template",type:"commercial",image_url:"/campaign-templates/commercial.svg",alt_text:"Gicomm commercial banner"}
-    ]);
+    console.warn("Gicomm campaign banner service unavailable; showing the built-in feed banners:",error);
+    renderCampaignCarousel(DEFAULT_CAMPAIGN_BANNERS);
   }
 }
 
@@ -317,8 +359,9 @@ async function loadIdentity() {
 }
 
 function categoryVisual(category) {
-  const slug=String(category.slug||"").toLowerCase();
-  return CATEGORY_VISUALS[slug]||CATEGORY_VISUALS["other-digital-services"];
+  const slug=normalizeCategorySlug(category.slug||"");
+  const canonicalSlug=SERVICE_CATEGORY_SLUG_ALIASES[slug]||slug;
+  return CATEGORY_VISUALS[canonicalSlug]||CATEGORY_VISUALS["other-digital-services"];
 }
 
 function renderCategories() {
@@ -341,13 +384,13 @@ function renderCategories() {
       key:"products",
       title:"Digital products",
       description:"Ready-to-use digital goods",
-      categories:state.categories.filter((category)=>!SERVICE_CATEGORY_SLUGS.has(category.slug))
+      categories:state.categories.filter((category)=>!isServiceCategory(category))
     },
     {
       key:"services",
       title:"Digital services",
       description:"Work and expertise delivered online",
-      categories:state.categories.filter((category)=>SERVICE_CATEGORY_SLUGS.has(category.slug))
+      categories:state.categories.filter((category)=>isServiceCategory(category))
     }
   ];
 
@@ -362,17 +405,32 @@ function renderCategories() {
   ).join("");
 }
 
+function recommendationScore(product) {
+  const ranking=state.storefrontConfig?.ranking||DEFAULT_STOREFRONT_CONFIG.ranking;
+  const now=Date.now();
+  const created=new Date(product.created_at||now).getTime();
+  const ageDays=Math.max(0,(now-(Number.isFinite(created)?created:now))/86400000);
+  const recency=Math.max(0,1-ageDays/Math.max(1,Number(ranking.freshnessDays)||30));
+  const maxSaves=Math.max(1,...[...state.popularity.values()].map((value)=>Number(value)||0));
+  const saves=Number(state.popularity.get(product.id)||0);
+  const popularity=Math.min(1,saves/maxSaves);
+  if(ranking.mode==="newest")return recency;
+  if(ranking.mode==="popular")return popularity;
+  const recencyWeight=Number(ranking.recencyWeight)||0;
+  const popularityWeight=Number(ranking.popularityWeight)||0;
+  return (recency*recencyWeight+popularity*popularityWeight)/Math.max(1,recencyWeight+popularityWeight);
+}
+
 function visibleProducts() {
   const query=normalizeSearch(state.query);
   const items=state.products.filter((product)=>{
     const category=state.categories.find((item)=>item.id===product.category_id);
-    const isService=SERVICE_CATEGORY_SLUGS.has(category?.slug);
+    const isService=isServiceCategory(category)||normalizeSearch(product.type_name)==="digital services";
     const matchesFeed=state.feedMode==="products"?!isService:
       state.feedMode==="services"?isService:true;
     const haystack=normalizeSearch([
       product.title,product.slug,product.description,product.type_name,product.seller_name,category?.name
     ].join(" "));
-
     return matchesFeed&&(!query||haystack.includes(query))&&
       (state.category==="all"||product.category_id===state.category);
   });
@@ -381,7 +439,52 @@ function visibleProducts() {
   if(state.sort==="price-low") items.sort((a,b)=>Number(a.price)-Number(b.price));
   if(state.sort==="price-high") items.sort((a,b)=>Number(b.price)-Number(a.price));
   if(state.sort==="newest") items.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  if(state.sort==="recommended") items.sort((a,b)=>
+    recommendationScore(b)-recommendationScore(a)||
+    new Date(b.created_at||0)-new Date(a.created_at||0)
+  );
   return items;
+}
+
+function applyStorefrontLayout() {
+  const main=el("mainContent");
+  const sections=state.storefrontConfig?.layout?.sections;
+  if(!main||!Array.isArray(sections))return;
+  const byId=new Map([...main.children].filter((node)=>node.id).map((node)=>[node.id,node]));
+  const config=sections.slice().sort((a,b)=>a.order-b.order);
+  for(const item of config) {
+    const section=byId.get(item.id);
+    if(!section)continue;
+    section.hidden=!item.enabled;
+    main.appendChild(section);
+    document.querySelectorAll('a[href="#'+item.id+'"]').forEach((link)=>{link.hidden=!item.enabled;});
+  }
+  if(!document.querySelector('a[href="#home"]')&&!byId.has("home"))return;
+}
+
+async function loadStorefrontConfiguration() {
+  try {
+    const result=await platform.marketplace.getStorefrontConfig();
+    if(result.error)throw result.error;
+    const incoming=result.data?.controls;
+    if(incoming) {
+      state.storefrontConfig={
+        layout:incoming.layout||DEFAULT_STOREFRONT_CONFIG.layout,
+        ranking:incoming.ranking||DEFAULT_STOREFRONT_CONFIG.ranking,
+        catalog:incoming.catalog||DEFAULT_STOREFRONT_CONFIG.catalog
+      };
+      PRODUCT_PAGE_SIZE=[12,24,36].includes(Number(state.storefrontConfig.catalog.productsPerPage))
+        ?Number(state.storefrontConfig.catalog.productsPerPage):24;
+    }
+    state.popularity=new Map((result.data?.popularity||[]).map((item)=>[item.product_id,Number(item.save_count)||0]));
+  } catch(error) {
+    console.warn("Gicomm storefront configuration could not be loaded; defaults remain active.",error);
+    state.storefrontConfig=DEFAULT_STOREFRONT_CONFIG;
+    state.popularity=new Map();
+    PRODUCT_PAGE_SIZE=24;
+  }
+  applyStorefrontLayout();
+  return state.storefrontConfig;
 }
 
 function renderProducts() {
@@ -404,19 +507,22 @@ function renderProducts() {
     const saved=state.saved.has(product.id);
     const saving=state.saving.has(product.id);
     const href="product.html?id="+encodeURIComponent(product.id);
-
+    const demoBadge=product.is_demo?'<span class="market-product-demo-badge">'+escapeHTML("DEMO LISTING")+'</span>':"";
+    const rating=Number.isFinite(Number(product.rating))
+      ?'<span class="market-product-rating" aria-label="'+escapeHTML(String(product.rating))+' out of 5 stars">★ '+escapeHTML(String(product.rating))+' <small>('+escapeHTML(String(product.review_count||0))+')</small></span>'
+      :"";
     return '<article class="market-product-card">'+
-      '<a class="market-product-cover" data-cover-product="'+escapeHTML(product.id)+'" data-preview-product="'+escapeHTML(product.id)+'" href="'+href+'" aria-label="View '+escapeHTML(product.title)+'">'+cover+'</a>'+
+      '<a class="market-product-cover" data-cover-product="'+escapeHTML(product.id)+'" data-preview-product="'+escapeHTML(product.id)+'" href="'+href+'" aria-label="View '+escapeHTML(product.title)+'">'+cover+demoBadge+'</a>'+
       '<div class="market-product-info">'+
         '<div class="market-product-tags"><span>'+escapeHTML(product.type_name||"Digital product")+'</span><span>'+escapeHTML(category)+'</span></div>'+
         '<h3><a data-preview-product="'+escapeHTML(product.id)+'" href="'+href+'">'+escapeHTML(product.title)+'</a></h3>'+
         '<p>'+escapeHTML(product.description||"Digital work from a Gicomm creator.")+'</p>'+
+        '<div class="market-product-review-row">'+rating+'<span class="market-product-seller">By '+escapeHTML(product.seller_name||"Gicomm creator")+'</span></div>'+
         '<div class="market-product-bottom"><span class="market-product-price">'+formatPrice(product.price,product.currency)+'</span>'+
-          '<div class="market-product-actions"><a data-preview-product="'+escapeHTML(product.id)+'" href="'+href+'">Detail</a>'+
+          '<div class="market-product-actions"><a data-preview-product="'+escapeHTML(product.id)+'" href="'+href+'">Quick view</a>'+
           '<button class="market-product-save" type="button" data-save="'+escapeHTML(product.id)+'" aria-label="'+(saved?"Remove from wishlist":"Save to wishlist")+
           '" aria-pressed="'+String(saved)+'" '+(saving?"disabled":"")+'>'+(saving?"…":saved?"♥":"♡")+'</button></div>'+
         '</div>'+
-        '<span class="market-product-seller">By '+escapeHTML(product.seller_name||"Gicomm creator")+'</span>'+
       '</div></article>';
   }).join("");
 
@@ -482,13 +588,30 @@ function showCatalogError(error) {
   console.error("Gicomm catalog failed to load:",error);
   state.catalogError=true;
   state.categories=FALLBACK_CATEGORIES;
-  state.products=[];
+  state.products=buildDemoCatalogProducts();
   renderCategories();
   renderProducts();
   el("catalogStatus").hidden=false;
   el("catalogStatus").querySelector("strong").textContent="The marketplace is not connected to the catalog service.";
   el("catalogStatus").querySelector("p").textContent=
     "Categories remain available, but product and account data are unavailable at this address. Check the service connection and try again.";
+}
+
+function buildDemoCatalogProducts() {
+  const categoriesBySlug=new Map(state.categories.map((category)=>[category.slug,category]));
+  return DEMO_PRODUCTS.map((demo)=> {
+    const category=categoriesBySlug.get(demo.category_slug)||FALLBACK_CATEGORIES.find((item)=>item.slug===demo.category_slug);
+    return {
+      ...demo,
+      category_id:category?.id||("fallback-"+demo.category_slug),
+      category_name:category?.name||demo.category_name||"Digital",
+      type_name:demo.type_name||"Digital product",
+      seller_name:demo.seller_name||"Gicomm Demo Studio",
+      cover_path:null,
+      coverLoading:false,
+      coverFailed:false
+    };
+  });
 }
 
 async function loadCatalog() {
@@ -508,10 +631,12 @@ async function loadCatalog() {
   if(productResult.error) throw productResult.error;
 
   const liveCategories=categoryResult.data||[];
-  state.categories=liveCategories.length?liveCategories:FALLBACK_CATEGORIES;
-  state.products=productResult.data||[];
+  state.categories=completeCategoryTaxonomy(liveCategories);
+  const publishedProducts=productResult.data||[];
+  state.products=publishedProducts.length?publishedProducts:
+    state.storefrontConfig?.catalog?.showDemoWhenEmpty!==false?buildDemoCatalogProducts():[];
 
-  const productIds=state.products.map((product)=>product.id);
+  const productIds=publishedProducts.map((product)=>product.id);
   if(productIds.length) {
     const sellerIds=[...new Set(state.products.map((product)=>product.seller_id))];
     const typeIds=[...new Set(state.products.map((product)=>product.product_type_id))];
@@ -547,7 +672,6 @@ async function loadCatalog() {
 
 async function toggleSaved(productId,button) {
   if(state.saving.has(productId)) return;
-
   state.saving.add(productId);
   if(button) {
     button.disabled=true;
@@ -556,63 +680,80 @@ async function toggleSaved(productId,button) {
 
   const exists=state.saved.has(productId);
   const product=state.products.find((item)=>item.id===productId);
-  const category=product&&state.categories.find((item)=>item.id===product.category_id);
-  const snapshot=product?{
-    title:product.title,
-    description:product.description,
-    price:product.price,
-    currency:product.currency,
-    slug:product.slug,
-    category_id:product.category_id,
-    category_name:category?.name||"",
-    category_slug:category?.slug||"",
-    product_type_id:product.product_type_id,
-    product_type_name:product.type_name||""
-  }:null;
   try {
+    if(!product) throw new Error("Product is no longer available in this catalog.");
+
+    if(product.is_demo) {
+      const result=exists
+        ? removeGuestProduct(productId)
+        : saveGuestProduct(productId,{
+            id:product.id,
+            title:product.title,
+            description:product.description,
+            price:product.price,
+            currency:product.currency,
+            slug:product.slug,
+            category_id:product.category_id,
+            category_name:product.category_name,
+            category_slug:product.category_slug,
+            product_type_id:product.product_type_id,
+            product_type_name:product.type_name,
+            is_demo:true
+          });
+      if(result.error) throw result.error;
+      state.guestSaved=new Set(result.items.map((item)=>item.id));
+      toast(exists?"Demo item removed from wishlist.":"Demo item saved on this device.");
+      return;
+    }
+
+    const category=state.categories.find((item)=>item.id===product.category_id);
+    const snapshot={
+      title:product.title,
+      description:product.description,
+      price:product.price,
+      currency:product.currency,
+      slug:product.slug,
+      category_id:product.category_id,
+      category_name:category?.name||"",
+      category_slug:category?.slug||"",
+      product_type_id:product.product_type_id,
+      product_type_name:product.type_name||""
+    };
+
     if(state.user) {
       if(exists) {
         if(state.accountSaved.has(productId)) {
           const result=await platform.from("saved_products").delete()
             .eq("user_id",state.user.id).eq("product_id",productId);
-          if(result.error) {
-            toast(result.error.message);
-            return;
-          }
+          if(result.error) throw result.error;
           state.accountSaved.delete(productId);
         }
         if(state.guestSaved.has(productId)) {
           const result=removeGuestProduct(productId);
-          if(result.error) {
-            toast(result.error.message);
-            return;
-          }
+          if(result.error) throw result.error;
           state.guestSaved=new Set(result.items.map((item)=>item.id));
         }
       } else {
-        const result=await platform.from("saved_products").insert({user_id:state.user.id,product_id:productId});
-        if(result.error) {
-          toast(result.error.message);
-          return;
-        }
+        const result=await platform.from("saved_products").insert({
+          user_id:state.user.id,
+          product_id:productId
+        });
+        if(result.error) throw result.error;
         state.accountSaved.add(productId);
       }
-      state.saved=new Set([...state.accountSaved,...state.guestSaved]);
     } else {
       const result=exists?removeGuestProduct(productId):saveGuestProduct(productId,snapshot);
-      if(result.error) {
-        toast(result.error.message);
-        return;
-      }
+      if(result.error) throw result.error;
       state.guestSaved=new Set(result.items.map((item)=>item.id));
-      state.saved=new Set(state.guestSaved);
     }
+
     toast(exists?"Product removed from wishlist.":state.user
       ?"Product saved to wishlist."
       :"Saved on this device for 30 days.");
   } catch(error) {
     toast(error?.message||"Wishlist could not be updated.");
   } finally {
+    state.saved=new Set([...state.accountSaved,...state.guestSaved]);
     state.saving.delete(productId);
     renderProducts();
   }
@@ -805,8 +946,8 @@ el("retryCatalog").addEventListener("click",async()=>{
 function initSectionNavigation() {
   const nav=el("marketNavigation");
   if(!nav) return;
-  const links=[...nav.querySelectorAll('a[href^="#"]')];
-  const sections=links.map((link)=>document.querySelector(link.getAttribute("href"))).filter(Boolean);
+  const links=[...nav.querySelectorAll('a[href^="#"]')].filter((link)=>!link.hidden);
+  const sections=links.map((link)=>document.querySelector(link.getAttribute("href"))).filter((section)=>section&&!section.hidden);
   if(!("IntersectionObserver" in window)||!sections.length) return;
 
   const observer=new IntersectionObserver((entries)=>{
@@ -830,9 +971,9 @@ void loadCampaignBanners();
 renderCategories();
 updateViewControls();
 updateFeedTabs();
-initSectionNavigation();
-
 try {
+  await loadStorefrontConfiguration();
+  initSectionNavigation();
   await loadIdentity();
   await loadCatalog();
 } catch(error) {

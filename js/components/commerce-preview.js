@@ -60,6 +60,40 @@ export function initCommercePreview() {
   let selectedPayment = "qris";
   let previousFocus = null;
   let currentStep = "product";
+  let closeTimer = null;
+  let stageTransition = 0;
+
+  stage.setAttribute("aria-live", "polite");
+  stage.setAttribute("aria-atomic", "true");
+
+  function setStageContent(markup) {
+    stage.classList.remove("is-entering");
+    stage.innerHTML = markup;
+    stage.scrollTop = 0;
+    const transition = ++stageTransition;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
+    window.requestAnimationFrame(() => {
+      if (transition === stageTransition) stage.classList.add("is-entering");
+    });
+  }
+
+  stage.addEventListener("animationend", (event) => {
+    if (event.target === stage.firstElementChild) stage.classList.remove("is-entering");
+  });
+
+  function closeDialog() {
+    if (!dialog.open || dialog.classList.contains("is-closing")) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+      dialog.close();
+      return;
+    }
+    dialog.classList.add("is-closing");
+    closeTimer = window.setTimeout(() => {
+      closeTimer = null;
+      dialog.classList.remove("is-closing");
+      if (dialog.open) dialog.close();
+    }, 150);
+  }
 
   function setProgress(step) {
     currentStep = step;
@@ -92,25 +126,45 @@ export function initCommercePreview() {
     const seller = product.seller_name || product.seller_display_name || "Gicomm creator";
     const description = product.description || "The creator has not added a description for this product.";
     const price = formatPrice(product.price, product.currency);
-    stage.innerHTML = `
+    const highlights = Array.isArray(product.highlights) ? product.highlights.slice(0,4) : [];
+    const includedFiles = Array.isArray(product.included_files) ? product.included_files : [];
+    const rating = Number.isFinite(Number(product.rating)) && product.rating !== null
+      ? '<div class="commerce-product-rating"><span aria-label="'+escapeHTML(String(product.rating))+' out of 5 stars">★ '+escapeHTML(String(product.rating))+'</span><small>'+escapeHTML(String(product.review_count||0))+' reviews</small></div>'
+      : "";
+    const demoNotice = product.is_demo
+      ? '<span class="commerce-preview-demo-badge">DEMO LISTING · SAMPLE CONTENT</span>'
+      : "";
+    const tagline = product.tagline ? '<p class="commerce-product-tagline">'+escapeHTML(product.tagline)+'</p>' : "";
+    const highlightsMarkup = highlights.length
+      ? '<ul class="commerce-product-highlights">'+highlights.map((item)=>'<li>'+escapeHTML(item)+'</li>').join("")+'</ul>'
+      : "";
+    const fileSummary = includedFiles.length
+      ? '<div class="commerce-product-included"><strong>'+includedFiles.length+' included files</strong><small>Formats, requirements, license and gallery are available on the full product page.</small></div>'
+      : "";
+    setStageContent(`
       <div class="commerce-product-layout">
         <div class="commerce-product-visual">
           <div class="commerce-product-cover">${productImageMarkup()}</div>
           <div class="commerce-product-safe-note"><span aria-hidden="true">✓</span> Digital product on Gicomm</div>
         </div>
         <section class="commerce-product-copy">
+          ${demoNotice}
           <div class="commerce-product-tags"><span>${escapeHTML(type)}</span><span>${escapeHTML(category)}</span></div>
           <h3>${escapeHTML(product.title || "Digital product")}</h3>
+          ${tagline}
           <p class="commerce-product-seller">By <strong>${escapeHTML(seller)}</strong></p>
+          ${rating}
           <p class="commerce-product-description">${escapeHTML(description)}</p>
+          ${highlightsMarkup}
+          ${fileSummary}
           <div class="commerce-product-price-block"><small>Price</small><strong>${escapeHTML(price)}</strong></div>
           <div class="commerce-preview-actions">
             <button class="commerce-primary-button" type="button" data-commerce-action="checkout">Continue to checkout <span aria-hidden="true">→</span></button>
-            <a class="commerce-secondary-link" href="product.html?id=${encodeURIComponent(String(product.id || ""))}">Open full product page</a>
+            <a class="commerce-secondary-link" href="product.html?id=${encodeURIComponent(String(product.id || ""))}">View full details</a>
           </div>
-          <p class="commerce-preview-disclaimer">Checkout preview only. Gicomm is not processing payments or creating real orders yet.</p>
+          <p class="commerce-preview-disclaimer">Preview only. Gicomm is not processing payments, creating real orders, or delivering files yet.</p>
         </section>
-      </div>`;
+      </div>`);
   }
 
   function showCheckout() {
@@ -124,7 +178,7 @@ export function initCommercePreview() {
       { id: "wallet", name: "E-wallet", detail: "Digital wallet · preview" },
       { id: "bank", name: "Bank transfer", detail: "Virtual account · preview" },
     ];
-    stage.innerHTML = `
+    setStageContent(`
       <div class="commerce-checkout-layout">
         <section class="commerce-checkout-main">
           <div class="commerce-checkout-section-heading"><span>01</span><div><h3>Payment method</h3><p>Select one method to view the final confirmation step.</p></div></div>
@@ -154,7 +208,7 @@ export function initCommercePreview() {
           <div class="commerce-order-total"><span>Total preview</span><strong>${escapeHTML(price)}</strong></div>
           <p>Final amount shown for interface preview. No amount will be charged.</p>
         </aside>
-      </div>`;
+      </div>`);
   }
 
   function showComplete() {
@@ -164,7 +218,7 @@ export function initCommercePreview() {
     subtitle.textContent = "The interface journey is complete. No real purchase has been made.";
     const previewRef = "DEMO-" + String(product.id || "PRODUCT").slice(0, 8).toUpperCase() + "-PREVIEW";
     const paymentName = { qris: "QRIS (preview)", wallet: "E-wallet (preview)", bank: "Bank transfer (preview)" }[selectedPayment] || "Preview method";
-    stage.innerHTML = `
+    setStageContent(`
       <section class="commerce-complete-state">
         <div class="commerce-complete-icon" aria-hidden="true">✓</div>
         <span class="commerce-complete-label">DEMO STATE · NOT A REAL ORDER</span>
@@ -177,12 +231,13 @@ export function initCommercePreview() {
         </div>
         <div class="commerce-preview-notice"><strong>No transaction was created</strong><p>This preview does not save an order, contact a payment provider, charge money, or deliver a digital file.</p></div>
         <button class="commerce-primary-button commerce-return-button" type="button" data-commerce-action="close">Back to marketplace <span aria-hidden="true">→</span></button>
-      </section>`;
+      </section>`);
   }
 
   function openProductPreview(nextProduct, options = {}) {
     if (!nextProduct || !nextProduct.id || !nextProduct.title) return false;
     product = {
+      ...nextProduct,
       id: String(nextProduct.id),
       title: String(nextProduct.title),
       description: String(nextProduct.description || ""),
@@ -192,9 +247,18 @@ export function initCommercePreview() {
       type_name: String(nextProduct.type_name || nextProduct.product_type_name || "Digital product"),
       seller_name: String(nextProduct.seller_name || nextProduct.seller_display_name || "Gicomm creator"),
       cover_url: safeImageSource(nextProduct.cover_url || nextProduct.image_url || ""),
+      is_demo: Boolean(nextProduct.is_demo),
+      highlights: Array.isArray(nextProduct.highlights) ? nextProduct.highlights.slice(0,12) : [],
+      included_files: Array.isArray(nextProduct.included_files) ? nextProduct.included_files.slice(0,20) : [],
     };
     selectedPayment = "qris";
-    previousFocus = document.activeElement;
+    if (closeTimer) {
+      window.clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+    dialog.classList.remove("is-closing");
+    dialog.removeAttribute("aria-busy");
+    if (!dialog.open) previousFocus = document.activeElement;
     showProduct();
     if (!dialog.open) dialog.showModal();
     if (options.startAtCheckout) showCheckout();
@@ -204,7 +268,7 @@ export function initCommercePreview() {
 
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) {
-      dialog.close();
+      closeDialog();
       return;
     }
     const payment = event.target.closest("[data-commerce-payment]");
@@ -219,16 +283,27 @@ export function initCommercePreview() {
     }
     const action = event.target.closest("[data-commerce-action]");
     if (!action) return;
-    if (action.dataset.commerceAction === "close") dialog.close();
+    if (action.dataset.commerceAction === "close") closeDialog();
     if (action.dataset.commerceAction === "checkout") showCheckout();
     if (action.dataset.commerceAction === "back") showProduct();
     if (action.dataset.commerceAction === "finish") showComplete();
   });
 
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    closeDialog();
+  });
+
   dialog.addEventListener("close", () => {
+    if (closeTimer) {
+      window.clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+    dialog.classList.remove("is-closing");
+    dialog.removeAttribute("aria-busy");
     if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
     previousFocus = null;
   });
 
-  return { openProductPreview, close: () => dialog.close() };
+  return { openProductPreview, close: closeDialog };
 }

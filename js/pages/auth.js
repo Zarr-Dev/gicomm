@@ -1,6 +1,6 @@
 import { platform } from "../core/platform.js";
 import { initMotion } from "../components/interactions.js";
-import { initSitePreferences } from "../components/i18n.js";
+import { initSitePreferences, getCurrentLanguage, translate } from "../components/i18n.js";
 initSitePreferences();
 const dedicatedSignupPage = document.body.dataset.authPage === "signup";
 if (!dedicatedSignupPage) initMotion();
@@ -20,6 +20,7 @@ const submitButton = form?.querySelector('button[type="submit"], button:not([typ
 const signupSubmitButton = document.querySelector("#signupSubmitButton");
 const signupNextButton = document.querySelector("#signupNextButton");
 const signupBackButton = document.querySelector("#signupBackButton");
+const signupSkipButton = document.querySelector("#signupSkipButton");
 const signupContinueButton = document.querySelector("#signupContinueButton");
 const signupStepMessage = document.querySelector("#signupStepMessage");
 const signupStepPanels = [...document.querySelectorAll("[data-signup-panel]")];
@@ -253,6 +254,7 @@ function setSignupTransitionBusy(busy) {
   signupTransitioning = busy;
   signupNextButton.disabled = busy;
   signupBackButton.disabled = busy;
+  if (signupSkipButton) signupSkipButton.disabled = busy;
   signupProgressButtons.forEach((button) => {
     button.disabled = busy || Number(button.dataset.signupStep) >= signupStep;
   });
@@ -279,6 +281,10 @@ function renderSignupStep(nextStep) {
   document.querySelector("#signupStepLabel").textContent =
     `Step ${signupStep + 1} of ${signupStepPanels.length} · ${signupStepNames[signupStep]}`;
   signupBackButton.hidden = signupStep === 0;
+  if (signupSkipButton) {
+    signupSkipButton.hidden = ![3, 4].includes(signupStep);
+    signupSkipButton.textContent = "Skip this question";
+  }
   signupNextButton.hidden = signupStep === signupStepPanels.length - 1;
   signupNextButton.textContent = signupStep === 0 ? "Let’s go →" :
     signupStep === signupStepPanels.length - 2 ? "Ready →" : "Continue →";
@@ -366,6 +372,7 @@ function setSignupBusy(busy) {
   signupSubmitButton.disabled = busy;
   signupNextButton.disabled = busy;
   signupBackButton.disabled = busy;
+  if (signupSkipButton) signupSkipButton.disabled = busy;
   if (busy) signupSubmitButton.textContent = "Creating your account…";
   else signupSubmitButton.innerHTML = 'Create my account <span>↗</span>';
 }
@@ -430,7 +437,14 @@ async function submitSignup() {
     });
     if (error) throw error;
     if (data.session) {
-      addSignupChatMessage(`You’re in, ${displayNameInput.value.trim()}! Your Gicomm journey starts now.`, "bot");
+      if (data.demo) {
+        addSignupChatMessage(translate("Your demo account is ready. Sign in later with the same email or username and password.", getCurrentLanguage()), "bot");
+        addSignupChatMessage(translate("Your demo account is saved only in this browser. It will not sync to other devices.", getCurrentLanguage()), "bot");
+        showMessage(translate("Your demo account is ready. Sign in later with the same email or username and password.", getCurrentLanguage()), "success");
+      } else {
+        addSignupChatMessage(`You’re in, ${displayNameInput.value.trim()}! Your Gicomm journey starts now.`, "bot");
+        showMessage("Your Gicomm account has been created.", "success");
+      }
       signupSubmitButton.hidden = true;
       signupContinueButton.hidden = false;
       signupContinueButton.addEventListener("click", () => window.location.assign(safeNext), { once: true });
@@ -617,6 +631,7 @@ signupForm?.addEventListener("submit", (event) => {
 });
 signupNextButton?.addEventListener("click", advanceSignupStep);
 signupBackButton?.addEventListener("click", signupStepBack);
+signupSkipButton?.addEventListener("click", advanceSignupStep);
 signupProgressButtons.forEach((button) => {
   button.addEventListener("click", () => {
     const target = Number(button.dataset.signupStep);
