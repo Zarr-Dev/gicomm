@@ -171,6 +171,11 @@ function renderRatingSummary() {
 }
 function renderMediaStage() {
   const stage=$("productMediaStage");
+  stage.classList.remove("is-updating");
+  if(!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+    void stage.offsetWidth;
+    stage.classList.add("is-updating");
+  }
   const media=state.media[state.mediaIndex]||null;
   if(!media) {
     stage.innerHTML='<div class="product-media-stage-empty" aria-hidden="true">G</div>';
@@ -268,8 +273,10 @@ function renderReviews() {
   }).join(""):'<div class="product-review-empty">No reviews yet. Verified buyer reviews will be available when completed purchases can be validated.</div>';
 }
 function updateSaveButton() {
-  $("saveProduct").textContent=state.saved?"♥ Saved to wishlist":"♡ Save to wishlist";
-  $("saveProduct").setAttribute("aria-pressed",String(state.saved));
+  const button=$("saveProduct");
+  button.textContent=state.saved?"♥ Saved to wishlist":"♡ Save to wishlist";
+  button.setAttribute("aria-pressed",String(state.saved));
+  button.classList.toggle("is-saved",state.saved);
 }
 function renderProduct() {
   const p=state.product;
@@ -300,7 +307,16 @@ function updateTab(tab) {
     button.setAttribute("aria-selected",String(active));
     button.tabIndex=active?0:-1;
   });
-  document.querySelectorAll("[data-product-panel]").forEach((panel)=>{panel.hidden=panel.dataset.productPanel!==target;});
+  document.querySelectorAll("[data-product-panel]").forEach((panel)=>{
+    const active=panel.dataset.productPanel===target;
+    panel.hidden=!active;
+    panel.setAttribute("aria-hidden",String(!active));
+  });
+  tab.scrollIntoView({
+    behavior:window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches?"auto":"smooth",
+    block:"nearest",
+    inline:"nearest",
+  });
 }
 async function toggleSaved() {
   if(!state.product) return;
@@ -354,6 +370,18 @@ $("productMediaThumbs").addEventListener("click",(event)=>{
   const button=event.target.closest("[data-product-media]");
   if(!button) return;
   state.mediaIndex=Number(button.dataset.productMedia)||0;
+  renderMediaStage();
+});
+$("productMediaThumbs").addEventListener("keydown",(event)=>{
+  if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+  const buttons=[...$("productMediaThumbs").querySelectorAll("[data-product-media]")];
+  const current=buttons.indexOf(document.activeElement);
+  if(current<0||!buttons.length) return;
+  event.preventDefault();
+  const next=event.key==="Home"?0:event.key==="End"?buttons.length-1:
+    (current+(event.key==="ArrowRight"?1:-1)+buttons.length)%buttons.length;
+  buttons[next].focus();
+  state.mediaIndex=Number(buttons[next].dataset.productMedia)||0;
   renderMediaStage();
 });
 $("productGalleryGrid").addEventListener("click",(event)=>{
