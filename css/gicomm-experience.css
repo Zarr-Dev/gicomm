@@ -5671,3 +5671,8 @@ body.storefront .market-product-card:focus-within {
     transform: none !important;
   }
 }
+
+/* Admin-managed storefront section visibility respects the hidden state. */
+body.storefront #mainContent > [hidden] {
+  display: none !important;
+}
