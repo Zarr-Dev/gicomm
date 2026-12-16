@@ -1201,6 +1201,13 @@ function buildAdminSystemHealth() {
     return enabled?{detail:"SQLite foreign-key enforcement is enabled."}:{status:"fail",detail:"SQLite foreign-key enforcement is disabled."};
   });
 
+  addCheck("foreign_key_integrity","Foreign-key data integrity","Database",true,()=>{
+    const violations=db.pragma("foreign_key_check");
+    return violations.length===0
+      ?{detail:"SQLite foreign_key_check found no orphaned or invalid references."}
+      :{status:"fail",detail:violations.length+" foreign-key violation(s) detected. Repair affected records before relying on these relationships."};
+  });
+
   addCheck("journal_mode","Database journal mode","Database",false,()=>{
     const mode=String(db.pragma("journal_mode",{simple:true})||"").toLowerCase();
     return mode==="wal"
