@@ -824,7 +824,7 @@ const productUiTranslations = {
     "Tersimpan di perangkat ini selama 30 hari. Masuk untuk menyimpannya ke akun Anda.",
     "Dihapus dari wishlist perangkat ini.",
     "Checkout demo saja. Listing contoh ini tidak membuat pembelian nyata atau mengirim file.",
-    "Hanya pratinjau. Pembayaran, pesanan, dan pengiriman file nyata belum aktif."
+    "Hanya pratinjau. Pembayaran, pesanan, dan pengiriman file nyata belum aktif.",
 
     "Jelajahi aplikasi, game, e-book, dan karya digital kreatif dari kreator independen.",
     "Temukan. Ciptakan. Berkembang.",
@@ -991,7 +991,7 @@ const productUiTranslations = {
     "Guardado en este dispositivo durante 30 días. Inicia sesión para conservarlo en tu cuenta.",
     "Eliminado de la lista de favoritos de este dispositivo.",
     "Solo es una vista previa del pago. Este anuncio de muestra no crea una compra real ni entrega archivos.",
-    "Solo vista previa. Los pagos, pedidos y entregas reales de archivos aún no están activos."
+    "Solo vista previa. Los pagos, pedidos y entregas reales de archivos aún no están activos.",
 
     "Descubre aplicaciones, juegos, libros electrónicos y creaciones digitales de autores independientes.",
     "Descubre. Crea. Crece.",
@@ -1158,7 +1158,7 @@ const productUiTranslations = {
     "Enregistré sur cet appareil pendant 30 jours. Connectez-vous pour le conserver dans votre compte.",
     "Retiré de la liste de souhaits de cet appareil.",
     "Aperçu du paiement uniquement. Cette annonce exemple ne crée aucun achat réel et ne livre aucun fichier.",
-    "Aperçu uniquement. Les paiements, commandes et livraisons réels ne sont pas encore actifs."
+    "Aperçu uniquement. Les paiements, commandes et livraisons réels ne sont pas encore actifs.",
 
     "Découvrez des applications, des jeux, des livres numériques et des créations digitales de créateurs indépendants.",
     "Découvrir. Créer. Grandir.",
@@ -1325,7 +1325,7 @@ const productUiTranslations = {
     "30 Tage auf diesem Gerät gespeichert. Melde dich an, um es in deinem Konto zu behalten.",
     "Aus der Merkliste dieses Geräts entfernt.",
     "Nur Checkout-Vorschau. Dieses Demo-Angebot erstellt keinen echten Kauf und liefert keine Dateien.",
-    "Nur Vorschau. Echte Zahlungen, Bestellungen und Dateilieferungen sind noch nicht aktiv."
+    "Nur Vorschau. Echte Zahlungen, Bestellungen und Dateilieferungen sind noch nicht aktiv.",
 
     "Entdecke Apps, Spiele, E-Books und digitale Werke unabhängiger Kreativer.",
     "Entdecken. Gestalten. Wachsen.",
@@ -1492,7 +1492,7 @@ const productUiTranslations = {
     "Salvo neste dispositivo por 30 dias. Entre para mantê-lo na sua conta.",
     "Removido da lista de desejos deste dispositivo.",
     "Somente prévia do pagamento. Este anúncio de demonstração não cria uma compra real nem entrega arquivos.",
-    "Somente prévia. Pagamentos, pedidos e entrega de arquivos reais ainda não estão ativos."
+    "Somente prévia. Pagamentos, pedidos e entrega de arquivos reais ainda não estão ativos.",
 
     "Descubra aplicativos, jogos, e-books e criações digitais de criadores independentes.",
     "Descubra. Crie. Cresça.",
@@ -1659,7 +1659,7 @@ const productUiTranslations = {
     "この端末に30日間保存されます。アカウントに保存するにはログインしてください。",
     "この端末のウィッシュリストから削除しました。",
     "決済画面のプレビューのみです。このデモ出品では実際の購入やファイル配信は行われません。",
-    "プレビューのみ。実際の決済、注文、ファイル配信はまだ有効ではありません。"
+    "プレビューのみ。実際の決済、注文、ファイル配信はまだ有効ではありません。",
 
     "独立系クリエイターのアプリ、ゲーム、電子書籍、デジタル作品を見つけましょう。",
     "見つける。創る。成長する。",
@@ -1826,7 +1826,7 @@ const productUiTranslations = {
     "此设备上保存 30 天。登录后可将其保留在账户中。",
     "已从此设备的愿望清单中移除。",
     "仅为结账预览。此演示商品不会创建真实购买或交付文件。",
-    "仅供预览。真实付款、订单和文件交付尚未启用。"
+    "仅供预览。真实付款、订单和文件交付尚未启用。",
 
     "发现独立创作者带来的应用、游戏、电子书和创意数字作品。",
     "发现。创造。成长。",
@@ -1993,7 +1993,7 @@ const productUiTranslations = {
     "تم الحفظ على هذا الجهاز لمدة 30 يوماً. سجّل الدخول للاحتفاظ به في حسابك.",
     "تمت الإزالة من قائمة الرغبات على هذا الجهاز.",
     "معاينة الدفع فقط. لا ينشئ هذا الإعلان التجريبي عملية شراء فعلية أو يسلّم الملفات.",
-    "معاينة فقط. المدفوعات والطلبات وتسليم الملفات الفعلي غير متاح بعد."
+    "معاينة فقط. المدفوعات والطلبات وتسليم الملفات الفعلي غير متاح بعد.",
 
     "اكتشف التطبيقات والألعاب والكتب الإلكترونية والأعمال الرقمية الإبداعية من المبدعين المستقلين.",
     "اكتشف. ابتكر. تطوّر.",
@@ -2160,7 +2160,7 @@ const productUiTranslations = {
     "इस डिवाइस पर 30 दिनों तक सहेजा गया। इसे अपने खाते में रखने के लिए साइन इन करें।",
     "इस डिवाइस की इच्छा-सूची से हटा दिया गया।",
     "केवल चेकआउट पूर्वावलोकन। यह डेमो लिस्टिंग वास्तविक खरीदारी या फ़ाइल डिलीवरी नहीं करती।",
-    "केवल पूर्वावलोकन। वास्तविक भुगतान, ऑर्डर और फ़ाइल डिलीवरी अभी सक्रिय नहीं हैं।"
+    "केवल पूर्वावलोकन। वास्तविक भुगतान, ऑर्डर और फ़ाइल डिलीवरी अभी सक्रिय नहीं हैं।",
 
     "स्वतंत्र क्रिएटर्स के ऐप, गेम, ई-बुक और रचनात्मक डिजिटल कार्य खोजें।",
     "खोजें। बनाएँ। आगे बढ़ें।",
