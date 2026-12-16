@@ -2,6 +2,12 @@ const STORAGE_KEY = "gicomm.demo-browser.v1";
 const SESSION_KEY = "gicomm.demo-browser-session.v1";
 const ITERATIONS = 160000;
 
+// Public, browser-only administrator credentials for the read-only demo workspace.
+// They never provision a server user or grant backend administrator privileges.
+export const DEMO_ADMIN_EMAIL = "admin-demo@gicomm.test";
+export const DEMO_ADMIN_PASSWORD = "Gicomm-DemoAdmin-2026!";
+export const DEMO_ADMIN_USERNAME = "demo_admin";
+
 const IDS = {
   categories: {
     apps: "1c8c8c60-44e4-4aab-9e41-5f87cf460001",
@@ -170,8 +176,9 @@ function publicUser(account) {
       username: account.username,
     },
     app_metadata: {
-      role: "buyer",
+      role: account.role === "admin" ? "admin" : "buyer",
       demo_mode: true,
+      demo_read_only: account.role === "admin",
     },
   };
 }
@@ -212,8 +219,9 @@ function authError(message, code) {
 
 export function hasDemoAccount(identifier) {
   const value = normalizeEmail(identifier);
-  return readStore().accounts.some((account) =>
-    account.email.toLowerCase() === value || account.username.toLowerCase() === value);
+  return value === DEMO_ADMIN_EMAIL || value === DEMO_ADMIN_USERNAME ||
+    readStore().accounts.some((account) =>
+      account.email.toLowerCase() === value || account.username.toLowerCase() === value);
 }
 
 export function hasDemoSession() {
@@ -231,6 +239,9 @@ export async function signUpDemoAccount({
   const normalizedEmail = normalizeEmail(email);
   const normalizedUsername = normalizeUsername(username);
   const displayName = String(display_name || "").trim();
+  if (normalizedEmail === DEMO_ADMIN_EMAIL || normalizedUsername === DEMO_ADMIN_USERNAME) {
+    throw authError("This email and username are reserved for the read-only demo administrator.", "DEMO_CREDENTIAL_RESERVED");
+  }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
     throw authError("Enter a valid email address.", "INVALID_EMAIL");
   }
@@ -282,13 +293,41 @@ export async function signUpDemoAccount({
 
 export async function signInDemoAccount({ email, password }) {
   const identifier = normalizeEmail(email);
-  const account = readStore().accounts.find((item) =>
+  const suppliedPassword = String(password || "");
+  let store = readStore();
+  let account = store.accounts.find((item) =>
     item.email.toLowerCase() === identifier || item.username.toLowerCase() === identifier);
-  if (!account || !await verifyPassword(String(password || ""), account)) {
+
+  if (!account && (identifier === DEMO_ADMIN_EMAIL || identifier === DEMO_ADMIN_USERNAME)) {
+    if (suppliedPassword !== DEMO_ADMIN_PASSWORD) {
+      throw authError("Email/username or password is incorrect. Check your details and try again.", "INVALID_CREDENTIALS");
+    }
+    const created = new Date().toISOString();
+    const passwordRecord = await makePasswordRecord(DEMO_ADMIN_PASSWORD);
+    account = {
+      id: createId(),
+      email: DEMO_ADMIN_EMAIL,
+      username: DEMO_ADMIN_USERNAME,
+      display_name: "Gicomm Demo Administrator",
+      role: "admin",
+      bio: "Read-only browser demo administrator.",
+      website_url: "",
+      favorite_categories: [],
+      discovery_source: "gicomm_demo",
+      created_at: created,
+      updated_at: created,
+      ...passwordRecord,
+    };
+    store.accounts.push(account);
+    const createError = writeStore(store);
+    if (createError) throw createError;
+  }
+
+  if (!account || !await verifyPassword(suppliedPassword, account)) {
     throw authError("Email/username or password is incorrect. Check your details and try again.", "INVALID_CREDENTIALS");
   }
   account.last_sign_in_at = new Date().toISOString();
-  const store = readStore();
+  store = readStore();
   const index = store.accounts.findIndex((item) => item.id === account.id);
   if (index >= 0) store.accounts[index] = account;
   const saveError = writeStore(store);
@@ -384,9 +423,45 @@ export function queryDemoData({ table, action = "select", columns = "*", filters
   const active = currentAccount();
   const userId = active?.id || null;
   let rows = [];
+  if (active?.role === "admin" && action !== "select") {
+    return { data: null, error: authError("Demo administrator access is read-only. No backend or production changes are allowed.", "DEMO_READ_ONLY"), count: null };
+  }
   if (table === "categories") rows = categories.filter((item) => item.is_active);
   else if (table === "product_types") rows = productTypes;
   else if (table === "products") rows = products;
+  else if (table === "product_type_categories") rows = [
+    { product_type_id: IDS.types.software, category_id: IDS.categories.apps },
+    { product_type_id: IDS.types.ebooks, category_id: IDS.categories.learning },
+    { product_type_id: IDS.types.games, category_id: IDS.categories.games },
+    { product_type_id: IDS.types.creative, category_id: IDS.categories.design },
+    { product_type_id: IDS.types.creative, category_id: IDS.categories.audio },
+  ];
+  else if (table === "product_revisions") rows = [{
+    id: "5a8ecea4-7718-48d7-83a8-000000000001",
+    product_id: products[0].id,
+    seller_id: IDS.seller,
+    proposed_title: "Aurora UI Starter Kit — refreshed edition",
+    proposed_slug: "aurora-ui-starter-kit-refreshed",
+    proposed_description: "Sample revision proposal for administrator review.",
+    proposed_price: 52000,
+    proposed_currency: "IDR",
+    seller_note: "A sample revision showing how creator updates appear in the review queue.",
+    review_note: null,
+    status: "pending_review",
+    created_at: "2026-12-15T09:00:00.000Z",
+  }];
+  else if (table === "campaign_banners") rows = [
+    { id: "6b9fdfb5-8829-49e8-94b9-000000000001", type: "general", image_url: "/campaign-templates/general.svg", alt_text: "General marketplace campaign preview", target_href: "index.html#catalog", is_active: true, sort_order: 0, created_at: "2026-12-15T08:00:00.000Z", updated_at: "2026-12-15T08:00:00.000Z" },
+    { id: "6b9fdfb5-8829-49e8-94b9-000000000002", type: "commercial", image_url: "/campaign-templates/commercial.svg", alt_text: "Commercial creator campaign preview", target_href: "signup.html", is_active: true, sort_order: 1, created_at: "2026-12-15T08:00:00.000Z", updated_at: "2026-12-15T08:00:00.000Z" },
+  ];
+  else if (table === "demo_users") rows = [
+    ...store.accounts.map((account) => ({
+      id: account.id, email: account.email, role: account.role || "buyer",
+      created_at: account.created_at, last_sign_in_at: account.last_sign_in_at || null,
+      is_active: true,
+    })),
+    { id: IDS.seller, email: "studio-demo@gicomm.test", role: "seller", created_at: "2026-12-10T08:00:00.000Z", last_sign_in_at: null, is_active: true },
+  ];
   else if (table === "profiles") {
     rows = store.accounts.map((account) => ({
       id: account.id, username: account.username, display_name: account.display_name,
@@ -453,8 +528,11 @@ export function demoMarketplaceSettings() {
     buyer_registration_enabled: true,
     seller_applications_enabled: true,
     terms_version: "demo-1.0",
+    terms_text: "Demo policy text. These settings are sample content and cannot be published from the read-only demo administrator workspace.",
     privacy_version: "demo-1.0",
+    privacy_text: "Demo privacy text. No real marketplace policy is changed by this preview.",
     seller_policy_version: "demo-1.0",
+    seller_policy_text: "Demo seller policy text for interface review only.",
   };
 }
 
