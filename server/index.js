@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { createReadStream, existsSync, statSync, mkdirSync, writeFileSync, unlinkSync } from "node:fs";
+import { createReadStream, existsSync, statSync, mkdirSync, writeFileSync, unlinkSync, accessSync, constants as fsConstants } from "node:fs";
 import { extname, resolve, sep } from "node:path";
 import { isIP } from "node:net";
 import { createHash, randomBytes, randomUUID, timingSafeEqual, createPublicKey, verify as cryptoVerify } from "node:crypto";
@@ -152,6 +152,7 @@ function getMarketplaceSettings() {
     marketplace_name:"Gicomm",
     buyer_registration_enabled:marketplaceSetting("buyer_registration_enabled")!=="0",
     seller_applications_enabled:marketplaceSetting("seller_applications_enabled")!=="0",
+    seller_onboarding_ready:process.env.GICOMM_SELLER_ONBOARDING_ENABLED==="true",
     terms_version:marketplaceSetting("terms_version"),
     terms_text:marketplaceSetting("terms_text"),
     privacy_version:marketplaceSetting("privacy_version"),
@@ -1148,6 +1149,117 @@ function buildAdminAnalytics(rangeDays=30) {
   };
 }
 
+
+function buildAdminSystemHealth() {
+  const checks=[];
+  const addCheck=(id,label,group,critical,run)=>{
+    const started=Date.now();
+    try {
+      const result=run()||{};
+      checks.push({
+        id,label,group,critical,
+        status:result.status||"ok",
+        detail:String(result.detail||"Check completed."),
+        durationMs:Date.now()-started,
+      });
+    } catch {
+      checks.push({
+        id,label,group,critical,status:"fail",
+        detail:"This check failed. Review the protected backend logs for details.",
+        durationMs:Date.now()-started,
+      });
+    }
+  };
+
+  addCheck("database_connection","Database connection","Database",true,()=>{
+    db.prepare("SELECT 1 AS ready").get();
+    return {detail:"SQLite accepted a read-only query."};
+  });
+
+  addCheck("schema_tables","Core schema","Database",true,()=>{
+    const required=[
+      "users","sessions","profiles","products","saved_products","conversations",
+      "conversation_members","messages","seller_applications","campaign_banners",
+      "admin_audit_log","admin_analytics_snapshots",
+    ];
+    const placeholders=required.map(()=>"?").join(",");
+    const found=new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ("+placeholders+")").all(...required).map((row)=>row.name));
+    const missing=required.filter((name)=>!found.has(name));
+    if(missing.length) return {status:"fail",detail:"Missing required tables: "+missing.join(", ")+ "."};
+    return {detail:required.length+" required tables are present."};
+  });
+
+  addCheck("foreign_keys","Referential integrity enforcement","Database",true,()=>{
+    const enabled=Number(db.pragma("foreign_keys",{simple:true}))===1;
+    return enabled?{detail:"SQLite foreign-key enforcement is enabled."}:{status:"fail",detail:"SQLite foreign-key enforcement is disabled."};
+  });
+
+  addCheck("journal_mode","Database journal mode","Database",false,()=>{
+    const mode=String(db.pragma("journal_mode",{simple:true})||"").toLowerCase();
+    return mode==="wal"
+      ?{detail:"Write-ahead logging (WAL) is enabled."}
+      :{status:"warn",detail:"Journal mode is "+(mode||"unknown")+"; WAL is the configured mode."};
+  });
+
+  addCheck("media_storage","Media storage access","Storage",false,()=>{
+    const targets=[BANNER_MEDIA_DIR,MESSAGE_MEDIA_DIR];
+    const existing=targets.filter((path)=>existsSync(path));
+    for(const path of existing) {
+      if(!statSync(path).isDirectory()) throw new Error("not a directory");
+      accessSync(path,fsConstants.R_OK|fsConstants.W_OK);
+    }
+    if(!existing.length) return {status:"info",detail:"Media folders have not been provisioned yet; uploads create them when enabled."};
+    if(existing.length<targets.length) return {status:"info",detail:"Provisioned media folders are readable and writable; unused folders are created on first upload."};
+    return {detail:"Both campaign and messaging media folders are readable and writable."};
+  });
+
+  addCheck("proxy_configuration","Production gateway configuration","Security",production,()=>{
+    if(!production) return {status:"info",detail:"Local or test mode does not require the production Vercel gateway."};
+    const ready=Buffer.byteLength(String(process.env.GICOMM_PROXY_SECRET||""))>=32&&
+      process.env.GICOMM_PUBLIC_HOST==="gicomm.vercel.app";
+    return ready
+      ?{detail:"The backend gateway secret and public host are configured."}
+      :{status:"fail",detail:"The production gateway configuration is incomplete."};
+  });
+
+  addCheck("administrator_account","Administrator account","Security",true,()=>{
+    const total=count("SELECT COUNT(*) AS count FROM users WHERE role='admin' AND is_active=1");
+    return total>0?{detail:total+" active administrator account(s) found."}:{status:"fail",detail:"No active administrator account was found."};
+  });
+
+  addCheck("google_sign_in","Google sign-in configuration","Integrations",false,()=>{
+    return process.env.GOOGLE_CLIENT_ID
+      ?{detail:"Google OAuth client configuration is present."}
+      :{status:"info",detail:"Google sign-in is optional and is not configured."};
+  });
+
+  addCheck("seller_onboarding","Seller onboarding readiness","Product readiness",false,()=>{
+    return process.env.GICOMM_SELLER_ONBOARDING_ENABLED==="true"
+      ?{detail:"Seller application submission is enabled by the backend feature flag."}
+      :{status:"info",detail:"Seller onboarding is intentionally disabled until the separate Seller Studio is released."};
+  });
+
+  addCheck("commerce_readiness","Checkout and digital delivery","Product readiness",false,()=>{
+    return {status:"info",detail:"Payments, order processing, and automated digital delivery are not enabled; no revenue is estimated."};
+  });
+
+  addCheck("runtime","Backend runtime","Runtime",false,()=>{
+    return {detail:"Node "+process.version+" · uptime "+Math.floor(process.uptime())+" seconds."};
+  });
+
+  const failed=checks.filter((item)=>item.status==="fail").length;
+  const warnings=checks.filter((item)=>item.status==="warn"||item.status==="info").length;
+  return {
+    status:failed?"degraded":"healthy",
+    generatedAt:now(),
+    uptimeSeconds:Math.floor(process.uptime()),
+    nodeVersion:process.version,
+    production,
+    summary:{total:checks.length,passed:checks.filter((item)=>item.status==="ok").length,warnings,failed},
+    checks,
+  };
+}
+
 function adminFunction(res,user,body){
   requireRole(user,["admin"]);
   if(body.action==="get_platform_controls") {
@@ -1160,6 +1272,10 @@ function adminFunction(res,user,body){
     db.prepare("INSERT INTO app_meta (key,value) VALUES ('platform_controls_json',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(value);
     auditAdminAction(user.id,"platform.controls_updated","platform","controls",{layout:controls.layout,ranking:controls.ranking,catalog:controls.catalog});
     return send(res,200,{data:controls});
+  }
+  if(body.action==="get_system_health") {
+    if(Object.keys(body).some((key)=>key!=="action")) throw new HttpError(400,"Unsupported system health field.");
+    return send(res,200,{data:buildAdminSystemHealth()});
   }
   if(body.action==="get_admin_analytics") {
     return send(res,200,{data:buildAdminAnalytics(body.range_days??30)});
@@ -1471,6 +1587,7 @@ async function api(req,res,url){
   if(req.method==="POST"&&url.pathname==="/api/seller/application") {
     sameOrigin(req);
     const actor=requireRole(user,["buyer"]);
+    if(process.env.GICOMM_SELLER_ONBOARDING_ENABLED!=="true") throw new HttpError(503,"Seller onboarding is not available yet. The separate Seller Studio is still being prepared.","SELLER_ONBOARDING_NOT_READY");
     if(marketplaceSetting("seller_applications_enabled")==="0") throw new HttpError(503,"Seller applications are currently closed.","SELLER_APPLICATIONS_CLOSED");
     const body=await readBody(req);
     const settings=getMarketplaceSettings();
