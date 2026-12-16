@@ -748,8 +748,34 @@ activities.addEventListener("click",async(event)=>{
   await renderSellerWorkspace();
 });
 
-const tabButtons=[...document.querySelectorAll('[data-tab][role="tab"]')];
+const sellerNavButton=$("#tabSelling");
+const sellerAccessPlaceholder=$("#sellerAccessPlaceholder");
+if(role==="buyer") {
+  sellerNavButton.removeAttribute("role");
+  sellerNavButton.removeAttribute("aria-selected");
+  sellerNavButton.removeAttribute("aria-controls");
+  sellerNavButton.removeAttribute("data-tab");
+  sellerNavButton.disabled=true;
+  sellerNavButton.textContent="Become a Seller · Soon";
+  sellerNavButton.title="Seller Studio is being prepared and cannot be opened yet.";
+  sellerAccessPlaceholder.hidden=false;
+  sellerAccessPlaceholder.append(sellerNavButton);
+} else if(role==="seller") {
+  sellerNavButton.textContent="Seller Studio";
+  sellerAccessPlaceholder.hidden=true;
+} else {
+  sellerNavButton.hidden=true;
+  sellerAccessPlaceholder.hidden=true;
+}
+const tabButtons=[...document.querySelectorAll('.dash-tab-list [data-tab][role="tab"]')];
 const dashboardPanel=$("#dashboardPanel");
+const tabList=document.querySelector(".dash-tab-list");
+function revealSelectedTab(button) {
+  if(!tabList||tabList.scrollWidth<=tabList.clientWidth)return;
+  const left=button.offsetLeft;
+  const target=Math.max(0,left-(tabList.clientWidth-button.offsetWidth)/2);
+  tabList.scrollTo({left:target,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+}
 
 document.querySelector(".dash-tab-list").addEventListener("keydown",(event)=>{
   const current=tabButtons.indexOf(document.activeElement);
@@ -775,6 +801,7 @@ tabButtons.forEach((button)=>{
     button.classList.add("active");
     button.setAttribute("aria-selected","true");
     button.tabIndex=0;
+    revealSelectedTab(button);
     dashboardPanel.setAttribute("aria-labelledby",button.id);
     const data=sections[button.dataset.tab];
     if(!data) return;
@@ -784,6 +811,9 @@ tabButtons.forEach((button)=>{
     } else if(button.dataset.tab==="Saved") {
       showContent(data.title,data.subtitle,"");
       void renderSavedProducts();
+    } else if(button.dataset.tab==="Messages") {
+      showContent(data.title,data.subtitle,data.content);
+      if(!isDemoUser(user)) void loadBuyerSummary();
     } else if(button.dataset.tab==="Settings") {
       void renderAccountSettings();
     } else {
@@ -808,6 +838,6 @@ $("#logout").addEventListener("click",async()=>{
 tabButtons.forEach((button)=>{button.tabIndex=button.classList.contains("active")?0:-1;});
 void loadBuyerSummary();
 const initialTab=new URLSearchParams(window.location.search).get("tab");
-const initialTabButton=[...document.querySelectorAll("[data-tab]")].find((button)=>button.dataset.tab===initialTab)
+const initialTabButton=[...document.querySelectorAll(".dash-tab-list [data-tab]")].find((button)=>button.dataset.tab===initialTab)
   ||document.querySelector('[data-tab="Overview"]');
 initialTabButton?.click();
