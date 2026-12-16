@@ -23,7 +23,10 @@ test("dashboard distinguishes local demo accounts and supports password changes"
   assert.match(dashboard, /window\.location\.assign\("login\.html\?password=updated"/);
 });
 
-test("demo accounts cannot submit a real Seller application without the connected backend", () => {
-  assert.match(dashboard, /if\(isDemoUser\(user\)\)\s*\{/);
-  assert.match(dashboard, /Seller applications and role changes require the connected Gicomm service/);
+test("Buyer accounts cannot submit Seller applications while Seller Studio is on hold", () => {
+  assert.match(dashboard, /Seller Studio is a separate workspace and is not open yet/);
+  assert.match(dashboard, /sellerNavButton\.disabled=true/);
+  assert.match(dashboard, /sellerNavButton\.removeAttribute\("data-tab"\)/);
+  assert.doesNotMatch(dashboard, /applyForSellerApplication/);
+  assert.doesNotMatch(dashboard, /getMySellerApplication/);
 });
