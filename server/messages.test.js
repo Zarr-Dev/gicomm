@@ -80,7 +80,8 @@ test("wishlist supports sorting, filtering, and user-initiated share or copy", (
 
 test("chat preserves drafts on close and returns to inbox without losing the draft", () => {
   assert.match(component, /function closeDialog\(\)[\s\S]*?saveCurrentDraft\(\)/);
-  assert.match(component, /function returnToConversationList\(\)[\s\S]*?saveCurrentDraft\(\)[\s\S]*?inbox\.drafts/);
+  assert.match(component, /function returnToConversationList\(\)[\s\S]*?saveCurrentDraft\(\)/);
+  assert.match(component, /function saveCurrentDraft\(\)[\s\S]*?inbox\.drafts\.set/);
   assert.match(component, /target\.hasAttribute\("data-message-back"\)[\s\S]*?returnToConversationList\(\)/);
   assert.match(component, /dialog\.addEventListener\("cancel"/);
   assert.match(component, /function saveCurrentDraft\\(\\)[\\s\\S]*?inbox\\.drafts\\.set/);
