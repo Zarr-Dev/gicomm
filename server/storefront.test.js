@@ -528,3 +528,22 @@ test("marketplace dialogs and tab controls have lightweight motion with reduced-
   assert.match(experienceCss, /message-send-button/);
   assert.match(experienceCss, /prefers-reduced-motion:\s*reduce/);
 });
+
+
+test("administrator platform controls are persistent, validated and applied to the actual storefront", () => {
+  assert.match(adminHtml, /data-panel="analytics"/);
+  assert.match(adminHtml, /data-panel="layout"/);
+  assert.match(adminHtml, /data-panel="audit"/);
+  assert.match(adminHtml, /id="analyticsSnapshotForm"/);
+  assert.match(adminHtml, /id="platformControlsForm"/);
+  assert.match(adminScript, /action:"get_admin_analytics"/);
+  assert.match(adminScript, /action:"save_analytics_snapshot"/);
+  assert.match(adminScript, /action:"update_platform_controls"/);
+  assert.match(adminScript, /setInterval\(\(\)=>void loadAnalytics\(\),30000\)/);
+  assert.match(script, /loadStorefrontConfiguration\(\)/);
+  assert.match(script, /applyStorefrontLayout\(\)/);
+  assert.match(script, /recommendationScore\(product\)/);
+  assert.match(script, /state\.popularity\.get\(product\.id\)/);
+  assert.match(script, /showDemoWhenEmpty!==false/);
+  assert.match(html, /value="recommended" selected/);
+});
