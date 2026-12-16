@@ -88,8 +88,6 @@ const tabTitle = $("#tabTitle");
 const tabSubtitle = $("#tabSub");
 let sellerListings = [];
 let editingProductId = null;
-let sellerApplication=null;
-let marketplaceSettings=null;
 
 function escapeHTML(value = "") {
   return String(value).replace(/[&<>"']/g, (character) => ({
@@ -382,112 +380,7 @@ async function renderSellerApplication() {
     activities.innerHTML="<div class='buyer-seller-teaser buyer-seller-teaser-large'><div><span class='eyebrow'>COMING SOON</span><h4>Become a Seller on Gicomm</h4><p>We are preparing a dedicated Seller Studio for store profiles, digital listings, product moderation, and creator analytics. Buyer accounts remain unchanged while this workspace is being built.</p></div><button type='button' disabled aria-disabled='true'>Become a Seller · Not available yet</button></div>";
     return;
   }
-  if(role!=="seller") {
-    activities.innerHTML="<div class='seller-empty'><b>Seller tools are not available for this account.</b></div>";
-    return;
-  }
-  showContent("Seller Studio","Manage your digital listings and creator workspace.","<p class='muted'>Loading Seller Studio…</p>");
-  if(isDemoUser(user)) {
-    setStat(3,"Seller access","Preview only","Demo Mode does not submit real applications");
-    activities.innerHTML="<div class='seller-empty'><b>Seller access preview</b><p>Demo accounts can explore the dashboard and account settings, but Seller applications and role changes require the connected Gicomm service.</p><a href='index.html#catalog'>Explore digital products ↗</a></div>";
-    return;
-  }
-  if(role!=="buyer") {
-    activities.innerHTML="<div class='seller-empty'><b>Seller applications are for Buyer accounts</b><p>Administrator accounts do not use the Seller application flow.</p></div>";
-    return;
-  }
-  const [settingsResult,applicationResult]=await Promise.all([
-    platform.marketplace.getSettings(),
-    platform.marketplace.getMySellerApplication(),
-  ]);
-  const failure=settingsResult.error||applicationResult.error;
-  if(failure) {
-    activities.innerHTML="<div class='seller-empty'><b>Seller access could not be loaded</b><p>"+escapeHTML(failure.message)+"</p></div>";
-    setStat(3,"Seller access","—","Application status unavailable");
-    return;
-  }
-  marketplaceSettings=settingsResult.data;
-  sellerApplication=applicationResult.data;
-  const status=sellerApplication?.status||"not applied";
-  const labels={pending:"Pending",approved:"Approved",rejected:"Update needed"};
-  setStat(3,"Seller access",labels[status]||"Not applied","Admin review required");
-  if(sellerApplication?.status==="pending") {
-    activities.innerHTML="<div class='seller-empty'><b>Your application is awaiting review</b><p>"+escapeHTML(sellerApplication.store_name)+" was submitted "+escapeHTML(new Date(sellerApplication.created_at).toLocaleDateString())+". You remain a Buyer until an Admin approves your application.</p><p>Selected categories: "+sellerApplication.category_ids.length+"</p></div>";
-    return;
-  }
-  if(sellerApplication?.status==="approved") {
-    activities.innerHTML="<div class='seller-empty'><b>Seller access approved</b><p>Your account is now a Seller. Reload the page if Seller Studio does not appear yet.</p><a href='dashboard.html?tab=Selling'>Open Seller Studio ↗</a></div>";
-    return;
-  }
-  const categoriesResult=await platform.from("categories").select("id,name,slug").eq("is_active",true).order("name");
-  if(categoriesResult.error) {
-    activities.innerHTML="<div class='seller-empty'><b>Categories could not be loaded</b><p>"+escapeHTML(categoriesResult.error.message)+"</p></div>";
-    return;
-  }
-  const serviceSlugs=new Set(["design-branding","web-development","writing-translation","marketing-social","consulting-coaching","other-digital-services"]);
-  const categories=categoriesResult.data||[];
-  const productCategories=categories.filter((category)=>!serviceSlugs.has(category.slug));
-  const serviceCategories=categories.filter((category)=>serviceSlugs.has(category.slug));
-  const choiceGroup=(title,items)=>items.length
-    ?"<fieldset class='seller-category-group'><legend>"+title+"</legend><div class='seller-category-grid'>"+items.map((category)=>
-        "<label class='seller-category-choice'><input type='checkbox' name='sellerCategory' value='"+escapeHTML(category.id)+"'><span>"+escapeHTML(category.name)+"</span></label>"
-      ).join("")+"</div></fieldset>"
-    :"";
-  const previousReview=sellerApplication?.status==="rejected"
-    ?"<div class='seller-application-review'><b>Admin feedback</b><p>"+escapeHTML(sellerApplication.review_note||"Please review your application details and try again.")+"</p></div>"
-    :"";
-  if(!marketplaceSettings.seller_applications_enabled) {
-    activities.innerHTML="<div class='seller-empty'><b>Applications are temporarily closed</b><p>Seller applications are disabled by the marketplace administrator. Your Buyer account and saved products remain available.</p></div>";
-    return;
-  }
-  activities.innerHTML=previousReview+
-    "<form id='sellerApplicationForm' class='seller-workspace-form'>"+
-      "<div class='seller-form-heading'><span class='eyebrow'>BUYER FIRST</span><h3>Apply for Seller access</h3><p>Complete your digital business profile. Seller tools unlock only after Admin approval.</p></div>"+
-      "<label>Store name<input id='sellerStoreName' maxlength='80' minlength='3' required value='"+escapeHTML(sellerApplication?.store_name||"")+"' placeholder='Your digital store'></label>"+
-      "<label>Digital business description<textarea id='sellerBusinessDescription' maxlength='1500' minlength='30' rows='4' required placeholder='Describe what you create or provide, your audience, and how customers receive your digital work.'>"+escapeHTML(sellerApplication?.business_description||"")+"</textarea></label>"+
-      "<div class='seller-category-groups'>"+choiceGroup("Digital product categories",productCategories)+choiceGroup("Digital service categories",serviceCategories)+"</div>"+
-      "<small class='seller-application-hint'>Select at least one category and up to six total. Portfolio link is optional.</small>"+
-      "<label>Portfolio link (optional)<input id='sellerPortfolio' type='url' placeholder='https://example.com' value='"+escapeHTML(sellerApplication?.portfolio_url||"")+"'></label>"+
-      "<label class='seller-policy-consent'><input id='acceptSellerPolicy' type='checkbox' required><span>I accept the current <a href='policies.html#seller' target='_blank' rel='noopener'>Seller Policy</a> and confirm that my application details are accurate.</span></label>"+
-      "<p id='sellerApplicationMessage' class='profile-message' role='status' aria-live='polite'></p>"+
-      "<div class='seller-form-actions'><button type='submit' class='primary' id='submitSellerApplication'>Submit application</button><small>Seller role is granted only after Admin approval.</small></div>"+
-    "</form>";
-  $("#sellerApplicationForm").addEventListener("submit",async(event)=>{
-    event.preventDefault();
-    const categoryIds=[...document.querySelectorAll("input[name='sellerCategory']:checked")].map((input)=>input.value);
-    const message=$("#sellerApplicationMessage");
-    if(categoryIds.length<1||categoryIds.length>6) {
-      message.textContent="Select at least one and no more than six categories.";
-      message.dataset.kind="error";
-      return;
-    }
-    if(!$("#acceptSellerPolicy").checked) {
-      message.textContent="Accept the current Seller Policy before submitting.";
-      message.dataset.kind="error";
-      return;
-    }
-    const submitButton=$("#submitSellerApplication");
-    submitButton.disabled=true;
-    message.textContent="";
-    try {
-      const {data,error}=await platform.marketplace.applyForSellerApplication({
-        store_name:$("#sellerStoreName").value.trim(),
-        business_description:$("#sellerBusinessDescription").value.trim(),
-        category_ids:categoryIds,
-        portfolio_url:$("#sellerPortfolio").value.trim(),
-        accepted_seller_policy:true,
-        seller_policy_version:marketplaceSettings.seller_policy_version,
-      });
-      if(error) throw error;
-      sellerApplication=data;
-      await loadBuyerSummary();
-      await renderSellerApplication();
-    } catch(error) {
-      message.textContent=error.message||"Your Seller application could not be submitted.";
-      message.dataset.kind="error";
-      submitButton.disabled=false;
-    }
-  });
+  activities.innerHTML="<div class='seller-empty'><b>Seller workspace access is not available for this account.</b><p>Only an account with the Seller role can open Seller Studio.</p></div>";
 }
 
 function sellerLines(id) {
