@@ -765,6 +765,10 @@ if(role==="buyer") {
   sellerAccessPlaceholder.hidden=true;
 } else {
   sellerNavButton.hidden=true;
+  sellerNavButton.removeAttribute("role");
+  sellerNavButton.removeAttribute("aria-selected");
+  sellerNavButton.removeAttribute("aria-controls");
+  sellerNavButton.removeAttribute("data-tab");
   sellerAccessPlaceholder.hidden=true;
 }
 const tabButtons=[...document.querySelectorAll('.dash-tab-list [data-tab][role="tab"]')];
