@@ -351,7 +351,7 @@ test("marketplace feed uses a responsive six-column catalog and progressive rend
   assert.match(experienceCss, /@media \(max-width: 1020px\)[\s\S]*?grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(experienceCss, /@media \(max-width: 560px\)[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(html, /id="loadMoreProducts"/);
-  assert.match(script, /const PRODUCT_PAGE_SIZE = 24/);
+  assert.match(script, /let PRODUCT_PAGE_SIZE = 24/);
   assert.match(script, /items\.slice\(0,state\.visibleLimit\)/);
   assert.match(script, /state\.visibleLimit\+=PRODUCT_PAGE_SIZE/);
 });
