@@ -25,6 +25,9 @@ test("Admin workspace exposes protected health checks and no false-live status",
   assert.match(script, /recordClientIncident/);
   assert.match(script, /slice\(0,30\)/);
   assert.match(script, /copyAdminDiagnostics/);
+  assert.match(script, /Bearer\\s\+/);
+  assert.match(script, /api\[_-\]\?key/);
+  assert.match(backend, /db\.pragma\("foreign_key_check"\)/);
   assert.match(backend, /function adminFunction\(res,user,body\)\{\s*requireRole\(user,\["admin"\]\);/);
   assert.match(backend, /body\.action==="get_system_health"/);
 });
