@@ -60,6 +60,40 @@ export function initCommercePreview() {
   let selectedPayment = "qris";
   let previousFocus = null;
   let currentStep = "product";
+  let closeTimer = null;
+  let stageTransition = 0;
+
+  stage.setAttribute("aria-live", "polite");
+  stage.setAttribute("aria-atomic", "true");
+
+  function setStageContent(markup) {
+    stage.classList.remove("is-entering");
+    stage.innerHTML = markup;
+    stage.scrollTop = 0;
+    const transition = ++stageTransition;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
+    window.requestAnimationFrame(() => {
+      if (transition === stageTransition) stage.classList.add("is-entering");
+    });
+  }
+
+  stage.addEventListener("animationend", (event) => {
+    if (event.target === stage.firstElementChild) stage.classList.remove("is-entering");
+  });
+
+  function closeDialog() {
+    if (!dialog.open || dialog.classList.contains("is-closing")) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+      dialog.close();
+      return;
+    }
+    dialog.classList.add("is-closing");
+    closeTimer = window.setTimeout(() => {
+      closeTimer = null;
+      dialog.classList.remove("is-closing");
+      if (dialog.open) dialog.close();
+    }, 150);
+  }
 
   function setProgress(step) {
     currentStep = step;
@@ -107,7 +141,7 @@ export function initCommercePreview() {
     const fileSummary = includedFiles.length
       ? '<div class="commerce-product-included"><strong>'+includedFiles.length+' included files</strong><small>Formats, requirements, license and gallery are available on the full product page.</small></div>'
       : "";
-    stage.innerHTML = `
+    setStageContent(`
       <div class="commerce-product-layout">
         <div class="commerce-product-visual">
           <div class="commerce-product-cover">${productImageMarkup()}</div>
@@ -130,7 +164,7 @@ export function initCommercePreview() {
           </div>
           <p class="commerce-preview-disclaimer">Preview only. Gicomm is not processing payments, creating real orders, or delivering files yet.</p>
         </section>
-      </div>`;
+      </div>`);
   }
 
   function showCheckout() {
@@ -144,7 +178,7 @@ export function initCommercePreview() {
       { id: "wallet", name: "E-wallet", detail: "Digital wallet · preview" },
       { id: "bank", name: "Bank transfer", detail: "Virtual account · preview" },
     ];
-    stage.innerHTML = `
+    setStageContent(`
       <div class="commerce-checkout-layout">
         <section class="commerce-checkout-main">
           <div class="commerce-checkout-section-heading"><span>01</span><div><h3>Payment method</h3><p>Select one method to view the final confirmation step.</p></div></div>
@@ -174,7 +208,7 @@ export function initCommercePreview() {
           <div class="commerce-order-total"><span>Total preview</span><strong>${escapeHTML(price)}</strong></div>
           <p>Final amount shown for interface preview. No amount will be charged.</p>
         </aside>
-      </div>`;
+      </div>`);
   }
 
   function showComplete() {
@@ -184,7 +218,7 @@ export function initCommercePreview() {
     subtitle.textContent = "The interface journey is complete. No real purchase has been made.";
     const previewRef = "DEMO-" + String(product.id || "PRODUCT").slice(0, 8).toUpperCase() + "-PREVIEW";
     const paymentName = { qris: "QRIS (preview)", wallet: "E-wallet (preview)", bank: "Bank transfer (preview)" }[selectedPayment] || "Preview method";
-    stage.innerHTML = `
+    setStageContent(`
       <section class="commerce-complete-state">
         <div class="commerce-complete-icon" aria-hidden="true">✓</div>
         <span class="commerce-complete-label">DEMO STATE · NOT A REAL ORDER</span>
@@ -197,7 +231,7 @@ export function initCommercePreview() {
         </div>
         <div class="commerce-preview-notice"><strong>No transaction was created</strong><p>This preview does not save an order, contact a payment provider, charge money, or deliver a digital file.</p></div>
         <button class="commerce-primary-button commerce-return-button" type="button" data-commerce-action="close">Back to marketplace <span aria-hidden="true">→</span></button>
-      </section>`;
+      </section>`);
   }
 
   function openProductPreview(nextProduct, options = {}) {
@@ -218,7 +252,13 @@ export function initCommercePreview() {
       included_files: Array.isArray(nextProduct.included_files) ? nextProduct.included_files.slice(0,20) : [],
     };
     selectedPayment = "qris";
-    previousFocus = document.activeElement;
+    if (closeTimer) {
+      window.clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+    dialog.classList.remove("is-closing");
+    dialog.removeAttribute("aria-busy");
+    if (!dialog.open) previousFocus = document.activeElement;
     showProduct();
     if (!dialog.open) dialog.showModal();
     if (options.startAtCheckout) showCheckout();
@@ -228,7 +268,7 @@ export function initCommercePreview() {
 
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) {
-      dialog.close();
+      closeDialog();
       return;
     }
     const payment = event.target.closest("[data-commerce-payment]");
@@ -243,16 +283,27 @@ export function initCommercePreview() {
     }
     const action = event.target.closest("[data-commerce-action]");
     if (!action) return;
-    if (action.dataset.commerceAction === "close") dialog.close();
+    if (action.dataset.commerceAction === "close") closeDialog();
     if (action.dataset.commerceAction === "checkout") showCheckout();
     if (action.dataset.commerceAction === "back") showProduct();
     if (action.dataset.commerceAction === "finish") showComplete();
   });
 
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    closeDialog();
+  });
+
   dialog.addEventListener("close", () => {
+    if (closeTimer) {
+      window.clearTimeout(closeTimer);
+      closeTimer = null;
+    }
+    dialog.classList.remove("is-closing");
+    dialog.removeAttribute("aria-busy");
     if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
     previousFocus = null;
   });
 
-  return { openProductPreview, close: () => dialog.close() };
+  return { openProductPreview, close: closeDialog };
 }
