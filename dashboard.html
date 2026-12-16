@@ -19,7 +19,8 @@
     <link href="css/style.css" rel="stylesheet" />
     <link href="css/brand-system.css" rel="stylesheet" />
     <link href="css/dashboard-marketplace.css?v=1" rel="stylesheet" />
-  <link href="css/gicomm-experience.css?v=6" rel="stylesheet">
+  <link href="css/gicomm-experience.css?v=7" rel="stylesheet">
+    <link href="css/buyer-dashboard.css?v=1" rel="stylesheet">
 </head>
 
 <body class="account-dashboard">
@@ -64,27 +65,34 @@
         <div class="dash-layout" data-reveal>
             <aside class="dash-nav" aria-label="Account navigation">
                 <div class="dash-tab-list" role="tablist" aria-label="Account sections" aria-orientation="vertical">
-                <button id="tabOverview" class="active" role="tab" aria-selected="true" aria-controls="dashboardPanel" data-tab="Overview">
-                    ⌂ Overview
-                </button>
-                <button id="tabLibrary" role="tab" aria-selected="false" aria-controls="dashboardPanel" data-tab="My Library">
-                    &square; Library
-                </button>
-                <button id="tabSaved" role="tab" aria-selected="false" aria-controls="dashboardPanel" data-tab="Saved">
-                    ♡ Saved
-                </button>
-                <button id="tabOrders" role="tab" aria-selected="false" aria-controls="dashboardPanel" data-tab="Orders">
-                    &rdsh; Orders
-                </button>
-                <button id="tabSelling" role="tab" aria-selected="false" aria-controls="dashboardPanel" data-tab="Selling">
-                    &nearrow; Seller access
-                </button>
-                <button id="tabSettings" role="tab" aria-selected="false" aria-controls="dashboardPanel" data-tab="Settings">
-                    ⚙ Settings
-                </button>
+                    <button id="tabOverview" class="active" role="tab" aria-selected="true" aria-controls="dashboardPanel" data-tab="Overview">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></svg><span>Overview</span>
+                    </button>
+                    <button id="tabLibrary" role="tab" aria-selected="false" aria-controls="dashboardPanel" data-tab="My Library">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8"/></svg><span>Library</span>
+                    </button>
+                    <button id="tabSaved" role="tab" aria-selected="false" aria-controls="dashboardPanel" data-tab="Saved">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10.2-8.8 10.2S3.2 14 3.2 8.8A4.5 4.5 0 0 1 12 6.4a4.5 4.5 0 0 1 8.8 2.4Z"/></svg><span>Saved</span>
+                    </button>
+                    <button id="tabMessages" role="tab" aria-selected="false" aria-controls="dashboardPanel" data-tab="Messages">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg><span>Messages</span>
+                    </button>
+                    <button id="tabOrders" role="tab" aria-selected="false" aria-controls="dashboardPanel" data-tab="Orders">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14l1 17H4z"/><path d="M9 8V6a3 3 0 0 1 6 0v2M8 12h8"/></svg><span>Orders</span>
+                    </button>
+                    <button id="tabSelling" role="tab" aria-selected="false" aria-controls="dashboardPanel" data-tab="Selling">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17 17 4M8 4h9v9"/><path d="M4 10v10h10"/></svg><span>Seller Studio</span>
+                    </button>
+                    <button id="tabSettings" role="tab" aria-selected="false" aria-controls="dashboardPanel" data-tab="Settings">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 3.1-.2-.1a1.7 1.7 0 0 0-1.8.1 1.7 1.7 0 0 0-.9 1.5v.2H9v-.2a1.7 1.7 0 0 0-.9-1.5 1.7 1.7 0 0 0-1.8-.1l-.2.1-1.8-3.1.1-.1A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.4-1H3v-3h.3a1.7 1.7 0 0 0 1.4-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.8-3.1.2.1a1.7 1.7 0 0 0 1.8-.1A1.7 1.7 0 0 0 9 3.4v-.2h6v.2a1.7 1.7 0 0 0 .9 1.5 1.7 1.7 0 0 0 1.8.1l.2-.1 1.8 3.1-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.4 1h.3v3h-.3a1.7 1.7 0 0 0-1.3 1Z"/></svg><span>Settings</span>
+                    </button>
                 </div>
-                <button id="logout">
-                    &rarrhk; Sign out
+                <div class="dash-seller-access" id="sellerAccessPlaceholder" hidden>
+                    <small>CREATOR ACCESS</small>
+                    <p>Seller tools are being prepared as a separate workspace.</p>
+                </div>
+                <button id="logout" type="button">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg><span>Sign out</span>
                 </button>
             </aside>
             <section class="dash-content" id="dashboardPanel" role="tabpanel" aria-labelledby="tabOverview" tabindex="0" data-reveal>
@@ -107,7 +115,12 @@
                     <div>
                         <small>Seller access</small>
                         <strong id="dashboardStat3">—</strong>
-                        <span>Buyer-first application</span>
+                        <span>Seller Studio is not released yet</span>
+                    </div>
+                    <div>
+                        <small>Unread messages</small>
+                        <strong id="dashboardStat4">—</strong>
+                        <span>Your Gicomm inbox</span>
                     </div>
                 </div>
                 <div class="dash-cols">
@@ -180,7 +193,7 @@
             </section>
         </div>
     </main>
-    <script src="js/pages/dashboard.js?v=3" type="module">
+    <script src="js/pages/dashboard.js?v=4" type="module">
     </script>
 </body>
 
