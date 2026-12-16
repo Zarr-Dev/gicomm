@@ -946,8 +946,8 @@ el("retryCatalog").addEventListener("click",async()=>{
 function initSectionNavigation() {
   const nav=el("marketNavigation");
   if(!nav) return;
-  const links=[...nav.querySelectorAll('a[href^="#"]')];
-  const sections=links.map((link)=>document.querySelector(link.getAttribute("href"))).filter(Boolean);
+  const links=[...nav.querySelectorAll('a[href^="#"]')].filter((link)=>!link.hidden);
+  const sections=links.map((link)=>document.querySelector(link.getAttribute("href"))).filter((section)=>section&&!section.hidden);
   if(!("IntersectionObserver" in window)||!sections.length) return;
 
   const observer=new IntersectionObserver((entries)=>{
