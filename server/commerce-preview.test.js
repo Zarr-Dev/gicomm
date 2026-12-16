@@ -73,3 +73,31 @@ test("product detail gallery and controls support keyboard and active feedback",
   assert.match(productCss, /\.product-media-stage\.is-updating/);
   assert.match(productCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
 });
+
+
+test("product page header, information tabs, and complete footer use a responsive layout", () => {
+  assert.match(productHtml, /class="product-market-header"/);
+  assert.match(productHtml, /class="product-tab-list"/);
+  assert.match(productHtml, /class="market-footer product-market-footer"/);
+  assert.match(productHtml, /class="market-footer-main"/);
+  assert.match(productHtml, /class="market-footer-bottom"/);
+  assert.match(productHtml, /data-product-footer-tab="gallery"/);
+  assert.match(productScript, /product-market-footer"\)\?\.addEventListener\("click"/);
+  assert.match(productScript, /updateTab\(tab\)/);
+  assert.match(productCss, /box-sizing:\s*border-box/);
+  assert.match(productCss, /@media\s*\(max-width:\s*760px\)/);
+  assert.match(productCss, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(productCss, /@media\s*\(orientation:\s*landscape\)\s*and\s*\(max-height:\s*560px\)/);
+  assert.match(productCss, /env\(safe-area-inset-bottom\)/);
+  assert.match(productCss, /body\.product-detail-page \.product-full-description[\s\S]*?font-size:\s*14px/);
+  assert.match(productCss, /body\.product-detail-page \.market-footer-main/);
+});
+
+test("product route keeps the marketplace theme and assets consistent", () => {
+  assert.match(productHtml, /gicomm-butterfly\.png/);
+  assert.match(productHtml, /css\/gicomm-experience\.css\?v=7/);
+  assert.match(productHtml, /css\/product-catalog\.css\?v=2/);
+  assert.match(productHtml, /product\.js\?v=5/);
+  assert.match(productCss, /body\.dark\.product-detail-page/);
+  assert.match(productCss, /\.product-tab-list button\[aria-selected="true"\]/);
+});
