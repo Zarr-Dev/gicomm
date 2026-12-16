@@ -331,7 +331,7 @@ async function loadIdentity() {
       creatorActionLink.innerHTML="Become a Seller · Soon";
       creatorActionNote.textContent="Seller Studio is being prepared separately. Seller applications are not open yet.";
       creatorActionLink.setAttribute("aria-disabled","true");
-      creatorActionLink.addEventListener("click",(event)=>event.preventDefault(),{once:true});
+      creatorActionLink.addEventListener("click",(event)=>event.preventDefault());
     } else if(role==="seller") {
       creatorActionLink.href="dashboard.html?tab=Selling";
       creatorActionLink.innerHTML="Open Seller Studio <span>↗</span>";
