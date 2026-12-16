@@ -3,8 +3,12 @@ import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
 import { platform } from "../js/core/platform.js";
 import {
+  DEMO_ADMIN_EMAIL,
+  DEMO_ADMIN_PASSWORD,
+  DEMO_ADMIN_USERNAME,
   getDemoProfile,
   getDemoUser,
+  hasDemoAccount,
   queryDemoData,
   signInDemoAccount,
   signOutDemo,
@@ -200,4 +204,73 @@ test("API adapter creates a local demo account when the backend route is unavail
     globalThis.fetch = originalFetch;
     memory.clear();
   }
+});
+
+
+test("demo administrator sign-in creates a local admin session with no server privilege", async () => {
+  memory.clear();
+  assert.equal(hasDemoAccount(DEMO_ADMIN_EMAIL), true);
+  assert.equal(hasDemoAccount(DEMO_ADMIN_USERNAME), true);
+
+  const originalFetch = globalThis.fetch;
+  let networkRequests = 0;
+  globalThis.fetch = async () => {
+    networkRequests += 1;
+    throw new Error("The demo administrator must not call the backend login route.");
+  };
+
+  try {
+    const result = await platform.auth.signInWithPassword({
+      email: DEMO_ADMIN_EMAIL,
+      password: DEMO_ADMIN_PASSWORD,
+    });
+    assert.equal(result.error, null);
+    assert.equal(result.data.demo, true);
+    assert.equal(result.data.user.email, DEMO_ADMIN_EMAIL);
+    assert.equal(result.data.user.app_metadata.role, "admin");
+    assert.equal(result.data.user.app_metadata.demo_mode, true);
+    assert.equal(result.data.user.app_metadata.demo_read_only, true);
+    assert.equal(networkRequests, 0);
+
+    const stored = JSON.parse(memory.get("gicomm.demo-browser.v1"));
+    assert.equal(stored.accounts[0].role, "admin");
+    assert.ok(stored.accounts[0].passwordHash);
+    assert.equal(memory.get("gicomm.demo-browser.v1").includes(DEMO_ADMIN_PASSWORD), false);
+
+    const products = await platform.from("products").select("id,title").order("title");
+    assert.equal(products.error, null);
+    assert.equal(products.data.length, 4);
+
+    const users = await platform.functions.invoke("gicomm-admin", { body: { action: "list_users" } });
+    assert.equal(users.error, null);
+    assert.ok(users.data.users.some((user) => user.email === DEMO_ADMIN_EMAIL && user.role === "admin"));
+
+    const deniedWrite = await platform.functions.invoke("gicomm-admin", {
+      body: { action: "set_role", user_id: "demo-user", role: "seller" },
+    });
+    assert.match(deniedWrite.error.message, /read-only/i);
+
+    const deniedDataWrite = await platform.from("campaign_banners").delete().eq("id", "demo-banner");
+    assert.equal(deniedDataWrite.error.code, "DEMO_READ_ONLY");
+
+    const deniedUpload = await platform.campaignBanners.upload("demo-banner", new Blob(["demo"], { type: "image/svg+xml" }));
+    assert.match(deniedUpload.error.message, /read-only/i);
+
+    assert.equal((await platform.auth.signOut()).error, null);
+    assert.equal(getDemoUser().user, null);
+  } finally {
+    globalThis.fetch = originalFetch;
+    memory.clear();
+  }
+});
+
+test("demo administrator credentials cannot be registered as a buyer account", async () => {
+  memory.clear();
+  await assert.rejects(
+    signUpDemoAccount(registration({
+      email: DEMO_ADMIN_EMAIL,
+      username: DEMO_ADMIN_USERNAME,
+    })),
+    (error) => error.code === "DEMO_CREDENTIAL_RESERVED",
+  );
 });
