@@ -89,7 +89,7 @@ test("product page header, information tabs, and complete footer use a responsiv
   assert.match(productCss, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(productCss, /@media\s*\(orientation:\s*landscape\)\s*and\s*\(max-height:\s*560px\)/);
   assert.match(productCss, /env\(safe-area-inset-bottom\)/);
-  assert.match(productCss, /\\.product-full-description \\{[\\s\\S]*?font-size:\\s*14px/);
+  assert.match(productCss, /\.product-full-description \{[\s\S]*?font-size:\s*14px/);
   assert.match(productCss, /body\.product-detail-page \.market-footer-main/);
 });
 
