@@ -14,7 +14,7 @@ const isDemoAdmin = currentUser.app_metadata?.demo_mode === true &&
 const state = {
   products:[],categories:[],types:[],mappings:[],revisions:[],users:[],banners:[],applications:[],
   editingProduct:null,editingBanner:null,platformControls:null,analytics:null,snapshots:[],audit:[],
-  analyticsTimer:null,analyticsRequest:0,healthTimer:null,healthRequest:0,health:null,
+  analyticsTimer:null,analyticsRequest:0,healthTimer:null,healthRequest:0,health:null,clientErrors:[],
 };
 const $ = (id) => document.getElementById(id);
 const esc = (v="") => String(v).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -78,6 +78,57 @@ function setHealthStatus(title,detail,kind="") {
   const statusNode=$("systemHealthStatus");
   if(statusNode)statusNode.dataset.kind=kind;
 }
+
+function sanitizeIncidentText(value) {
+  return String(value||"")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi,"[redacted-email]")
+    .replace(/https?:\\/\\/[^\\s]+/gi,"[url]")
+    .replace(/\\beyJ[A-Za-z0-9_-]{16,}\\.[A-Za-z0-9_-]{16,}\\.[A-Za-z0-9_-]{8,}\\b/g,"[redacted-token]")
+    .slice(0,360);
+}
+function renderClientDiagnostics() {
+  const incidents=state.clientErrors;
+  $("adminDiagnosticsCount").textContent=incidents.length
+    ?incidents.length+" frontend incident(s) captured in this Admin session."
+    :"No frontend incidents recorded in this session.";
+  $("adminDiagnosticsList").innerHTML=incidents.length?incidents.map((item)=>
+    '<article class="admin-diagnostic-item"><div><strong>'+esc(item.type)+'</strong><time>'+esc(new Date(item.at).toLocaleString("id-ID"))+'</time></div>'+
+    '<p>'+esc(item.message)+'</p><small>'+esc(item.source||"Admin page")+(item.line?":"+fmtInteger(item.line):"")+'</small></article>'
+  ).join(""):'<p class="admin-health-empty">No browser errors have been captured.</p>';
+}
+function recordClientIncident(type,message,source="",line=0) {
+  const safeMessage=sanitizeIncidentText(message)||"An unhandled browser error occurred.";
+  const safeSource=(()=>{try{return new URL(source,window.location.origin).pathname;}catch{return "Admin page";}})();
+  const duplicate=state.clientErrors.find((item)=>item.type===type&&item.message===safeMessage&&item.source===safeSource&&Date.now()-Date.parse(item.at)<60000);
+  if(duplicate)return;
+  state.clientErrors.unshift({type,message:safeMessage,source:safeSource,line:Number(line)||0,at:new Date().toISOString()});
+  state.clientErrors=state.clientErrors.slice(0,30);
+  renderClientDiagnostics();
+}
+window.addEventListener("error",(event)=>{
+  recordClientIncident("JavaScript error",event.message||event.error?.name||"A script error occurred.",event.filename||"",event.lineno||0);
+});
+window.addEventListener("unhandledrejection",(event)=>{
+  const reason=event.reason;
+  const message=reason instanceof Error?reason.name+": "+reason.message:typeof reason==="string"?reason:"An unhandled promise rejection occurred.";
+  recordClientIncident("Unhandled promise rejection",message);
+});
+$("clearAdminDiagnostics").addEventListener("click",()=>{
+  state.clientErrors=[];
+  renderClientDiagnostics();
+});
+$("copyAdminDiagnostics").addEventListener("click",async()=>{
+  const report={generatedAt:new Date().toISOString(),scope:"This Admin browser tab only",incidents:state.clientErrors};
+  try {
+    if(!navigator.clipboard?.writeText)throw new Error("Clipboard access is unavailable in this browser.");
+    await navigator.clipboard.writeText(JSON.stringify(report,null,2));
+    notify("Admin diagnostic report copied. Review it before sharing.");
+  } catch(error) {
+    notify(error.message||"Could not copy the diagnostic report.");
+  }
+});
+renderClientDiagnostics();
+
 function stopHealthPolling() {
   if(state.healthTimer)window.clearInterval(state.healthTimer);
   state.healthTimer=null;
