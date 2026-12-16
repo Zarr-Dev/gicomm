@@ -8,6 +8,8 @@ import {
   queryDemoData,
   signInDemoAccount,
   signOutDemo,
+  DEMO_ADMIN_EMAIL,
+  DEMO_ADMIN_USERNAME,
   signUpDemoAccount,
   updateDemoPassword,
   updateDemoProfile,
@@ -218,6 +220,14 @@ const auth = {
   },
 
   async signInWithPassword({ email, password }) {
+    const identifier = String(email || "").trim().toLowerCase();
+    if (identifier === DEMO_ADMIN_EMAIL || identifier === DEMO_ADMIN_USERNAME) {
+      try {
+        return { data: await signInDemoAccount({ email: identifier, password }), error: null };
+      } catch (demoError) {
+        return { data: null, error: demoError };
+      }
+    }
     const { payload, error } = await request("/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
