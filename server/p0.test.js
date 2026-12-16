@@ -112,6 +112,73 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   });
   assert.equal(adminSettings.response.status,200);
   assert.equal(adminSettings.payload.data.terms_version,marketplaceSettings.payload.data.terms_version);
+
+  const initialStorefrontConfig=await jsonRequest("/api/storefront/config");
+  assert.equal(initialStorefrontConfig.response.status,200);
+  assert.deepEqual(initialStorefrontConfig.payload.data.controls.layout.sections.map((item)=>item.id),
+    ["home","categories","catalog","creator","faq"]);
+  assert.equal(Array.isArray(initialStorefrontConfig.payload.data.popularity),true);
+
+  const initialControls=await jsonRequest("/api/functions/gicomm-admin",{
+    method:"POST",cookie:adminCookie,body:{action:"get_platform_controls"},
+  });
+  assert.equal(initialControls.response.status,200);
+  const changedControls={
+    layout:{sections:[
+      {id:"home",enabled:true,order:4},
+      {id:"categories",enabled:true,order:0},
+      {id:"catalog",enabled:true,order:1},
+      {id:"creator",enabled:false,order:2},
+      {id:"faq",enabled:true,order:3},
+    ]},
+    ranking:{mode:"popular",recencyWeight:0,popularityWeight:100,freshnessDays:45},
+    catalog:{productsPerPage:12,showDemoWhenEmpty:false},
+  };
+  const savedControls=await jsonRequest("/api/functions/gicomm-admin",{
+    method:"POST",cookie:adminCookie,body:{action:"update_platform_controls",controls:changedControls},
+  });
+  assert.equal(savedControls.response.status,200);
+  assert.equal(savedControls.payload.data.ranking.mode,"popular");
+  assert.equal(savedControls.payload.data.catalog.productsPerPage,12);
+  const publicChangedConfig=await jsonRequest("/api/storefront/config");
+  assert.equal(publicChangedConfig.payload.data.controls.layout.sections.find((item)=>item.id==="creator").enabled,false);
+  assert.equal(publicChangedConfig.payload.data.controls.ranking.popularityWeight,100);
+
+  const invalidWeights=await jsonRequest("/api/functions/gicomm-admin",{
+    method:"POST",cookie:adminCookie,body:{action:"update_platform_controls",controls:{
+      ...changedControls,ranking:{...changedControls.ranking,recencyWeight:50,popularityWeight:25},
+    }},
+  });
+  assert.equal(invalidWeights.response.status,400);
+  assert.equal(invalidWeights.payload.error.code,"INVALID_PLATFORM_RANKING");
+
+  const liveAnalytics=await jsonRequest("/api/functions/gicomm-admin",{
+    method:"POST",cookie:adminCookie,body:{action:"get_admin_analytics",range_days:7},
+  });
+  assert.equal(liveAnalytics.response.status,200);
+  assert.equal(liveAnalytics.payload.data.rangeDays,7);
+  assert.equal(typeof liveAnalytics.payload.data.users.total,"number");
+  assert.equal(typeof liveAnalytics.payload.data.wishlist.totalSaves,"number");
+  assert.equal(typeof liveAnalytics.payload.data.messaging.messagesInRange,"number");
+  assert.equal(liveAnalytics.payload.data.commerce.revenueAvailable,false);
+  assert.equal(liveAnalytics.payload.data.trends.messages.length,7);
+
+  const fixedSnapshot=await jsonRequest("/api/functions/gicomm-admin",{
+    method:"POST",cookie:adminCookie,body:{action:"save_analytics_snapshot",label:"P0 verification snapshot",range_days:7},
+  });
+  assert.equal(fixedSnapshot.response.status,201);
+  assert.equal(fixedSnapshot.payload.data.label,"P0 verification snapshot");
+  const listedSnapshots=await jsonRequest("/api/functions/gicomm-admin",{
+    method:"POST",cookie:adminCookie,body:{action:"list_analytics_snapshots"},
+  });
+  assert.equal(listedSnapshots.response.status,200);
+  assert.ok(listedSnapshots.payload.data.snapshots.some((item)=>item.id===fixedSnapshot.payload.data.id));
+  const adminAudit=await jsonRequest("/api/functions/gicomm-admin",{
+    method:"POST",cookie:adminCookie,body:{action:"list_admin_audit"},
+  });
+  assert.equal(adminAudit.response.status,200);
+  assert.ok(adminAudit.payload.data.entries.some((item)=>item.action==="analytics.snapshot_saved"));
+
   const unchangedPolicyVersion=await jsonRequest("/api/functions/gicomm-admin",{
     method:"POST",cookie:adminCookie,body:{
       action:"update_marketplace_settings",
