@@ -78,7 +78,7 @@ test("product detail page enters the same checkout preview without disabling its
 });
 
 test("marketplace content frame is centered independently of header and footer", () => {
-  const contentFrame = experienceCss.split("/* Marketplace content frame:")[1] || "";
+  const contentFrame = (experienceCss.split("/* Marketplace content frame:")[1] || "").split("/* Marketplace header:")[0];
   assert.match(contentFrame, /--gicomm-market-content-width:\s*1240px/);
   assert.match(contentFrame, /#mainContent > \.market-campaigns/);
   assert.match(contentFrame, /margin-inline:\s*auto/);
