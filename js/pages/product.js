@@ -1,4 +1,5 @@
 import { platform } from "../core/platform.js";
+import { querySupabasePublicCatalog } from "../adapters/supabase-public.js";
 import { initMotion } from "../components/interactions.js";
 import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
 import { initSitePreferences } from "../components/i18n.js";
@@ -90,12 +91,12 @@ async function loadRealProduct(id) {
   if(!product) throw new Error("This product was not found or is not published.");
 
   const [category,type,seller,details,assets,reviews]=await Promise.all([
-    platform.from("categories").select("name,slug").eq("id",product.category_id).maybeSingle(),
-    platform.from("product_types").select("name").eq("id",product.product_type_id).maybeSingle(),
-    platform.from("profiles").select("display_name").eq("id",product.seller_id).maybeSingle(),
-    platform.from("product_details").select("product_id,tagline,highlights,included_files,requirements,compatibility,languages,license_type,version_label,update_policy,support_policy").eq("product_id",product.id).maybeSingle(),
-    platform.from("product_assets").select("id,product_id,asset_path,asset_kind,alt_text,sort_order").eq("product_id",product.id).order("sort_order",{ascending:true}),
-    platform.from("product_reviews").select("id,product_id,buyer_id,rating,title,body,created_at,status").eq("product_id",product.id).eq("status","published").order("created_at",{ascending:false}),
+    querySupabasePublicCatalog({table:"categories",columns:"name,slug",filters:[{column:"id",op:"eq",value:product.category_id}],single:"maybe"}),
+    querySupabasePublicCatalog({table:"product_types",columns:"name",filters:[{column:"id",op:"eq",value:product.product_type_id}],single:"maybe"}),
+    querySupabasePublicCatalog({table:"profiles",columns:"display_name",filters:[{column:"id",op:"eq",value:product.seller_id}],single:"maybe"}),
+    querySupabasePublicCatalog({table:"product_details",columns:"product_id,tagline,highlights,included_files,requirements,compatibility,languages,license_type,version_label,update_policy,support_policy",filters:[{column:"product_id",op:"eq",value:product.id}],single:"maybe"}),
+    querySupabasePublicCatalog({table:"product_assets",columns:"id,product_id,asset_path,asset_kind,alt_text,sort_order",filters:[{column:"product_id",op:"eq",value:product.id}],orders:[{column:"sort_order",ascending:true}]}),
+    querySupabasePublicCatalog({table:"reviews",columns:"id,product_id,buyer_id,rating,title,body,created_at,status",filters:[{column:"product_id",op:"eq",value:product.id},{column:"status",op:"eq",value:"published"}],orders:[{column:"created_at",ascending:false}]}),
   ]);
   if(category.error) console.warn("Product category is unavailable:",category.error);
   if(type.error) console.warn("Product type is unavailable:",type.error);
