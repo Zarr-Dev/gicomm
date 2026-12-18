@@ -1,7 +1,7 @@
 import { platform } from "../core/platform.js";
 import { getTheme, setTheme } from "../components/storage.js";
 import { initMotion } from "../components/interactions.js";
-import { bindCurrencyControl, formatPrice, getCurrencyPreference, loadExchangeRate } from "../components/currency.js";
+import { bindCurrencyControl, formatPrice } from "../components/currency.js";
 
 initMotion();
 
@@ -310,13 +310,13 @@ function openProductOverview(productId) {
         '<p class="market-overview-checkout-note">Informasi checkout dan pembayaran akan tersedia setelah sistem transaksi Gicomm diaktifkan.</p>'+
       '</div>'+
     '</div>';
-  $("#productOverviewContent").innerHTML=content;
-  const dialog=$("#productOverviewDialog");
+  el("productOverviewContent").innerHTML=content;
+  const dialog=el("productOverviewDialog");
   if(!dialog.open) dialog.showModal();
 }
 
 function closeProductOverview() {
-  const dialog=$("#productOverviewDialog");
+  const dialog=el("productOverviewDialog");
   if(dialog.open) dialog.close();
   state.activeOverviewProductId=null;
 }
@@ -612,11 +612,11 @@ el("productGrid").addEventListener("click",(event)=>{
     openProductOverview(open.dataset.openProduct);
   }
 });
-$("#closeProductOverview").addEventListener("click",closeProductOverview);
-$("#productOverviewDialog").addEventListener("click",(event)=>{
-  if(event.target===$("#productOverviewDialog")) closeProductOverview();
+el("closeProductOverview").addEventListener("click",closeProductOverview);
+el("productOverviewDialog").addEventListener("click",(event)=>{
+  if(event.target===el("productOverviewDialog")) closeProductOverview();
 });
-$("#productOverviewContent").addEventListener("click",(event)=>{
+el("productOverviewContent").addEventListener("click",(event)=>{
   const save=event.target.closest("[data-save]");
   if(save) {
     event.preventDefault();
@@ -624,7 +624,7 @@ $("#productOverviewContent").addEventListener("click",(event)=>{
   }
 });
 document.addEventListener("keydown",(event)=>{
-  if(event.key==="Escape"&&$("#productOverviewDialog").open) closeProductOverview();
+  if(event.key==="Escape"&&el("productOverviewDialog").open) closeProductOverview();
 });
 
 el("clearSearch").addEventListener("click",()=>{
