@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const dashboard = await readFile(new URL("../js/pages/dashboard.js", import.meta.url), "utf8");
+const backend = await readFile(new URL("../server/index.js", import.meta.url), "utf8");
 const i18n = await readFile(new URL("../js/components/i18n.js", import.meta.url), "utf8");
 
 test("dashboard settings expose ten-language selection and persistent appearance preferences", () => {
@@ -29,8 +30,7 @@ test("Buyer accounts can apply for Seller access but need a valid application an
   assert.match(dashboard, /applyForSellerApplication\(/);
   assert.match(dashboard, /sellerNavButton\.querySelector\("span"\)\.textContent="Become a Seller"/);
   assert.match(dashboard, /accepted_seller_policy/);
-  const backend=read("server/index.js");
   assert.match(backend, /process\.env\.GICOMM_SELLER_ONBOARDING_ENABLED!=="true"/);
   assert.match(backend, /requireRole\(user,\["buyer"\]\)/);
-  assert.match(backend, /decision==="approved"/);
+  assert.match(backend, /if\(body\.decision==="approve"\)/);
 });
