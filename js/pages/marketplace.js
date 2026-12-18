@@ -918,48 +918,26 @@ function readProductList(value) {
   try { const parsed=JSON.parse(value);return Array.isArray(parsed)?parsed:[]; }
   catch { return []; }
 }
-async function openProductOverview(productId) {
+function openProductOverview(productId) {
   const product=state.products.find((item)=>String(item.id)===String(productId));
   if(!product) return;
   const categoryName=state.categories.find((item)=>item.id===product.category_id)?.name||"Digital";
-  let details={};
-  let gallery=[];
-  if(!product.is_demo) {
-    const [detailResult,assetResult]=await Promise.all([
-      querySupabasePublicCatalog({
-        table:"product_details",
-        columns:"tagline,highlights,included_files,requirements,compatibility,languages,license_type,version_label,update_policy,support_policy",
-        filters:[{column:"product_id",op:"eq",value:product.id}],single:"maybe",
-      }),
-      querySupabasePublicCatalog({
-        table:"product_assets",columns:"asset_path,asset_kind,alt_text,sort_order",
-        filters:[{column:"product_id",op:"eq",value:product.id}],
-        orders:[{column:"sort_order",ascending:true}],
-      }),
-    ]);
-    if(detailResult.error) console.warn("Product overview metadata is not available:",detailResult.error);
-    else details=detailResult.data||{};
-    if(assetResult.error) console.warn("Product gallery is not available:",assetResult.error);
-    else gallery=await Promise.all((assetResult.data||[]).filter((asset)=>asset.asset_kind==="preview"||asset.asset_kind==="cover")
-      .map(async(asset)=>({src:await resolveProductAsset(asset.asset_path),alt:asset.alt_text||product.title,kind:asset.asset_kind})));
-  }
-  const cover=product.cover_url||gallery.find((asset)=>asset.kind==="cover"&&asset.src)?.src||"";
+  const highlights=readProductList(product.highlights).slice(0,3);
   commercePreview.openProductPreview({
     ...product,
     category_name:categoryName,
-    cover_url:cover,
-    tagline:details.tagline||product.tagline||"",
-    highlights:readProductList(details.highlights||product.highlights),
-    included_files:readProductList(details.included_files||product.included_files),
-    requirements:readProductList(details.requirements||product.requirements),
-    compatibility:readProductList(details.compatibility||product.compatibility),
-    languages:readProductList(details.languages||product.languages),
-    license:details.license_type||product.license||"",
-    version:details.version_label||product.version||"",
-    update_policy:details.update_policy||product.update_policy||"",
-    support_policy:details.support_policy||product.support_policy||"",
-    gallery:gallery.filter((asset)=>asset.src),
-    last_updated:product.updated_at||product.created_at||"",
+    tagline:product.tagline||"",
+    highlights,
+    included_files:[],
+    requirements:[],
+    compatibility:[],
+    languages:[],
+    license:"",
+    version:"",
+    last_updated:"",
+    update_policy:"",
+    support_policy:"",
+    gallery:[],
   });
 }
 el("productGrid").addEventListener("click",(event)=>{
