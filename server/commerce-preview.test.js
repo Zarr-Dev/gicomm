@@ -35,8 +35,12 @@ test("selecting a complete marketplace product card opens its full overview dial
 test("marketplace header uses a subtle transparent liquid-glass treatment in both themes", () => {
   assert.match(experienceCss, /\.market-header-marketplace::before/);
   assert.match(experienceCss, /backdrop-filter: blur\(13px\) saturate\(155%\)/);
+  const liquidHeader = experienceCss.slice(experienceCss.lastIndexOf("/* Marketplace header:"));
+  assert.match(liquidHeader, /position:\s*sticky/);
+  assert.match(liquidHeader, /top:\s*0/);
+  assert.match(liquidHeader, /z-index:\s*80/);
   assert.match(experienceCss, /body\.dark \.market-header-marketplace/);
-  assert.match(marketplaceHtml, /gicomm-experience\.css\?v=10/);
+  assert.match(marketplaceHtml, /gicomm-experience\.css\?v=11/);
 });
 
 test("marketplace product overview stays compact and leaves specifications to full details", () => {
