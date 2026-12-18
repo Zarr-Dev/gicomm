@@ -334,6 +334,9 @@ document.body.classList.toggle("dark",getTheme()==="dark");
 bindCurrencyControl("dashboardCurrencyPreference", () => {
   if (document.querySelector('[data-tab="Saved"].active')) void renderSavedProducts();
 });
+window.addEventListener("gicomm:currencyrate", () => {
+  if (document.querySelector('[data-tab="Saved"].active')) void renderSavedProducts();
+});
 const initialTab=new URLSearchParams(window.location.search).get("tab");
 if(initialTab==="Saved"||initialTab==="Selling") {
   document.querySelector('[data-tab="'+initialTab+'"]')?.click();
