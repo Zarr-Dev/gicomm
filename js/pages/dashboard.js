@@ -2,6 +2,7 @@ import { getTheme, setTheme } from "../components/storage.js";
 import { platform } from "../core/platform.js";
 import { requireUser, signOut } from "../lib/auth.js";
 import { initMotion } from "../components/interactions.js";
+import { bindCurrencyControl, formatPrice } from "../components/currency.js";
 initMotion();
 
 const authContext = await requireUser();
@@ -9,6 +10,7 @@ if (!authContext) throw new Error("Redirecting to sign in.");
 
 const user = authContext.user;
 const role = user.app_metadata?.role || "buyer";
+if (role === "seller") window.location.replace("seller.html");
 const displayName =
   authContext.profile?.display_name ||
   user.user_metadata?.display_name ||
@@ -35,10 +37,8 @@ function escapeHTML(value = "") {
   }[character]));
 }
 
-function money(value) {
-  return new Intl.NumberFormat("id-ID", {
-    style:"currency",currency:"IDR",maximumFractionDigits:0,
-  }).format(Number(value || 0));
+function money(value, currency = "IDR") {
+  return formatPrice(value, currency);
 }
 
 function showContent(title, subtitle, content) {
@@ -254,19 +254,6 @@ async function submitSellerProduct(event) {
 }
 
 activities.addEventListener("click",async(event)=>{
-  const createSeller=event.target.closest("[data-create-seller-account]");
-  if(createSeller) {
-    createSeller.disabled=true;
-    try {
-      await signOut();
-      window.location.replace("login.html?mode=creator");
-    } catch(error) {
-      createSeller.disabled=false;
-      window.alert(error.message||"Tidak dapat keluar dari akun.");
-    }
-    return;
-  }
-
   const edit=event.target.closest("[data-edit-product]");
   if(edit) {
     const product=sellerListings.find((item)=>item.id===edit.dataset.editProduct);
@@ -305,6 +292,10 @@ document.querySelectorAll("[data-tab]").forEach((button)=>{
     const data=sections[button.dataset.tab];
     if(!data) return;
     if(button.dataset.tab==="Selling") {
+      if (role === "seller") {
+        window.location.assign("seller.html");
+        return;
+      }
       showContent(data.title,data.subtitle,"");
       void renderSellerWorkspace();
     } else if(button.dataset.tab==="Saved") {
@@ -338,6 +329,9 @@ $("#logout").addEventListener("click",async()=>{
 });
 
 document.body.classList.toggle("dark",getTheme()==="dark");
+bindCurrencyControl("dashboardCurrencyPreference", () => {
+  if (document.querySelector('[data-tab="Saved"].active')) void renderSavedProducts();
+});
 const initialTab=new URLSearchParams(window.location.search).get("tab");
 if(initialTab==="Saved"||initialTab==="Selling") {
   document.querySelector('[data-tab="'+initialTab+'"]')?.click();
