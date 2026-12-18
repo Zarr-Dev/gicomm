@@ -93,9 +93,9 @@ async function loadRealProduct(id) {
     platform.from("categories").select("name,slug").eq("id",product.category_id).maybeSingle(),
     platform.from("product_types").select("name").eq("id",product.product_type_id).maybeSingle(),
     platform.from("profiles").select("display_name").eq("id",product.seller_id).maybeSingle(),
-    platform.from("product_details").select("product_id,tagline,highlights_json,included_files_json,requirements_json,compatibility_json,languages_json,license_type,version_label,update_policy,support_policy").eq("product_id",product.id).maybeSingle(),
+    platform.from("product_details").select("product_id,tagline,highlights,included_files,requirements,compatibility,languages,license_type,version_label,update_policy,support_policy").eq("product_id",product.id).maybeSingle(),
     platform.from("product_assets").select("id,product_id,asset_path,asset_kind,alt_text,sort_order").eq("product_id",product.id).order("sort_order",{ascending:true}),
-    platform.from("product_reviews").select("id,product_id,rating,title,body,is_verified_purchase,created_at,status").eq("product_id",product.id).eq("status","published").order("created_at",{ascending:false}),
+    platform.from("product_reviews").select("id,product_id,buyer_id,rating,title,body,created_at,status").eq("product_id",product.id).eq("status","published").order("created_at",{ascending:false}),
   ]);
   if(category.error) console.warn("Product category is unavailable:",category.error);
   if(type.error) console.warn("Product type is unavailable:",type.error);
@@ -113,11 +113,11 @@ async function loadRealProduct(id) {
     type_name:type.data?.name||"Digital product",
     seller_name:seller.data?.display_name||"Gicomm creator",
     tagline:state.details.tagline||"",
-    highlights:parseList(state.details.highlights_json),
-    included_files:parseList(state.details.included_files_json),
-    requirements:parseList(state.details.requirements_json),
-    compatibility:parseList(state.details.compatibility_json),
-    languages:parseList(state.details.languages_json),
+    highlights:parseList(state.details.highlights),
+    included_files:parseList(state.details.included_files),
+    requirements:parseList(state.details.requirements),
+    compatibility:parseList(state.details.compatibility),
+    languages:parseList(state.details.languages),
     license:state.details.license_type||"Personal use",
     version:state.details.version_label||"",
     last_updated:product.updated_at||product.created_at||"",
