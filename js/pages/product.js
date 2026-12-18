@@ -1,6 +1,7 @@
 import { platform } from "../core/platform.js";
 import { getTheme, setTheme } from "../components/storage.js";
 import { initMotion } from "../components/interactions.js";
+import { formatPrice, getCurrencyPreference, loadExchangeRate } from "../components/currency.js";
 initMotion();
 
 
@@ -11,15 +12,16 @@ const state = { user: null, product: null, saved: false };
 const escapeHTML = (value = "") => String(value).replace(/[&<>"']/g, (c) => ({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
-const money = (value, currency = "IDR") => {
-  try {
-    return new Intl.NumberFormat("id-ID", { style:"currency", currency, maximumFractionDigits:0 }).format(Number(value || 0));
-  } catch {
-    return String(value || 0) + " " + currency;
-  }
-};
+const money = (value, currency = "IDR") => formatPrice(value, currency);
 
 document.body.classList.toggle("dark", getTheme() === "dark");
+if (getCurrencyPreference() === "USD") void loadExchangeRate().catch(() => {});
+window.addEventListener("gicomm:currencychange", () => {
+  if (state.product) $("productPrice").textContent = money(state.product.price, state.product.currency);
+});
+window.addEventListener("gicomm:currencyrate", () => {
+  if (state.product) $("productPrice").textContent = money(state.product.price, state.product.currency);
+});
 
 async function loadIdentity() {
   const { data: { user }, error } = await platform.auth.getUser();
@@ -54,6 +56,7 @@ async function loadProduct() {
 
   $("productTitle").textContent = product.title;
   $("productDescription").textContent = product.description || "Kreator belum menambahkan deskripsi untuk produk ini.";
+  state.product = product;
   $("productPrice").textContent = money(product.price, product.currency);
   $("productType").textContent = type.data?.name || "Produk digital";
   $("productCategory").textContent = category.data?.name || "Digital";
