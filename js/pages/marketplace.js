@@ -918,15 +918,26 @@ function readProductList(value) {
   try { const parsed=JSON.parse(value);return Array.isArray(parsed)?parsed:[]; }
   catch { return []; }
 }
-function openProductOverview(productId) {
+async function openProductOverview(productId) {
   const product=state.products.find((item)=>String(item.id)===String(productId));
   if(!product) return;
   const categoryName=state.categories.find((item)=>item.id===product.category_id)?.name||"Digital";
-  const highlights=readProductList(product.highlights).slice(0,3);
+  let details={};
+  if(!product.is_demo) {
+    const result=await querySupabasePublicCatalog({
+      table:"product_details",
+      columns:"tagline,highlights",
+      filters:[{column:"product_id",op:"eq",value:product.id}],
+      single:"maybe",
+    });
+    if(result.error) console.warn("Short product overview metadata is unavailable:",result.error);
+    else details=result.data||{};
+  }
+  const highlights=readProductList(details.highlights||product.highlights).slice(0,3);
   commercePreview.openProductPreview({
     ...product,
     category_name:categoryName,
-    tagline:product.tagline||"",
+    tagline:details.tagline||product.tagline||"",
     highlights,
     included_files:[],
     requirements:[],
