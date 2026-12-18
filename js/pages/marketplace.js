@@ -1,4 +1,5 @@
 import { platform } from "../core/platform.js";
+import { querySupabasePublicCatalog } from "../adapters/supabase-public.js";
 import { initMotion } from "../components/interactions.js";
 import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
 import { initSitePreferences } from "../components/i18n.js";
@@ -617,8 +618,11 @@ async function loadCatalog() {
   el("productGrid").setAttribute("aria-busy","true");
 
   const [categoryResult,productResult]=await Promise.all([
-    platform.from("categories").select("id,name,slug,description")
-      .eq("is_active",true).order("name"),
+    querySupabasePublicCatalog({
+      table:"categories",columns:"id,name,slug,description",
+      filters:[{column:"is_active",op:"eq",value:true}],
+      orders:[{column:"name",ascending:true}],
+    }),
     platform.from("products").select("id,seller_id,product_type_id,category_id,title,slug,description,price,currency,created_at")
       .eq("status","published").order("created_at",{ascending:false})
   ]);
@@ -638,10 +642,18 @@ async function loadCatalog() {
     const typeIds=[...new Set(state.products.map((product)=>product.product_type_id))];
 
     const [assetResult,profileResult,typeResult]=await Promise.all([
-      platform.from("product_assets").select("product_id,asset_path,asset_kind,sort_order")
-        .in("product_id",productIds).eq("asset_kind","cover"),
-      platform.from("profiles").select("id,display_name").in("id",sellerIds),
-      platform.from("product_types").select("id,name").in("id",typeIds)
+      querySupabasePublicCatalog({
+        table:"product_assets",columns:"product_id,asset_path,asset_kind,sort_order",
+        filters:[{column:"product_id",op:"in",value:productIds},{column:"asset_kind",op:"eq",value:"cover"}],
+      }),
+      querySupabasePublicCatalog({
+        table:"profiles",columns:"id,display_name",
+        filters:[{column:"id",op:"in",value:sellerIds}],
+      }),
+      querySupabasePublicCatalog({
+        table:"product_types",columns:"id,name",
+        filters:[{column:"id",op:"in",value:typeIds}],
+      })
     ]);
 
     if(!assetResult.error) {
@@ -914,15 +926,21 @@ async function openProductOverview(productId) {
   let gallery=[];
   if(!product.is_demo) {
     const [detailResult,assetResult]=await Promise.all([
-      platform.from("product_details").select("tagline,highlights_json,included_files_json,requirements_json,compatibility_json,languages_json,license_type,version_label,update_policy,support_policy")
-        .eq("product_id",product.id).maybeSingle(),
-      platform.from("product_assets").select("asset_path,asset_kind,alt_text,sort_order")
-        .eq("product_id",product.id).order("sort_order",{ascending:true}),
+      querySupabasePublicCatalog({
+        table:"product_details",
+        columns:"tagline,highlights,included_files,requirements,compatibility,languages,license_type,version_label,update_policy,support_policy",
+        filters:[{column:"product_id",op:"eq",value:product.id}],single:"maybe",
+      }),
+      querySupabasePublicCatalog({
+        table:"product_assets",columns:"asset_path,asset_kind,alt_text,sort_order",
+        filters:[{column:"product_id",op:"eq",value:product.id}],
+        orders:[{column:"sort_order",ascending:true}],
+      }),
     ]);
     if(detailResult.error) console.warn("Product overview metadata is not available:",detailResult.error);
     else details=detailResult.data||{};
     if(assetResult.error) console.warn("Product gallery is not available:",assetResult.error);
-    else gallery=await Promise.all((assetResult.data||[]).filter((asset)=>asset.asset_kind==="gallery"||asset.asset_kind==="cover")
+    else gallery=await Promise.all((assetResult.data||[]).filter((asset)=>asset.asset_kind==="preview"||asset.asset_kind==="cover")
       .map(async(asset)=>({src:await resolveProductAsset(asset.asset_path),alt:asset.alt_text||product.title,kind:asset.asset_kind})));
   }
   const cover=product.cover_url||gallery.find((asset)=>asset.kind==="cover"&&asset.src)?.src||"";
@@ -931,11 +949,11 @@ async function openProductOverview(productId) {
     category_name:categoryName,
     cover_url:cover,
     tagline:details.tagline||product.tagline||"",
-    highlights:readProductList(details.highlights_json||product.highlights),
-    included_files:readProductList(details.included_files_json||product.included_files),
-    requirements:readProductList(details.requirements_json||product.requirements),
-    compatibility:readProductList(details.compatibility_json||product.compatibility),
-    languages:readProductList(details.languages_json||product.languages),
+    highlights:readProductList(details.highlights||product.highlights),
+    included_files:readProductList(details.included_files||product.included_files),
+    requirements:readProductList(details.requirements||product.requirements),
+    compatibility:readProductList(details.compatibility||product.compatibility),
+    languages:readProductList(details.languages||product.languages),
     license:details.license_type||product.license||"",
     version:details.version_label||product.version||"",
     update_policy:details.update_policy||product.update_policy||"",
