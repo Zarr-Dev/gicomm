@@ -4,6 +4,7 @@ import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestP
 import { initSitePreferences } from "../components/i18n.js";
 import { initCommercePreview } from "../components/commerce-preview.js";
 import { getDemoProduct, demoProductReviews } from "../components/demo-products.js";
+import { formatPrice } from "../components/currency.js";
 
 initSitePreferences();
 initMotion();
@@ -15,10 +16,7 @@ const state = { user:null, product:null, details:{}, assets:[], media:[], review
 const escapeHTML = (value="") => String(value).replace(/[&<>"']/g, (c) => ({
   "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
 }[c]));
-const money = (value,currency="IDR") => {
-  try { return new Intl.NumberFormat("id-ID",{style:"currency",currency:currency||"IDR",maximumFractionDigits:0}).format(Number(value||0)); }
-  catch { return String(value||0)+" "+(currency||"IDR"); }
-};
+const money = (value,currency="IDR") => formatPrice(value,currency);
 const safeMediaSource = (value) => {
   const source=String(value||"").trim();
   if(/^https:\/\//i.test(source)) return source;
@@ -428,6 +426,9 @@ $("productBuyNow").addEventListener("click",()=>{
     included_files:state.product.included_files,
   },{startAtCheckout:true});
 });
+
+window.addEventListener("gicomm:currencychange",()=>{if(state.product)renderProduct();});
+window.addEventListener("gicomm:currencyrate",()=>{if(state.product)renderProduct();});
 
 try {
   await loadIdentity();
