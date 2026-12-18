@@ -98,6 +98,21 @@ db.exec(`
     is_primary INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS seller_profiles (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    store_name TEXT NOT NULL,
+    bio TEXT NOT NULL DEFAULT '',
+    categories_json TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS seller_applications (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    motivations_json TEXT NOT NULL,
+    experience TEXT NOT NULL DEFAULT '',
+    accepted_terms_version TEXT NOT NULL,
+    accepted_at TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS product_revisions (
     id TEXT PRIMARY KEY,
     product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
@@ -144,6 +159,7 @@ db.exec(`
     created_at TEXT NOT NULL
   );
   CREATE UNIQUE INDEX IF NOT EXISTS one_primary_admin ON users(role) WHERE role='admin';
+  CREATE INDEX IF NOT EXISTS idx_seller_profiles_created ON seller_profiles(created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_products_public ON products(status,created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_products_seller ON products(seller_id,created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_revisions_queue ON product_revisions(status,created_at);
