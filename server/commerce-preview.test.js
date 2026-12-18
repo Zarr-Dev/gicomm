@@ -22,20 +22,25 @@ test("selecting a complete marketplace product card opens its full overview dial
   assert.match(commerceScript, /Product information/);
 });
 
-test("checkout preview has product, checkout, and completion stages", () => {
+test("checkout flow gates guests, uses the provider-hosted sandbox, and has no fake completion state", () => {
   assert.match(commerceScript, /setProgress\("product"\)/);
   assert.match(commerceScript, /setProgress\("checkout"\)/);
-  assert.match(commerceScript, /setProgress\("complete"\)/);
-  assert.match(commerceScript, /data-commerce-action="finish"/);
+  assert.match(commerceScript, /async function startCheckout\(/);
+  assert.match(commerceScript, /platform\.auth\.getUser\(\)/);
+  assert.match(commerceScript, /signInBeforeCheckout\(\)/);
+  assert.match(commerceScript, /data-commerce-action="pay"/);
   assert.match(commerceScript, /data-commerce-action="back"/);
+  assert.doesNotMatch(commerceScript, /setProgress\("complete"\)|data-commerce-action="finish"/);
 });
 
-test("checkout preview clearly avoids creating real orders or processing payments", () => {
-  assert.match(commerceScript, /does not create orders/);
-  assert.match(commerceScript, /No transaction was created/);
-  assert.match(commerceScript, /Payment status/);
-  assert.match(commerceScript, /Not processed/);
-  assert.doesNotMatch(commerceScript, /fetch\s*\(|XMLHttpRequest|paymentIntent|createOrder/);
+test("checkout never simulates payment completion and only opens a verified provider session", () => {
+  assert.match(commerceScript, /platform\.commerce\.createCheckout\(product\.id\)/);
+  assert.match(commerceScript, /app\\.sandbox\\.midtrans\\.com/);
+  assert.match(commerceScript, /verified provider notification/);
+  assert.match(commerceScript, /Gicomm never asks for or stores your bank sign-in/);
+  assert.match(commerceScript, /checkout_enabled/);
+  assert.doesNotMatch(commerceScript, /Complete preview|showComplete\(/i);
+  assert.doesNotMatch(commerceScript, /paymentIntent|createOrder/);
 });
 
 test("product detail page enters the same checkout preview without disabling its CTA", () => {
@@ -43,6 +48,7 @@ test("product detail page enters the same checkout preview without disabling its
   assert.match(productHtml, />Continue to checkout <span aria-hidden="true">→<\/span><\/button>/);
   assert.doesNotMatch(productHtml, /id="productBuyNow"[^>]*disabled/);
   assert.match(productScript, /commercePreview\.openProductPreview\(\{[\s\S]*?category_name:state\.product\.category_name,[\s\S]*?\},\{startAtCheckout:true\}\)/);
+  assert.match(productScript, /new URLSearchParams\(window\.location\.search\)\.get\("checkout"\)/);
 });
 
 test("marketplace content frame is centered independently of header and footer", () => {
