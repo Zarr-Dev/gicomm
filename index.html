@@ -55,7 +55,8 @@
             <div class="market-account-menu-identity"><strong id="headerAccountName">Akun Gicomm</strong><small id="headerAccountEmail"></small></div>
             <a href="dashboard.html">Ruang akun</a>
             <a href="dashboard.html?tab=Saved">Wishlist saya</a>
-            <a href="dashboard.html?tab=Selling" id="headerSellerStudio" hidden>Seller Studio</a>
+            <a href="seller.html" id="headerSellerStudio" hidden>Seller Dashboard</a>
+            <a href="seller-onboarding.html" id="headerBecomeSeller" hidden>Mulai sebagai Seller</a>
             <a href="admin.html" id="adminLink" hidden>Administrator</a>
             <button type="button" id="headerSignOut">Keluar</button>
           </div>
@@ -118,6 +119,7 @@
           <p id="resultText">Menyiapkan etalase...</p>
         </div>
         <div class="catalog-toolbar">
+          <label class="catalog-currency-control" for="currencyPreference"><span>Mata uang</span><select id="currencyPreference" aria-label="Mata uang tampilan"><option value="IDR">IDR · Rupiah</option><option value="USD">USD · US Dollar</option></select></label>
           <label class="catalog-sort-label" for="sort">Urutkan</label>
           <select id="sort" aria-label="Urutkan produk">
             <option value="newest">Terbaru</option>
@@ -192,6 +194,13 @@
       </div>
     </section>
   </main>
+
+  <dialog class="market-product-dialog" id="productOverviewDialog" aria-labelledby="productOverviewTitle">
+    <div class="market-product-dialog-shell">
+      <button type="button" class="market-product-dialog-close" id="closeProductOverview" aria-label="Tutup overview">×</button>
+      <div id="productOverviewContent"></div>
+    </div>
+  </dialog>
 
   <footer class="market-footer">
     <div class="market-footer-main">
