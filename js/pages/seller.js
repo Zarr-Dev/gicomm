@@ -196,6 +196,7 @@ async function saveProduct(event) {
 
   const slug = title.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const payload = { title, slug, description, price, currency: "IDR", product_type_id: typeId, category_id: categoryId };
+  const wasEditing = Boolean(state.editingId);
   state.busy = true;
   $("#sellerSaveProduct").disabled = true;
   try {
@@ -205,7 +206,7 @@ async function saveProduct(event) {
     if (result.error) throw result.error;
     closeProductDialog();
     await refreshProducts();
-    toast(state.editingId ? "Perubahan draft disimpan." : "Draft produk berhasil dibuat.");
+    toast(wasEditing ? "Perubahan draft disimpan." : "Draft produk berhasil dibuat.");
   } catch (error) {
     showInline($("#sellerProductFormMessage"), error?.message || "Produk gagal disimpan.", "error");
   } finally {
