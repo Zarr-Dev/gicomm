@@ -281,6 +281,10 @@ document.querySelectorAll("[data-seller-nav]").forEach((link) => {
 
 document.body.classList.toggle("dark", getTheme() === "dark");
 bindCurrencyControl("sellerCurrencyPreference", () => renderProducts());
+window.addEventListener("gicomm:currencyrate", () => renderProducts());
+window.addEventListener("gicomm:currencyrateerror", () => {
+  toast("Kurs USD belum tersedia; harga tetap ditampilkan dalam IDR.");
+});
 
 try {
   if (await requireSeller()) {
