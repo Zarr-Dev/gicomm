@@ -441,6 +441,20 @@ try {
   }
   await loadWishlistState();
   renderProduct();
+  if(!state.demo&&new URLSearchParams(window.location.search).get("checkout")==="1") {
+    commercePreview.openProductPreview({
+      ...state.product,
+      category_name:state.product.category_name,
+      type_name:state.product.type_name,
+      cover_url:state.product.cover_url||state.media[0]?.src||"",
+      is_demo:false,
+      rating:getRatingValue(state.reviews),
+      review_count:state.reviews.length,
+      highlights:state.product.highlights,
+      included_files:state.product.included_files,
+      gallery:state.media,
+    },{startAtCheckout:true});
+  }
 } catch(error) {
   console.error("Gicomm product page failed to load:",error);
   setStatus(error?.message||"Product details could not be loaded.",true);
