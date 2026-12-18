@@ -131,7 +131,7 @@ async function renderSavedProducts() {
 async function renderSellerWorkspace() {
   if (role !== "seller") {
     showContent("Seller Studio","Ruang kreator tersedia untuk akun Seller.",
-      "<div class='seller-empty'><b>Mulai sebagai kreator</b><p>Akun ini terdaftar sebagai Buyer. Keluar lalu buat akun Seller dengan alamat email berbeda untuk mengelola produk digital.</p><button type='button' data-create-seller-account>Keluar dan buat akun Seller ↗</button></div>");
+      "<div class='seller-empty'><b>Mulai sebagai Seller</b><p>Gunakan akun Buyer yang sama. Lengkapi nama etalase, perkenalan, kategori karya, dan alasan menjadi kreator. Wishlist serta identitas akun tetap terhubung.</p><a class='primary' href='seller-onboarding.html'>Lengkapi profil Seller ↗</a><p>Kartu dan wallet tidak diperlukan untuk membuat etalase.</p></div>");
     return;
   }
 
