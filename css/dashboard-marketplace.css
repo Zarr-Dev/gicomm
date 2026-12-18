@@ -165,3 +165,99 @@ body.dark .account-dashboard .seller-template-media {
 @media (prefers-reduced-motion: reduce) {
   .account-dashboard .seller-listing-template > summary::after { transition: none; }
 }
+
+
+/* Seller application and Seller Studio status summary. */
+.account-dashboard .seller-application-intro {
+  margin-bottom: 15px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--surface), var(--band));
+}
+.account-dashboard .seller-application-intro h4 {
+  margin: 7px 0;
+  color: var(--text);
+  font: 800 18px/1.35 "Plus Jakarta Sans", sans-serif;
+}
+.account-dashboard .seller-application-intro p {
+  max-width: 690px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.75;
+}
+.account-dashboard .seller-application-form { display: grid; gap: 14px; margin-top: 12px; }
+.account-dashboard .seller-application-form > label,
+.account-dashboard .seller-application-form > fieldset { min-width: 0; }
+.account-dashboard .seller-application-form > label > input,
+.account-dashboard .seller-application-form > label > textarea,
+.account-dashboard .seller-application-form > label > select {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: 500 11px/1.5 Inter, sans-serif;
+}
+.account-dashboard .seller-application-form > label > textarea { min-height: 112px; resize: vertical; }
+.account-dashboard .seller-application-form > label > small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 9px;
+}
+.account-dashboard .seller-application-form .seller-category-choice span { display: grid; gap: 3px; }
+.account-dashboard .seller-application-form .seller-category-choice strong { color: var(--text); font-size: 10px; }
+.account-dashboard .seller-application-form .seller-category-choice small { color: var(--muted); font-size: 9px; line-height: 1.5; }
+.account-dashboard .seller-policy-details,
+.account-dashboard .seller-application-security {
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--text);
+}
+.account-dashboard .seller-policy-details summary { cursor: pointer; font-size: 10px; font-weight: 800; }
+.account-dashboard .seller-policy-details p,
+.account-dashboard .seller-application-security p {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+.account-dashboard .seller-policy-details small { color: var(--muted); font-size: 9px; }
+.account-dashboard .seller-application-security strong { font-size: 11px; }
+.account-dashboard .seller-application-security p { margin: 5px 0 0; }
+.account-dashboard .seller-application-state {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.account-dashboard .seller-application-state h4 { margin: 8px 0; color: var(--text); font-size: 17px; }
+.account-dashboard .seller-application-state p { color: var(--muted); font-size: 11px; line-height: 1.7; }
+.account-dashboard .seller-application-state.is-approved { border-color: #9bd3b2; }
+.account-dashboard .seller-application-state.is-pending { border-color: #e8cf8a; }
+.account-dashboard .seller-workspace-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 9px;
+  margin: 12px 0 18px;
+}
+.account-dashboard .seller-workspace-summary article {
+  display: grid;
+  gap: 5px;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+}
+.account-dashboard .seller-workspace-summary small { color: var(--muted); font-size: 9px; }
+.account-dashboard .seller-workspace-summary strong { color: var(--text); font: 800 21px "Plus Jakarta Sans", sans-serif; }
+@media(max-width:700px) {
+  .account-dashboard .seller-workspace-summary { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
