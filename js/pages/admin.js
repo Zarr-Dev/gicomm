@@ -886,7 +886,7 @@ async function loadSellerApplications() {
     const pending=application.status==="pending";
     return '<tr><td><strong>'+esc(application.store_name)+'</strong><small>'+esc(application.display_name)+' · '+esc(application.email)+' · @'+esc(application.username)+' · '+created+'</small></td>'+
       '<td class="admin-application-description">'+esc(application.business_description)+(application.portfolio_url?'<small><a href="'+esc(application.portfolio_url)+'" target="_blank" rel="noopener">Portfolio ↗</a></small>':'')+'</td>'+
-      '<td>'+esc(categoryNames||"—")+'</td><td>'+statusBadge(application.status)+(application.review_note?'<small>'+esc(application.review_note)+'</small>':'')+'</td>'+
+      '<td>'+esc(categoryNames||"—")+'<small>Reasons: '+esc((application.motivation_codes||[]).join(", ").replaceAll("_"," "))+'</small><small>Experience: '+esc(application.experience_level||"—")+' · Payout preference: '+esc(application.payout_method||"set up later").replaceAll("_"," ")+'</small></td><td>'+statusBadge(application.status)+(application.review_note?'<small>'+esc(application.review_note)+'</small>':'')+'</td>'+
       '<td>'+(pending?'<input class="admin-review-note" data-seller-note="'+esc(application.id)+'" maxlength="1000" placeholder="Feedback (required to reject)"><button data-seller-review="'+esc(application.id)+'" data-decision="approve">Approve</button><button data-seller-review="'+esc(application.id)+'" data-decision="reject">Reject</button>':'<small>Reviewed '+(application.reviewed_at?new Date(application.reviewed_at).toLocaleDateString("en-US"):"")+'</small>')+'</td></tr>';
   }).join(""):'<tr><td colspan="5">No Seller applications have been submitted.</td></tr>';
 }
