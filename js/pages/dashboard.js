@@ -2,6 +2,7 @@ import { getTheme, setTheme } from "../components/storage.js";
 import { platform } from "../core/platform.js";
 import { requireUser, signOut } from "../lib/auth.js";
 import { initMotion } from "../components/interactions.js";
+import { bindCurrencyControl, formatPrice } from "../components/currency.js";
 initMotion();
 
 const authContext = await requireUser();
@@ -9,6 +10,8 @@ if (!authContext) throw new Error("Redirecting to sign in.");
 
 const user = authContext.user;
 const role = user.app_metadata?.role || "buyer";
+if (role === "seller") window.location.replace("seller.html");
+if (role === "admin") window.location.replace("admin.html");
 const displayName =
   authContext.profile?.display_name ||
   user.user_metadata?.display_name ||
@@ -35,10 +38,8 @@ function escapeHTML(value = "") {
   }[character]));
 }
 
-function money(value) {
-  return new Intl.NumberFormat("id-ID", {
-    style:"currency",currency:"IDR",maximumFractionDigits:0,
-  }).format(Number(value || 0));
+function money(value, currency = "IDR") {
+  return formatPrice(value, currency);
 }
 
 function showContent(title, subtitle, content) {
@@ -88,8 +89,8 @@ const sections = {
   },
   Settings:{
     title:"Pengaturan akun",
-    subtitle:"Informasi identitas akun Gicomm.",
-    content:"<div class='seller-empty'><b>Profil akun</b><p>Nama: "+escapeHTML(displayName)+"</p><p>Email: "+escapeHTML(user.email || "—")+"</p><p>Role: "+escapeHTML(role)+"</p></div>",
+    subtitle:"Atur tampilan dan informasi identitas akun Gicomm.",
+    content:"<div class='seller-empty'><b>Tampilan mata uang</b><p>Pilih mata uang untuk harga produk. Perubahan berlaku langsung pada feed dan halaman produk.</p><label class='dashboard-currency-control'><span>Mata uang default</span><select id='dashboardSettingsCurrencyPreference' aria-label='Mata uang default'><option value='IDR'>IDR · Rupiah</option><option value='USD'>USD · US Dollar</option></select></label><p>Secara default, bahasa Indonesia menggunakan IDR dan bahasa Inggris menggunakan USD. Kamu dapat mengubah preferensi kapan saja.</p></div><div class='seller-empty'><b>Profil akun</b><p>Nama: "+escapeHTML(displayName)+"</p><p>Email: "+escapeHTML(user.email || "—")+"</p><p>Role: "+escapeHTML(role)+"</p></div>",
   },
 };
 
@@ -121,7 +122,7 @@ async function renderSavedProducts() {
     ? "<div class='saved-product-list'>"+products.map((product) =>
         "<a class='saved-product-row' href='product.html?id="+encodeURIComponent(product.id)+"'>"+
           "<span class='saved-product-mark'>G</span>"+
-          "<span class='saved-product-copy'><b>"+escapeHTML(product.title)+"</b><small>"+escapeHTML(categories.get(product.category_id) || "Produk digital")+" · "+money(product.price)+"</small></span>"+
+          "<span class='saved-product-copy'><b>"+escapeHTML(product.title)+"</b><small>"+escapeHTML(categories.get(product.category_id) || "Produk digital")+" · "+money(product.price, product.currency)+"</small></span>"+
           "<span class='saved-product-open'>Lihat ↗</span>"+
         "</a>"
       ).join("")+"</div>"
@@ -131,7 +132,7 @@ async function renderSavedProducts() {
 async function renderSellerWorkspace() {
   if (role !== "seller") {
     showContent("Seller Studio","Ruang kreator tersedia untuk akun Seller.",
-      "<div class='seller-empty'><b>Mulai sebagai kreator</b><p>Akun ini terdaftar sebagai Buyer. Keluar lalu buat akun Seller dengan alamat email berbeda untuk mengelola produk digital.</p><button type='button' data-create-seller-account>Keluar dan buat akun Seller ↗</button></div>");
+      "<div class='seller-empty'><b>Mulai sebagai Seller</b><p>Gunakan akun Buyer yang sama. Lengkapi nama etalase, perkenalan, kategori karya, dan alasan menjadi kreator. Wishlist serta identitas akun tetap terhubung.</p><a class='primary' href='seller-onboarding.html'>Lengkapi profil Seller ↗</a><p>Kartu dan wallet tidak diperlukan untuk membuat etalase.</p></div>");
     return;
   }
 
@@ -254,19 +255,6 @@ async function submitSellerProduct(event) {
 }
 
 activities.addEventListener("click",async(event)=>{
-  const createSeller=event.target.closest("[data-create-seller-account]");
-  if(createSeller) {
-    createSeller.disabled=true;
-    try {
-      await signOut();
-      window.location.replace("login.html?mode=creator");
-    } catch(error) {
-      createSeller.disabled=false;
-      window.alert(error.message||"Tidak dapat keluar dari akun.");
-    }
-    return;
-  }
-
   const edit=event.target.closest("[data-edit-product]");
   if(edit) {
     const product=sellerListings.find((item)=>item.id===edit.dataset.editProduct);
@@ -305,6 +293,10 @@ document.querySelectorAll("[data-tab]").forEach((button)=>{
     const data=sections[button.dataset.tab];
     if(!data) return;
     if(button.dataset.tab==="Selling") {
+      if (role === "seller") {
+        window.location.assign("seller.html");
+        return;
+      }
       showContent(data.title,data.subtitle,"");
       void renderSellerWorkspace();
     } else if(button.dataset.tab==="Saved") {
@@ -312,6 +304,7 @@ document.querySelectorAll("[data-tab]").forEach((button)=>{
       void renderSavedProducts();
     } else {
       showContent(data.title,data.subtitle,data.content);
+      if (button.dataset.tab === "Settings") bindCurrencyControl($("#dashboardSettingsCurrencyPreference"));
     }
   });
 });
@@ -338,6 +331,12 @@ $("#logout").addEventListener("click",async()=>{
 });
 
 document.body.classList.toggle("dark",getTheme()==="dark");
+bindCurrencyControl("dashboardCurrencyPreference", () => {
+  if (document.querySelector('[data-tab="Saved"].active')) void renderSavedProducts();
+});
+window.addEventListener("gicomm:currencyrate", () => {
+  if (document.querySelector('[data-tab="Saved"].active')) void renderSavedProducts();
+});
 const initialTab=new URLSearchParams(window.location.search).get("tab");
 if(initialTab==="Saved"||initialTab==="Selling") {
   document.querySelector('[data-tab="'+initialTab+'"]')?.click();

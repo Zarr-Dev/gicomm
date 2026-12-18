@@ -34,6 +34,15 @@ if (nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")) {
 }
 let mode = params.get("mode") === "recovery" ? "recovery" : "signin";
 
+function destinationForUser(user, wantsSeller = false) {
+  const role = user?.app_metadata?.role || "buyer";
+  if (role === "admin") return "admin.html";
+  if (role === "seller") return "seller.html";
+  if (wantsSeller || params.get("mode") === "creator") return "seller-onboarding.html";
+  return nextPath ? safeNext : "dashboard.html";
+}
+
+
 
 let googleAuthConfig=null;
 let googleScriptPromise=null;
@@ -69,17 +78,15 @@ async function handleGoogleCredential(response) {
   setGoogleHint("Memverifikasi akun Google…");
   try {
     if(!googleAuthConfig?.nonce||!response?.credential) throw new Error("Respons Google tidak lengkap. Silakan coba lagi.");
-    const accountType=mode==="signup"?(accountTypeInput.value==="seller"?"seller":"buyer"):(params.get("mode")==="creator"?"seller":"buyer");
+    const wantsSeller = params.get("mode") === "creator" ||
+      (mode === "signup" && accountTypeInput.value === "seller");
     const result=await platform.auth.signInWithGoogleCredential({
       credential:response.credential,
       nonce:googleAuthConfig.nonce,
-      account_type:accountType
+      account_type:"buyer"
     });
     if(result.error) throw result.error;
-    const user=result.data?.user;
-    const destination=nextPath?safeNext:
-      user?.app_metadata?.role==="admin"?"admin.html":safeNext;
-    window.location.assign(destination);
+    window.location.assign(destinationForUser(result.data?.user, wantsSeller));
   } catch(error) {
     setGoogleHint(error?.message||"Google Sign-In gagal. Coba metode email.");
     if(fallbackButton) fallbackButton.disabled=false;
@@ -239,11 +246,12 @@ async function submit(event) {
       if (!displayName) throw new Error("Masukkan nama tampilan terlebih dahulu.");
       if (password.length < 12) throw new Error("Password harus terdiri dari minimal 12 karakter.");
       if (password !== confirmPasswordInput.value) throw new Error("Konfirmasi password belum sama.");
+      const wantsSeller = accountTypeInput.value === "seller" || params.get("mode") === "creator";
       const { data, error } = await platform.auth.signUp({
-        email, password, options: { data: { display_name: displayName, account_type: accountTypeInput.value === "seller" ? "seller" : "buyer" } },
+        email, password, options: { data: { display_name: displayName, account_type: "buyer" } },
       });
       if (error) throw error;
-      if (data.session) window.location.assign(safeNext);
+      if (data.session) window.location.assign(destinationForUser(data.user, wantsSeller));
       else {
         setMode("signin");
         showMessage("Akun berhasil dibuat. Selamat datang di Gicomm.", "success");
@@ -255,9 +263,7 @@ async function submit(event) {
       if (error) throw error;
       const { data: { user }, error: userError } = await platform.auth.getUser();
       if (userError) throw userError;
-      const destination = nextPath ? safeNext :
-        user?.app_metadata?.role === "admin" ? "admin.html" : safeNext;
-      window.location.assign(destination);
+      window.location.assign(destinationForUser(user, params.get("mode") === "creator"));
       return;
     }
     if (mode === "reset-request") {
@@ -369,10 +375,7 @@ async function redirectIfAlreadyAuthenticated() {
   try {
     const { data: { user }, error } = await platform.auth.getUser();
     if (error || !user) return;
-    const destination = nextPath
-      ? safeNext
-      : user.app_metadata?.role === "admin" ? "admin.html" : "dashboard.html";
-    window.location.replace(destination);
+    window.location.replace(destinationForUser(user, params.get("mode") === "creator"));
   } catch (error) {
     console.warn("Could not check the existing Gicomm session:", error);
   }

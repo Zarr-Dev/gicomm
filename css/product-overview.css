@@ -1,0 +1,92 @@
+/* Product-first feed cards and complete product overview dialog */
+.market-product-card {position:relative;min-width:0}
+.market-product-open {display:block;color:inherit;text-decoration:none;outline-offset:-3px}
+.market-product-open:focus-visible {outline:3px solid rgba(113,56,213,.52);border-radius:12px}
+.market-product-open h3 {color:var(--market-text);transition:color .15s}
+.market-product-open:hover h3 {color:var(--market-purple)}
+.market-product-info p {height:auto;min-height:32px;max-height:58px}
+.market-product-price {font-size:17px !important;font-weight:800;letter-spacing:-.4px}
+.market-product-bottom {align-items:center}
+.market-product-open-label {color:var(--market-purple);font-size:9px;font-weight:800;white-space:nowrap}
+.market-product-save {
+  position:absolute;z-index:3;right:12px;top:12px;width:34px;height:34px;
+  display:grid;place-items:center;border:1px solid #ffffffa6;border-radius:11px;
+  background:rgba(255,255,255,.94);color:#6c37c8;font-size:17px;cursor:pointer;
+  box-shadow:0 5px 16px #17102120;backdrop-filter:blur(7px);
+}
+.market-product-save[aria-pressed="true"] {color:#c33f74}
+.market-product-save:disabled {opacity:.55;cursor:wait}
+.market-product-grid[data-view="list"] .market-product-card {display:block;position:relative}
+.market-product-grid[data-view="list"] .market-product-open {
+  display:grid;grid-template-columns:170px minmax(0,1fr);align-items:stretch;
+}
+.market-product-grid[data-view="list"] .market-product-cover {height:100%;min-height:165px}
+.market-product-grid[data-view="list"] .market-product-info {
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:17px 20px;
+}
+.market-product-grid[data-view="list"] .market-product-info p {height:auto;max-height:64px;max-width:760px;margin-bottom:11px}
+.market-product-grid[data-view="list"] .market-product-bottom {width:100%;max-width:520px}
+.market-product-grid[data-view="list"] .market-product-save {right:13px;top:13px}
+.market-product-dialog {
+  width:min(990px,calc(100vw - 28px));max-height:min(90vh,900px);padding:0;
+  border:1px solid var(--market-line);border-radius:20px;background:var(--market-card);
+  color:var(--market-text);box-shadow:0 26px 100px rgba(20,12,44,.35);overflow:auto;
+}
+.market-product-dialog::backdrop {background:rgba(16,12,29,.62);backdrop-filter:blur(5px)}
+.market-product-dialog-shell {position:relative;padding:24px}
+.market-product-dialog-close {
+  position:absolute;z-index:5;right:14px;top:14px;width:36px;height:36px;
+  display:grid;place-items:center;border:1px solid var(--market-line);border-radius:11px;
+  background:var(--market-card);color:var(--market-text);font-size:24px;line-height:1;cursor:pointer;
+}
+.market-overview-layout {display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:27px;align-items:start}
+.market-overview-media {
+  position:relative;min-width:0;aspect-ratio:4/4.35;overflow:hidden;
+  display:grid;place-items:center;border-radius:15px;background:linear-gradient(135deg,var(--market-soft),#e5def8);
+}
+.market-overview-media>img {width:100%;height:100%;object-fit:cover}
+.market-overview-image-fallback {font:800 110px "Plus Jakarta Sans",sans-serif;color:#6f4fc444}
+.market-overview-media-label {position:absolute;left:13px;bottom:13px;padding:7px 10px;border-radius:8px;background:#1c1736b8;color:#fff;font:800 8px "Plus Jakarta Sans",sans-serif;letter-spacing:1.2px}
+.market-overview-copy {min-width:0;padding:4px 4px 4px 0}
+.market-overview-copy .market-product-tags {margin:8px 0 12px}
+.market-overview-copy h2 {margin:0 39px 13px 0;color:var(--market-text);font:800 clamp(22px,3vw,30px)/1.2 "Plus Jakarta Sans",sans-serif;letter-spacing:-.7px}
+.market-overview-seller {display:flex;align-items:center;gap:10px;margin-bottom:19px}
+.market-overview-seller-avatar {width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:var(--market-soft);color:var(--market-purple);font:800 15px "Plus Jakarta Sans",sans-serif}
+.market-overview-seller>span:last-child {display:grid;gap:4px}
+.market-overview-seller small {color:var(--market-muted);font-size:9px}
+.market-overview-seller strong {font-size:11px}
+.market-overview-price {font:800 clamp(25px,3.5vw,34px)/1.1 "Plus Jakarta Sans",sans-serif;letter-spacing:-.8px;color:var(--market-purple)}
+.market-overview-price-caption {margin-top:6px;color:var(--market-muted);font-size:9px}
+.market-overview-description,.market-overview-creator-bio {margin-top:21px}
+.market-overview-description h3,.market-overview-creator-bio h3 {margin:0 0 8px;font:800 12px "Plus Jakarta Sans",sans-serif}
+.market-overview-description p,.market-overview-creator-bio p {margin:0 0 8px;color:var(--market-muted);font-size:11px;line-height:1.8;overflow-wrap:anywhere}
+.market-overview-facts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:18px;padding:13px 0;border-top:1px solid var(--market-line);border-bottom:1px solid var(--market-line)}
+.market-overview-facts span {display:grid;gap:5px;min-width:0}
+.market-overview-facts small {color:var(--market-muted);font-size:8px}
+.market-overview-facts strong {color:var(--market-text);font-size:9px;line-height:1.5;overflow-wrap:anywhere}
+.market-overview-actions {display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:18px}
+.market-overview-save {min-height:39px;padding:0 14px;border:0;border-radius:10px;background:var(--market-purple);color:#fff;font:800 10px Inter,sans-serif;cursor:pointer}
+.market-overview-save[aria-pressed="true"] {background:#a43d6a}
+.market-overview-full-link {min-height:39px;display:inline-flex;align-items:center;padding:0 13px;border:1px solid var(--market-line);border-radius:10px;color:var(--market-text);font-size:10px;font-weight:800;text-decoration:none}
+.market-overview-full-link:hover {border-color:var(--market-purple);color:var(--market-purple)}
+.market-overview-checkout-note {margin:14px 0 0;color:var(--market-muted);font-size:9px;line-height:1.65}
+.catalog-currency-control {display:flex;align-items:center;gap:7px;color:var(--market-muted);font-size:10px;font-weight:700}
+.catalog-currency-control select {min-height:35px;padding:0 9px;border:1px solid var(--market-line);border-radius:9px;background:var(--market-card);color:var(--market-text);font:700 10px Inter,sans-serif}
+@media(max-width:760px) {
+  .market-product-grid[data-view="list"] .market-product-open {grid-template-columns:116px minmax(0,1fr)}
+  .market-product-grid[data-view="list"] .market-product-cover {min-height:145px}
+  .market-product-grid[data-view="list"] .market-product-info {padding:13px}
+  .market-product-price {font-size:15px !important}
+  .market-product-dialog-shell {padding:17px}
+  .market-overview-layout {grid-template-columns:1fr;gap:19px}
+  .market-overview-media {aspect-ratio:16/9;max-height:280px}
+  .market-overview-copy h2 {font-size:24px}
+  .market-product-dialog-close {right:10px;top:10px}
+  .catalog-currency-control {width:100%;justify-content:flex-end}
+}
+@media(max-width:480px) {
+  .market-overview-facts {grid-template-columns:1fr 1fr}
+  .market-overview-actions {align-items:stretch;flex-direction:column}
+  .market-overview-save,.market-overview-full-link {justify-content:center;width:100%;box-sizing:border-box}
+  .market-product-save {right:8px;top:8px;width:30px;height:30px}
+}

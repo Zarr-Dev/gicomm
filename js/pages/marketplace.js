@@ -1,6 +1,7 @@
 import { platform } from "../core/platform.js";
 import { getTheme, setTheme } from "../components/storage.js";
 import { initMotion } from "../components/interactions.js";
+import { bindCurrencyControl, formatPrice } from "../components/currency.js";
 
 initMotion();
 
@@ -28,7 +29,8 @@ const state = {
   query:"",
   sort:"newest",
   view:"grid",
-  catalogError:false
+  catalogError:false,
+  activeOverviewProductId:null
 };
 
 const el = (id) => document.getElementById(id);
@@ -36,16 +38,6 @@ const normalizeSearch=(value="")=>String(value).normalize("NFKD").replace(/[\u03
 const escapeHTML = (value="") => String(value).replace(/[&<>"']/g,(c)=>({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
-
-const formatPrice = (value,currency="IDR") => {
-  try {
-    return new Intl.NumberFormat("id-ID",{
-      style:"currency",currency,maximumFractionDigits:0
-    }).format(Number(value||0));
-  } catch {
-    return String(value||0)+" "+currency;
-  }
-};
 
 let toastTimer;
 function toast(message) {
@@ -221,6 +213,7 @@ async function loadIdentity() {
     el("headerAccountAvatar").textContent=initials;
     el("headerAccountRole").textContent=role==="admin"?"Administrator":role==="seller"?"Seller":"Member";
     el("headerSellerStudio").hidden=role!=="seller";
+    el("headerBecomeSeller").hidden=role!=="buyer";
     if(role==="admin") el("adminLink").hidden=false;
 
     const {data,error:savedError}=await platform.from("saved_products")
@@ -279,6 +272,55 @@ function visibleProducts() {
   return items;
 }
 
+function overviewDate(value) {
+  if(!value) return "Informasi tanggal belum tersedia";
+  const date=new Date(value);
+  if(Number.isNaN(date.getTime())) return "Informasi tanggal belum tersedia";
+  return new Intl.DateTimeFormat(document.documentElement.lang?.startsWith("en")?"en-US":"id-ID",{dateStyle:"medium"}).format(date);
+}
+
+function openProductOverview(productId) {
+  const product=state.products.find((item)=>item.id===productId);
+  if(!product) return;
+  state.activeOverviewProductId=productId;
+  const category=state.categories.find((item)=>item.id===product.category_id)?.name||"Digital";
+  const image=product.cover_url
+    ?'<img src="'+escapeHTML(product.cover_url)+'" alt="'+escapeHTML(product.title)+'">'
+    :'<span class="market-overview-image-fallback" aria-hidden="true">G</span>';
+  const description=String(product.description||"Kreator belum menambahkan deskripsi untuk produk ini.")
+    .split(/\n{2,}/).map((paragraph)=>"<p>"+escapeHTML(paragraph).replace(/\n/g,"<br>")+"</p>").join("");
+  const saved=state.saved.has(product.id);
+  const content=
+    '<div class="market-overview-layout">'+
+      '<div class="market-overview-media">'+image+
+        '<span class="market-overview-media-label">GICOMM DIGITAL PRODUCT</span></div>'+
+      '<div class="market-overview-copy">'+
+        '<div class="market-product-tags"><span>'+escapeHTML(product.type_name||"Produk digital")+'</span><span>'+escapeHTML(category)+'</span></div>'+
+        '<h2 id="productOverviewTitle">'+escapeHTML(product.title)+'</h2>'+
+        '<div class="market-overview-seller"><span class="market-overview-seller-avatar">G</span><span><small>Etalase kreator</small><strong>'+escapeHTML(product.seller_store_name||product.seller_name||"Kreator Gicomm")+'</strong></span></div>'+
+        '<div class="market-overview-price">'+formatPrice(product.price,product.currency)+'</div>'+
+        '<div class="market-overview-price-caption">Harga tertera untuk produk digital ini</div>'+
+        '<div class="market-overview-description"><h3>Tentang produk</h3>'+description+'</div>'+
+        (product.seller_bio?'<div class="market-overview-creator-bio"><h3>Tentang kreator</h3><p>'+escapeHTML(product.seller_bio)+'</p></div>':'')+
+        '<div class="market-overview-facts"><span><small>Kategori</small><strong>'+escapeHTML(category)+'</strong></span><span><small>Jenis</small><strong>'+escapeHTML(product.type_name||"Digital")+'</strong></span><span><small>Dipublikasikan</small><strong>'+escapeHTML(overviewDate(product.created_at))+'</strong></span></div>'+
+        '<div class="market-overview-actions">'+
+          '<button type="button" class="market-overview-save" data-save="'+escapeHTML(product.id)+'" aria-pressed="'+String(saved)+'">'+(saved?"♥ Tersimpan":"♡ Simpan ke wishlist")+'</button>'+
+          '<a href="product.html?id='+encodeURIComponent(product.id)+'" class="market-overview-full-link">Buka halaman produk ↗</a>'+
+        '</div>'+
+        '<p class="market-overview-checkout-note">Informasi checkout dan pembayaran akan tersedia setelah sistem transaksi Gicomm diaktifkan.</p>'+
+      '</div>'+
+    '</div>';
+  el("productOverviewContent").innerHTML=content;
+  const dialog=el("productOverviewDialog");
+  if(!dialog.open) dialog.showModal();
+}
+
+function closeProductOverview() {
+  const dialog=el("productOverviewDialog");
+  if(dialog.open) dialog.close();
+  state.activeOverviewProductId=null;
+}
+
 function renderProducts() {
   const items=visibleProducts();
   const hasFilters=Boolean(state.query)||state.category!=="all";
@@ -300,18 +342,19 @@ function renderProducts() {
     const href="product.html?id="+encodeURIComponent(product.id);
 
     return '<article class="market-product-card">'+
-      '<a class="market-product-cover" href="'+href+'" aria-label="Lihat '+escapeHTML(product.title)+'">'+cover+'</a>'+
-      '<div class="market-product-info">'+
-        '<div class="market-product-tags"><span>'+escapeHTML(product.type_name||"Produk digital")+'</span><span>'+escapeHTML(category)+'</span></div>'+
-        '<h3><a href="'+href+'">'+escapeHTML(product.title)+'</a></h3>'+
-        '<p>'+escapeHTML(product.description||"Karya digital dari kreator Gicomm.")+'</p>'+
-        '<div class="market-product-bottom"><span class="market-product-price">'+formatPrice(product.price,product.currency)+'</span>'+
-          '<div class="market-product-actions"><a href="'+href+'">Detail</a>'+
-          '<button type="button" data-save="'+escapeHTML(product.id)+'" aria-label="'+(saved?"Hapus dari wishlist":"Simpan ke wishlist")+
-          '" aria-pressed="'+String(saved)+'" '+(saving?"disabled":"")+'>'+(saving?"…":saved?"♥":"♡")+'</button></div>'+
+      '<a class="market-product-open" data-open-product="'+escapeHTML(product.id)+'" href="'+href+'" aria-label="Buka overview '+escapeHTML(product.title)+'">'+
+        '<div class="market-product-cover">'+cover+'</div>'+
+        '<div class="market-product-info">'+
+          '<div class="market-product-tags"><span>'+escapeHTML(product.type_name||"Produk digital")+'</span><span>'+escapeHTML(category)+'</span></div>'+
+          '<h3>'+escapeHTML(product.title)+'</h3>'+
+          '<p>'+escapeHTML(product.description||"Karya digital dari kreator Gicomm.")+'</p>'+
+          '<div class="market-product-bottom"><span class="market-product-price">'+formatPrice(product.price,product.currency)+'</span><span class="market-product-open-label">Buka overview ↗</span></div>'+
+          '<span class="market-product-seller">Karya '+escapeHTML(product.seller_store_name||product.seller_name||"Kreator Gicomm")+'</span>'+
         '</div>'+
-        '<span class="market-product-seller">Karya '+escapeHTML(product.seller_name||"Kreator Gicomm")+'</span>'+
-      '</div></article>';
+      '</a>'+
+      '<button class="market-product-save" type="button" data-save="'+escapeHTML(product.id)+'" aria-label="'+(saved?"Hapus dari wishlist":"Simpan ke wishlist")+
+      '" aria-pressed="'+String(saved)+'" '+(saving?"disabled":"")+'>'+(saving?"…":saved?"♥":"♡")+'</button>'+
+    '</article>';
   }).join("");
 
   el("emptyState").hidden=state.catalogError||items.length>0||hasFilters;
@@ -362,11 +405,12 @@ async function loadCatalog() {
     const sellerIds=[...new Set(state.products.map((product)=>product.seller_id))];
     const typeIds=[...new Set(state.products.map((product)=>product.product_type_id))];
 
-    const [assetResult,profileResult,typeResult]=await Promise.all([
+    const [assetResult,profileResult,typeResult,storeResult]=await Promise.all([
       platform.from("product_assets").select("product_id,asset_path,asset_kind,sort_order")
         .in("product_id",productIds).eq("asset_kind","cover"),
       platform.from("profiles").select("id,display_name").in("id",sellerIds),
-      platform.from("product_types").select("id,name").in("id",typeIds)
+      platform.from("product_types").select("id,name").in("id",typeIds),
+      platform.from("seller_profiles").select("user_id,store_name,bio,categories_json").in("user_id",sellerIds)
     ]);
 
     if(!assetResult.error) {
@@ -379,9 +423,13 @@ async function loadCatalog() {
     }
 
     const sellers=new Map((profileResult.data||[]).map((profile)=>[profile.id,profile.display_name]));
+    const stores=new Map((storeResult.data||[]).map((profile)=>[profile.user_id,profile]));
     const types=new Map((typeResult.data||[]).map((type)=>[type.id,type.name]));
     state.products.forEach((product)=>{
+      const store=stores.get(product.seller_id);
       product.seller_name=sellers.get(product.seller_id)||"Kreator Gicomm";
+      product.seller_store_name=store?.store_name||null;
+      product.seller_bio=store?.bio||"";
       product.type_name=types.get(product.product_type_id)||"Produk digital";
     });
   }
@@ -417,11 +465,13 @@ async function toggleSaved(productId,button) {
     if(exists) state.saved.delete(productId);
     else state.saved.add(productId);
     toast(exists?"Produk dihapus dari wishlist.":"Produk disimpan ke wishlist.");
+    if(state.activeOverviewProductId===productId) openProductOverview(productId);
   } catch(error) {
     toast(error?.message||"Wishlist belum dapat diperbarui.");
   } finally {
     state.saving.delete(productId);
     renderProducts();
+    if(state.activeOverviewProductId) openProductOverview(state.activeOverviewProductId);
   }
 }
 
@@ -552,8 +602,29 @@ el("productGrid").addEventListener("click",(event)=>{
   const save=event.target.closest("[data-save]");
   if(save) {
     event.preventDefault();
+    event.stopPropagation();
+    toggleSaved(save.dataset.save,save);
+    return;
+  }
+  const open=event.target.closest("[data-open-product]");
+  if(open) {
+    event.preventDefault();
+    openProductOverview(open.dataset.openProduct);
+  }
+});
+el("closeProductOverview").addEventListener("click",closeProductOverview);
+el("productOverviewDialog").addEventListener("click",(event)=>{
+  if(event.target===el("productOverviewDialog")) closeProductOverview();
+});
+el("productOverviewContent").addEventListener("click",(event)=>{
+  const save=event.target.closest("[data-save]");
+  if(save) {
+    event.preventDefault();
     toggleSaved(save.dataset.save,save);
   }
+});
+document.addEventListener("keydown",(event)=>{
+  if(event.key==="Escape"&&el("productOverviewDialog").open) closeProductOverview();
 });
 
 el("clearSearch").addEventListener("click",()=>{
@@ -613,6 +684,21 @@ function initSectionNavigation() {
 }
 
 setThemeUI(getTheme());
+bindCurrencyControl("currencyPreference",()=> {
+  renderProducts();
+  if(state.activeOverviewProductId) openProductOverview(state.activeOverviewProductId);
+});
+window.addEventListener("gicomm:currencychange",()=>{
+  renderProducts();
+  if(state.activeOverviewProductId) openProductOverview(state.activeOverviewProductId);
+});
+window.addEventListener("gicomm:currencyrate",()=>{
+  renderProducts();
+  if(state.activeOverviewProductId) openProductOverview(state.activeOverviewProductId);
+});
+window.addEventListener("gicomm:currencyrateerror",()=>{
+  toast("Kurs USD belum tersedia; harga ditampilkan dalam IDR.");
+});
 syncSearchControls();
 initCampaignCarousel();
 void loadCampaignBanners();
