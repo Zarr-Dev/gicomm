@@ -202,6 +202,7 @@ async function renderAccountSettings() {
     "<section class='account-display-settings'><div class='seller-form-heading'><span class='eyebrow'>DISPLAY</span><h3>Language and appearance</h3><p>These settings apply across the Gicomm website on this browser.</p></div>"+
       "<div class='account-display-settings-grid'><label>Website language<select id='accountLanguage'>"+languageOptions+"</select></label>"+
       "<label>Appearance<select id='accountTheme'><option value='light'"+(getSiteTheme()==="light"?" selected":"")+">Light</option><option value='dark'"+(getSiteTheme()==="dark"?" selected":"")+">Dark</option></select></label></div>"+
+      "<label class='gicomm-currency-control'><span>Display currency</span><select id='accountCurrencyPreference'><option value='auto'>Automatic · follows language</option><option value='IDR'>IDR · Indonesian rupiah</option><option value='USD'>USD · US dollar</option></select></label>"+
       "<p class='account-display-settings-help'>Your language and theme preferences are saved locally in this browser and apply to the marketplace, wishlist, chat interface, dashboard, and account pages.</p>"+
     "</section>"+
     "<form id='accountPreferencesForm' class='seller-workspace-form account-preferences-form'>"+
@@ -219,6 +220,7 @@ async function renderAccountSettings() {
       "<p id='accountSecurityMessage' class='profile-message' role='status' aria-live='polite'></p>"+
       "<button type='submit' class='primary' id='updateAccountPassword'>Update password</button>"+
     "</form>";
+  bindCurrencyControl("accountCurrencyPreference");
   $("#accountLanguage").addEventListener("change",(event)=>{
     if(setSiteLanguage(event.target.value)) {
       const label=$("#accountPreferencesMessage");
