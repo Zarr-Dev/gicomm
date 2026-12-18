@@ -28,3 +28,5 @@ services:
         sync: false
       - key: GICOMM_ADMIN_PASSWORD
         sync: false
+      - key: GICOMM_SELLER_ONBOARDING_ENABLED
+        value: "true"
