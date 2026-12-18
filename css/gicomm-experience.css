@@ -5767,7 +5767,7 @@ body.storefront .market-product-price {
     transparent 46%,
     rgba(210,201,255,.10));
 }
-.market-header-marketplace > * {
+.market-header-marketplace > :not(.market-header-popover) {
   position: relative;
   z-index: 1;
 }
