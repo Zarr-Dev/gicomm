@@ -2,7 +2,7 @@ import { platform } from "../core/platform.js";
 import { initMotion } from "../components/interactions.js";
 import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
 import { initSitePreferences } from "../components/i18n.js";
-import { formatPrice, bindCurrencyControl } from "../components/currency.js";
+import { formatPrice } from "../components/currency.js";
 import "../components/marketplace-dialogs.js?v=5";
 import { initCommercePreview } from "../components/commerce-preview.js";
 import { DEMO_PRODUCTS } from "../components/demo-products.js";
@@ -134,7 +134,6 @@ const escapeHTML = (value="") => String(value).replace(/[&<>"']/g,(c)=>({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
 
-bindCurrencyControl("marketCurrencyPreference");
 window.addEventListener("gicomm:currencychange",()=>renderProducts());
 window.addEventListener("gicomm:currencyrate",()=>renderProducts());
 
