@@ -136,6 +136,14 @@ class ApiQuery {
     if (isDemoUser(demoUser) && demoUser.app_metadata?.role === "admin") {
       return queryDemoData({ table: this.table, ...queryBody });
     }
+    if (this.table === "saved_products") {
+      const { payload, error } = await request("/catalog-wishlist", {
+        method: "POST",
+        body: JSON.stringify(queryBody),
+      });
+      if (error) return { data: null, error, count: null };
+      return { data: payload?.data ?? null, error: null, count: payload?.count ?? null };
+    }
     if (isSupabasePublicCatalogQuery(this.table, queryBody)) {
       return querySupabasePublicCatalog({ table: this.table, ...queryBody });
     }
@@ -511,12 +519,31 @@ const messages = {
   },
 };
 
-export const platform = {
+export const commerce = {
+  async getPaymentMethods() {
+    const { payload, error } = await request("/commerce/payment-methods");
+    return { data: payload?.data || null, error };
+  },
+  async createCheckout(productId) {
+    const { payload, error } = await request("/commerce/checkout", {
+      method: "POST",
+      body: JSON.stringify({ product_id: String(productId || "") }),
+    });
+    return { data: payload?.data || null, error };
+  },
+  async getOrder(orderId) {
+    const { payload, error } = await request("/commerce/orders/" + encodeURIComponent(String(orderId || "")));
+    return { data: payload?.data || null, error };
+  },
+};
+
+const platform = {
   mode: "api",
   from(table) {
     return new ApiQuery(table);
   },
   auth,
+  commerce,
   storage,
   functions,
   marketplace,
