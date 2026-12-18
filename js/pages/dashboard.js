@@ -119,7 +119,7 @@ function setStat(index, label, value, note) {
 setStat(0,"Saved","—","Loading saved products");
 setStat(1,"Library","0","Digital delivery is not active");
 setStat(2,"Orders","0","Checkout is not active");
-setStat(3,role === "seller" ? "Listings" : "Become a Seller","—",role === "seller" ? "Your digital products" : "Seller Studio is coming soon");
+setStat(3,role === "seller" ? "Listings" : "Seller application",role === "seller" ? "—" : "Available",role === "seller" ? "Your digital products" : "Apply from the Become a Seller tab");
 setStat(4,"Messages","—","Loading your inbox");
 
 const sections = {
@@ -320,7 +320,7 @@ async function loadBuyerSummary() {
     if(listings.error) setStat(3,"Listings","—","Could not load your listings");
     else setStat(3,"Listings",String(listings.count||0),"Your digital products");
   } else if(role==="buyer") {
-    setStat(3,"Become a Seller","Soon","Seller Studio is not released yet");
+    setStat(3,"Seller application","Available","Apply from the Become a Seller tab");
   }
   if(role!=="buyer"&&role!=="seller")return;
   if(isDemoUser(user)) {
