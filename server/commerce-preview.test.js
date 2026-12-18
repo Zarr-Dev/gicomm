@@ -25,6 +25,8 @@ test("selecting a complete marketplace product card opens its full overview dial
   assert.match(overview, /Key highlights/);
   assert.match(overview, /View full details/);
   assert.doesNotMatch(overview, /What is included|System requirements|Compatibility|Supported languages|Product information|commerce-product-gallery/);
+  assert.match(marketplaceScript, /columns:"tagline,highlights"/);
+  assert.match(marketplaceScript, /slice\(0,3\)/);
   assert.match(productScript, /requirements:parseList\(state\.details\.requirements\)/);
   assert.match(productScript, /compatibility:parseList\(state\.details\.compatibility\)/);
   assert.match(productScript, /included_files:parseList\(state\.details\.included_files\)/);
