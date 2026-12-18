@@ -5741,9 +5741,11 @@ body.storefront .market-product-price {
 }
 
 
-/* Marketplace header: transparent glass with a restrained liquid sheen. */
+/* Marketplace header: sticky transparent glass with a restrained liquid sheen. */
 .market-header-marketplace {
-  position: relative;
+  position: sticky;
+  top: 0;
+  z-index: 80;
   isolation: isolate;
   background: linear-gradient(112deg,
     rgba(255,255,255,.46) 0%,
