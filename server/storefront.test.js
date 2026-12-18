@@ -125,7 +125,7 @@ test("marketplace retains the required discovery and creator sections", () => {
   }
 });
 
-test("Buyer dashboard supports saved products and messaging while Seller Studio stays unavailable", () => {
+test("Buyer dashboard supports saved products and messaging alongside Seller onboarding", () => {
   assert.ok(dashboardHtml.includes('Welcome back<span id="accountWelcome">'));
   for(const id of ["dashboardStat0","dashboardStat1","dashboardStat2","dashboardStat3","dashboardStat4","profileCompletionPercent","profileCompletionBar","profileUsername"]) {
     assert.match(dashboardHtml,new RegExp(`id="${id}"`));
@@ -136,12 +136,13 @@ test("Buyer dashboard supports saved products and messaging while Seller Studio 
   assert.match(dashboardHtml,/role="tablist" aria-label="Account sections"/);
   assert.match(dashboardHtml,/role="tabpanel" aria-labelledby="tabOverview"/);
   assert.match(dashboardHtml,/id="sellerAccessPlaceholder"/);
-  assert.match(dashboardScript,/Seller Studio is a separate workspace and is not open yet/);
-  assert.match(dashboardScript,/Become a Seller · Soon/);
-  assert.match(dashboardScript,/sellerNavButton.disabled=true/);
-  assert.match(dashboardScript,/sellerNavButton.removeAttribute\("data-tab"\)/);
-  assert.doesNotMatch(dashboardScript,/applyForSellerApplication/);
-  assert.doesNotMatch(dashboardScript,/getMySellerApplication/);
+  assert.match(dashboardScript,/async function renderSellerApplication\(\)/);
+  assert.match(dashboardScript,/data-open-tab='Selling'/);
+  assert.match(dashboardScript,/applyForSellerApplication\(/);
+  assert.match(dashboardScript,/getMySellerApplication\(\)/);
+  assert.match(dashboardScript,/id='sellerApplicationForm'/);
+  assert.match(dashboardScript,/sellerApplicationConsent/);
+  assert.doesNotMatch(dashboardScript,/sellerNavButton.disabled=true/);
   assert.match(dashboardScript,/Open Seller Studio/);
   assert.ok(dashboardScript.includes("index.html?panel=messages"));
   assert.match(dashboardScript,/tabList.scrollTo/);
