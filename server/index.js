@@ -1590,8 +1590,14 @@ async function fetchPublishedSupabaseProduct(productId) {
 
 function normalizedMidtransStatus(body) {
   const status=String(body.transaction_status||"").toLowerCase();
-  if(status==="settlement") return "paid";
-  if(status==="capture") return body.fraud_status==="deny"?"failed":"paid";
+  const statusCode=String(body.status_code||"");
+  const fraudStatus=String(body.fraud_status||"").toLowerCase();
+  if(status==="settlement"||status==="capture") {
+    if(statusCode!=="200") return "pending";
+    if(fraudStatus==="deny") return "failed";
+    if(fraudStatus&&fraudStatus!=="accept") return "pending";
+    return "paid";
+  }
   if(status==="pending"||status==="authorize") return "pending";
   if(status==="expire") return "expired";
   if(status==="deny"||status==="cancel"||status==="failure") return "failed";
@@ -1628,7 +1634,7 @@ async function handleMidtransWebhook(req,res) {
   }
   const nextStatus=normalizedMidtransStatus(body);
   if(!nextStatus) return send(res,200,{status:"ignored",reason:"unsupported_transaction_status"});
-  const eventKey=String(body.transaction_id||orderId)+":"+String(body.transaction_status||"")+":"+statusCode;
+  const eventKey=String(body.transaction_id||orderId)+":"+String(body.transaction_status||"")+":"+String(body.fraud_status||"")+":"+statusCode;
   const fingerprint=sha256(JSON.stringify({
     order_id:orderId,transaction_id:String(body.transaction_id||""),
     status_code:statusCode,gross_amount:grossAmount,
