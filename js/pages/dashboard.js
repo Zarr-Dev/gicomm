@@ -373,15 +373,143 @@ async function renderSavedProducts() {
 }
 
 async function renderSellerApplication() {
-  showContent("Become a Seller","Seller Studio is a separate workspace and is not open yet.","");
-  if(role==="buyer") {
-    setStat(3,"Become a Seller","Soon","Seller Studio is not released yet");
-    activities.innerHTML="<div class='buyer-seller-teaser buyer-seller-teaser-large'><div><span class='eyebrow'>COMING SOON</span><h4>Become a Seller on Gicomm</h4><p>We are preparing a dedicated Seller Studio for store profiles, digital listings, product moderation, and creator analytics. Buyer accounts remain unchanged while this workspace is being built.</p></div><button type='button' disabled aria-disabled='true'>Become a Seller · Not available yet</button></div>";
+  showContent("Become a Seller","Apply for Seller access from your existing Buyer account. Admin approval is required.","<p class='muted'>Loading Seller application…</p>");
+  if(role!=="buyer") {
+    activities.innerHTML="<div class='seller-empty'><b>Seller applications are for Buyer accounts.</b><p>Open Seller Studio to manage your listings.</p></div>";
     return;
   }
-  activities.innerHTML="<div class='seller-empty'><b>Seller workspace access is not available for this account.</b><p>Only an account with the Seller role can open Seller Studio.</p></div>";
+  setStat(3,"Seller application","Ready","Complete your creator profile");
+  const [settingsResult,applicationResult,categoriesResult]=await Promise.all([
+    platform.marketplace.getSettings(),
+    platform.marketplace.getMySellerApplication(),
+    platform.from("categories").select("id,name,description").eq("is_active",true).order("name"),
+  ]);
+  if(settingsResult.error||applicationResult.error||categoriesResult.error) {
+    const failure=settingsResult.error||applicationResult.error||categoriesResult.error;
+    activities.innerHTML="<div class='seller-empty'><b>Seller application could not be loaded.</b><p>"+escapeHTML(failure.message||"Please try again.")+"</p></div>";
+    return;
+  }
+  const settings=settingsResult.data||{};
+  const application=applicationResult.data;
+  const categories=categoriesResult.data||[];
+  const demo=isDemoUser(user)||applicationResult.demo;
+  const enabled=settings.seller_applications_enabled!=="0"&&settings.seller_applications_enabled!==false;
+  const onboardingReady=settings.seller_onboarding_ready!==false;
+  if(application?.status==="approved") {
+    activities.innerHTML="<div class='seller-application-state is-approved'><span class='eyebrow'>SELLER APPLICATION</span><h4>Application approved</h4><p>Your Seller access has been approved. Refresh your account session to open Seller Studio.</p><button class='primary' id='refreshSellerRole' type='button'>Refresh account ↗</button></div>";
+    $("#refreshSellerRole").addEventListener("click",()=>window.location.reload());
+    setStat(3,"Seller access","Approved","Refresh to enter Seller Studio");
+    return;
+  }
+  if(application?.status==="pending") {
+    activities.innerHTML="<div class='seller-application-state is-pending'><span class='eyebrow'>APPLICATION STATUS</span><h4>Awaiting Admin review</h4><p>Your application for <strong>"+escapeHTML(application.store_name)+"</strong> was received. Admin will review your store profile, categories, experience, and payout preference.</p><p class='seller-application-hint'>Your account remains a Buyer until Admin approval. You do not need to submit another application.</p><button type='button' class='secondary' id='refreshSellerApplication'>Check status</button></div>";
+    $("#refreshSellerApplication").addEventListener("click",()=>void renderSellerApplication());
+    setStat(3,"Seller application","Pending","Awaiting Admin review");
+    return;
+  }
+  const motivationOptions=[
+    ["sell_digital_products","Sell digital products"],
+    ["offer_services","Offer online services"],
+    ["monetize_skills","Earn from skills and expertise"],
+    ["build_brand","Build a creator or business brand"],
+    ["grow_audience","Grow an audience and customer base"],
+    ["support_community","Share useful work with a community"],
+  ];
+  const categoryMarkup=categories.map((category)=>
+    "<label class='seller-category-choice'><input type='checkbox' name='sellerCategory' value='"+escapeHTML(category.id)+"'"+((application?.category_ids||[]).includes(category.id)?" checked":"")+"><span><strong>"+escapeHTML(category.name)+"</strong><small>"+escapeHTML(category.description||"Digital marketplace category")+"</small></span></label>"
+  ).join("");
+  const motivationMarkup=motivationOptions.map(([value,label])=>
+    "<label class='seller-category-choice'><input type='checkbox' name='sellerMotivation' value='"+value+"'"+((application?.motivation_codes||[]).includes(value)?" checked":"")+"><span>"+label+"</span></label>"
+  ).join("");
+  const experience=application?.experience_level||"beginner";
+  const payout=application?.payout_method||"configure_later";
+  const reviewNote=application?.status==="rejected"
+    ? "<div class='seller-application-review'><b>Admin feedback</b><p>"+escapeHTML(application.review_note||"Please update your application and submit again.")+"</p></div>"
+    : "";
+  const disabledNote=demo
+    ? "<div class='account-demo-mode-note'><strong>Demo account</strong><p>Demo accounts can preview this form but cannot submit a real Seller application.</p></div>"
+    : !enabled||!onboardingReady
+      ? "<div class='account-demo-mode-note'><strong>Seller applications are temporarily unavailable</strong><p>The form is ready, but the connected backend has not enabled Seller onboarding yet.</p></div>"
+      : "";
+  const policyText=String(settings.seller_policy_text||"Seller applicants must describe their digital business, choose active categories, and follow Gicomm marketplace rules.");
+  const policyVersion=String(settings.seller_policy_version||"");
+  activities.innerHTML=
+    "<div class='seller-application-intro'><span class='eyebrow'>CREATOR ONBOARDING</span><h4>Turn your digital work into a Gicomm storefront.</h4><p>Use your current Buyer account. Complete this application, then wait for Admin review before Seller tools are unlocked.</p></div>"+
+    reviewNote+disabledNote+
+    "<form id='sellerApplicationForm' class='seller-workspace-form seller-application-form'>"+
+      "<div class='seller-form-heading'><span class='eyebrow'>01 · STORE PROFILE</span><h3>Tell us about your store</h3><p>Help buyers and Gicomm understand what you create.</p></div>"+
+      "<label>Store or creator name<input id='sellerApplicationStore' maxlength='80' minlength='3' required value='"+escapeHTML(application?.store_name||"")+"' placeholder='Example: Azhar Digital Studio'></label>"+
+      "<label>Business and product description<textarea id='sellerApplicationDescription' maxlength='1500' minlength='30' rows='5' required placeholder='Describe what you create, who it helps, how products or services are delivered, and why your work is useful.'>"+escapeHTML(application?.business_description||"")+"</textarea><small>30–1,500 characters. Be specific and accurate.</small></label>"+
+      "<label>Portfolio or website (optional)<input id='sellerApplicationPortfolio' type='url' maxlength='2000' placeholder='https://your-portfolio.example' value='"+escapeHTML(application?.portfolio_url||"")+"'><small>Use HTTPS. Do not submit private account credentials.</small></label>"+
+      "<fieldset class='seller-category-group'><legend>02 · WHAT WILL YOU OFFER? (Choose 1–6 categories)</legend><div class='seller-category-grid'>"+(categoryMarkup||"<p>No active categories are available.</p>")+"</div></fieldset>"+
+      "<fieldset class='seller-category-group'><legend>03 · WHY DO YOU WANT TO BECOME A SELLER? (Choose 1–3 reasons)</legend><div class='seller-category-grid'>"+motivationMarkup+"</div></fieldset>"+
+      "<label>04 · Your experience<select id='sellerApplicationExperience' required><option value='beginner'"+(experience==="beginner"?" selected":"")+">I am just starting</option><option value='some_experience'"+(experience==="some_experience"?" selected":"")+">I have some experience</option><option value='experienced'"+(experience==="experienced"?" selected":"")+">I already create or sell digital work</option></select></label>"+
+      "<fieldset class='seller-category-group'><legend>05 · HOW WOULD YOU PREFER TO RECEIVE PAYOUTS LATER?</legend><div class='seller-category-grid'>"+
+        "<label class='seller-category-choice'><input type='radio' name='sellerPayoutMethod' value='e_wallet'"+(payout==="e_wallet"?" checked":"")+"><span><strong>E-wallet</strong><small>Preference only. No wallet ID or password is collected.</small></span></label>"+
+        "<label class='seller-category-choice'><input type='radio' name='sellerPayoutMethod' value='bank_transfer'"+(payout==="bank_transfer"?" checked":"")+"><span><strong>Bank transfer</strong><small>Preference only. No account number or card details are collected.</small></span></label>"+
+        "<label class='seller-category-choice'><input type='radio' name='sellerPayoutMethod' value='configure_later'"+(payout==="configure_later"?" checked":"")+"><span><strong>Set up later</strong><small>Choose a payout method after a secure payout service is available.</small></span></label>"+
+      "</div></fieldset>"+
+      "<div class='seller-application-security'><strong>Security note</strong><p>Seller registration does not require card or wallet credentials. Never enter a card number, bank account number, PIN, OTP, or wallet password here. Payout setup will use a separate secure provider flow in a later release.</p></div>"+
+      "<details class='seller-policy-details'><summary>Read Seller policy · "+escapeHTML(policyVersion||"Draft")+"</summary><p>"+escapeHTML(policyText)+"</p><small>Current policy wording is a working draft and should be reviewed before public launch.</small></details>"+
+      "<label class='seller-policy-consent'><input id='sellerApplicationConsent' type='checkbox' required><span>I have read the Seller policy and confirm that my store information and product distribution rights are accurate.</span></label>"+
+      "<p id='sellerApplicationMessage' class='profile-message' role='status' aria-live='polite'></p>"+
+      "<div class='seller-form-actions'><button class='primary' type='submit' id='submitSellerApplication' "+(demo||!enabled||!onboardingReady?"disabled":"")+">Submit Seller application ↗</button><small>Submitting does not grant Seller access immediately. Admin approval is required.</small></div>"+
+    "</form>";
+  const form=$("#sellerApplicationForm");
+  form.addEventListener("change",(event)=>{
+    if(!["sellerCategory","sellerMotivation"].includes(event.target.name)) return;
+    const maximum=event.target.name==="sellerCategory"?6:3;
+    const selected=[...form.querySelectorAll("input[name='"+event.target.name+"']:checked")];
+    if(selected.length>maximum) {
+      event.target.checked=false;
+      const message=$("#sellerApplicationMessage");
+      message.textContent=maximum===6?"Choose up to six categories.":"Choose up to three reasons.";
+      message.dataset.kind="error";
+    } else $("#sellerApplicationMessage").textContent="";
+  });
+  form.addEventListener("submit",async(event)=>{
+    event.preventDefault();
+    const message=$("#sellerApplicationMessage"),button=$("#submitSellerApplication");
+    const categoryIds=[...form.querySelectorAll("input[name='sellerCategory']:checked")].map((input)=>input.value);
+    const motivationCodes=[...form.querySelectorAll("input[name='sellerMotivation']:checked")].map((input)=>input.value);
+    const payoutMethod=form.querySelector("input[name='sellerPayoutMethod']:checked")?.value||"";
+    const description=$("#sellerApplicationDescription").value.trim();
+    const portfolioUrl=$("#sellerApplicationPortfolio").value.trim();
+    if(categoryIds.length<1||categoryIds.length>6||motivationCodes.length<1||motivationCodes.length>3) {
+      message.textContent="Choose one to six categories and one to three reasons.";message.dataset.kind="error";return;
+    }
+    if(description.length<30||description.length>1500) {
+      message.textContent="Your business description must be 30–1,500 characters.";message.dataset.kind="error";return;
+    }
+    if(portfolioUrl&&!/^https:\/\//i.test(portfolioUrl)) {
+      message.textContent="Your portfolio link must use HTTPS.";message.dataset.kind="error";return;
+    }
+    if(!payoutMethod) {message.textContent="Choose a payout preference or set it up later.";message.dataset.kind="error";return;}
+    button.disabled=true;message.textContent="";
+    try {
+      const result=await platform.marketplace.applyForSellerApplication({
+        store_name:$("#sellerApplicationStore").value.trim(),
+        business_description:description,
+        category_ids:categoryIds,
+        motivation_codes:motivationCodes,
+        experience_level:$("#sellerApplicationExperience").value,
+        payout_method:payoutMethod,
+        portfolio_url:portfolioUrl,
+        accepted_seller_policy:$("#sellerApplicationConsent").checked,
+        seller_policy_version:policyVersion,
+      });
+      if(result.error) throw result.error;
+      message.textContent="Application submitted. Your account remains a Buyer while Admin reviews it.";
+      message.dataset.kind="success";
+      await renderSellerApplication();
+    } catch(error) {
+      message.textContent=error.message||"Your application could not be submitted.";
+      message.dataset.kind="error";
+    } finally {
+      if(button.isConnected) button.disabled=false;
+    }
+  });
 }
-
 function sellerLines(id) {
   return String($("#"+id)?.value||"").split(/\r?\n/).map((line)=>line.trim()).filter(Boolean);
 }
