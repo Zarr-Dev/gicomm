@@ -11,6 +11,7 @@ import {
   setSiteTheme,
 } from "../components/i18n.js";
 import { isDemoUser, demoModeDescription } from "../components/demo-mode.js";
+import { formatPrice, bindCurrencyControl } from "../components/currency.js";
 initSitePreferences();
 initMotion();
 
@@ -96,9 +97,7 @@ function escapeHTML(value = "") {
 }
 
 function money(value) {
-  return new Intl.NumberFormat("id-ID", {
-    style:"currency",currency:"IDR",maximumFractionDigits:0,
-  }).format(Number(value || 0));
+  return formatPrice(value,"IDR");
 }
 
 function showContent(title, subtitle, content) {
@@ -138,7 +137,7 @@ const sections = {
           "<button type='button' data-open-tab='Settings'><span class='buyer-action-icon'><svg viewBox='0 0 24 24' aria-hidden='true'><circle cx='12' cy='8' r='4'/><path d='M4 21a8 8 0 0 1 16 0'/></svg></span><strong>Account settings</strong><small>Profile and preferences</small></button>"+
         "</div>"+
         "<div class='buyer-feature-status'><article><b>My Library</b><span>Available after digital delivery launches.</span></article><article><b>Orders</b><span>Checkout and payment are not active yet.</span></article></div>"+
-        "<div class='buyer-seller-teaser'><div><strong>Build your creator presence</strong><p>Seller Studio is being prepared as a separate workspace.</p></div><button type='button' disabled>Become a Seller · Soon</button></div>"+
+        "<div class='buyer-seller-teaser'><div><strong>Build your creator presence</strong><p>Apply for a Seller profile, explain what you plan to offer, and choose your preferred payout method. Admin review is required before Seller access is enabled.</p></div><button type='button' data-open-tab='Selling'>Become a Seller ↗</button></div>"+
       "</div>",
   },
   "My Library":{
