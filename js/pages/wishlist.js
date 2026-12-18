@@ -1,4 +1,5 @@
 import { platform } from "../core/platform.js";
+import { querySupabasePublicCatalog } from "../adapters/supabase-public.js";
 import {
   clearGuestWishlist,
   migrateGuestWishlist,
@@ -197,8 +198,8 @@ async function loadWishlist() {
     platform.from("products")
       .select("id,product_type_id,category_id,title,slug,description,price,currency")
       .in("id", state.savedIds).eq("status", "published"),
-    platform.from("categories").select("id,name,slug"),
-    platform.from("product_types").select("id,name"),
+    querySupabasePublicCatalog({table:"categories",columns:"id,name,slug"}),
+    querySupabasePublicCatalog({table:"product_types",columns:"id,name"}),
   ]);
   if (products.error) {
     if (state.user) throw products.error;
