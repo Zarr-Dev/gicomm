@@ -19,6 +19,8 @@ const googleNonceChallenges = new Map();
 let googleJwksCache = { keys: [], expiresAt: 0 };
 const production = process.env.NODE_ENV === "production";
 const rateBuckets = new Map();
+let exchangeRateCache = null;
+const EXCHANGE_RATE_TTL = 60 * 60 * 1000;
 const now = () => new Date().toISOString();
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -367,13 +369,14 @@ const COLUMNS={
   product_types:new Set(["id","name","slug","description","is_active","created_at","updated_at"]),
   product_type_categories:new Set(["product_type_id","category_id"]),
   profiles:new Set(["id","username","display_name","avatar_path","bio","website_url","created_at","updated_at"]),
+  seller_profiles:new Set(["user_id","store_name","bio","categories_json","created_at","updated_at"]),
   saved_products:new Set(["user_id","product_id","created_at"]),
   product_assets:new Set(["id","product_id","asset_path","asset_kind","alt_text","sort_order","created_at"]),
   product_files:new Set(["id","product_id","object_path","file_name","mime_type","size_bytes","version","is_primary","created_at"]),
   product_revisions:new Set(["id","product_id","seller_id","proposed_title","proposed_slug","proposed_description","proposed_price","proposed_currency","seller_note","status","review_note","created_at","reviewed_at"]),
   campaign_banners:new Set(["id","type","image_url","alt_text","target_href","is_active","sort_order","created_at","updated_at"])
 };
-const PUBLIC_TABLES=new Set(["products","categories","product_types","product_type_categories","profiles","product_assets","campaign_banners"]);
+const PUBLIC_TABLES=new Set(["products","categories","product_types","product_type_categories","profiles","seller_profiles","product_assets","campaign_banners"]);
 const ADMIN_TABLES=new Set(["products","categories","product_types","product_type_categories","product_revisions","campaign_banners"]);
 function columnsFor(table,columns,user) {
   const allowed=COLUMNS[table];
@@ -381,6 +384,9 @@ function columnsFor(table,columns,user) {
   for(const col of requested) if(!allowed.has(col)) throw new HttpError(400,"Kolom tidak dikenal: "+col,"INVALID_COLUMN");
   if(table==="profiles"&&user?.role!=="admin"&&requested.some(col=>!["id","display_name"].includes(col))){
     throw new HttpError(403,"Hanya informasi publik kreator yang dapat dibaca.");
+  }
+  if(table==="seller_profiles"&&user?.role!=="admin"&&requested.some(col=>!["user_id","store_name","bio","categories_json","created_at"].includes(col))){
+    throw new HttpError(403,"Hanya informasi publik etalase Seller yang dapat dibaca.");
   }
   return requested;
 }
@@ -734,10 +740,83 @@ function adminFunction(res,user,body){
   throw new HttpError(400,"Aksi Admin tidak dikenal.");
 }
 
+async function serveExchangeRates(req,res,url){
+  rateLimit(req,"exchange_rates",90,15*60_000);
+  const base=String(url.searchParams.get("base")||"IDR").toUpperCase();
+  if(base!=="IDR") throw new HttpError(400,"Mata uang dasar yang didukung adalah IDR.","INVALID_CURRENCY_BASE");
+  const fresh=exchangeRateCache&&Date.now()-exchangeRateCache.fetchedAt<EXCHANGE_RATE_TTL;
+  if(fresh) return send(res,200,{data:exchangeRateCache.payload});
+  try{
+    const response=await fetch("https://open.er-api.com/v6/latest/IDR",{
+      headers:{Accept:"application/json"},
+      signal:AbortSignal.timeout(7000)
+    });
+    if(!response.ok) throw new Error("Exchange-rate provider returned "+response.status);
+    const payload=await response.json();
+    const usd=Number(payload?.rates?.USD);
+    if(payload?.result!=="success"||!Number.isFinite(usd)||usd<=0) throw new Error("Exchange-rate response is invalid.");
+    const result={
+      base:"IDR",
+      rates:{USD:usd},
+      updated_at:payload.time_last_update_utc||null,
+      fetched_at:new Date().toISOString(),
+      stale:false
+    };
+    exchangeRateCache={payload:result,fetchedAt:Date.now()};
+    return send(res,200,{data:result});
+  }catch(error){
+    if(exchangeRateCache?.payload){
+      return send(res,200,{data:{...exchangeRateCache.payload,stale:true}});
+    }
+    console.warn("[Gicomm] Exchange-rate provider unavailable:",error?.message||error);
+    throw new HttpError(503,"Kurs USD sementara tidak tersedia. Coba kembali atau gunakan tampilan IDR.","EXCHANGE_RATE_UNAVAILABLE");
+  }
+}
+
+function applySellerOnboarding(req,res,user,body){
+  const buyer=requireRole(user,["buyer"]);
+  const storeName=String(body.store_name||"").trim();
+  const bio=String(body.bio||"").trim();
+  const experience=String(body.experience||"").trim();
+  const categoryIds=Array.isArray(body.category_ids)?[...new Set(body.category_ids.map(String))]:[];
+  const motivations=Array.isArray(body.motivations)?[...new Set(body.motivations.map(String))]:[];
+  const allowedMotivations=new Set(["share_work","earn_income","build_audience","grow_business","learn_and_grow","support_community"]);
+  if(storeName.length<3||storeName.length>80) throw new HttpError(400,"Nama etalase harus terdiri dari 3–80 karakter.","INVALID_STORE_NAME");
+  if(bio.length<30||bio.length>1000) throw new HttpError(400,"Perkenalan Seller harus terdiri dari 30–1.000 karakter.","INVALID_SELLER_BIO");
+  if(categoryIds.length<1||categoryIds.length>4) throw new HttpError(400,"Pilih 1–4 kategori utama.","INVALID_SELLER_CATEGORIES");
+  if(motivations.length<1||motivations.length>3||motivations.some(value=>!allowedMotivations.has(value))) throw new HttpError(400,"Pilih 1–3 alasan menjadi Seller yang tersedia.","INVALID_SELLER_MOTIVATIONS");
+  if(experience.length>1000) throw new HttpError(400,"Pengalaman Seller maksimal 1.000 karakter.","INVALID_SELLER_EXPERIENCE");
+  if(body.accept_terms!==true) throw new HttpError(400,"Kamu harus menyetujui ketentuan Seller Gicomm.","SELLER_TERMS_REQUIRED");
+  const categoryRows=db.prepare("SELECT id FROM categories WHERE is_active=1 AND id IN ("+categoryIds.map(()=>"?").join(",")+")").all(...categoryIds);
+  if(categoryRows.length!==categoryIds.length) throw new HttpError(400,"Satu atau beberapa kategori tidak lagi tersedia. Muat ulang formulir.","SELLER_CATEGORY_UNAVAILABLE");
+  const created=now();
+  const create=db.transaction(()=>{
+    db.prepare("INSERT INTO seller_profiles (user_id,store_name,bio,categories_json,created_at,updated_at) VALUES (?,?,?,?,?,?)")
+      .run(buyer.id,storeName,bio,JSON.stringify(categoryIds),created,created);
+    db.prepare("INSERT INTO seller_applications (user_id,motivations_json,experience,accepted_terms_version,accepted_at) VALUES (?,?,?,?,?)")
+      .run(buyer.id,JSON.stringify(motivations),experience,"seller-terms-2026-12",created);
+    const update=db.prepare("UPDATE users SET role='seller' WHERE id=? AND role='buyer'").run(buyer.id);
+    if(update.changes!==1) throw new HttpError(409,"Peran akun berubah. Muat ulang halaman dan coba lagi.","SELLER_ROLE_CONFLICT");
+  });
+  try{create();}
+  catch(error){
+    if(String(error.message).includes("UNIQUE")) throw new HttpError(409,"Akun ini sudah memiliki profil Seller.","SELLER_PROFILE_EXISTS");
+    throw error;
+  }
+  const updated=db.prepare("SELECT * FROM users WHERE id=?").get(buyer.id);
+  return send(res,201,{data:{user:publicUser(updated),store_name:storeName,created_at:created}});
+}
+
 async function api(req,res,url){
   requireTrustedVercelProxy(req);
   const user=currentUser(req);
   if(await authRoute(req,res,url,user)) return;
+  if(req.method==="GET"&&url.pathname==="/api/exchange-rates") return await serveExchangeRates(req,res,url);
+  if(req.method==="POST"&&url.pathname==="/api/seller/apply"){
+    sameOrigin(req);
+    rateLimit(req,"seller_apply",3,24*60*60_000);
+    return applySellerOnboarding(req,res,user,await readBody(req));
+  }
   if(req.method==="GET"&&url.pathname==="/api/health"){
     db.prepare("SELECT 1").get();
     return send(res,200,{status:"ok",service:"gicomm-api",database:"connected",timestamp:now()});
