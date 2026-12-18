@@ -807,6 +807,28 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   const buyerSessionMe = await jsonRequest("/api/auth/me",{cookie:buyerLogin.cookie});
   assert.equal(buyerSessionMe.payload.user.email,"buyer-test@example.test");
 
+  const guestPaymentMethods=await jsonRequest("/api/commerce/payment-methods");
+  assert.equal(guestPaymentMethods.response.status,401);
+  assert.equal(guestPaymentMethods.payload.error.code,"AUTH_REQUIRED");
+  const guestCheckout=await jsonRequest("/api/commerce/checkout",{
+    method:"POST",body:{product_id:"b65d18de-7dc5-4f64-8d93-9f3fa6552e5f"},
+  });
+  assert.equal(guestCheckout.response.status,401);
+  assert.equal(guestCheckout.payload.error.code,"AUTH_REQUIRED");
+
+  const buyerPaymentMethods=await jsonRequest("/api/commerce/payment-methods",{cookie:buyerLogin.cookie});
+  assert.equal(buyerPaymentMethods.response.status,200);
+  assert.equal(buyerPaymentMethods.payload.data.environment,"sandbox");
+  assert.ok(buyerPaymentMethods.payload.data.methods.some((method)=>method.code==="gopay"));
+  assert.ok(buyerPaymentMethods.payload.data.methods.some((method)=>method.code==="bca_va"));
+  assert.equal(buyerPaymentMethods.payload.data.checkout_enabled,false);
+
+  const disabledSandboxCheckout=await jsonRequest("/api/commerce/checkout",{
+    method:"POST",cookie:buyerLogin.cookie,body:{product_id:"b65d18de-7dc5-4f64-8d93-9f3fa6552e5f"},
+  });
+  assert.equal(disabledSandboxCheckout.response.status,503);
+  assert.equal(disabledSandboxCheckout.payload.error.code,"PAYMENT_SANDBOX_NOT_CONFIGURED");
+
   const buyerLogout = await jsonRequest("/api/auth/logout",{
     method:"POST",cookie:buyerLogin.cookie,body:{}
   });
