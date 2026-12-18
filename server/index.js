@@ -679,6 +679,74 @@ function enforcePermission(table,action,user) {
   }
   throw new HttpError(403,"Operasi tidak diizinkan pada resource ini.","OPERATION_FORBIDDEN");
 }
+function queryCatalogWishlist(res,body,user) {
+  const owner=requireUser(user);
+  const action=String(body.action||"select");
+  if(!["select","insert","delete"].includes(action)) {
+    throw new HttpError(400,"Operasi wishlist katalog tidak dikenal.","INVALID_WISHLIST_ACTION");
+  }
+  const filters=Array.isArray(body.filters)?body.filters:[];
+  let productIds=null;
+  for(const filter of filters) {
+    if(!filter||!["eq","in"].includes(filter.op)||!["user_id","product_id"].includes(String(filter.column))) {
+      throw new HttpError(400,"Filter wishlist tidak valid.","INVALID_WISHLIST_FILTER");
+    }
+    if(filter.column==="user_id") {
+      const requested=filter.op==="eq"?String(filter.value||""):null;
+      if(requested!==null&&requested!==owner.id) throw new HttpError(403,"Wishlist hanya dapat diakses pemilik akun.","FORBIDDEN");
+      if(filter.op==="in"&&(!Array.isArray(filter.value)||!filter.value.map(String).includes(owner.id))) {
+        throw new HttpError(403,"Wishlist hanya dapat diakses pemilik akun.","FORBIDDEN");
+      }
+    }
+    if(filter.column==="product_id") {
+      const values=filter.op==="eq"?[String(filter.value||"")]:Array.isArray(filter.value)?filter.value.map(String):[];
+      if(!values.length||values.length>100||values.some((value)=>!value||value.length>80)) {
+        throw new HttpError(400,"ID produk wishlist tidak valid.","INVALID_PRODUCT_ID");
+      }
+      productIds=[...new Set([...(productIds||[]),...values])];
+    }
+  }
+
+  if(action==="select") {
+    let rows;
+    if(productIds?.length) {
+      const marks=productIds.map(()=>"?").join(",");
+      rows=db.prepare("SELECT user_id,product_id,created_at FROM saved_catalog_products WHERE user_id=? AND product_id IN ("+marks+") ORDER BY created_at DESC").all(owner.id,...productIds);
+    } else {
+      rows=db.prepare("SELECT user_id,product_id,created_at FROM saved_catalog_products WHERE user_id=? ORDER BY created_at DESC LIMIT 500").all(owner.id);
+    }
+    const requestedColumns=String(body.columns||"*").split(",").map((column)=>column.trim());
+    const allowed=new Set(["user_id","product_id","created_at"]);
+    if(requestedColumns.some((column)=>column!=="*"&&!allowed.has(column))) {
+      throw new HttpError(400,"Kolom wishlist tidak valid.","INVALID_WISHLIST_COLUMNS");
+    }
+    const columns=requestedColumns.includes("*")?["user_id","product_id","created_at"]:requestedColumns;
+    const data=rows.map((row)=>Object.fromEntries(columns.map((column)=>[column,row[column]])));
+    if(body.head) return send(res,200,{data:null,count:data.length});
+    if(body.single==="single"&&data.length!==1) throw new HttpError(406,"Data wishlist tidak tunggal.","NOT_SINGLE");
+    if(body.single==="maybe"&&data.length>1) throw new HttpError(406,"Data wishlist tidak tunggal.","NOT_SINGLE");
+    return send(res,200,{data:body.single?data[0]||null:data,count:data.length});
+  }
+
+  if(action==="insert") {
+    const record=body.payload;
+    const productId=String(record?.product_id||"");
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId)) {
+      throw new HttpError(400,"ID produk katalog tidak valid.","INVALID_PRODUCT_ID");
+    }
+    const created=now();
+    const result=db.prepare("INSERT OR IGNORE INTO saved_catalog_products (user_id,product_id,created_at) VALUES (?,?,?)").run(owner.id,productId,created);
+    const row=db.prepare("SELECT user_id,product_id,created_at FROM saved_catalog_products WHERE user_id=? AND product_id=?").get(owner.id,productId);
+    return send(res,201,{data:body.returning?row:null,count:Number(result.changes)});
+  }
+
+  const marks=productIds?.length?productIds.map(()=>"?").join(","):null;
+  const result=productIds?.length
+    ?db.prepare("DELETE FROM saved_catalog_products WHERE user_id=? AND product_id IN ("+marks+")").run(owner.id,...productIds)
+    :db.prepare("DELETE FROM saved_catalog_products WHERE user_id=?").run(owner.id);
+  return send(res,200,{data:null,count:Number(result.changes)});
+}
+
 function queryData(res,table,body,user) {
   const action=String(body.action||"select");
   if(!["select","insert","update","delete"].includes(action)) throw new HttpError(400,"Operasi data tidak dikenal.");
@@ -1685,6 +1753,10 @@ async function api(req,res,url){
   if(req.method==="GET"&&mediaMatch) return serveCampaignMedia(req,res,mediaMatch[1]);
   const uploadMatch=url.pathname.match(/^\/api\/admin\/campaign-banners\/([a-z0-9-]{1,80})\/image$/i);
   if(req.method==="POST"&&uploadMatch) return await uploadCampaignBanner(req,res,user,uploadMatch[1]);
+  if(req.method==="POST"&&url.pathname==="/api/catalog-wishlist") {
+    sameOrigin(req);
+    return queryCatalogWishlist(res,await readBody(req),user);
+  }
   const match=url.pathname.match(/^\/api\/data\/([a-z_]+)$/);
   if(req.method==="POST"&&match){sameOrigin(req);return queryData(res,match[1],await readBody(req),user);}
   if(req.method==="GET"&&url.pathname.startsWith("/api/profile/")){
