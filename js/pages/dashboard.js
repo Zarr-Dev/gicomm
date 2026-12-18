@@ -612,6 +612,8 @@ async function renderSellerWorkspace() {
   const mappings=mappingsResult.data||[];
   sellerListings=productsResult.data||[];
   setStat(3,"Listings",String(sellerListings.length),"Creator listings");
+  const statusCounts={draft:0,pending_review:0,published:0};
+  sellerListings.forEach((item)=>{if(Object.hasOwn(statusCounts,item.status))statusCounts[item.status]++;});
 
   const typeOptions=types.map((type)=>"<option value='"+escapeHTML(type.id)+"'>"+escapeHTML(type.name)+"</option>").join("");
   const categoryOptions=categories.map((category)=>"<option value='"+escapeHTML(category.id)+"'>"+escapeHTML(category.name)+"</option>").join("");
@@ -626,7 +628,7 @@ async function renderSellerWorkspace() {
       "<div class='seller-form-row'><label>Product type<select id='sellerType' name='type' required>"+typeOptions+"</select></label>"+
       "<label>Category<select id='sellerCategory' name='category' required>"+categoryOptions+"</select></label></div>"+
       "<label>Description<textarea id='sellerDescription' name='description' maxlength='3000' rows='3' placeholder='Describe the contents, format, and benefits'></textarea></label>"+
-      "<label>Price (IDR)<input id='sellerPrice' name='price' type='number' min='0' step='1000' required value='0'></label>"+
+      "<label>Base price (IDR)<input id='sellerPrice' name='price' type='number' min='0' step='1000' required value='0'><small>The listing is stored in IDR; display currency is configurable in Account settings.</small></label>"+
       "<details class='seller-listing-template' open>"+
         "<summary>Product details for buyers <small>Complete the listing template</small></summary>"+
         "<p class='seller-listing-template-help'>Add enough information for buyers to understand the digital item before purchase. Save as a draft and preview the product page.</p>"+
@@ -647,6 +649,9 @@ async function renderSellerWorkspace() {
       "<div class='seller-form-actions'><button type='submit' class='primary' id='sellerSaveButton'>Save draft</button><button type='button' class='secondary' id='sellerCancelEdit' hidden>Cancel edit</button><small>Drafts are private until approved and published. Payment and download delivery are not active yet.</small></div>"+
     "</form>"+
     "<div class='seller-list-heading'><h3>My products</h3><span>"+sellerListings.length+" listings</span></div>"+
+    "<div class='seller-workspace-summary'>"+
+      [["Total listings",sellerListings.length],["Drafts",statusCounts.draft],["Pending review",statusCounts.pending_review],["Published",statusCounts.published]].map(([label,count])=>"<article><small>"+label+"</small><strong>"+count+"</strong></article>").join("")+
+    "</div>"+
     "<div class='seller-product-list'>"+
       (sellerListings.length?sellerListings.map((product)=>{
         const canEdit=product.status==="draft";
