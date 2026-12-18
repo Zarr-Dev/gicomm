@@ -862,6 +862,13 @@ $("#logout").addEventListener("click",async()=>{
 
 tabButtons.forEach((button)=>{button.tabIndex=button.classList.contains("active")?0:-1;});
 void loadBuyerSummary();
+function refreshDashboardCurrency() {
+  const current=document.querySelector('.dash-tab-list [data-tab][aria-selected="true"]')?.dataset.tab;
+  if(current==="Saved") void renderSavedProducts();
+  if(current==="Selling"&&role==="seller") void renderSellerWorkspace();
+}
+window.addEventListener("gicomm:currencychange",refreshDashboardCurrency);
+window.addEventListener("gicomm:currencyrate",refreshDashboardCurrency);
 const initialTab=new URLSearchParams(window.location.search).get("tab");
 const initialTabButton=[...document.querySelectorAll(".dash-tab-list [data-tab]")].find((button)=>button.dataset.tab===initialTab)
   ||document.querySelector('[data-tab="Overview"]');
