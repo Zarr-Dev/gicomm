@@ -98,7 +98,7 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
     body: { email: sellerEmail, password: sellerPassword, display_name: "Seller Test", account_type: "seller" },
   });
   assert.equal(sellerRegister.response.status, 201);
-  assert.equal(sellerRegister.payload.data.user.app_metadata.role, "seller");
+  assert.equal(sellerRegister.payload.data.user.app_metadata.role, "buyer");
   const sellerId = sellerRegister.payload.data.user.id;
   const sellerCookie = sellerRegister.cookie;
 
@@ -120,6 +120,51 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   });
   assert.equal(categories.payload.data.length, 1);
   assert.equal(types.payload.data.length, 1);
+
+  const missingTerms = await jsonRequest("/api/seller/apply", {
+    method: "POST",
+    cookie: sellerCookie,
+    body: {
+      store_name: "Seller Test Studio",
+      bio: "A small digital creator studio for useful digital products.",
+      category_ids: [categories.payload.data[0].id],
+      motivations: ["share_work"],
+      accept_terms: false,
+    },
+  });
+  assert.equal(missingTerms.response.status, 400);
+
+  const sellerApply = await jsonRequest("/api/seller/apply", {
+    method: "POST",
+    cookie: sellerCookie,
+    body: {
+      store_name: "Seller Test Studio",
+      bio: "A small digital creator studio for useful digital products.",
+      category_ids: [categories.payload.data[0].id],
+      motivations: ["share_work", "learn_and_grow"],
+      experience: "Creates simple productivity templates.",
+      accept_terms: true,
+    },
+  });
+  assert.equal(sellerApply.response.status, 201);
+  assert.equal(sellerApply.payload.data.user.app_metadata.role, "seller");
+  assert.equal(sellerApply.payload.data.store_name, "Seller Test Studio");
+
+  const sellerIdentity = await jsonRequest("/api/auth/me", { cookie: sellerCookie });
+  assert.equal(sellerIdentity.payload.user.app_metadata.role, "seller");
+
+  const sellerStore = await jsonRequest("/api/data/seller_profiles", {
+    method: "POST",
+    cookie: buyerCookie,
+    body: {
+      action: "select",
+      columns: "user_id,store_name,bio",
+      filters: [{ column: "user_id", op: "eq", value: sellerId }],
+    },
+  });
+  assert.equal(sellerStore.response.status, 200);
+  assert.equal(sellerStore.payload.data.length, 1);
+  assert.equal(sellerStore.payload.data[0].store_name, "Seller Test Studio");
 
   const product = await jsonRequest("/api/data/products", {
     method: "POST",
