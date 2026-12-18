@@ -131,13 +131,22 @@ const auth = {
         email,
         password,
         display_name: options.data?.display_name || "",
-        account_type: options.data?.account_type === "seller" ? "seller" : "buyer",
+        // Accounts are always created as Buyers. Seller access is granted only after the authenticated onboarding flow.
+        account_type: "buyer",
       }),
     });
     if (error) return { data: null, error };
     return { data: payload?.data || null, error: null };
   },
 
+
+  async applyAsSeller(details) {
+    const { payload, error } = await request("/seller/apply", {
+      method: "POST",
+      body: JSON.stringify(details),
+    });
+    return { data: payload?.data || null, error };
+  },
 
   async getGoogleSignInConfig() {
     const { payload, error } = await request("/auth/google/config");
@@ -147,7 +156,7 @@ const auth = {
   async signInWithGoogleCredential({ credential, nonce, account_type = "buyer" }) {
     const { payload, error } = await request("/auth/google", {
       method: "POST",
-      body: JSON.stringify({ credential, nonce, account_type }),
+      body: JSON.stringify({ credential, nonce, account_type: "buyer" }),
     });
     return { data: payload?.data || null, error };
   },
