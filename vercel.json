@@ -60,6 +60,14 @@
     {
       "src": "/dashboard",
       "dest": "/dashboard.html"
+    },
+    {
+      "src": "/seller",
+      "dest": "/seller.html"
+    },
+    {
+      "src": "/seller-onboarding",
+      "dest": "/seller-onboarding.html"
     }
   ],
   "headers": [
