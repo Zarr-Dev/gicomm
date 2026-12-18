@@ -1,18 +1,8 @@
+import { formatPrice } from "./currency.js";
+
 const escapeHTML = (value = "") => String(value).replace(/[&<>"']/g, (character) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 }[character]));
-
-const formatPrice = (value, currency = "IDR") => {
-  try {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: currency || "IDR",
-      maximumFractionDigits: 0,
-    }).format(Number(value || 0));
-  } catch {
-    return String(value || 0) + " " + (currency || "IDR");
-  }
-};
 
 function safeImageSource(value) {
   const source = String(value || "").trim();
@@ -138,13 +128,34 @@ export function initCommercePreview() {
     const highlightsMarkup = highlights.length
       ? '<ul class="commerce-product-highlights">'+highlights.map((item)=>'<li>'+escapeHTML(item)+'</li>').join("")+'</ul>'
       : "";
-    const fileSummary = includedFiles.length
-      ? '<div class="commerce-product-included"><strong>'+includedFiles.length+' included files</strong><small>Formats, requirements, license and gallery are available on the full product page.</small></div>'
+    const listMarkup = (items) => items.length
+      ? '<ul class="commerce-product-spec-list">'+items.map((item)=>'<li>'+escapeHTML(typeof item==="string"?item:item.name||item.detail||"Included item")+'</li>').join("")+'</ul>'
       : "";
+    const includedMarkup = includedFiles.length
+      ? '<section class="commerce-product-detail-block"><h4>What is included</h4>'+listMarkup(includedFiles)+'</section>'
+      : "";
+    const specs = [
+      ["System requirements",product.requirements],
+      ["Compatibility",product.compatibility],
+      ["Supported languages",product.languages],
+    ].filter(([,items])=>Array.isArray(items)&&items.length);
+    const specsMarkup = specs.map(([label,items])=>'<section class="commerce-product-detail-block"><h4>'+label+'</h4>'+listMarkup(items)+'</section>').join("");
+    const policyMarkup = [
+      ["License",product.license],
+      ["Version",product.version],
+      ["Last updated",product.last_updated],
+      ["Updates",product.update_policy],
+      ["Support",product.support_policy],
+    ].filter(([,value])=>String(value||"").trim()).map(([label,value])=>
+      '<div class="commerce-product-fact"><small>'+label+'</small><strong>'+escapeHTML(value)+'</strong></div>'
+    ).join("");
+    const galleryMarkup = (product.gallery||[]).slice(0,6).filter((item)=>item.src)
+      .map((item)=>'<img src="'+escapeHTML(item.src)+'" alt="'+escapeHTML(item.alt||product.title)+'" loading="lazy">').join("");
     setStageContent(`
       <div class="commerce-product-layout">
         <div class="commerce-product-visual">
           <div class="commerce-product-cover">${productImageMarkup()}</div>
+          ${galleryMarkup?'<div class="commerce-product-gallery">'+galleryMarkup+'</div>':""}
           <div class="commerce-product-safe-note"><span aria-hidden="true">✓</span> Digital product on Gicomm</div>
         </div>
         <section class="commerce-product-copy">
@@ -156,7 +167,9 @@ export function initCommercePreview() {
           ${rating}
           <p class="commerce-product-description">${escapeHTML(description)}</p>
           ${highlightsMarkup}
-          ${fileSummary}
+          ${includedMarkup}
+          ${specsMarkup}
+          ${policyMarkup?'<section class="commerce-product-detail-block"><h4>Product information</h4><div class="commerce-product-facts">'+policyMarkup+'</div></section>':""}
           <div class="commerce-product-price-block"><small>Price</small><strong>${escapeHTML(price)}</strong></div>
           <div class="commerce-preview-actions">
             <button class="commerce-primary-button" type="button" data-commerce-action="checkout">Continue to checkout <span aria-hidden="true">→</span></button>
@@ -234,6 +247,9 @@ export function initCommercePreview() {
       </section>`);
   }
 
+  window.addEventListener("gicomm:currencychange",()=>{if(dialog.open){if(currentStep==="product")showProduct();else showCheckout();}});
+  window.addEventListener("gicomm:currencyrate",()=>{if(dialog.open){if(currentStep==="product")showProduct();else showCheckout();}});
+
   function openProductPreview(nextProduct, options = {}) {
     if (!nextProduct || !nextProduct.id || !nextProduct.title) return false;
     product = {
@@ -250,6 +266,15 @@ export function initCommercePreview() {
       is_demo: Boolean(nextProduct.is_demo),
       highlights: Array.isArray(nextProduct.highlights) ? nextProduct.highlights.slice(0,12) : [],
       included_files: Array.isArray(nextProduct.included_files) ? nextProduct.included_files.slice(0,20) : [],
+      requirements: Array.isArray(nextProduct.requirements) ? nextProduct.requirements.slice(0,20) : [],
+      compatibility: Array.isArray(nextProduct.compatibility) ? nextProduct.compatibility.slice(0,20) : [],
+      languages: Array.isArray(nextProduct.languages) ? nextProduct.languages.slice(0,20) : [],
+      gallery: Array.isArray(nextProduct.gallery) ? nextProduct.gallery.slice(0,6) : [],
+      license: String(nextProduct.license||""),
+      version: String(nextProduct.version||""),
+      last_updated: String(nextProduct.last_updated||""),
+      update_policy: String(nextProduct.update_policy||""),
+      support_policy: String(nextProduct.support_policy||""),
     };
     selectedPayment = "qris";
     if (closeTimer) {
