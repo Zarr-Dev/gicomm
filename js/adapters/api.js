@@ -1,3 +1,4 @@
+import { querySupabasePublicCatalog, isSupabasePublicCatalogQuery, createSupabasePublicSignedUrl } from "./supabase-public.js";
 import {
   demoMarketplaceSettings,
   getDemoProfile,
@@ -135,6 +136,9 @@ class ApiQuery {
     if (isDemoUser(demoUser) && demoUser.app_metadata?.role === "admin") {
       return queryDemoData({ table: this.table, ...queryBody });
     }
+    if (isSupabasePublicCatalogQuery(this.table, queryBody)) {
+      return querySupabasePublicCatalog({ table: this.table, ...queryBody });
+    }
     const { payload, error } = await request("/data/" + encodeURIComponent(this.table), {
       method: "POST",
       body: JSON.stringify(queryBody),
@@ -268,16 +272,16 @@ const auth = {
 };
 
 const storage = {
-  from() {
+  from(bucket) {
     return {
       async upload() {
-        return { data: null, error: new Error("Penyimpanan file digital belum diaktifkan pada fondasi P0.") };
+        return { data: null, error: new Error("Pengunggahan produk harus melalui jalur autentikasi penjual yang tervalidasi.") };
       },
       async remove() {
-        return { data: null, error: new Error("Penghapusan file belum diaktifkan pada fondasi P0.") };
+        return { data: null, error: new Error("Penghapusan aset harus melalui jalur autentikasi pemilik yang tervalidasi.") };
       },
-      async createSignedUrl() {
-        return { data: null, error: null };
+      async createSignedUrl(path, expiresIn = 900) {
+        return createSupabasePublicSignedUrl(bucket, path, expiresIn);
       },
     };
   },
