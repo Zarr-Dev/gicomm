@@ -92,6 +92,33 @@ db.exec(`
     CHECK(length(product_id) BETWEEN 1 AND 80)
   );
   CREATE INDEX IF NOT EXISTS idx_saved_catalog_user ON saved_catalog_products(user_id, created_at DESC);
+  CREATE TABLE IF NOT EXISTS commerce_orders (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    product_id TEXT NOT NULL,
+    product_title TEXT NOT NULL,
+    amount INTEGER NOT NULL CHECK(amount > 0),
+    currency TEXT NOT NULL DEFAULT 'IDR' CHECK(currency = 'IDR'),
+    provider TEXT NOT NULL DEFAULT 'midtrans' CHECK(provider = 'midtrans'),
+    provider_order_id TEXT NOT NULL UNIQUE,
+    provider_transaction_id TEXT,
+    payment_type TEXT,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','paid','expired','failed','refunded','disputed')),
+    checkout_url TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    paid_at TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_commerce_orders_user ON commerce_orders(user_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_commerce_orders_status ON commerce_orders(status, updated_at DESC);
+  CREATE TABLE IF NOT EXISTS commerce_payment_events (
+    id TEXT PRIMARY KEY,
+    order_id TEXT NOT NULL REFERENCES commerce_orders(id) ON DELETE CASCADE,
+    provider_event_key TEXT NOT NULL UNIQUE,
+    transaction_status TEXT NOT NULL,
+    payload_fingerprint TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS product_assets (
     id TEXT PRIMARY KEY,
     product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
