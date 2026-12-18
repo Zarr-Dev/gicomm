@@ -84,6 +84,14 @@ db.exec(`
     created_at TEXT NOT NULL,
     PRIMARY KEY(user_id, product_id)
   );
+  CREATE TABLE IF NOT EXISTS saved_catalog_products (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    product_id TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY(user_id, product_id),
+    CHECK(length(product_id) BETWEEN 1 AND 80)
+  );
+  CREATE INDEX IF NOT EXISTS idx_saved_catalog_user ON saved_catalog_products(user_id, created_at DESC);
   CREATE TABLE IF NOT EXISTS product_assets (
     id TEXT PRIMARY KEY,
     product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
