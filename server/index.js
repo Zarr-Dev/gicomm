@@ -1520,6 +1520,135 @@ function assertMessagePeerAllowed(userId,peerId) {
   if(blocked) throw new HttpError(403,"Percakapan ini dibatasi karena salah satu pihak memblokir kontak.","MESSAGING_BLOCKED");
 }
 
+
+const SUPABASE_CATALOG_URL = String(process.env.SUPABASE_URL || "https://ozuvawktzvfhofsmqrkg.supabase.co").replace(/\/+$/,"");
+const SUPABASE_PUBLISHABLE_KEY = String(process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_r8msrWWXimKjnGAEoCmyiA_OnvPwsHT");
+const MIDTRANS_SUPPORTED_METHODS = [
+  { code:"gopay", name:"GoPay", category:"E-wallet" },
+  { code:"shopeepay", name:"ShopeePay", category:"E-wallet" },
+  { code:"qris", name:"QRIS", category:"QR payment" },
+  { code:"bca_va", name:"BCA Virtual Account", category:"Bank transfer" },
+  { code:"bni_va", name:"BNI Virtual Account", category:"Bank transfer" },
+  { code:"bri_va", name:"BRI Virtual Account", category:"Bank transfer" },
+  { code:"permata_va", name:"Permata Virtual Account", category:"Bank transfer" },
+  { code:"echannel", name:"Mandiri Bill Payment", category:"Bank transfer" },
+];
+
+function midtransSandboxConfig() {
+  const serverKey=String(process.env.MIDTRANS_SERVER_KEY||"");
+  const clientKey=String(process.env.MIDTRANS_CLIENT_KEY||"");
+  const signatureSecret=String(process.env.MIDTRANS_SIGNATURE_SECRET||"");
+  const sandboxOnly=String(process.env.MIDTRANS_ENV||"sandbox").toLowerCase()==="sandbox"
+    && serverKey.startsWith("SB-Mid-server-")
+    && clientKey.startsWith("SB-Mid-client-");
+  const enabled=process.env.GICOMM_COMMERCE_SANDBOX_ENABLED==="true";
+  return {
+    environment:"sandbox",
+    sandboxOnly,
+    enabled,
+    credentialsConfigured:Boolean(sandboxOnly&&signatureSecret.length>=16),
+    serverKey,
+    clientKey,
+    signatureSecret,
+  };
+}
+
+function constantTimeHexEqual(received,expected) {
+  if(typeof received!=="string"||typeof expected!=="string"||!/^[a-f0-9]{128}$/i.test(received)||!/^[a-f0-9]{128}$/i.test(expected)) return false;
+  const left=Buffer.from(received,"hex");
+  const right=Buffer.from(expected,"hex");
+  return left.length===right.length&&timingSafeEqual(left,right);
+}
+
+async function fetchPublishedSupabaseProduct(productId) {
+  if(!/^https:\/\/ozuvawktzvfhofsmqrkg\.supabase\.co$/.test(SUPABASE_CATALOG_URL)) {
+    throw new HttpError(503,"Supabase catalog endpoint is not configured.","SUPABASE_CATALOG_NOT_CONFIGURED");
+  }
+  if(!SUPABASE_PUBLISHABLE_KEY.startsWith("sb_publishable_")) {
+    throw new HttpError(503,"Supabase publishable key is not configured.","SUPABASE_CATALOG_NOT_CONFIGURED");
+  }
+  const url=new URL(SUPABASE_CATALOG_URL+"/rest/v1/products");
+  url.searchParams.set("select","id,title,description,price,currency,status");
+  url.searchParams.set("id","eq."+productId);
+  url.searchParams.set("status","eq.published");
+  url.searchParams.set("limit","1");
+  const response=await fetch(url,{
+    headers:{
+      apikey:SUPABASE_PUBLISHABLE_KEY,
+      Authorization:"Bearer "+SUPABASE_PUBLISHABLE_KEY,
+      Accept:"application/json",
+    },
+    signal:AbortSignal.timeout(8000),
+    cache:"no-store",
+  });
+  const payload=await response.json().catch(()=>null);
+  if(!response.ok) throw new HttpError(503,"Gicomm catalog is temporarily unavailable.","SUPABASE_CATALOG_UNAVAILABLE");
+  const product=Array.isArray(payload)?payload[0]:null;
+  if(!product) throw new HttpError(404,"Produk tidak ditemukan atau belum dipublikasikan.","PRODUCT_NOT_AVAILABLE");
+  return product;
+}
+
+function normalizedMidtransStatus(body) {
+  const status=String(body.transaction_status||"").toLowerCase();
+  if(status==="settlement") return "paid";
+  if(status==="capture") return body.fraud_status==="deny"?"failed":"paid";
+  if(status==="pending"||status==="authorize") return "pending";
+  if(status==="expire") return "expired";
+  if(status==="deny"||status==="cancel"||status==="failure") return "failed";
+  if(status==="refund"||status==="partial_refund") return "refunded";
+  if(status==="chargeback"||status==="partial_chargeback") return "disputed";
+  return null;
+}
+
+async function handleMidtransWebhook(req,res) {
+  rateLimit(req,"midtrans_webhook",180,60_000);
+  const config=midtransSandboxConfig();
+  if(!config.credentialsConfigured||!config.enabled) {
+    throw new HttpError(503,"Sandbox payment notifications are not enabled.","PAYMENT_SANDBOX_NOT_CONFIGURED");
+  }
+  const body=await readBody(req);
+  const orderId=String(body.order_id||"");
+  const statusCode=String(body.status_code||"");
+  const grossAmount=String(body.gross_amount||"");
+  const received=String(body.signature_key||"");
+  const expected=createHash("sha512")
+    .update(orderId+statusCode+grossAmount+config.signatureSecret)
+    .digest("hex");
+  if(!constantTimeHexEqual(received,expected)) {
+    throw new HttpError(401,"Signature not valid.","INVALID_PAYMENT_SIGNATURE");
+  }
+  if(!/^[A-Za-z0-9._~-]{1,50}$/.test(orderId)) {
+    throw new HttpError(400,"Provider order reference is invalid.","INVALID_PROVIDER_ORDER");
+  }
+  const order=db.prepare("SELECT * FROM commerce_orders WHERE provider_order_id=? AND provider='midtrans'").get(orderId);
+  if(!order) throw new HttpError(404,"Order not found.","ORDER_NOT_FOUND");
+  const reportedAmount=Number(grossAmount);
+  if(String(body.currency||"IDR").toUpperCase()!=="IDR"||!Number.isFinite(reportedAmount)||Math.round(reportedAmount)!==order.amount) {
+    throw new HttpError(400,"Payment amount or currency does not match the order.","PAYMENT_AMOUNT_MISMATCH");
+  }
+  const nextStatus=normalizedMidtransStatus(body);
+  if(!nextStatus) return send(res,200,{status:"ignored",reason:"unsupported_transaction_status"});
+  const eventKey=String(body.transaction_id||orderId)+":"+String(body.transaction_status||"")+":"+statusCode;
+  const fingerprint=sha256(JSON.stringify({
+    order_id:orderId,transaction_id:String(body.transaction_id||""),
+    status_code:statusCode,gross_amount:grossAmount,
+    transaction_status:String(body.transaction_status||""),
+    payment_type:String(body.payment_type||""),
+  }));
+  const timestamp=now();
+  db.transaction(()=>{
+    db.prepare("INSERT OR IGNORE INTO commerce_payment_events (id,order_id,provider_event_key,transaction_status,payload_fingerprint,created_at) VALUES (?,?,?,?,?,?)")
+      .run(randomUUID(),order.id,eventKey,String(body.transaction_status||""),fingerprint,timestamp);
+    const current=db.prepare("SELECT status FROM commerce_orders WHERE id=?").get(order.id)?.status||"pending";
+    const terminalCurrent=["refunded","disputed"].includes(current);
+    const mustNotDowngrade=current==="paid"&&["pending","expired","failed"].includes(nextStatus);
+    const finalStatus=terminalCurrent&&!["refunded","disputed"].includes(nextStatus)||mustNotDowngrade?current:nextStatus;
+    db.prepare("UPDATE commerce_orders SET status=?,provider_transaction_id=COALESCE(NULLIF(?,''),provider_transaction_id),payment_type=COALESCE(NULLIF(?,''),payment_type),updated_at=?,paid_at=CASE WHEN ?='paid' THEN COALESCE(paid_at,?) ELSE paid_at END WHERE id=?")
+      .run(finalStatus,String(body.transaction_id||""),String(body.payment_type||""),timestamp,finalStatus,timestamp,order.id);
+  })();
+  return send(res,200,{status:"ok"});
+}
+
 async function api(req,res,url){
   requireTrustedVercelProxy(req);
   const user=currentUser(req);
@@ -1527,6 +1656,95 @@ async function api(req,res,url){
   if(req.method==="GET"&&url.pathname==="/api/health"){
     db.prepare("SELECT 1").get();
     return send(res,200,{status:"ok",service:"gicomm-api",database:"connected",timestamp:now()});
+  }
+  if(req.method==="POST"&&url.pathname==="/api/commerce/webhook") {
+    return await handleMidtransWebhook(req,res);
+  }
+  if(req.method==="GET"&&url.pathname==="/api/commerce/payment-methods") {
+    requireUser(user);
+    const config=midtransSandboxConfig();
+    return send(res,200,{data:{
+      provider:"Midtrans Snap",
+      environment:"sandbox",
+      checkout_enabled:Boolean(config.enabled&&config.credentialsConfigured),
+      credentials_configured:config.credentialsConfigured,
+      activation_note:"Metode yang tampil saat pembayaran mengikuti channel yang diaktifkan pada akun merchant Midtrans. Gicomm tidak menganggap channel aktif sebelum provider mengonfirmasikannya.",
+      methods:MIDTRANS_SUPPORTED_METHODS.map((method)=>({...method,availability:"subject_to_merchant_activation"})),
+    }});
+  }
+  if(req.method==="POST"&&url.pathname==="/api/commerce/checkout") {
+    sameOrigin(req);
+    const actor=requireUser(user);
+    rateLimit(req,"commerce_checkout",8,60_000);
+    const config=midtransSandboxConfig();
+    if(!config.enabled||!config.credentialsConfigured) {
+      throw new HttpError(503,"Pembayaran sandbox belum dikonfigurasi oleh administrator merchant.","PAYMENT_SANDBOX_NOT_CONFIGURED");
+    }
+    const body=await readBody(req);
+    const productId=String(body.product_id||"");
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId)) {
+      throw new HttpError(400,"ID produk tidak valid.","INVALID_PRODUCT_ID");
+    }
+    const product=await fetchPublishedSupabaseProduct(productId);
+    if(String(product.currency||"IDR").toUpperCase()!=="IDR") {
+      throw new HttpError(400,"Checkout sandbox saat ini hanya menerima harga IDR.","UNSUPPORTED_CURRENCY");
+    }
+    const amount=Number(product.price);
+    if(!Number.isSafeInteger(amount)||amount<1||amount>100_000_000) {
+      throw new HttpError(400,"Harga produk tidak valid untuk checkout.","INVALID_PRODUCT_PRICE");
+    }
+    const orderId=randomUUID();
+    const providerOrderId="GC-"+orderId.replace(/-/g,"").slice(0,32);
+    const timestamp=now();
+    db.prepare("INSERT INTO commerce_orders (id,user_id,product_id,product_title,amount,currency,provider,provider_order_id,status,created_at,updated_at) VALUES (?,?,?,?,?,'IDR','midtrans',?,'pending',?,?)")
+      .run(orderId,actor.id,product.id,String(product.title||"Digital product").slice(0,160),amount,providerOrderId,timestamp,timestamp);
+
+    const auth=Buffer.from(config.serverKey+":").toString("base64");
+    let providerResponse;
+    try {
+      providerResponse=await fetch("https://app.sandbox.midtrans.com/snap/v1/transactions",{
+        method:"POST",
+        headers:{
+          Accept:"application/json",
+          "Content-Type":"application/json",
+          Authorization:"Basic "+auth,
+        },
+        body:JSON.stringify({
+          transaction_details:{order_id:providerOrderId,gross_amount:amount},
+          item_details:[{id:product.id,price:amount,quantity:1,name:String(product.title||"Digital product").slice(0,50)}],
+          customer_details:{first_name:String(actor.display_name||"Gicomm Buyer").slice(0,50),email:actor.email},
+        }),
+        signal:AbortSignal.timeout(12_000),
+        cache:"no-store",
+      });
+    } catch(error) {
+      db.prepare("UPDATE commerce_orders SET status='failed',updated_at=? WHERE id=?").run(now(),orderId);
+      throw new HttpError(503,"Payment provider sandbox is not reachable. No payment was taken.","PAYMENT_PROVIDER_UNAVAILABLE");
+    }
+    const providerPayload=await providerResponse.json().catch(()=>null);
+    const redirectUrl=String(providerPayload?.redirect_url||"");
+    if(!providerResponse.ok||!/^https:\/\/app\.sandbox\.midtrans\.com\/snap\/v2\/vtweb\//.test(redirectUrl)) {
+      db.prepare("UPDATE commerce_orders SET status='failed',updated_at=? WHERE id=?").run(now(),orderId);
+      console.error("[Gicomm] Midtrans sandbox transaction creation failed:",providerResponse.status,providerPayload?.error_messages||providerPayload?.message||"Unknown provider error");
+      throw new HttpError(503,"Payment provider refused to create a sandbox checkout. No payment was taken.","PAYMENT_PROVIDER_REJECTED");
+    }
+    db.prepare("UPDATE commerce_orders SET checkout_url=?,updated_at=? WHERE id=?").run(redirectUrl,now(),orderId);
+    return send(res,201,{data:{
+      order_id:orderId,
+      status:"pending",
+      amount,
+      currency:"IDR",
+      redirect_url:redirectUrl,
+      provider:"Midtrans Snap Sandbox",
+    }});
+  }
+  const commerceOrderMatch=url.pathname.match(/^\/api\/commerce\/orders\/([0-9a-f-]{36})$/i);
+  if(req.method==="GET"&&commerceOrderMatch) {
+    const actor=requireUser(user);
+    const order=db.prepare("SELECT id,user_id,product_title,amount,currency,status,payment_type,created_at,updated_at,paid_at FROM commerce_orders WHERE id=? AND user_id=?")
+      .get(commerceOrderMatch[1],actor.id);
+    if(!order) throw new HttpError(404,"Order tidak ditemukan.","ORDER_NOT_FOUND");
+    return send(res,200,{data:order});
   }
   if(req.method==="GET"&&url.pathname==="/api/marketplace/settings") {
     return send(res,200,{data:getMarketplaceSettings()});
