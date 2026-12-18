@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#7138D5">
+  <link rel="icon" type="image/svg+xml" href="/assets/gicomm-butterfly.svg">
+  <title>Mulai sebagai Seller — Gicomm</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+  <link href="css/brand-system.css" rel="stylesheet">
+  <link href="css/seller-workspace.css" rel="stylesheet">
+</head>
+<body class="seller-onboarding-page">
+  <header class="seller-topbar">
+    <a class="market-brand" href="index.html" aria-label="Gicomm marketplace">
+      <img class="market-brand-icon" src="/assets/gicomm-butterfly.svg" alt="" aria-hidden="true"><span>gicomm</span>
+    </a>
+    <a class="seller-back-link" href="dashboard.html">Kembali ke akun ↗</a>
+  </header>
+
+  <main class="seller-onboarding-layout">
+    <section class="seller-onboarding-intro">
+      <span class="seller-eyebrow">GICOMM CREATOR PROGRAM</span>
+      <h1>Ubah karya digital menjadi etalase yang bisa ditemukan.</h1>
+      <p>Lengkapi profil kreator singkat. Akun Buyer dan riwayat wishlist tetap menggunakan akun yang sama saat menjadi Seller.</p>
+      <div class="seller-benefit-list">
+        <div><span>01</span><p><strong>Bangun identitas kreator</strong><small>Kenalkan etalase dan karya yang ingin kamu bagikan.</small></p></div>
+        <div><span>02</span><p><strong>Kelola listing sendiri</strong><small>Simpan draft dan ajukan produk untuk ditinjau.</small></p></div>
+        <div><span>03</span><p><strong>Mulai secara bertahap</strong><small>Persiapan pembayaran tidak diperlukan untuk membuat etalase.</small></p></div>
+      </div>
+    </section>
+
+    <section class="seller-onboarding-card">
+      <div class="seller-form-heading">
+        <span class="seller-eyebrow">SELLER SETUP · STEP 1</span>
+        <h2>Profil Seller</h2>
+        <p>Informasi ini akan membantu pengunjung mengenali etalasemu.</p>
+      </div>
+      <div id="sellerOnboardingIdentity" class="seller-identity" hidden></div>
+      <p id="sellerOnboardingMessage" class="seller-form-message" role="status" aria-live="polite" hidden></p>
+
+      <form id="sellerOnboardingForm">
+        <label class="seller-field">
+          <span>Nama etalase <small>3–80 karakter</small></span>
+          <input id="sellerStoreName" name="store_name" maxlength="80" minlength="3" required placeholder="Contoh: Azhar Digital Studio">
+        </label>
+        <label class="seller-field">
+          <span>Perkenalan kreator <small>30–1.000 karakter</small></span>
+          <textarea id="sellerBio" name="bio" minlength="30" maxlength="1000" rows="4" required placeholder="Ceritakan karya, bidang yang kamu tekuni, dan hal yang ingin kamu tawarkan kepada pengguna Gicomm."></textarea>
+        </label>
+
+        <fieldset class="seller-choice-group">
+          <legend>Bidang karya utama <small>Pilih 1–4 kategori</small></legend>
+          <div id="sellerCategoryOptions" class="seller-choice-grid">
+            <p class="seller-muted">Memuat kategori…</p>
+          </div>
+        </fieldset>
+
+        <fieldset class="seller-choice-group">
+          <legend>Mengapa ingin menjadi Seller? <small>Pilih 1–3 alasan</small></legend>
+          <div class="seller-reason-list">
+            <label><input type="checkbox" name="motivation" value="share_work"><span><strong>Membagikan karya</strong><small>Saya ingin karya digital saya lebih mudah ditemukan.</small></span></label>
+            <label><input type="checkbox" name="motivation" value="earn_income"><span><strong>Mendapatkan penghasilan</strong><small>Saya ingin mencoba memonetisasi karya secara bertanggung jawab.</small></span></label>
+            <label><input type="checkbox" name="motivation" value="build_audience"><span><strong>Membangun audiens</strong><small>Saya ingin menjangkau orang yang membutuhkan karya saya.</small></span></label>
+            <label><input type="checkbox" name="motivation" value="grow_business"><span><strong>Mengembangkan usaha</strong><small>Saya ingin membangun katalog dan identitas bisnis digital.</small></span></label>
+            <label><input type="checkbox" name="motivation" value="learn_and_grow"><span><strong>Belajar dan berkembang</strong><small>Saya ingin belajar mengelola produk dan menerima masukan.</small></span></label>
+            <label><input type="checkbox" name="motivation" value="support_community"><span><strong>Berkontribusi pada komunitas</strong><small>Saya ingin mendukung ekosistem kreator digital.</small></span></label>
+          </div>
+        </fieldset>
+
+        <label class="seller-field">
+          <span>Pengalaman (opsional)</span>
+          <textarea id="sellerExperience" name="experience" maxlength="1000" rows="3" placeholder="Pernah membuat aplikasi, e-book, aset desain, game, atau karya digital lainnya?"></textarea>
+        </label>
+
+        <div class="seller-payment-note">
+          <strong>Belum perlu kartu atau wallet</strong>
+          <p>Gicomm tidak meminta nomor kartu, rekening, kata sandi, atau kredensial wallet pada tahap ini. Pengaturan pembayaran dan pencairan dibuat terpisah ketika fitur transaksi telah tersedia.</p>
+        </div>
+
+        <label class="seller-terms-check">
+          <input id="sellerAcceptTerms" type="checkbox" required>
+          <span>Saya menyatakan informasi profil benar, memiliki hak untuk menawarkan karya yang saya cantumkan, dan bersedia mengikuti ketentuan serta proses moderasi produk Gicomm.</span>
+        </label>
+        <button id="sellerOnboardingSubmit" class="seller-primary-button" type="submit">Aktifkan akun Seller <span>↗</span></button>
+        <p class="seller-form-footnote">Perubahan peran dilakukan pada akun yang sedang masuk. Listing produk tetap harus melalui peninjauan sebelum tampil di marketplace.</p>
+      </form>
+    </section>
+  </main>
+  <script type="module" src="js/pages/seller-onboarding.js"></script>
+</body>
+</html>
