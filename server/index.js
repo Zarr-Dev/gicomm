@@ -669,7 +669,7 @@ async function authRoute(req,res,url,user){
   if(req.method==="POST"&&url.pathname==="/api/auth/register"){
     sameOrigin(req);rateLimit(req,"register",5,3600_000);
     const body=await readBody(req),email=String(body.email||"").trim().toLowerCase(),password=String(body.password||""),displayName=String(body.display_name||"").trim();
-    const role=body.account_type==="seller"?"seller":"buyer";
+    const role="buyer";
     if(!emailPattern.test(email)) throw new HttpError(400,"Alamat email tidak valid.");
     if(password.length<12) throw new HttpError(400,"Password minimal 12 karakter.");
     if(displayName.length<2||displayName.length>80) throw new HttpError(400,"Nama tampilan harus 2–80 karakter.");
