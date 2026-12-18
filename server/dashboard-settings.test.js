@@ -23,10 +23,14 @@ test("dashboard distinguishes local demo accounts and supports password changes"
   assert.match(dashboard, /window\.location\.assign\("login\.html\?password=updated"/);
 });
 
-test("Buyer accounts cannot submit Seller applications while Seller Studio is on hold", () => {
-  assert.match(dashboard, /Seller Studio is a separate workspace and is not open yet/);
-  assert.match(dashboard, /sellerNavButton\.disabled=true/);
-  assert.match(dashboard, /sellerNavButton\.removeAttribute\("data-tab"\)/);
-  assert.doesNotMatch(dashboard, /applyForSellerApplication/);
-  assert.doesNotMatch(dashboard, /getMySellerApplication/);
+test("Buyer accounts can apply for Seller access but need a valid application and Admin approval", () => {
+  assert.match(dashboard, /async function renderSellerApplication\(\)/);
+  assert.match(dashboard, /getMySellerApplication\(\)/);
+  assert.match(dashboard, /applyForSellerApplication\(/);
+  assert.match(dashboard, /sellerNavButton\.querySelector\("span"\)\.textContent="Become a Seller"/);
+  assert.match(dashboard, /accepted_seller_policy/);
+  const backend=read("server/index.js");
+  assert.match(backend, /process\.env\.GICOMM_SELLER_ONBOARDING_ENABLED!=="true"/);
+  assert.match(backend, /requireRole\(user,\["buyer"\]\)/);
+  assert.match(backend, /decision==="approved"/);
 });
