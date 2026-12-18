@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f6ff">
+  <meta name="description" content="Check the verified status of your Gicomm order.">
+  <title>Payment status — Gicomm</title>
+  <link rel="icon" type="image/png" href="/assets/gicomm-butterfly.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+  <link href="css/brand-system.css" rel="stylesheet">
+  <link href="css/commerce.css" rel="stylesheet">
+</head>
+<body class="marketplace">
+  <header class="payment-result-header">
+    <a class="market-brand" href="index.html" aria-label="Gicomm home">
+      <img class="market-brand-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true">
+      <span>gicomm</span>
+    </a>
+    <a class="payment-result-account" href="dashboard.html">My account</a>
+  </header>
+  <main class="payment-result-page">
+    <section class="payment-result-card" aria-labelledby="paymentResultTitle">
+      <span class="payment-result-kicker">ORDER UPDATE</span>
+      <h1 id="paymentResultTitle">Checking your order</h1>
+      <p id="paymentResultDescription" role="status" aria-live="polite">Gicomm is checking the latest status received securely from the payment provider.</p>
+      <dl class="payment-result-summary">
+        <div><dt>Order</dt><dd id="paymentResultOrder">—</dd></div>
+        <div><dt>Product</dt><dd id="paymentResultProduct">—</dd></div>
+        <div><dt>Total</dt><dd id="paymentResultTotal">—</dd></div>
+        <div><dt>Payment status</dt><dd id="paymentResultStatus">Waiting for verification</dd></div>
+        <div><dt>Payment method</dt><dd id="paymentResultMethod">—</dd></div>
+      </dl>
+      <div class="payment-result-notice">
+        <strong>Important</strong>
+        <p>The return page from a payment provider is not proof of payment. Gicomm marks an order as paid only after validating a server-to-server notification.</p>
+      </div>
+      <div class="payment-result-actions">
+        <button id="paymentResultRefresh" type="button">Refresh order status</button>
+        <a href="dashboard.html">Open my account</a>
+        <a href="index.html#catalog">Back to marketplace</a>
+      </div>
+      <p class="payment-result-error" id="paymentResultError" hidden role="alert"></p>
+    </section>
+  </main>
+  <script type="module" src="js/pages/payment-result.js?v=1"></script>
+</body>
+</html>
