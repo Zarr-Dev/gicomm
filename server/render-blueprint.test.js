@@ -22,8 +22,17 @@ test("Render blueprint provisions the Gicomm Node API with durable SQLite and me
   ]) {
     assert.ok(yaml.includes(fragment), "Missing Render setting: " + fragment);
   }
-  assert.equal((yaml.match(/sync: false/g) || []).length, 3, "Proxy and first-admin credentials must remain out of Git");
+  const secretEnvKeys = [...yaml.matchAll(/- key: ([A-Z_]+)\n\s+sync: false/g)].map((match) => match[1]).sort();
+  assert.deepEqual(secretEnvKeys, [
+    "GICOMM_ADMIN_EMAIL",
+    "GICOMM_ADMIN_PASSWORD",
+    "GICOMM_PROXY_SECRET",
+    "MIDTRANS_CLIENT_KEY",
+    "MIDTRANS_SERVER_KEY",
+    "MIDTRANS_SIGNATURE_SECRET",
+  ].sort(), "Admin, proxy, and payment gateway secrets must remain out of Git");
   assert.doesNotMatch(yaml, /GICOMM_PROXY_SECRET:\s*\n\s*value:/);
+  assert.match(yaml, /GICOMM_COMMERCE_SANDBOX_ENABLED[\s\S]*?value: "false"/);
 });
 
 test("Vercel production routing forwards API traffic and the verified Gicomm host", async () => {
