@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#7138D5">
+  <link rel="icon" type="image/svg+xml" href="/assets/gicomm-butterfly.svg">
+  <title>Seller Dashboard — Gicomm</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+  <link href="css/brand-system.css" rel="stylesheet">
+  <link href="css/seller-workspace.css" rel="stylesheet">
+</head>
+<body class="seller-dashboard-page">
+  <header class="seller-topbar">
+    <a class="market-brand" href="index.html" aria-label="Gicomm marketplace">
+      <img class="market-brand-icon" src="/assets/gicomm-butterfly.svg" alt="" aria-hidden="true"><span>gicomm</span>
+    </a>
+    <div class="seller-topbar-actions">
+      <label class="seller-currency-control"><span>Mata uang</span>
+        <select id="sellerCurrencyPreference" aria-label="Mata uang tampilan">
+          <option value="IDR">IDR · Rupiah</option>
+          <option value="USD">USD · US Dollar</option>
+        </select>
+      </label>
+      <a class="seller-back-link" href="index.html#catalog">Lihat marketplace ↗</a>
+      <button id="sellerSignOut" class="seller-ghost-button" type="button">Keluar</button>
+    </div>
+  </header>
+
+  <main class="seller-dashboard-layout">
+    <aside class="seller-sidebar">
+      <div class="seller-sidebar-identity">
+        <span class="seller-store-avatar" id="sellerStoreAvatar">G</span>
+        <span><strong id="sellerSidebarStore">Seller Studio</strong><small>Seller account</small></span>
+      </div>
+      <nav class="seller-nav" aria-label="Seller Dashboard">
+        <a class="active" href="#overview" data-seller-nav="overview">⌂ <span>Ringkasan</span></a>
+        <a href="#products" data-seller-nav="products">▦ <span>Produk saya</span></a>
+      </nav>
+      <div class="seller-sidebar-foot">
+        <span class="seller-live-dot"></span>
+        <span>Seller workspace aktif</span>
+      </div>
+    </aside>
+
+    <section class="seller-main">
+      <div class="seller-page-heading">
+        <div>
+          <span class="seller-eyebrow">GICOMM · SELLER STUDIO</span>
+          <h1 id="sellerWelcome">Selamat datang, kreator.</h1>
+          <p id="sellerPageIntro">Kelola etalase, draft, dan pengajuan produkmu.</p>
+        </div>
+        <button type="button" id="sellerAddProduct" class="seller-primary-button">+ Tambah produk</button>
+      </div>
+
+      <section class="seller-profile-banner">
+        <div><span class="seller-profile-label">ETALASE KREATORMU</span><h2 id="sellerStoreName">Memuat etalase…</h2><p id="sellerStoreBio"></p><div id="sellerStoreCategories" class="seller-store-categories"></div></div>
+        <span class="seller-banner-mark" aria-hidden="true">✧</span>
+      </section>
+
+      <section class="seller-stats-grid" aria-label="Statistik produk">
+        <article><span class="seller-stat-icon">▦</span><small>Total produk</small><strong id="sellerStatTotal">—</strong><span>Listing dalam akun</span></article>
+        <article><span class="seller-stat-icon">✎</span><small>Draft</small><strong id="sellerStatDrafts">—</strong><span>Belum diajukan</span></article>
+        <article><span class="seller-stat-icon">◷</span><small>Review</small><strong id="sellerStatReview">—</strong><span>Menunggu moderasi</span></article>
+        <article><span class="seller-stat-icon">✓</span><small>Terbit</small><strong id="sellerStatPublished">—</strong><span>Tampil di marketplace</span></article>
+      </section>
+
+      <section id="products" class="seller-products-panel">
+        <div class="seller-panel-heading">
+          <div><span class="seller-eyebrow">KATALOG KREATOR</span><h2>Produk saya</h2><p>Produk yang diajukan akan ditinjau sebelum tampil di etalase publik.</p></div>
+          <button type="button" id="sellerAddProductSecondary" class="seller-outline-button">Tambah produk +</button>
+        </div>
+        <div id="sellerProductsStatus" class="seller-inline-message" role="status" hidden></div>
+        <div id="sellerProductsList" class="seller-products-list"><p class="seller-muted">Memuat daftar produk…</p></div>
+      </section>
+
+      <section class="seller-payment-note">
+        <div><strong>Pengaturan pembayaran belum diperlukan</strong><p>Kamu dapat menyiapkan etalase dan draft tanpa kartu atau wallet. Pengaturan pencairan akan tersedia pada tahap integrasi pembayaran; jangan bagikan data kartu atau kredensial wallet melalui formulir produk.</p></div>
+        <span>STEP 1 / SELLER</span>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="sellerProductDialog" class="seller-product-dialog">
+    <div class="seller-dialog-card">
+      <div class="seller-dialog-heading"><div><span class="seller-eyebrow">SELLER STUDIO</span><h2 id="sellerFormTitle">Tambah produk</h2><p>Isi informasi produk digital. Produk baru disimpan sebagai draft.</p></div><button type="button" id="sellerCloseDialog" class="seller-close-button" aria-label="Tutup">×</button></div>
+      <form id="sellerProductForm">
+        <label class="seller-field"><span>Nama produk</span><input id="sellerProductTitle" maxlength="120" minlength="3" required placeholder="Contoh: Template desain digital"></label>
+        <div class="seller-form-columns">
+          <label class="seller-field"><span>Jenis produk</span><select id="sellerProductType" required></select></label>
+          <label class="seller-field"><span>Kategori</span><select id="sellerProductCategory" required></select></label>
+        </div>
+        <label class="seller-field"><span>Deskripsi produk <small>maksimal 5.000 karakter</small></span><textarea id="sellerProductDescription" rows="5" maxlength="5000" placeholder="Jelaskan isi produk, format file, manfaat, persyaratan, dan ketentuan penggunaan."></textarea></label>
+        <label class="seller-field"><span>Harga dasar (IDR)</span><input id="sellerProductPrice" type="number" inputmode="numeric" min="0" max="2000000000" step="1" required value="0"><small>Harga disimpan dalam IDR. Pilihan USD/IDR hanya mengatur tampilan.</small></label>
+        <div id="sellerProductFormMessage" class="seller-inline-message" role="status" hidden></div>
+        <div class="seller-dialog-actions"><button type="button" id="sellerCancelDialog" class="seller-outline-button">Batal</button><button type="submit" id="sellerSaveProduct" class="seller-primary-button">Simpan draft</button></div>
+      </form>
+    </div>
+  </dialog>
+
+  <div id="sellerToast" class="seller-toast" role="status" aria-live="polite"></div>
+  <script type="module" src="js/pages/seller.js"></script>
+</body>
+</html>
