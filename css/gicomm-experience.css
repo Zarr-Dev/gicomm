@@ -944,7 +944,7 @@ body.auth-signup-workspace { padding-bottom: 78px; }
     box-shadow 300ms var(--gicomm-ease),
     border-color 300ms var(--gicomm-ease);
 }
-.market-header-marketplace > * {
+.market-header-marketplace > :not(.market-header-popover) {
   min-width: 0;
 }
 .market-header-marketplace .market-brand {
