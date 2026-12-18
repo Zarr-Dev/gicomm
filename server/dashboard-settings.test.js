@@ -32,5 +32,6 @@ test("Buyer accounts can apply for Seller access but need a valid application an
   assert.match(dashboard, /accepted_seller_policy/);
   assert.match(backend, /process\.env\.GICOMM_SELLER_ONBOARDING_ENABLED!=="true"/);
   assert.match(backend, /requireRole\(user,\["buyer"\]\)/);
-  assert.match(backend, /if\(body\.decision==="approve"\)/);
+  assert.match(backend, /body\.decision==="approve"\?"approved"/);
+  assert.match(backend, /decision==="approved"/);
 });
