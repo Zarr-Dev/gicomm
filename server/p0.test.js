@@ -356,6 +356,22 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
     assert.ok(mappedCategories.has(slug), "Digital services must be available to sellers: " + slug);
   }
 
+  const unsupportedExchangeBase=await jsonRequest("/api/exchange-rates?base=EUR");
+  assert.equal(unsupportedExchangeBase.response.status,400,"Only IDR base exchange rates should be exposed");
+
+  const missingSellerMotivations=await jsonRequest("/api/seller/application",{
+    method:"POST",cookie:buyerCookie,body:{
+      store_name:"Buyer Test Studio",
+      business_description:"We create original digital design resources and online creative services for small businesses.",
+      category_ids:[allCategories.payload.data[0].id],
+      experience_level:"some_experience",
+      payout_method:"configure_later",
+      accepted_seller_policy:true,
+      seller_policy_version:marketplaceSettings.payload.data.seller_policy_version,
+    },
+  });
+  assert.equal(missingSellerMotivations.response.status,400,"Seller applications must include at least one valid motivation");
+
   const missingSellerConsent=await jsonRequest("/api/seller/application",{
     method:"POST",
     cookie:buyerCookie,
@@ -389,6 +405,9 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(submittedApplication.payload.data.status,"pending");
   const pendingApplication=await jsonRequest("/api/seller/application",{cookie:buyerCookie});
   assert.equal(pendingApplication.payload.data.status,"pending");
+  assert.deepEqual(pendingApplication.payload.data.motivation_codes,["sell_digital_products","monetize_skills"]);
+  assert.equal(pendingApplication.payload.data.experience_level,"some_experience");
+  assert.equal(pendingApplication.payload.data.payout_method,"configure_later");
   const duplicatePendingApplication=await jsonRequest("/api/seller/application",{
     method:"POST",cookie:buyerCookie,body:{
       store_name:"Buyer Test Studio",
@@ -409,6 +428,7 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   });
   assert.equal(applicationList.response.status,200);
   assert.equal(applicationList.payload.data.applications.length,1);
+  assert.deepEqual(applicationList.payload.data.applications[0].motivation_codes,["sell_digital_products","monetize_skills"]);
   const rejectedApplication=await jsonRequest("/api/functions/gicomm-admin",{
     method:"POST",cookie:adminCookie,body:{
       action:"review_seller_application",
