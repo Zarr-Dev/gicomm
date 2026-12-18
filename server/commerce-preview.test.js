@@ -16,10 +16,36 @@ test("selecting a complete marketplace product card opens its full overview dial
   assert.match(marketplaceScript, /commercePreview\.openProductPreview/);
   assert.match(marketplaceScript, /const href="product\.html\?id="/);
   assert.doesNotMatch(marketplaceScript, /Quick view/i);
-  assert.match(commerceScript, /View full details/);
-  assert.match(commerceScript, /What is included/);
-  assert.match(commerceScript, /System requirements/);
-  assert.match(commerceScript, /Product information/);
+  const overview = commerceScript.slice(
+    commerceScript.indexOf("function showProduct()"),
+    commerceScript.indexOf("function showCheckout", commerceScript.indexOf("function showProduct()"))
+  );
+  assert.match(overview, /Product overview/);
+  assert.match(overview, /slice\(0,3\)/);
+  assert.match(overview, /Key highlights/);
+  assert.match(overview, /View full details/);
+  assert.doesNotMatch(overview, /What is included|System requirements|Compatibility|Supported languages|Product information|commerce-product-gallery/);
+  assert.match(productScript, /product\.requirements/);
+  assert.match(productScript, /product\.compatibility/);
+  assert.match(productScript, /product\.included_files/);
+});
+
+test("marketplace header uses a subtle transparent liquid-glass treatment in both themes", () => {
+  assert.match(experienceCss, /\.market-header-marketplace::before/);
+  assert.match(experienceCss, /backdrop-filter: blur\(13px\) saturate\(155%\)/);
+  assert.match(experienceCss, /body\.dark \.market-header-marketplace/);
+  assert.match(marketplaceHtml, /gicomm-experience\.css\?v=8/);
+});
+
+test("marketplace product overview stays compact and leaves specifications to full details", () => {
+  const overview = commerceScript.slice(
+    commerceScript.indexOf("function showProduct()"),
+    commerceScript.indexOf("function showCheckout", commerceScript.indexOf("function showProduct()"))
+  );
+  assert.match(overview, /slice\(0,3\)/);
+  assert.match(experienceCss, /commerce-product-overview \.commerce-product-summary/);
+  assert.match(experienceCss, /-webkit-line-clamp: 3/);
+  assert.match(overview, /product\.html\?id=/);
 });
 
 test("checkout flow gates guests, uses the provider-hosted sandbox, and has no fake completion state", () => {
