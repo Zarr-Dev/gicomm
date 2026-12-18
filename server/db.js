@@ -181,6 +181,9 @@ db.exec(`
     store_name TEXT NOT NULL,
     business_description TEXT NOT NULL,
     category_ids_json TEXT NOT NULL,
+    motivations_json TEXT NOT NULL DEFAULT '[]',
+    experience_level TEXT NOT NULL DEFAULT 'beginner',
+    payout_method TEXT NOT NULL DEFAULT 'configure_later',
     portfolio_url TEXT NOT NULL DEFAULT '',
     accepted_seller_policy_version TEXT NOT NULL,
     accepted_seller_policy_text TEXT NOT NULL,
@@ -299,6 +302,11 @@ if (!legacyUserColumns.some((column) => column.name === "google_sub")) {
   db.exec("ALTER TABLE users ADD COLUMN google_sub TEXT");
 }
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL");
+
+const sellerApplicationColumns = new Set(db.pragma("table_info(seller_applications)").map((column) => column.name));
+if (!sellerApplicationColumns.has("motivations_json")) db.exec("ALTER TABLE seller_applications ADD COLUMN motivations_json TEXT NOT NULL DEFAULT '[]'");
+if (!sellerApplicationColumns.has("experience_level")) db.exec("ALTER TABLE seller_applications ADD COLUMN experience_level TEXT NOT NULL DEFAULT 'beginner'");
+if (!sellerApplicationColumns.has("payout_method")) db.exec("ALTER TABLE seller_applications ADD COLUMN payout_method TEXT NOT NULL DEFAULT 'configure_later'");
 
 const timestamp = () => new Date().toISOString();
 
