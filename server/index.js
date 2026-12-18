@@ -21,6 +21,7 @@ const googleNonceChallenges = new Map();
 let googleJwksCache = { keys: [], expiresAt: 0 };
 const production = process.env.NODE_ENV === "production";
 const rateBuckets = new Map();
+let idrExchangeRateCache = { rate: null, updatedAt: null, expiresAt: 0 };
 const now = () => new Date().toISOString();
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -1358,7 +1359,11 @@ function adminFunction(res,user,body){
       LEFT JOIN users reviewer ON reviewer.id=a.reviewed_by
       ORDER BY CASE a.status WHEN 'pending' THEN 0 ELSE 1 END,a.created_at DESC
       LIMIT 500
-    `).all().map(row=>({...row,category_ids:JSON.parse(row.category_ids_json)}));
+    `).all().map(row=>({
+      ...row,
+      category_ids:JSON.parse(row.category_ids_json),
+      motivation_codes:JSON.parse(row.motivations_json||"[]"),
+    }));
     return send(res,200,{data:{applications:rows}});
   }
   if(body.action==="review_seller_application") {
@@ -1595,8 +1600,12 @@ async function api(req,res,url){
 
   if(req.method==="GET"&&url.pathname==="/api/seller/application") {
     const actor=requireUser(user);
-    const application=db.prepare("SELECT id,store_name,business_description,category_ids_json,portfolio_url,accepted_seller_policy_version,status,review_note,reviewed_at,created_at,updated_at FROM seller_applications WHERE user_id=? ORDER BY created_at DESC LIMIT 1").get(actor.id);
-    return send(res,200,{data:application?{...application,category_ids:JSON.parse(application.category_ids_json)}:null});
+    const application=db.prepare("SELECT id,store_name,business_description,category_ids_json,motivations_json,experience_level,payout_method,portfolio_url,accepted_seller_policy_version,status,review_note,reviewed_at,created_at,updated_at FROM seller_applications WHERE user_id=? ORDER BY created_at DESC LIMIT 1").get(actor.id);
+    return send(res,200,{data:application?{
+      ...application,
+      category_ids:JSON.parse(application.category_ids_json),
+      motivation_codes:JSON.parse(application.motivations_json||"[]"),
+    }:null});
   }
   if(req.method==="POST"&&url.pathname==="/api/seller/application") {
     sameOrigin(req);
@@ -1609,9 +1618,22 @@ async function api(req,res,url){
     const businessDescription=String(body.business_description||"").trim();
     const portfolioUrl=String(body.portfolio_url||"").trim();
     const categoryIds=Array.isArray(body.category_ids)?[...new Set(body.category_ids.map((value)=>String(value)))]:[];
+    const allowedMotivations=new Set(["sell_digital_products","offer_services","monetize_skills","build_brand","grow_audience","support_community"]);
+    const motivationCodes=Array.isArray(body.motivation_codes)?[...new Set(body.motivation_codes.map((value)=>String(value)))]:[];
+    const experienceLevel=String(body.experience_level||"");
+    const payoutMethod=String(body.payout_method||"");
     if(storeName.length<3||storeName.length>80) throw new HttpError(400,"Store name must be 3–80 characters.");
     if(businessDescription.length<30||businessDescription.length>1500) throw new HttpError(400,"Business description must be 30–1,500 characters.");
     if(categoryIds.length<1||categoryIds.length>6) throw new HttpError(400,"Select between one and six digital marketplace categories.");
+    if(motivationCodes.length<1||motivationCodes.length>3||motivationCodes.some((code)=>!allowedMotivations.has(code))) {
+      throw new HttpError(400,"Select one to three valid reasons for becoming a Gicomm Seller.","INVALID_SELLER_MOTIVATIONS");
+    }
+    if(!["beginner","some_experience","experienced"].includes(experienceLevel)) {
+      throw new HttpError(400,"Choose a valid Seller experience level.","INVALID_SELLER_EXPERIENCE");
+    }
+    if(!["e_wallet","bank_transfer","configure_later"].includes(payoutMethod)) {
+      throw new HttpError(400,"Choose a valid payout preference.","INVALID_PAYOUT_PREFERENCE");
+    }
     if(portfolioUrl&&!/^https:\/\/[^\s]+$/i.test(portfolioUrl)) throw new HttpError(400,"Portfolio link must use HTTPS.");
     if(body.accepted_seller_policy!==true||String(body.seller_policy_version||"")!==settings.seller_policy_version) {
       throw new HttpError(400,"Accept the current Seller Policy to continue.","SELLER_POLICY_CONSENT_REQUIRED");
@@ -1626,13 +1648,38 @@ async function api(req,res,url){
     const id=randomUUID(),created=now();
     db.transaction(()=>{
       db.prepare(`INSERT INTO seller_applications
-        (id,user_id,store_name,business_description,category_ids_json,portfolio_url,accepted_seller_policy_version,accepted_seller_policy_text,status,created_at,updated_at)
-        VALUES (?,?,?,?,?,?,?,?, 'pending',?,?)`)
-        .run(id,actor.id,storeName,businessDescription,JSON.stringify(categoryIds),portfolioUrl,settings.seller_policy_version,settings.seller_policy_text,created,created);
+        (id,user_id,store_name,business_description,category_ids_json,motivations_json,experience_level,payout_method,portfolio_url,accepted_seller_policy_version,accepted_seller_policy_text,status,created_at,updated_at)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?, 'pending',?,?)`)
+        .run(id,actor.id,storeName,businessDescription,JSON.stringify(categoryIds),JSON.stringify(motivationCodes),experienceLevel,payoutMethod,portfolioUrl,settings.seller_policy_version,settings.seller_policy_text,created,created);
       db.prepare("INSERT INTO policy_acceptances (user_id,policy_key,policy_version,accepted_at) VALUES (?,'seller',?,?) ON CONFLICT(user_id,policy_key,policy_version) DO UPDATE SET accepted_at=excluded.accepted_at")
         .run(actor.id,settings.seller_policy_version,created);
     })();
-    return send(res,201,{data:{id,status:"pending",store_name:storeName,created_at:created}});
+    return send(res,201,{data:{
+      id,status:"pending",store_name:storeName,category_ids:categoryIds,
+      motivation_codes:motivationCodes,experience_level:experienceLevel,
+      payout_method:payoutMethod,created_at:created,
+    }});
+  }
+  if(req.method==="GET"&&url.pathname==="/api/exchange-rates") {
+    const base=String(url.searchParams.get("base")||"IDR").toUpperCase();
+    if(base!=="IDR") throw new HttpError(400,"Only IDR base rates are supported.","UNSUPPORTED_RATE_BASE");
+    const timestamp=Date.now();
+    if(idrExchangeRateCache.rate&&timestamp<idrExchangeRateCache.expiresAt) {
+      return send(res,200,{data:{base:"IDR",rates:{USD:idrExchangeRateCache.rate},updated_at:idrExchangeRateCache.updatedAt,stale:false}});
+    }
+    try {
+      const response=await fetch("https://open.er-api.com/v6/latest/IDR",{signal:AbortSignal.timeout(6500),headers:{Accept:"application/json"}});
+      const payload=await response.json().catch(()=>null);
+      const rate=Number(payload?.rates?.USD);
+      if(!response.ok||payload?.result!=="success"||payload?.base_code!=="IDR"||!Number.isFinite(rate)||rate<=0) throw new Error("Exchange-rate provider returned an invalid response.");
+      idrExchangeRateCache={rate,updatedAt:payload.time_last_update_utc||now(),expiresAt:timestamp+60*60*1000};
+      return send(res,200,{data:{base:"IDR",rates:{USD:rate},updated_at:idrExchangeRateCache.updatedAt,stale:false}});
+    } catch(error) {
+      if(idrExchangeRateCache.rate) {
+        return send(res,200,{data:{base:"IDR",rates:{USD:idrExchangeRateCache.rate},updated_at:idrExchangeRateCache.updatedAt,stale:true}});
+      }
+      return send(res,503,{error:{code:"EXCHANGE_RATE_UNAVAILABLE",message:"IDR/USD conversion is temporarily unavailable. Prices remain in their original currency."}});
+    }
   }
   const mediaMatch=url.pathname.match(/^\/api\/media\/campaign-banners\/([^/]+)$/);
   if(req.method==="GET"&&mediaMatch) return serveCampaignMedia(req,res,mediaMatch[1]);
