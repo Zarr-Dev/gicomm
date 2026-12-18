@@ -1,4 +1,5 @@
 import { platform } from "../core/platform.js";
+import { querySupabasePublicCatalog } from "../adapters/supabase-public.js";
 import { migrateGuestWishlist } from "../components/wishlist.js";
 import { requireUser, signOut } from "../lib/auth.js";
 import { initMotion } from "../components/interactions.js";
