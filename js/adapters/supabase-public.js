@@ -34,14 +34,11 @@ function normalizeFilterValue(value) {
 }
 
 export function isSupabasePublicCatalogQuery(table, query) {
-  if (!Object.hasOwn(PUBLIC_TABLES, table) || query?.action !== "select") return false;
-  if (table === "products") {
-    return (query.filters || []).some((filter) => filter.column === "status" && filter.op === "eq" && filter.value === "published");
-  }
-  if (table === "product_details" || table === "product_assets" || table === "reviews") {
-    return Array.isArray(query.filters) && query.filters.some((filter) => filter.column === "product_id" && ["eq","in"].includes(filter.op));
-  }
-  return true;
+  // Only published product reads are transparently routed here. Other table reads
+  // stay on the existing authenticated backend until account identities are unified.
+  return table === "products"
+    && query?.action === "select"
+    && (query.filters || []).some((filter) => filter.column === "status" && filter.op === "eq" && filter.value === "published");
 }
 
 export async function querySupabasePublicCatalog({ table, columns = "*", filters = [], orders = [], single = null, head = false, count = null }) {
