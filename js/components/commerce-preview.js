@@ -36,7 +36,6 @@ export function initCommercePreview() {
         <div class="commerce-preview-steps" aria-label="Checkout progress">
           <span data-commerce-step="product" class="is-current"><i>1</i> Product</span>
           <span data-commerce-step="checkout"><i>2</i> Checkout</span>
-          <span data-commerce-step="complete"><i>3</i> Complete</span>
         </div>
         <div class="commerce-preview-stage" id="commercePreviewStage"></div>
       </div>`;
@@ -111,73 +110,56 @@ export function initCommercePreview() {
   function showProduct() {
     setProgress("product");
     kicker.textContent = "PRODUCT OVERVIEW";
-    heading.textContent = product.title || "Digital product";
-    subtitle.textContent = "Review the creator, description, and price before checkout.";
+    heading.textContent = "Product overview";
+    subtitle.textContent = "A quick look at this creator's digital product.";
+
     const category = product.category_name || product.category || "Digital";
     const type = product.type_name || product.product_type_name || "Digital product";
     const seller = product.seller_name || product.seller_display_name || "Gicomm creator";
-    const description = product.description || "The creator has not added a description for this product.";
+    const fullSummary = String(product.tagline || product.description || "The creator has not added a short description yet.").trim();
+    const summary = fullSummary.length > 176 ? fullSummary.slice(0,173).trimEnd() + "…" : fullSummary;
     const price = formatPrice(product.price, product.currency);
-    const highlights = Array.isArray(product.highlights) ? product.highlights.slice(0,4) : [];
-    const includedFiles = Array.isArray(product.included_files) ? product.included_files : [];
-    const rating = Number.isFinite(Number(product.rating)) && product.rating !== null
-      ? '<div class="commerce-product-rating"><span aria-label="'+escapeHTML(String(product.rating))+' out of 5 stars">★ '+escapeHTML(String(product.rating))+'</span><small>'+escapeHTML(String(product.review_count||0))+' reviews</small></div>'
+    const highlights = (Array.isArray(product.highlights) ? product.highlights : [])
+      .map((item) => typeof item === "string" ? item : item?.name || item?.detail || "")
+      .map((item) => String(item).trim())
+      .filter(Boolean)
+      .slice(0,3);
+    const ratingValue = Number(product.rating);
+    const rating = product.rating !== null && product.rating !== undefined
+      && Number.isFinite(ratingValue) && ratingValue > 0
+      ? '<div class="commerce-product-rating"><span aria-label="' + escapeHTML(ratingValue.toFixed(1)) + ' out of 5 stars">★ ' + escapeHTML(ratingValue.toFixed(1)) + '</span><small>' + escapeHTML(String(product.review_count || 0)) + ' reviews</small></div>'
       : "";
     const demoNotice = product.is_demo
       ? '<span class="commerce-preview-demo-badge">DEMO LISTING · SAMPLE CONTENT</span>'
       : "";
-    const tagline = product.tagline ? '<p class="commerce-product-tagline">'+escapeHTML(product.tagline)+'</p>' : "";
     const highlightsMarkup = highlights.length
-      ? '<ul class="commerce-product-highlights">'+highlights.map((item)=>'<li>'+escapeHTML(item)+'</li>').join("")+'</ul>'
+      ? '<section class="commerce-overview-highlights"><strong>Key highlights</strong><ul>' +
+        highlights.map((item) => '<li>' + escapeHTML(item) + '</li>').join("") +
+        '</ul></section>'
       : "";
-    const listMarkup = (items) => items.length
-      ? '<ul class="commerce-product-spec-list">'+items.map((item)=>'<li>'+escapeHTML(typeof item==="string"?item:item.name||item.detail||"Included item")+'</li>').join("")+'</ul>'
-      : "";
-    const includedMarkup = includedFiles.length
-      ? '<section class="commerce-product-detail-block"><h4>What is included</h4>'+listMarkup(includedFiles)+'</section>'
-      : "";
-    const specs = [
-      ["System requirements",product.requirements],
-      ["Compatibility",product.compatibility],
-      ["Supported languages",product.languages],
-    ].filter(([,items])=>Array.isArray(items)&&items.length);
-    const specsMarkup = specs.map(([label,items])=>'<section class="commerce-product-detail-block"><h4>'+label+'</h4>'+listMarkup(items)+'</section>').join("");
-    const policyMarkup = [
-      ["License",product.license],
-      ["Version",product.version],
-      ["Last updated",product.last_updated],
-      ["Updates",product.update_policy],
-      ["Support",product.support_policy],
-    ].filter(([,value])=>String(value||"").trim()).map(([label,value])=>
-      '<div class="commerce-product-fact"><small>'+label+'</small><strong>'+escapeHTML(value)+'</strong></div>'
-    ).join("");
-    const galleryMarkup = (product.gallery||[]).slice(0,6).filter((item)=>item.src)
-      .map((item)=>'<img src="'+escapeHTML(item.src)+'" alt="'+escapeHTML(item.alt||product.title)+'" loading="lazy">').join("");
+
     setStageContent(`
-      <div class="commerce-product-layout">
+      <div class="commerce-product-layout commerce-product-overview">
         <div class="commerce-product-visual">
           <div class="commerce-product-cover">${productImageMarkup()}</div>
-          ${galleryMarkup?'<div class="commerce-product-gallery">'+galleryMarkup+'</div>':""}
           <div class="commerce-product-safe-note"><span aria-hidden="true">✓</span> Digital product on Gicomm</div>
         </div>
         <section class="commerce-product-copy">
           ${demoNotice}
           <div class="commerce-product-tags"><span>${escapeHTML(type)}</span><span>${escapeHTML(category)}</span></div>
           <h3>${escapeHTML(product.title || "Digital product")}</h3>
-          ${tagline}
-          <p class="commerce-product-seller">By <strong>${escapeHTML(seller)}</strong></p>
-          ${rating}
-          <p class="commerce-product-description">${escapeHTML(description)}</p>
+          <div class="commerce-product-meta">
+            <p class="commerce-product-seller">By <strong>${escapeHTML(seller)}</strong></p>
+            ${rating}
+          </div>
+          <p class="commerce-product-description commerce-product-summary">${escapeHTML(summary)}</p>
           ${highlightsMarkup}
-          ${includedMarkup}
-          ${specsMarkup}
-          ${policyMarkup?'<section class="commerce-product-detail-block"><h4>Product information</h4><div class="commerce-product-facts">'+policyMarkup+'</div></section>':""}
           <div class="commerce-product-price-block"><small>Price</small><strong>${escapeHTML(price)}</strong></div>
           <div class="commerce-preview-actions">
             <button class="commerce-primary-button" type="button" data-commerce-action="checkout">Continue to checkout <span aria-hidden="true">→</span></button>
             <a class="commerce-secondary-link" href="product.html?id=${encodeURIComponent(String(product.id || ""))}">View full details</a>
           </div>
-          <p class="commerce-preview-disclaimer">Checkout is handled by the payment provider. Gicomm does not collect bank credentials, card security codes, PINs, or one-time passwords.</p>
+          <p class="commerce-preview-disclaimer">Secure checkout is handled by the payment provider. Gicomm never collects your PIN or OTP.</p>
         </section>
       </div>`);
   }
