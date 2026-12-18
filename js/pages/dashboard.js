@@ -773,15 +773,9 @@ activities.addEventListener("click",async(event)=>{
 const sellerNavButton=$("#tabSelling");
 const sellerAccessPlaceholder=$("#sellerAccessPlaceholder");
 if(role==="buyer") {
-  sellerNavButton.removeAttribute("role");
-  sellerNavButton.removeAttribute("aria-selected");
-  sellerNavButton.removeAttribute("aria-controls");
-  sellerNavButton.removeAttribute("data-tab");
-  sellerNavButton.disabled=true;
-  sellerNavButton.querySelector("span").textContent="Become a Seller · Soon";
-  sellerNavButton.title="Seller Studio is being prepared and cannot be opened yet.";
-  sellerAccessPlaceholder.hidden=false;
-  sellerAccessPlaceholder.append(sellerNavButton);
+  sellerNavButton.querySelector("span").textContent="Become a Seller";
+  sellerNavButton.title="Apply for Gicomm Seller access.";
+  sellerAccessPlaceholder.hidden=true;
 } else if(role==="seller") {
   sellerNavButton.querySelector("span").textContent="Seller Studio";
   sellerAccessPlaceholder.hidden=true;
