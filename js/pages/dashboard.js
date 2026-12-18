@@ -11,6 +11,7 @@ if (!authContext) throw new Error("Redirecting to sign in.");
 const user = authContext.user;
 const role = user.app_metadata?.role || "buyer";
 if (role === "seller") window.location.replace("seller.html");
+if (role === "admin") window.location.replace("admin.html");
 const displayName =
   authContext.profile?.display_name ||
   user.user_metadata?.display_name ||
@@ -88,8 +89,8 @@ const sections = {
   },
   Settings:{
     title:"Pengaturan akun",
-    subtitle:"Informasi identitas akun Gicomm.",
-    content:"<div class='seller-empty'><b>Profil akun</b><p>Nama: "+escapeHTML(displayName)+"</p><p>Email: "+escapeHTML(user.email || "—")+"</p><p>Role: "+escapeHTML(role)+"</p></div>",
+    subtitle:"Atur tampilan dan informasi identitas akun Gicomm.",
+    content:"<div class='seller-empty'><b>Tampilan mata uang</b><p>Pilih mata uang untuk harga produk. Perubahan berlaku langsung pada feed dan halaman produk.</p><label class='dashboard-currency-control'><span>Mata uang default</span><select id='dashboardSettingsCurrencyPreference' aria-label='Mata uang default'><option value='IDR'>IDR · Rupiah</option><option value='USD'>USD · US Dollar</option></select></label><p>Secara default, bahasa Indonesia menggunakan IDR dan bahasa Inggris menggunakan USD. Kamu dapat mengubah preferensi kapan saja.</p></div><div class='seller-empty'><b>Profil akun</b><p>Nama: "+escapeHTML(displayName)+"</p><p>Email: "+escapeHTML(user.email || "—")+"</p><p>Role: "+escapeHTML(role)+"</p></div>",
   },
 };
 
@@ -121,7 +122,7 @@ async function renderSavedProducts() {
     ? "<div class='saved-product-list'>"+products.map((product) =>
         "<a class='saved-product-row' href='product.html?id="+encodeURIComponent(product.id)+"'>"+
           "<span class='saved-product-mark'>G</span>"+
-          "<span class='saved-product-copy'><b>"+escapeHTML(product.title)+"</b><small>"+escapeHTML(categories.get(product.category_id) || "Produk digital")+" · "+money(product.price)+"</small></span>"+
+          "<span class='saved-product-copy'><b>"+escapeHTML(product.title)+"</b><small>"+escapeHTML(categories.get(product.category_id) || "Produk digital")+" · "+money(product.price, product.currency)+"</small></span>"+
           "<span class='saved-product-open'>Lihat ↗</span>"+
         "</a>"
       ).join("")+"</div>"
@@ -303,6 +304,7 @@ document.querySelectorAll("[data-tab]").forEach((button)=>{
       void renderSavedProducts();
     } else {
       showContent(data.title,data.subtitle,data.content);
+      if (button.dataset.tab === "Settings") bindCurrencyControl($("#dashboardSettingsCurrencyPreference"));
     }
   });
 });
