@@ -1673,8 +1673,8 @@ async function api(req,res,url){
     }});
   }
   if(req.method==="POST"&&url.pathname==="/api/commerce/checkout") {
-    sameOrigin(req);
     const actor=requireUser(user);
+    sameOrigin(req);
     rateLimit(req,"commerce_checkout",8,60_000);
     const config=midtransSandboxConfig();
     if(!config.enabled||!config.credentialsConfigured) {
@@ -1713,6 +1713,11 @@ async function api(req,res,url){
           transaction_details:{order_id:providerOrderId,gross_amount:amount},
           item_details:[{id:product.id,price:amount,quantity:1,name:String(product.title||"Digital product").slice(0,50)}],
           customer_details:{first_name:String(actor.display_name||"Gicomm Buyer").slice(0,50),email:actor.email},
+          callbacks:{
+            finish:"https://"+String(process.env.GICOMM_PUBLIC_HOST||"gicomm.vercel.app")+"/payment-result.html?order_id="+encodeURIComponent(orderId),
+            error:"https://"+String(process.env.GICOMM_PUBLIC_HOST||"gicomm.vercel.app")+"/payment-result.html?order_id="+encodeURIComponent(orderId),
+          },
+          expiry:{unit:"minutes",duration:30},
         }),
         signal:AbortSignal.timeout(12_000),
         cache:"no-store",
