@@ -2,6 +2,7 @@ import { platform } from "../core/platform.js";
 import { initMotion } from "../components/interactions.js";
 import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
 import { initSitePreferences } from "../components/i18n.js";
+import { formatPrice, bindCurrencyControl } from "../components/currency.js";
 import "../components/marketplace-dialogs.js?v=5";
 import { initCommercePreview } from "../components/commerce-preview.js";
 import { DEMO_PRODUCTS } from "../components/demo-products.js";
@@ -133,15 +134,9 @@ const escapeHTML = (value="") => String(value).replace(/[&<>"']/g,(c)=>({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
 
-const formatPrice = (value,currency="IDR") => {
-  try {
-    return new Intl.NumberFormat("id-ID",{
-      style:"currency",currency,maximumFractionDigits:0
-    }).format(Number(value||0));
-  } catch {
-    return String(value||0)+" "+currency;
-  }
-};
+bindCurrencyControl("marketCurrencyPreference");
+window.addEventListener("gicomm:currencychange",()=>renderProducts());
+window.addEventListener("gicomm:currencyrate",()=>renderProducts());
 
 let toastTimer;
 function toast(message) {
@@ -513,15 +508,15 @@ function renderProducts() {
     const rating=Number.isFinite(Number(product.rating))
       ?'<span class="market-product-rating" aria-label="'+escapeHTML(String(product.rating))+' out of 5 stars">★ '+escapeHTML(String(product.rating))+' <small>('+escapeHTML(String(product.review_count||0))+')</small></span>'
       :"";
-    return '<article class="market-product-card">'+
-      '<a class="market-product-cover" data-cover-product="'+escapeHTML(product.id)+'" data-preview-product="'+escapeHTML(product.id)+'" href="'+href+'" aria-label="View '+escapeHTML(product.title)+'">'+cover+demoBadge+'</a>'+
+    return '<article class="market-product-card" data-product-overview="'+escapeHTML(product.id)+'" tabindex="0" role="group" aria-label="Open product overview: '+escapeHTML(product.title)+'">'+
+      '<a class="market-product-cover" data-cover-product="'+escapeHTML(product.id)+'" href="'+href+'" aria-label="Open overview for '+escapeHTML(product.title)+'">'+cover+demoBadge+'</a>'+
       '<div class="market-product-info">'+
         '<div class="market-product-tags"><span>'+escapeHTML(product.type_name||"Digital product")+'</span><span>'+escapeHTML(category)+'</span></div>'+
-        '<h3><a data-preview-product="'+escapeHTML(product.id)+'" href="'+href+'">'+escapeHTML(product.title)+'</a></h3>'+
+        '<h3><a href="'+href+'">'+escapeHTML(product.title)+'</a></h3>'+
         '<p>'+escapeHTML(product.description||"Digital work from a Gicomm creator.")+'</p>'+
         '<div class="market-product-review-row">'+rating+'<span class="market-product-seller">By '+escapeHTML(product.seller_name||"Gicomm creator")+'</span></div>'+
         '<div class="market-product-bottom"><span class="market-product-price">'+formatPrice(product.price,product.currency)+'</span>'+
-          '<div class="market-product-actions"><a data-preview-product="'+escapeHTML(product.id)+'" href="'+href+'">Quick view</a>'+
+          '<div class="market-product-actions">'+
           '<button class="market-product-save" type="button" data-save="'+escapeHTML(product.id)+'" aria-label="'+(saved?"Remove from wishlist":"Save to wishlist")+
           '" aria-pressed="'+String(saved)+'" '+(saving?"disabled":"")+'>'+(saving?"…":saved?"♥":"♡")+'</button></div>'+
         '</div>'+
@@ -899,22 +894,76 @@ document.querySelectorAll(".catalog-view-switch [data-view]").forEach((button)=>
   });
 });
 
-el("productGrid").addEventListener("click",(event)=>{
-  const preview=event.target.closest("[data-preview-product]");
-  if(preview) {
-    event.preventDefault();
-    const product=state.products.find((item)=>String(item.id)===String(preview.dataset.previewProduct));
-    if(product) {
-      const categoryName=state.categories.find((item)=>item.id===product.category_id)?.name||"Digital";
-      commercePreview.openProductPreview({ ...product, category_name: categoryName });
-    }
-    return;
+async function resolveProductAsset(assetPath) {
+  const value=String(assetPath||"").trim();
+  if(/^https:\/\//i.test(value)||/^\/(?:assets|api\/media)\//i.test(value)) return value;
+  if(!value||value.includes("..")) return "";
+  const result=await platform.storage.from("product-assets").createSignedUrl(value,900);
+  return result.error?"":String(result.data?.signedUrl||"");
+}
+function readProductList(value) {
+  if(Array.isArray(value)) return value;
+  if(typeof value!=="string"||!value.trim()) return [];
+  try { const parsed=JSON.parse(value);return Array.isArray(parsed)?parsed:[]; }
+  catch { return []; }
+}
+async function openProductOverview(productId) {
+  const product=state.products.find((item)=>String(item.id)===String(productId));
+  if(!product) return;
+  const categoryName=state.categories.find((item)=>item.id===product.category_id)?.name||"Digital";
+  let details={};
+  let gallery=[];
+  if(!product.is_demo) {
+    const [detailResult,assetResult]=await Promise.all([
+      platform.from("product_details").select("tagline,highlights_json,included_files_json,requirements_json,compatibility_json,languages_json,license_type,version_label,update_policy,support_policy")
+        .eq("product_id",product.id).maybeSingle(),
+      platform.from("product_assets").select("asset_path,asset_kind,alt_text,sort_order")
+        .eq("product_id",product.id).order("sort_order",{ascending:true}),
+    ]);
+    if(detailResult.error) console.warn("Product overview metadata is not available:",detailResult.error);
+    else details=detailResult.data||{};
+    if(assetResult.error) console.warn("Product gallery is not available:",assetResult.error);
+    else gallery=await Promise.all((assetResult.data||[]).filter((asset)=>asset.asset_kind==="gallery"||asset.asset_kind==="cover")
+      .map(async(asset)=>({src:await resolveProductAsset(asset.asset_path),alt:asset.alt_text||product.title,kind:asset.asset_kind})));
   }
+  const cover=product.cover_url||gallery.find((asset)=>asset.kind==="cover"&&asset.src)?.src||"";
+  commercePreview.openProductPreview({
+    ...product,
+    category_name:categoryName,
+    cover_url:cover,
+    tagline:details.tagline||product.tagline||"",
+    highlights:readProductList(details.highlights_json||product.highlights),
+    included_files:readProductList(details.included_files_json||product.included_files),
+    requirements:readProductList(details.requirements_json||product.requirements),
+    compatibility:readProductList(details.compatibility_json||product.compatibility),
+    languages:readProductList(details.languages_json||product.languages),
+    license:details.license_type||product.license||"",
+    version:details.version_label||product.version||"",
+    update_policy:details.update_policy||product.update_policy||"",
+    support_policy:details.support_policy||product.support_policy||"",
+    gallery:gallery.filter((asset)=>asset.src),
+    last_updated:product.updated_at||product.created_at||"",
+  });
+}
+el("productGrid").addEventListener("click",(event)=>{
   const save=event.target.closest("[data-save]");
   if(save) {
     event.preventDefault();
+    event.stopPropagation();
     toggleSaved(save.dataset.save,save);
+    return;
   }
+  const card=event.target.closest("[data-product-overview]");
+  if(!card) return;
+  event.preventDefault();
+  void openProductOverview(card.dataset.productOverview);
+});
+el("productGrid").addEventListener("keydown",(event)=>{
+  if(!["Enter"," "].includes(event.key)) return;
+  const card=event.target.closest("[data-product-overview]");
+  if(!card||event.target.closest("a,button")) return;
+  event.preventDefault();
+  void openProductOverview(card.dataset.productOverview);
 });
 
 el("clearSearch").addEventListener("click",()=>{
