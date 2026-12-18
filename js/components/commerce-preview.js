@@ -355,7 +355,7 @@ export function initCommercePreview() {
     const action = event.target.closest("[data-commerce-action]");
     if (!action) return;
     if (action.dataset.commerceAction === "close") closeDialog();
-    if (action.dataset.commerceAction === "checkout") showCheckout();
+    if (action.dataset.commerceAction === "checkout") void startCheckout();
     if (action.dataset.commerceAction === "back") showProduct();
     if (action.dataset.commerceAction === "pay") void submitCheckout(action);
   });
