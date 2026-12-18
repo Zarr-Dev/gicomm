@@ -537,7 +537,7 @@ export const commerce = {
   },
 };
 
-const platform = {
+export const platform = {
   mode: "api",
   from(table) {
     return new ApiQuery(table);
