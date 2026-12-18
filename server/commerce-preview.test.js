@@ -10,11 +10,16 @@ const commerceScript = await readFile(new URL("../js/components/commerce-preview
 const experienceCss = await readFile(new URL("../css/gicomm-experience.css", import.meta.url), "utf8");
 const productCss = await readFile(new URL("../css/product-catalog.css", import.meta.url), "utf8");
 
-test("marketplace product links open the preview dialog while retaining a direct-page fallback", () => {
-  assert.match(marketplaceScript, /data-preview-product/);
+test("selecting a complete marketplace product card opens its full overview dialog and keeps a direct-page fallback", () => {
+  assert.match(marketplaceScript, /data-product-overview/);
+  assert.match(marketplaceScript, /openProductOverview\(card\.dataset\.productOverview\)/);
   assert.match(marketplaceScript, /commercePreview\.openProductPreview/);
   assert.match(marketplaceScript, /const href="product\.html\?id="/);
+  assert.doesNotMatch(marketplaceScript, /Quick view/i);
   assert.match(commerceScript, /View full details/);
+  assert.match(commerceScript, /What is included/);
+  assert.match(commerceScript, /System requirements/);
+  assert.match(commerceScript, /Product information/);
 });
 
 test("checkout preview has product, checkout, and completion stages", () => {
