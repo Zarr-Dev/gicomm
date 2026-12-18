@@ -42,8 +42,8 @@ test("Buyer dashboard keeps horizontal tab scrolling inside the tab strip", () =
   }
   assert.match(html, /id="dashboardStat4"/);
   assert.match(html, /id="sellerAccessPlaceholder"/);
-  assert.match(script, /sellerNavButton\.removeAttribute\("data-tab"\)/);
-  assert.match(script, /sellerNavButton\.disabled=true/);
+  assert.match(script, /sellerNavButton\.querySelector\("span"\)\.textContent="Become a Seller"/);
+  assert.doesNotMatch(script, /sellerNavButton\.disabled=true/);
   assert.match(script, /tabList\.scrollTo\(/);
   assert.match(css, /overflow-x:\s*auto/);
   assert.match(css, /overflow-y:\s*hidden/);
@@ -52,12 +52,16 @@ test("Buyer dashboard keeps horizontal tab scrolling inside the tab strip", () =
   assert.match(script, /index\.html\?panel=messages/);
 });
 
-test("Seller onboarding stays unavailable unless the backend feature flag is enabled", () => {
+test("Seller onboarding is available to Buyers while backend feature flags and Admin review remain enforced", () => {
   const backend = read("server/index.js");
   const settings = backend.slice(backend.indexOf("function getMarketplaceSettings"), backend.indexOf("function getPlatformControls"));
   assert.match(settings, /seller_onboarding_ready:process\.env\.GICOMM_SELLER_ONBOARDING_ENABLED==="true"/);
   assert.match(backend, /process\.env\.GICOMM_SELLER_ONBOARDING_ENABLED!=="true"/);
   const dashboard = read("js/pages/dashboard.js");
-  assert.match(dashboard, /Seller Studio is a separate workspace and is not open yet/);
-  assert.match(dashboard, /Seller application submission is locked|Seller Studio is not released yet|Become a Seller · Soon/);
+  assert.match(dashboard, /async function renderSellerApplication\(\)/);
+  assert.match(dashboard, /getMySellerApplication\(\)/);
+  assert.match(dashboard, /applyForSellerApplication\(/);
+  assert.match(dashboard, /settings\.seller_onboarding_ready!==false/);
+  assert.match(dashboard, /accepted_seller_policy/);
+  assert.match(dashboard, /Admin approval is required/);
 });
