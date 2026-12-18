@@ -302,7 +302,7 @@ function signInGoogleUser(res,profile,accountType) {
       const displayName=profile.name||profile.email.split("@")[0]||"Pengguna Gicomm";
       const username=slugify(profile.email.split("@")[0]).slice(0,28)+"-"+id.slice(0,6);
       const randomPassword=randomBytes(48).toString("base64url");
-      const role=accountType==="seller"?"seller":"buyer";
+      const role="buyer";
       db.transaction(()=>{
         db.prepare("INSERT INTO users (id,email,password_hash,display_name,role,is_active,created_at,google_sub) VALUES (?,?,?,?,?,1,?,?)")
           .run(id,profile.email,hashPassword(randomPassword),displayName,role,created,profile.sub);
