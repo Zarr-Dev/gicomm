@@ -34,7 +34,7 @@ test("marketplace header uses a subtle transparent liquid-glass treatment in bot
   assert.match(experienceCss, /\.market-header-marketplace::before/);
   assert.match(experienceCss, /backdrop-filter: blur\(13px\) saturate\(155%\)/);
   assert.match(experienceCss, /body\.dark \.market-header-marketplace/);
-  assert.match(marketplaceHtml, /gicomm-experience\.css\?v=8/);
+  assert.match(marketplaceHtml, /gicomm-experience\.css\?v=10/);
 });
 
 test("marketplace product overview stays compact and leaves specifications to full details", () => {
