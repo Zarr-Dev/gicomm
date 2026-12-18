@@ -1,4 +1,5 @@
 import { formatPrice } from "./currency.js";
+import { platform } from "../core/platform.js";
 
 const escapeHTML = (value = "") => String(value).replace(/[&<>"']/g, (character) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -47,7 +48,8 @@ export function initCommercePreview() {
   const subtitle = dialog.querySelector("#commercePreviewSubtitle");
   const kicker = dialog.querySelector("#commercePreviewKicker");
   let product = null;
-  let selectedPayment = "qris";
+  let paymentConfig = null;
+  let checkoutBusy = false;
   let previousFocus = null;
   let currentStep = "product";
   let closeTimer = null;
@@ -175,40 +177,54 @@ export function initCommercePreview() {
             <button class="commerce-primary-button" type="button" data-commerce-action="checkout">Continue to checkout <span aria-hidden="true">→</span></button>
             <a class="commerce-secondary-link" href="product.html?id=${encodeURIComponent(String(product.id || ""))}">View full details</a>
           </div>
-          <p class="commerce-preview-disclaimer">Preview only. Gicomm is not processing payments, creating real orders, or delivering files yet.</p>
+          <p class="commerce-preview-disclaimer">Checkout is handled by the payment provider. Gicomm does not collect bank credentials, card security codes, PINs, or one-time passwords.</p>
         </section>
       </div>`);
   }
 
-  function showCheckout() {
+  function showCheckout(errorMessage = "") {
     setProgress("checkout");
-    kicker.textContent = "CHECKOUT PREVIEW";
+    kicker.textContent = "SECURE CHECKOUT";
     heading.textContent = "Review your order";
-    subtitle.textContent = "Digital items have no shipping fee. Choose a sample payment method.";
+    subtitle.textContent = "Continue to the payment provider's secure hosted page.";
     const price = formatPrice(product.price, product.currency);
-    const methods = [
-      { id: "qris", name: "QRIS", detail: "Scan-to-pay · preview" },
-      { id: "wallet", name: "E-wallet", detail: "Digital wallet · preview" },
-      { id: "bank", name: "Bank transfer", detail: "Virtual account · preview" },
-    ];
+    const methods = Array.isArray(paymentConfig?.methods) ? paymentConfig.methods : [];
+    const configured = paymentConfig?.checkout_enabled === true;
+    const methodCards = methods.map((method) => {
+      const category = String(method.category || "Payment method");
+      const availability = method.availability === "subject_to_merchant_activation"
+        ? "Subject to merchant activation"
+        : "Provider managed";
+      return '<div class="commerce-payment-option commerce-payment-option-static" aria-label="' +
+        escapeHTML(method.name) + ', ' + escapeHTML(availability) + '">' +
+        '<span class="commerce-payment-mark" aria-hidden="true">' + escapeHTML(String(method.name||"").slice(0,2).toUpperCase()) + '</span>' +
+        '<span><strong>' + escapeHTML(method.name) + '</strong><small>' + escapeHTML(category) + ' · ' + escapeHTML(availability) + '</small></span>' +
+        '<i aria-hidden="true"></i></div>';
+    }).join("");
+    const errorMarkup = errorMessage
+      ? '<div class="commerce-preview-notice" role="alert"><strong>Checkout unavailable</strong><p>' + escapeHTML(errorMessage) + '</p></div>'
+      : "";
+    const stateMarkup = configured
+      ? '<div class="commerce-preview-notice"><strong>Sandbox checkout ready</strong><p>Payment will be completed on Midtrans. The channels shown on its hosted page depend on this merchant account\'s approved activation.</p></div>'
+      : '<div class="commerce-preview-notice" role="status"><strong>Sandbox is not configured yet</strong><p>Gicomm is not opening a payment session. Merchant sandbox credentials and channel activation must be configured by the authorized account owner first.</p></div>';
     setStageContent(`
       <div class="commerce-checkout-layout">
         <section class="commerce-checkout-main">
-          <div class="commerce-checkout-section-heading"><span>01</span><div><h3>Payment method</h3><p>Select one method to view the final confirmation step.</p></div></div>
-          <div class="commerce-payment-options" role="group" aria-label="Preview payment method">
-            ${methods.map((method) => `
-              <button type="button" class="commerce-payment-option ${selectedPayment === method.id ? "is-selected" : ""}"
-                data-commerce-payment="${method.id}" aria-pressed="${String(selectedPayment === method.id)}">
-                <span class="commerce-payment-mark" aria-hidden="true">${method.id === "qris" ? "▦" : method.id === "wallet" ? "◈" : "⌂"}</span>
-                <span><strong>${method.name}</strong><small>${method.detail}</small></span>
-                <i aria-hidden="true"></i>
-              </button>`).join("")}
+          <div class="commerce-checkout-section-heading"><span>01</span><div><h3>Available payment channels</h3><p>Choose from the methods enabled by the merchant on Midtrans.</p></div></div>
+          <div class="commerce-payment-options" role="list" aria-label="Supported payment channels">
+            ${methodCards || '<p class="commerce-preview-empty">Payment channel information is unavailable.</p>'}
           </div>
-          <div class="commerce-preview-notice"><strong>Preview mode</strong><p>These are visual examples only. No card, bank, wallet, or QRIS details are requested or transmitted.</p></div>
+          ${errorMarkup}
+          ${stateMarkup}
+          <div class="commerce-preview-notice">
+            <strong>Your financial credentials stay with the provider</strong>
+            <p>Gicomm never asks for or stores your bank sign-in, card PIN, CVV, wallet PIN, or OTP. Complete payment only on the verified hosted payment page.</p>
+          </div>
           <div class="commerce-preview-actions commerce-checkout-actions">
             <button class="commerce-secondary-button" type="button" data-commerce-action="back">Back to product</button>
-            <button class="commerce-primary-button" type="button" data-commerce-action="finish">Complete preview <span aria-hidden="true">→</span></button>
+            <button class="commerce-primary-button" type="button" data-commerce-action="pay" ${configured && !checkoutBusy ? "" : "disabled"}>${checkoutBusy ? "Preparing secure checkout…" : "Open secure payment page"} <span aria-hidden="true">→</span></button>
           </div>
+          <p class="commerce-preview-disclaimer">Sandbox only. A payment is marked successful only after a verified provider notification reaches Gicomm's backend.</p>
         </section>
         <aside class="commerce-order-summary">
           <span class="commerce-order-summary-label">ORDER SUMMARY</span>
@@ -218,33 +234,72 @@ export function initCommercePreview() {
           </div>
           <div class="commerce-order-line"><span>Digital product</span><strong>${escapeHTML(price)}</strong></div>
           <div class="commerce-order-line"><span>Shipping</span><strong>Rp0</strong></div>
-          <div class="commerce-order-total"><span>Total preview</span><strong>${escapeHTML(price)}</strong></div>
-          <p>Final amount shown for interface preview. No amount will be charged.</p>
+          <div class="commerce-order-total"><span>Total</span><strong>${escapeHTML(price)}</strong></div>
+          <p>Digital delivery will be enabled only after the order and payment state are verified.</p>
         </aside>
       </div>`);
   }
 
-  function showComplete() {
-    setProgress("complete");
-    kicker.textContent = "PREVIEW COMPLETED";
-    heading.textContent = "Checkout flow completed";
-    subtitle.textContent = "The interface journey is complete. No real purchase has been made.";
-    const previewRef = "DEMO-" + String(product.id || "PRODUCT").slice(0, 8).toUpperCase() + "-PREVIEW";
-    const paymentName = { qris: "QRIS (preview)", wallet: "E-wallet (preview)", bank: "Bank transfer (preview)" }[selectedPayment] || "Preview method";
-    setStageContent(`
-      <section class="commerce-complete-state">
-        <div class="commerce-complete-icon" aria-hidden="true">✓</div>
-        <span class="commerce-complete-label">DEMO STATE · NOT A REAL ORDER</span>
-        <h3>Thank you for trying Gicomm.</h3>
-        <p>Your checkout preview for <strong>${escapeHTML(product.title || "this product")}</strong> has reached the final screen.</p>
-        <div class="commerce-complete-summary">
-          <div><span>Preview reference</span><strong>${escapeHTML(previewRef)}</strong></div>
-          <div><span>Selected method</span><strong>${escapeHTML(paymentName)}</strong></div>
-          <div><span>Payment status</span><strong>Not processed</strong></div>
-        </div>
-        <div class="commerce-preview-notice"><strong>No transaction was created</strong><p>This preview does not save an order, contact a payment provider, charge money, or deliver a digital file.</p></div>
-        <button class="commerce-primary-button commerce-return-button" type="button" data-commerce-action="close">Back to marketplace <span aria-hidden="true">→</span></button>
-      </section>`);
+  function signInBeforeCheckout() {
+    const next = "/product.html?id=" + encodeURIComponent(product.id) + "&checkout=1";
+    window.location.assign("/login.html?next=" + encodeURIComponent(next));
+  }
+
+  async function startCheckout() {
+    if (!product || product.is_demo) {
+      paymentConfig = null;
+      showCheckout("Demo listings are for browsing only and cannot be purchased.");
+      return;
+    }
+    if (checkoutBusy) return;
+    const identity = await platform.auth.getUser();
+    if (identity.error) {
+      signInBeforeCheckout();
+      return;
+    }
+    if (!identity.data?.user) {
+      signInBeforeCheckout();
+      return;
+    }
+    paymentConfig = null;
+    checkoutBusy = false;
+    showCheckout();
+    const result = await platform.commerce.getPaymentMethods();
+    if (result.error) {
+      showCheckout(result.error.message || "Payment configuration could not be checked.");
+      return;
+    }
+    paymentConfig = result.data || null;
+    showCheckout();
+  }
+
+  async function submitCheckout(button) {
+    if (!product || product.is_demo || checkoutBusy || paymentConfig?.checkout_enabled !== true) return;
+    checkoutBusy = true;
+    button.disabled = true;
+    button.textContent = "Preparing secure checkout…";
+    dialog.setAttribute("aria-busy", "true");
+    try {
+      const result = await platform.commerce.createCheckout(product.id);
+      if (result.error) {
+        checkoutBusy = false;
+        dialog.removeAttribute("aria-busy");
+        showCheckout(result.error.message || "The payment session could not be created.");
+        return;
+      }
+      const redirect = String(result.data?.redirect_url || "");
+      if (!/^https:\/\/app\.sandbox\.midtrans\.com\/snap\/v2\/vtweb\//.test(redirect)) {
+        checkoutBusy = false;
+        dialog.removeAttribute("aria-busy");
+        showCheckout("The provider returned an invalid sandbox checkout URL.");
+        return;
+      }
+      window.location.assign(redirect);
+    } catch (error) {
+      checkoutBusy = false;
+      dialog.removeAttribute("aria-busy");
+      showCheckout(error?.message || "The payment session could not be created.");
+    }
   }
 
   window.addEventListener("gicomm:currencychange",()=>{if(dialog.open){if(currentStep==="product")showProduct();else showCheckout();}});
@@ -276,7 +331,8 @@ export function initCommercePreview() {
       update_policy: String(nextProduct.update_policy||""),
       support_policy: String(nextProduct.support_policy||""),
     };
-    selectedPayment = "qris";
+    paymentConfig = null;
+    checkoutBusy = false;
     if (closeTimer) {
       window.clearTimeout(closeTimer);
       closeTimer = null;
@@ -286,7 +342,7 @@ export function initCommercePreview() {
     if (!dialog.open) previousFocus = document.activeElement;
     showProduct();
     if (!dialog.open) dialog.showModal();
-    if (options.startAtCheckout) showCheckout();
+    if (options.startAtCheckout) void startCheckout();
     dialog.querySelector('[data-commerce-action="close"]')?.focus({ preventScroll: true });
     return true;
   }
@@ -296,22 +352,12 @@ export function initCommercePreview() {
       closeDialog();
       return;
     }
-    const payment = event.target.closest("[data-commerce-payment]");
-    if (payment) {
-      selectedPayment = payment.dataset.commercePayment;
-      dialog.querySelectorAll("[data-commerce-payment]").forEach((node) => {
-        const selected = node.dataset.commercePayment === selectedPayment;
-        node.classList.toggle("is-selected", selected);
-        node.setAttribute("aria-pressed", String(selected));
-      });
-      return;
-    }
     const action = event.target.closest("[data-commerce-action]");
     if (!action) return;
     if (action.dataset.commerceAction === "close") closeDialog();
     if (action.dataset.commerceAction === "checkout") showCheckout();
     if (action.dataset.commerceAction === "back") showProduct();
-    if (action.dataset.commerceAction === "finish") showComplete();
+    if (action.dataset.commerceAction === "pay") void submitCheckout(action);
   });
 
   dialog.addEventListener("cancel", (event) => {
