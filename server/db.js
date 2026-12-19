@@ -379,6 +379,7 @@ export const defaultPlatformControls = Object.freeze({
   },
   catalog: {
     productsPerPage: 24,
+    defaultSort: "recommended",
     showDemoWhenEmpty: true,
   },
 });
