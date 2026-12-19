@@ -535,7 +535,7 @@ test("marketplace dialogs and tab controls have lightweight motion with reduced-
 });
 
 
-test("administrator platform controls are persistent, validated and applied to the actual storefront", () => {
+test("administrator platform controls are persistent, validated and applied to the actual storefront", async () => {
   assert.match(adminHtml, /data-panel="analytics"/);
   assert.match(adminHtml, /data-panel="layout"/);
   assert.match(adminHtml, /data-panel="audit"/);
@@ -547,8 +547,11 @@ test("administrator platform controls are persistent, validated and applied to t
   assert.match(adminScript, /setInterval\(\(\)=>void loadAnalytics\(\),30000\)/);
   assert.match(script, /loadStorefrontConfiguration\(\)/);
   assert.match(script, /applyStorefrontLayout\(\)/);
-  assert.match(script, /recommendationScore\(product\)/);
-  assert.match(script, /state\.popularity\.get\(product\.id\)/);
+  const rankingSource = await readFile(new URL("../js/core/marketplace-ranking.js", import.meta.url), "utf8");
+  assert.match(script, /sortMarketplaceProducts\(items/);
+  assert.match(script, /popularity:state\.popularity/);
+  assert.match(rankingSource, /popularityValue/);
+  assert.match(rankingSource, /popularity\.get\(id\)/);
   assert.match(script, /showDemoWhenEmpty!==false/);
   assert.match(html, /value="recommended" selected/);
 });
