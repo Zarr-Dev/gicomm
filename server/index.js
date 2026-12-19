@@ -5,6 +5,7 @@ import { isIP } from "node:net";
 import { createHash, randomBytes, randomUUID, timingSafeEqual, createPublicKey, verify as cryptoVerify } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { db, hashPassword, verifyPassword, bootstrapAdminFromEnvironment, publicUser, auditAdminAction, defaultPlatformControls } from "./db.js";
+import { inspectMarketplaceContent } from "../js/core/content-safety.js";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const PORT = Number(process.env.PORT || 3000);
@@ -501,6 +502,8 @@ function validateProduct(p) {
   if(title.length<3||title.length>120) throw new HttpError(400,"Nama produk harus 3–120 karakter.");
   if(!slug) throw new HttpError(400,"Slug produk tidak valid.");
   if(description.length>5000) throw new HttpError(400,"Deskripsi maksimal 5.000 karakter.");
+  const safety=inspectMarketplaceContent({title,description});
+  if(!safety.safe) throw new HttpError(422,safety.findings[0].message,"CONTENT_REVIEW_REQUIRED");
   if(!Number.isSafeInteger(price)||price<0||price>2_000_000_000) throw new HttpError(400,"Harga harus bilangan bulat IDR yang valid.");
   const mapping=db.prepare("SELECT 1 FROM product_type_categories m JOIN product_types t ON t.id=m.product_type_id AND t.is_active=1 JOIN categories c ON c.id=m.category_id AND c.is_active=1 WHERE m.product_type_id=? AND m.category_id=?").get(typeId,categoryId);
   if(!mapping) throw new HttpError(400,"Kategori tidak aktif atau belum dipetakan ke jenis produk.");
@@ -528,9 +531,13 @@ function parseIncludedFiles(value){
   }
   if(!Array.isArray(entries)) entries=[];
   return entries.slice(0,20).map((entry)=>{
-    if(typeof entry==="string") return {name:entry.trim().slice(0,140),detail:""};
-    return {name:String(entry?.name||"").trim().slice(0,140),detail:String(entry?.detail||"").trim().slice(0,280)};
-  }).filter((entry)=>entry.name);
+    const rawPath=String(typeof entry==="string"?entry:(entry?.path||entry?.name||"")).trim().replace(/\\/g,"/");
+    const parts=rawPath.split("/").map(part=>part.trim()).filter(Boolean);
+    const safePath=parts.length>0&&parts.length<=8&&parts.every(part=>part!=="."&&part!==".."&&part.length<=100&&!/[<>:"|?*\\x00-\\x1f]/.test(part));
+    if(!safePath) return null;
+    const path=parts.join("/");
+    return {path:path.slice(0,400),name:String(entry?.name||parts.at(-1)||"").trim().slice(0,140),detail:String(entry?.detail||"").trim().slice(0,280)};
+  }).filter((entry)=>entry&&entry.name);
 }
 function normalizeProductDetails(record){
   const productId=String(record.product_id||"").trim();
@@ -548,6 +555,8 @@ function normalizeProductDetails(record){
   const requirements=parseProductList(record.requirements??record.requirements_json,12,220);
   const compatibility=parseProductList(record.compatibility??record.compatibility_json,12,180);
   const languages=parseProductList(record.languages??record.languages_json,10,60);
+  const safety=inspectMarketplaceContent({tagline,highlights,included_files:includedFiles.map(file=>[file.path,file.name,file.detail].join(" ")),requirements,compatibility,languages,update_policy:updatePolicy,support_policy:supportPolicy});
+  if(!safety.safe) throw new HttpError(422,safety.findings[0].message,"CONTENT_REVIEW_REQUIRED");
   return {
     product_id:productId,tagline,highlights_json:JSON.stringify(highlights),
     included_files_json:JSON.stringify(includedFiles),requirements_json:JSON.stringify(requirements),
@@ -655,6 +664,10 @@ function enforcePermission(table,action,user) {
     if(table==="product_revisions") requireRole(user,["seller","admin"]);
     if(table==="product_files") requireRole(user,["admin"]);
     if(table==="saved_products") requireUser(user);
+    return;
+  }
+  if(table==="product_reviews"&&action==="insert"){
+    requireRole(user,["buyer","seller"]);
     return;
   }
   if(table==="saved_products"){
@@ -770,7 +783,10 @@ function queryData(res,table,body,user) {
       const col=String(o.column||"");if(!COLUMNS[table].has(col)) throw new HttpError(400,"Kolom pengurutan tidak dikenal.");
       return '"'+col+'" '+(o.ascending===false?"DESC":"ASC");
     }).join(", "):"";
-    const sql="SELECT "+columns.map(c=>'"'+c+'"').join(", ")+" FROM "+sqlTable+safeWhere.sql+(orders?" ORDER BY "+orders:"")+" LIMIT 500";
+    const authorColumn=table==="product_reviews"
+      ? ", (SELECT display_name FROM users AS review_author WHERE review_author.id=product_reviews.reviewer_id) AS author"
+      : "";
+    const sql="SELECT "+columns.map(c=>'"'+c+'"').join(", ")+authorColumn+" FROM "+sqlTable+safeWhere.sql+(orders?" ORDER BY "+orders:"")+" LIMIT 500";
     const data=db.prepare(sql).all(...safeWhere.params);
     if(body.head) return send(res,200,{data:null,count:data.length});
     let result=data;
@@ -787,6 +803,31 @@ function queryData(res,table,body,user) {
   if(action==="insert"){
     const record=body.payload;
     if(!record||typeof record!=="object"||Array.isArray(record)) throw new HttpError(400,"Data baru tidak valid.");
+    if(table==="product_reviews"){
+      const actor=requireRole(user,["buyer","seller"]);
+      const allowed=new Set(["product_id","rating","title","body"]);
+      if(Object.keys(record).some(key=>!allowed.has(key))) throw new HttpError(400,"Field ulasan tidak diizinkan.");
+      const productId=String(record.product_id||"").trim();
+      const rating=Number(record.rating);
+      const title=String(record.title||"").trim();
+      const reviewBody=String(record.body||"").trim();
+      if(!productId||!Number.isInteger(rating)||rating<1||rating>5) throw new HttpError(400,"Produk dan nilai ulasan 1–5 wajib diisi.");
+      if(title.length>120||reviewBody.length<12||reviewBody.length>2000) throw new HttpError(400,"Judul maksimal 120 karakter dan isi ulasan harus 12–2.000 karakter.");
+      const target=db.prepare("SELECT id,seller_id,status FROM products WHERE id=?").get(productId);
+      if(!target) throw new HttpError(409,"Produk katalog ini belum tersambung ke basis data akun Gicomm. Ulasan akun real akan aktif setelah sinkronisasi katalog selesai.","PRODUCT_REVIEW_CATALOG_NOT_SYNCED");
+      if(target.status!=="published") throw new HttpError(403,"Ulasan hanya dapat dikirim untuk produk yang sudah dipublikasikan.");
+      if(target.seller_id===actor.id) throw new HttpError(403,"Penjual tidak dapat mengulas produknya sendiri.");
+      const safety=inspectMarketplaceContent({title,body:reviewBody});
+      if(!safety.safe) throw new HttpError(422,safety.findings[0].message,"CONTENT_REVIEW_REQUIRED");
+      if(db.prepare("SELECT 1 FROM product_reviews WHERE product_id=? AND reviewer_id=?").get(productId,actor.id)) {
+        throw new HttpError(409,"Akun ini sudah mengirim ulasan untuk produk tersebut.","REVIEW_ALREADY_EXISTS");
+      }
+      const id=randomUUID(),created=now();
+      db.prepare("INSERT INTO product_reviews (id,product_id,reviewer_id,rating,title,body,status,is_verified_purchase,created_at,updated_at) VALUES (?,?,?,?,?,?,'published',0,?,?)")
+        .run(id,productId,actor.id,rating,title,reviewBody,created,created);
+      const saved=db.prepare("SELECT id,product_id,rating,title,body,status,is_verified_purchase,created_at,updated_at,(SELECT display_name FROM users WHERE id=reviewer_id) AS author FROM product_reviews WHERE id=?").get(id);
+      return send(res,201,{data:body.returning?saved:null,count:1});
+    }
     if(table==="saved_products"){
       const owner=requireUser(user);
       const product=db.prepare("SELECT id FROM products WHERE id=? AND status='published'").get(record.product_id);
