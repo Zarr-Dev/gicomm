@@ -26,17 +26,22 @@ function toError(payload, fallback = "Layanan Gicomm tidak dapat dijangkau.") {
   return error;
 }
 
+export function buildApiRequestOptions(options = {}) {
+  const hasBody = options.body !== undefined && options.body !== null;
+  return {
+    ...options,
+    credentials: options.credentials || "same-origin",
+    headers: {
+      Accept: "application/json",
+      ...(hasBody ? { "Content-Type": "application/json" } : {}),
+      ...(options.headers || {}),
+    },
+  };
+}
+
 async function request(path, options = {}) {
   try {
-    const response = await fetch(API_ROOT + path, {
-      credentials: "same-origin",
-      headers: {
-        Accept: "application/json",
-        ...(options.body ? { "Content-Type": "application/json" } : {}),
-        ...options.headers,
-      },
-      ...options,
-    });
+    const response = await fetch(API_ROOT + path, buildApiRequestOptions(options));
     const payload = response.status === 204 ? null : await response.json().catch(() => null);
     if (!response.ok) {
       const error = toError(payload, "Permintaan Gicomm gagal (" + response.status + ").");
@@ -327,7 +332,7 @@ const demoPlatformControls = {
     {id:"faq",enabled:true,order:4},
   ]},
   ranking:{mode:"balanced",recencyWeight:60,popularityWeight:40,freshnessDays:30},
-  catalog:{productsPerPage:24,showDemoWhenEmpty:true},
+  catalog:{productsPerPage:24,defaultSort:"recommended",showDemoWhenEmpty:true},
 };
 function demoAnalytics(rangeDays=30) {
   const days=Math.min(30,Math.max(7,Number(rangeDays)||30));
