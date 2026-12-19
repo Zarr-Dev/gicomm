@@ -56,7 +56,8 @@ ON public.product_reviews
 FOR INSERT
 TO authenticated
 WITH CHECK (
-  user_id = (SELECT auth.uid())
+  ((SELECT auth.jwt()) -> 'app_metadata' ->> 'role') IN ('buyer', 'seller')
+  AND user_id = (SELECT auth.uid())
   AND EXISTS (
     SELECT 1
     FROM public.products AS p
@@ -77,7 +78,7 @@ WITH CHECK ((SELECT auth.jwt()) -> 'app_metadata' ->> 'role' = 'admin');
 CREATE OR REPLACE FUNCTION private.set_product_review_identity()
 RETURNS trigger
 LANGUAGE plpgsql
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path = ''
 AS $$
 BEGIN
@@ -119,10 +120,32 @@ ON public.product_reviews TO authenticated;
 
 GRANT ALL PRIVILEGES ON TABLE public.product_reviews TO service_role;
 
+-- Published products can expose safe file metadata only, not Storage object paths.
+-- Existing owner/admin policies remain available; these additional SELECT grants/policies
+-- permit the public file tree while preserving the private source objects.
+CREATE POLICY "Published product file metadata is readable"
+ON public.product_files
+FOR SELECT
+TO anon, authenticated
+USING (
+  EXISTS (
+    SELECT 1
+    FROM public.products AS p
+    WHERE p.id = product_files.product_id
+      AND p.status = 'published'
+  )
+);
+
+REVOKE SELECT ON public.product_files FROM PUBLIC, anon, authenticated;
+GRANT SELECT (
+  id, product_id, relative_path, file_name, mime_type,
+  size_bytes, version, is_primary, created_at
+) ON public.product_files TO anon, authenticated;
+
 -- A safe read-only view exposes only directory/file metadata for published products.
--- It deliberately omits object_path and does not grant access to Storage objects.
+-- It deliberately omits object_path and obeys the caller's underlying table RLS.
 CREATE VIEW public.product_file_tree
-WITH (security_barrier = true)
+WITH (security_invoker = true, security_barrier = true)
 AS
 SELECT
   pf.id,
