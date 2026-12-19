@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SUPPORTED_LANGUAGES, translate } from "../js/components/i18n.js";
+import { GLOBAL_UI_TRANSLATION_KEYS, SUPPORTED_LANGUAGES, translate } from "../js/components/i18n.js";
 import { readFile } from "node:fs/promises";
 
 test("language preferences offer English by default and the requested language set", () => {
@@ -60,4 +60,23 @@ test("dashboard and account-status language is covered across the ten locales", 
   assert.equal(translate("Conversation pinned to the top.", "ja"), "会話を上部に固定しました。");
   assert.equal(translate("Wishlist shared.", "de"), "Wunschliste geteilt.");
   assert.equal(translate("Seller access preview", "zh"), "卖家权限预览");
+});
+
+test("marketplace, account dashboard, and Admin labels are translated in all nine non-English locales", () => {
+  assert.equal(GLOBAL_UI_TRANSLATION_KEYS.length, 59);
+  for (const language of SUPPORTED_LANGUAGES.filter((item) => item.code !== "en")) {
+    for (const phrase of GLOBAL_UI_TRANSLATION_KEYS) {
+      const translated = translate(phrase, language.code);
+      assert.equal(typeof translated, "string");
+      assert.ok(translated.length > 0);
+      assert.notEqual(translated, phrase, language.code + " has no translation for " + phrase);
+    }
+  }
+});
+
+test("language metadata and cross-tab display preference updates are applied by the shared i18n module", async () => {
+  const source = await readFile(new URL("../js/components/i18n.js", import.meta.url), "utf8");
+  assert.match(source, /document\.documentElement\.lang = languageLocale\(language\)/);
+  assert.match(source, /window\.addEventListener\("storage"/);
+  assert.match(source, /setTheme\(event\.newValue === "dark" \? "dark" : "light", \{ persist: false \}\)/);
 });
