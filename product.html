@@ -13,7 +13,8 @@
   <link href="css/style.css" rel="stylesheet">
   <link href="css/brand-system.css" rel="stylesheet">
   <link href="css/gicomm-experience.css?v=7" rel="stylesheet">
-  <link href="css/product-catalog.css?v=2" rel="stylesheet">
+  <link href="css/product-catalog.css?v=3" rel="stylesheet">
+  <link href="css/secondary-surfaces.css?v=1" rel="stylesheet">
 </head>
 <body class="product-detail-page">
   <div class="market-topline product-market-topline" id="top">
@@ -126,7 +127,20 @@
       <section class="product-tab-panel" id="productPanelReviews" role="tabpanel" aria-labelledby="productTabReviews" data-product-panel="reviews" hidden>
         <div class="product-section-heading"><span class="product-section-kicker">CUSTOMER FEEDBACK</span><h2>Reviews and ratings</h2><p>Read feedback and see how ratings are distributed.</p></div>
         <div id="productReviewSummary" class="product-review-summary"></div>
-        <div id="productReviewNotice" class="product-review-notice" hidden></div>
+        <div id="productReviewNotice" class="product-review-notice" role="status"></div>
+        <div class="product-review-write">
+          <div id="productReviewSignIn" class="product-review-auth"><strong>Join the conversation</strong><p>Sign in to your Gicomm account to write a review.</p><a href="login.html">Sign in to review ↗</a></div>
+          <div id="productReviewReadOnly" class="product-review-auth" hidden><strong>Demo administrator is read-only</strong><p>Use a Buyer demo account to try the review form. Demo feedback stays in this browser.</p></div>
+          <form id="productReviewForm" class="product-review-form" hidden>
+            <div class="product-review-form-heading"><div><span class="product-section-kicker">YOUR EXPERIENCE</span><h3>Write a review</h3></div><small id="productReviewAccountNote"></small></div>
+            <label>Rating<select id="productReviewRating" required><option value="5" selected>★★★★★ · Excellent</option><option value="4">★★★★☆ · Very good</option><option value="3">★★★☆☆ · Good</option><option value="2">★★☆☆☆ · Fair</option><option value="1">★☆☆☆☆ · Poor</option></select></label>
+            <label>Review title (optional)<input id="productReviewTitle" maxlength="120" placeholder="Summarize your experience"></label>
+            <label>Your review<textarea id="productReviewBody" rows="4" minlength="12" maxlength="2000" required placeholder="Share clear, constructive feedback about the product."></textarea></label>
+            <p id="productReviewSafety" class="product-review-safety" role="status" aria-live="polite">Reviews are screened for direct threats and intimidation.</p>
+            <p id="productReviewMessage" class="product-review-message" role="status" aria-live="polite"></p>
+            <button type="submit" class="product-review-submit" id="productReviewSubmit">Publish review ↗</button>
+          </form>
+        </div>
         <div id="productReviewsList" class="product-reviews-list"></div>
       </section>
     </article>
