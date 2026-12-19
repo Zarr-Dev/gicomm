@@ -12,7 +12,7 @@ try {
   document.querySelector("#termsText").textContent=data.terms_text;
   document.querySelector("#privacyText").textContent=data.privacy_text;
   document.querySelector("#sellerPolicyText").textContent=data.seller_policy_text;
-  status.textContent="Starter policy drafts — these documents require legal review before public launch.";
+  status.textContent="DRAF KEBIJAKAN v1.1 — perlu pemeriksaan hukum, pelengkapan identitas pengelola, dan verifikasi proses operasional sebelum transaksi produksi dibuka.";
 } catch(error) {
   status.textContent="Current policies could not be loaded: "+(error.message||"Backend unavailable.");
   for(const id of ["termsText","privacyText","sellerPolicyText"]) document.querySelector("#"+id).textContent="Policy content is unavailable.";
