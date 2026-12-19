@@ -1097,7 +1097,10 @@ function getPlatformControls() {
   const stored=db.prepare("SELECT value FROM app_meta WHERE key='platform_controls_json'").get()?.value;
   if(!stored) return structuredClone(defaultPlatformControls);
   try { return normalizePlatformControls(JSON.parse(stored)); }
-  catch { return structuredClone(defaultPlatformControls); }
+  catch(error) {
+    console.error("[Gicomm] Stored platform controls are invalid; defaults are active:",error.message);
+    return structuredClone(defaultPlatformControls);
+  }
 }
 
 function normalizePlatformControls(input) {
@@ -1133,13 +1136,16 @@ function normalizePlatformControls(input) {
 
   const catalog=input.catalog||{};
   const productsPerPage=Number(catalog.productsPerPage);
-  if(![12,24,36].includes(productsPerPage)||typeof catalog.showDemoWhenEmpty!=="boolean") {
+  const defaultSort=String(catalog.defaultSort??"recommended");
+  if(![12,24,36].includes(productsPerPage)||
+    !["recommended","newest","title","price-low","price-high"].includes(defaultSort)||
+    typeof catalog.showDemoWhenEmpty!=="boolean") {
     throw new HttpError(400,"Catalog configuration is invalid.","INVALID_PLATFORM_CATALOG");
   }
   return {
     layout:{sections},
     ranking:{mode,recencyWeight,popularityWeight,freshnessDays},
-    catalog:{productsPerPage,showDemoWhenEmpty:catalog.showDemoWhenEmpty},
+    catalog:{productsPerPage,defaultSort,showDemoWhenEmpty:catalog.showDemoWhenEmpty},
   };
 }
 
@@ -1352,8 +1358,10 @@ function adminFunction(res,user,body){
     if(Object.keys(body).some((key)=>!["action","controls"].includes(key))) throw new HttpError(400,"Unsupported platform control field.");
     const controls=normalizePlatformControls(body.controls);
     const value=JSON.stringify(controls);
-    db.prepare("INSERT INTO app_meta (key,value) VALUES ('platform_controls_json',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(value);
-    auditAdminAction(user.id,"platform.controls_updated","platform","controls",{layout:controls.layout,ranking:controls.ranking,catalog:controls.catalog});
+    db.transaction(()=>{
+      db.prepare("INSERT INTO app_meta (key,value) VALUES ('platform_controls_json',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(value);
+      auditAdminAction(user.id,"platform.controls_updated","platform","controls",{layout:controls.layout,ranking:controls.ranking,catalog:controls.catalog});
+    })();
     return send(res,200,{data:controls});
   }
   if(body.action==="get_system_health") {
