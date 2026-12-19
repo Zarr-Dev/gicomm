@@ -47,6 +47,9 @@ test("dashboard, admin, and shared page strings translate in all supported local
   assert.equal(translateText("Library belum tersedia", "ja"), "ライブラリはまだ利用できません");
   assert.equal(translateText("Banner tidak dapat dimuat", "fr"), "Impossible de charger les bannières");
   assert.equal(translateText("Tautan produk tidak valid.", "ar"), "رابط المنتج غير صالح.");
+  assert.equal(translateText("Tolak", "es"), "Rechazar");
+  assert.equal(translateText("Menunggu review", "es"), "Pendiente de revisión");
+  assert.equal(translateText("Menunggu moderasi", "es"), "En espera de moderación");
 });
 
 test("dynamic catalog counts are localized without altering values", () => {
