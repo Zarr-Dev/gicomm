@@ -63,7 +63,7 @@ test("dashboard and account-status language is covered across the ten locales", 
 });
 
 test("marketplace, account dashboard, and Admin labels are translated in all nine non-English locales", () => {
-  assert.equal(GLOBAL_UI_TRANSLATION_KEYS.length, 59);
+  assert.equal(GLOBAL_UI_TRANSLATION_KEYS.length, 94);
   for (const language of SUPPORTED_LANGUAGES.filter((item) => item.code !== "en")) {
     for (const phrase of GLOBAL_UI_TRANSLATION_KEYS) {
       const translated = translate(phrase, language.code);
