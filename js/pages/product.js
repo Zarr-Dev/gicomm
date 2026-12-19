@@ -6,13 +6,14 @@ import { initSitePreferences } from "../components/i18n.js";
 import { initCommercePreview } from "../components/commerce-preview.js";
 import { getDemoProduct, demoProductReviews } from "../components/demo-products.js";
 import { formatPrice } from "../components/currency.js";
+import { inspectMarketplaceContent } from "../core/content-safety.js";
 
 initSitePreferences();
 initMotion();
 const commercePreview = initCommercePreview();
 const $ = (id) => document.getElementById(id);
 const productId = new URLSearchParams(window.location.search).get("id");
-const state = { user:null, product:null, details:{}, assets:[], media:[], reviews:[], saved:false, accountSaved:false, guestSaved:false, mediaIndex:0, demo:false };
+const state = { user:null, product:null, details:{}, assets:[], media:[], reviews:[], saved:false, accountSaved:false, guestSaved:false, mediaIndex:0, demo:false, demoAccount:false };
 
 const escapeHTML = (value="") => String(value).replace(/[&<>"']/g, (c) => ({
   "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
@@ -53,9 +54,10 @@ function setStatus(message,isError=false) {
 }
 async function loadIdentity() {
   try {
-    const {data:{user}={},error}=await platform.auth.getUser();
-    if(error) throw error;
-    state.user=user||null;
+    const result=await platform.auth.getUser();
+    if(result.error) throw result.error;
+    state.user=result.data?.user||null;
+    state.demoAccount=Boolean(result.data?.demo||state.user?.app_metadata?.demo_mode);
     if(!state.user) return;
     const migration=await migrateGuestWishlist(platform,state.user);
     if(migration.error) console.warn("Guest wishlist migration could not be completed:",migration.error);
@@ -81,59 +83,78 @@ async function resolveAssetSource(assetPath) {
   }
 }
 async function loadRealProduct(id) {
-  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
-    throw new Error("This product link is invalid.");
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) throw new Error("This product link is invalid.");
+  const productColumns="id,seller_id,product_type_id,category_id,title,slug,description,price,currency,created_at,updated_at";
+  let productResult=await querySupabasePublicCatalog({table:"products",columns:productColumns,filters:[{column:"id",op:"eq",value:id},{column:"status",op:"eq",value:"published"}],single:"maybe"});
+  let source="supabase",product=productResult.data||null;
+  if(!product) {
+    source="api";
+    productResult=await platform.from("products").select(productColumns).eq("id",id).maybeSingle();
+    if(productResult.error) throw productResult.error;
+    product=productResult.data||null;
   }
-  const {data:product,error}=await platform.from("products")
-    .select("id,seller_id,product_type_id,category_id,title,slug,description,price,currency,created_at,updated_at")
-    .eq("id",id).eq("status","published").maybeSingle();
-  if(error) throw error;
   if(!product) throw new Error("This product was not found or is not published.");
-
+  const read=(table,columns,filters=[],orders=[],single=null)=>{
+    if(source==="supabase") return querySupabasePublicCatalog({table,columns,filters,orders,single});
+    let query=platform.from(table).select(columns);
+    for(const filter of filters) query=query.eq(filter.column,filter.value);
+    for(const order of orders) query=query.order(order.column,{ascending:order.ascending!==false});
+    if(single==="maybe") query=query.maybeSingle();
+    else if(single==="single") query=query.single();
+    return query;
+  };
+  const detailsColumns=source==="supabase"
+    ?"product_id,tagline,highlights,included_files,requirements,compatibility,languages,license_type,version_label,update_policy,support_policy"
+    :"product_id,tagline,highlights_json,included_files_json,requirements_json,compatibility_json,languages_json,license_type,version_label,update_policy,support_policy";
   const [category,type,seller,details,assets,reviews]=await Promise.all([
-    querySupabasePublicCatalog({table:"categories",columns:"name,slug",filters:[{column:"id",op:"eq",value:product.category_id}],single:"maybe"}),
-    querySupabasePublicCatalog({table:"product_types",columns:"name",filters:[{column:"id",op:"eq",value:product.product_type_id}],single:"maybe"}),
-    querySupabasePublicCatalog({table:"profiles",columns:"display_name",filters:[{column:"id",op:"eq",value:product.seller_id}],single:"maybe"}),
-    querySupabasePublicCatalog({table:"product_details",columns:"product_id,tagline,highlights,included_files,requirements,compatibility,languages,license_type,version_label,update_policy,support_policy",filters:[{column:"product_id",op:"eq",value:product.id}],single:"maybe"}),
-    querySupabasePublicCatalog({table:"product_assets",columns:"id,product_id,asset_path,asset_kind,alt_text,sort_order",filters:[{column:"product_id",op:"eq",value:product.id}],orders:[{column:"sort_order",ascending:true}]}),
-    querySupabasePublicCatalog({table:"reviews",columns:"id,product_id,buyer_id,rating,title,body,created_at,status",filters:[{column:"product_id",op:"eq",value:product.id},{column:"status",op:"eq",value:"published"}],orders:[{column:"created_at",ascending:false}]}),
+    read("categories","name,slug",[{column:"id",op:"eq",value:product.category_id}],[],"maybe"),
+    read("product_types","name",[{column:"id",op:"eq",value:product.product_type_id}],[],"maybe"),
+    read("profiles","display_name",[{column:"id",op:"eq",value:product.seller_id}],[],"maybe"),
+    read("product_details",detailsColumns,[{column:"product_id",op:"eq",value:product.id}],[],"maybe"),
+    read("product_assets","id,product_id,asset_path,asset_kind,alt_text,sort_order",[{column:"product_id",op:"eq",value:product.id}],[{column:"sort_order",ascending:true}]),
+    platform.from("product_reviews").select("id,product_id,rating,title,body,status,is_verified_purchase,created_at,updated_at").eq("product_id",product.id).eq("status","published").order("created_at",{ascending:false}),
   ]);
-  if(category.error) console.warn("Product category is unavailable:",category.error);
-  if(type.error) console.warn("Product type is unavailable:",type.error);
-  if(seller.error) console.warn("Creator profile is unavailable:",seller.error);
-  if(details.error) console.warn("Extended product details are not available yet:",details.error);
-  if(assets.error) console.warn("Product gallery is not available yet:",assets.error);
-  if(reviews.error) console.warn("Product reviews are not available yet:",reviews.error);
-
+  for(const [label,result] of [["category",category],["type",type],["seller",seller],["details",details],["assets",assets],["reviews",reviews]]) if(result.error) console.warn("Product "+label+" is unavailable:",result.error);
   state.details=details.data||{};
   state.reviews=reviews.data||[];
+  if(state.demoAccount) state.reviews=[...readDemoReviews(product.id),...state.reviews];
   state.product={
-    ...product,
-    category_name:category.data?.name||"Digital",
-    category_slug:category.data?.slug||"",
-    type_name:type.data?.name||"Digital product",
-    seller_name:seller.data?.display_name||"Gicomm creator",
+    ...product,category_name:category.data?.name||"Digital",category_slug:category.data?.slug||"",
+    type_name:type.data?.name||"Digital product",seller_name:seller.data?.display_name||"Gicomm creator",
     tagline:state.details.tagline||"",
-    highlights:parseList(state.details.highlights),
-    included_files:parseList(state.details.included_files),
-    requirements:parseList(state.details.requirements),
-    compatibility:parseList(state.details.compatibility),
-    languages:parseList(state.details.languages),
-    license:state.details.license_type||"Personal use",
-    version:state.details.version_label||"",
-    last_updated:product.updated_at||product.created_at||"",
-    update_policy:state.details.update_policy||"",
-    support_policy:state.details.support_policy||"",
+    highlights:parseList(state.details.highlights??state.details.highlights_json),
+    included_files:parseList(state.details.included_files??state.details.included_files_json),
+    requirements:parseList(state.details.requirements??state.details.requirements_json),
+    compatibility:parseList(state.details.compatibility??state.details.compatibility_json),
+    languages:parseList(state.details.languages??state.details.languages_json),
+    license:state.details.license_type||"Personal use",version:state.details.version_label||"",
+    last_updated:product.updated_at||product.created_at||"",update_policy:state.details.update_policy||"",support_policy:state.details.support_policy||"",
   };
-  const rows=assets.data||[];
-  const resolved=await Promise.all(rows.map(async(asset)=>({
+  const resolved=await Promise.all((assets.data||[]).map(async asset=>({
     ...asset,src:await resolveAssetSource(asset.asset_path),
     kind:asset.asset_kind==="video"?"video":asset.asset_kind==="motion"?"motion":"image",
     label:asset.alt_text||asset.asset_kind||"Product media",
   })));
-  state.media=resolved.filter((asset)=>asset.src);
-  const cover=state.media.find((asset)=>asset.asset_kind==="cover")||state.media[0];
+  state.media=resolved.filter(asset=>asset.src);
+  const cover=state.media.find(asset=>asset.asset_kind==="cover")||state.media[0];
   if(cover) state.product.cover_url=cover.src;
+}
+const DEMO_REVIEW_KEY="gicomm.demo-product-reviews.v1";
+function readDemoReviews(id) {
+  try {
+    const rows=JSON.parse(localStorage.getItem(DEMO_REVIEW_KEY)||"[]");
+    return Array.isArray(rows)?rows.filter(row=>row.product_id===id&&row.status==="published"):[];
+  } catch { return []; }
+}
+function persistDemoReview(review) {
+  try {
+    const parsed=JSON.parse(localStorage.getItem(DEMO_REVIEW_KEY)||"[]");
+    const rows=Array.isArray(parsed)?parsed:[];
+    if(rows.some(row=>row.product_id===review.product_id&&row.reviewer_id===review.reviewer_id)) throw new Error("Akun demo ini sudah mengirim ulasan untuk produk tersebut.");
+    rows.unshift(review);
+    localStorage.setItem(DEMO_REVIEW_KEY,JSON.stringify(rows.slice(0,200)));
+    return null;
+  } catch(error) { return error instanceof Error?error:new Error("Ulasan demo tidak dapat disimpan di browser ini."); }
 }
 function loadDemoProductData(demo) {
   state.demo=true;
@@ -144,7 +165,7 @@ function loadDemoProductData(demo) {
     kind:item.kind==="motion"?"motion":item.kind==="video"?"video":"image",
     label:item.alt||demo.title,poster:safeMediaSource(item.poster||""),sort_order:index,
   })).filter((item)=>item.src);
-  state.reviews=demoProductReviews(demo);
+  state.reviews=[...readDemoReviews(demo.id),...demoProductReviews(demo)];
 }
 async function loadWishlistState() {
   if(!state.product) return;
@@ -161,8 +182,8 @@ async function loadWishlistState() {
 }
 function renderRatingSummary() {
   const box=$("productRatingSummary");
-  const rating=state.demo?Number(state.product.rating):getRatingValue(state.reviews);
-  const count=state.demo?Number(state.product.review_count||state.reviews.length):state.reviews.length;
+  const rating=state.reviews.length?getRatingValue(state.reviews):(state.demo?Number(state.product.rating):null);
+  const count=state.reviews.length||(state.demo?Number(state.product.review_count||0):0);
   if(rating===null||!count) { box.hidden=true; return; }
   box.hidden=false;
   box.innerHTML='<span class="product-rating-stars" aria-label="'+escapeHTML(String(rating.toFixed(1)))+' out of 5 stars">'+starText(rating)+'</span>'+
@@ -220,16 +241,33 @@ function renderGalleryGrid() {
 }
 function renderIncludedFiles() {
   const files=state.product.included_files||[];
-  $("productFilesList").innerHTML=files.length?files.map((file)=>{
-    const name=typeof file==="string"?file:file.name||"Digital file";
-    const detail=typeof file==="string"?"":file.detail||"";
-    const extension=(name.split(".").pop()||"FILE").slice(0,5).toUpperCase();
-    return '<article class="product-file-row"><span class="product-file-icon">'+escapeHTML(extension)+'</span>'+
-      '<span class="product-file-copy"><strong>'+escapeHTML(name)+'</strong><small>'+escapeHTML(detail)+'</small></span>'+
-      '<span class="product-file-status">INCLUDED</span></article>';
-  }).join(""):'<div class="product-review-empty">The creator has not added a file manifest yet.</div>';
+  const root={name:"Product files",folders:new Map(),files:[]};
+  for(const entry of files) {
+    const raw=typeof entry==="string"?entry:(entry.path||entry.name||"Digital file");
+    const parts=String(raw).replace(/\\/g,"/").split("/").map(part=>part.trim()).filter(part=>part&&part!=="."&&part!=="..").slice(0,8);
+    if(!parts.length) continue;
+    const detail=typeof entry==="string"?"":entry.detail||"";
+    let branch=root;
+    for(const folder of parts.slice(0,-1)) {
+      if(!branch.folders.has(folder)) branch.folders.set(folder,{name:folder,folders:new Map(),files:[]});
+      branch=branch.folders.get(folder);
+    }
+    branch.files.push({name:parts.at(-1),detail});
+  }
+  const renderBranch=branch=>{
+    const folders=[...branch.folders.values()].sort((a,b)=>a.name.localeCompare(b.name));
+    const leaves=branch.files.slice().sort((a,b)=>a.name.localeCompare(b.name));
+    return folders.map(folder=>'<li class="product-tree-folder"><div class="product-tree-folder-label"><span aria-hidden="true">▾</span><strong>'+escapeHTML(folder.name)+'</strong><small>Folder</small></div><ul>'+renderBranch(folder)+'</ul></li>').join("")+
+      leaves.map(file=>{
+        const extension=(file.name.split(".").pop()||"FILE").slice(0,6).toUpperCase();
+        return '<li class="product-tree-leaf"><span class="product-file-icon">'+escapeHTML(extension)+'</span><span class="product-file-copy"><strong>'+escapeHTML(file.name)+'</strong><small>'+escapeHTML(file.detail||"Included file")+'</small></span><span class="product-file-status">INCLUDED</span></li>';
+      }).join("");
+  };
+  $("productFilesList").innerHTML=files.length
+    ?'<div class="product-file-tree"><div class="product-tree-root"><span aria-hidden="true">▾</span><strong>'+escapeHTML(state.product.title||"Product files")+'</strong><small>Root</small></div><ul>'+renderBranch(root)+'</ul></div>'
+    :'<div class="product-review-empty">The creator has not added a file manifest yet.</div>';
   $("productFilesLicense").textContent=state.product.license||"Personal use";
-  $("productDownloadNote").textContent="Digital download delivery is not enabled yet. Review the file list and license before continuing.";
+  $("productDownloadNote").textContent="This is the creator’s declared file manifest (Root → folders → files), not a live storage listing. Secure downloads are not enabled yet. Check the license and contents before purchase.";
 }
 function renderSpecs() {
   const p=state.product;
@@ -242,7 +280,7 @@ function renderSpecs() {
 function renderReviews() {
   const reviews=state.reviews||[];
   const summary=$("productReviewSummary");
-  const average=state.demo?Number(state.product.rating||getRatingValue(reviews)||0):getRatingValue(reviews);
+  const average=reviews.length?getRatingValue(reviews):(state.demo?Number(state.product.rating||0):null);
   const visibleCount=reviews.length;
   if(average===null||!visibleCount) {
     summary.innerHTML='<div class="product-review-empty">No verified reviews yet.</div>';
@@ -269,7 +307,56 @@ function renderReviews() {
       '<div class="product-review-meta"><span class="product-rating-stars">'+starText(review.rating)+'</span><small class="'+(state.demo?"product-review-demo-label":verified?"product-review-verified-label":"")+'">'+label+'</small></div></div>'+
       (review.title?'<h3>'+escapeHTML(review.title)+'</h3>':"")+
       '<p class="product-review-body">'+escapeHTML(review.body||"")+'</p></article>';
-  }).join(""):'<div class="product-review-empty">No reviews yet. Verified buyer reviews will be available when completed purchases can be validated.</div>';
+  }).join(""):'<div class="product-review-empty">No reviews yet. Sign in to leave the first community review.</div>';
+  $("productReviewNotice").textContent=state.demo
+    ?"DEMO LISTING · Sample feedback is illustrative. Reviews submitted with demo accounts are stored only in this browser and are not verified purchases."
+    :"Community feedback from Gicomm accounts. Purchase verification is not available while real payment and order delivery remain disabled.";
+  renderReviewComposer();
+}
+function renderReviewComposer() {
+  const demoAdmin=Boolean(state.user?.app_metadata?.demo_read_only);
+  const canWrite=Boolean(state.user&&!demoAdmin);
+  $("productReviewForm").hidden=!canWrite;
+  $("productReviewSignIn").hidden=Boolean(state.user);
+  $("productReviewReadOnly").hidden=!demoAdmin;
+  if(canWrite) $("productReviewAccountNote").textContent=state.demoAccount
+    ?"Demo mode: your review is stored only in this browser and labelled DEMO."
+    :"Your review is linked to your Gicomm account. Purchase verification is shown only after an order can be validated.";
+}
+async function submitProductReview(event) {
+  event.preventDefault();
+  if(!state.user) return;
+  if(state.user.app_metadata?.demo_read_only) return;
+  const rating=Number($("productReviewRating").value),title=$("productReviewTitle").value.trim(),body=$("productReviewBody").value.trim();
+  const message=$("productReviewMessage"),button=$("productReviewSubmit");
+  const safety=inspectMarketplaceContent({title,body});
+  if(!safety.safe){message.textContent=safety.findings[0].message;message.dataset.kind="error";return;}
+  if(!Number.isInteger(rating)||rating<1||rating>5||body.length<12||body.length>2000||title.length>120){
+    message.textContent="Choose a rating and write a review between 12 and 2,000 characters.";message.dataset.kind="error";return;
+  }
+  button.disabled=true;
+  try {
+    if(state.demoAccount) {
+      const author=state.user.user_metadata?.display_name||state.user.email?.split("@")[0]||"Demo buyer";
+      const review={id:"demo-review-"+crypto.randomUUID(),product_id:state.product.id,reviewer_id:state.user.id,author,rating,title,body,status:"published",is_verified_purchase:false,is_demo:true,created_at:new Date().toISOString()};
+      const error=persistDemoReview(review);if(error) throw error;
+      state.reviews=[review,...state.reviews];
+    } else {
+      const result=await platform.from("product_reviews").insert({product_id:state.product.id,rating,title,body})
+        .select("id,product_id,rating,title,body,status,is_verified_purchase,created_at,updated_at").single();
+      if(result.error) throw result.error;
+      if(result.data) state.reviews=[result.data,...state.reviews];
+    }
+    $("productReviewForm").reset();
+    message.textContent=state.demoAccount
+      ?"Demo review saved in this browser only. It is not stored in the production database."
+      :"Your account review has been published. It is not marked as a verified purchase.";
+    message.dataset.kind="success";
+    renderReviews();renderRatingSummary();
+  } catch(error) {
+    message.textContent=error.message||"Your review could not be submitted.";
+    message.dataset.kind="error";
+  } finally { button.disabled=false; }
 }
 function updateSaveButton() {
   const button=$("saveProduct");
@@ -413,6 +500,15 @@ $("productLightbox").addEventListener("click",(event)=>{
   if(event.target===$("productLightbox")) $("productLightbox").close();
 });
 $("saveProduct").addEventListener("click",toggleSaved);
+$("productReviewForm").addEventListener("submit",submitProductReview);
+function updateReviewSafety(){
+  const result=inspectMarketplaceContent({title:$("productReviewTitle").value,body:$("productReviewBody").value});
+  const feedback=$("productReviewSafety");
+  feedback.textContent=result.safe?"No threat pattern detected. The server also checks submitted reviews.":result.findings[0].message;
+  feedback.dataset.kind=result.safe?"success":"error";
+}
+$("productReviewTitle").addEventListener("input",updateReviewSafety);
+$("productReviewBody").addEventListener("input",updateReviewSafety);
 $("productBuyNow").addEventListener("click",()=>{
   if(!state.product) return;
   commercePreview.openProductPreview({
