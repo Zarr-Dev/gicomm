@@ -5,41 +5,150 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#7138D5">
   <link rel="icon" type="image/svg+xml" href="/assets/gicomm-butterfly.svg">
-  <meta name="description" content="Detail produk digital di Gicomm.">
+  <meta name="description" content="Detail, gambaran, struktur berkas, dan ulasan produk digital di Gicomm.">
   <title>Detail Produk — Gicomm</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link href="css/style.css" rel="stylesheet">
+  <link href="css/storefront-refinement.css" rel="stylesheet">
   <link href="css/brand-system.css" rel="stylesheet">
+  <link href="css/product-experience.css" rel="stylesheet">
 </head>
 <body class="product-detail-page">
-  <div class="market-topline">GICOMM · DIGITAL MARKETPLACE <span>Temukan karya digital dari para kreator.</span></div>
-  <header class="market-header">
-    <a class="market-brand" href="index.html"><img class="market-brand-icon" src="/assets/gicomm-butterfly.svg" alt="" aria-hidden="true"><span>gicomm</span></a>
-    <div class="product-header-links"><a href="index.html">Jelajahi produk</a><a id="productSignIn" href="login.html">Masuk</a><a id="productAccount" href="dashboard.html" hidden>Akun</a></div>
+  <a class="market-skip-link" href="#mainContent">Lewati ke konten utama</a>
+  <div class="market-topline">
+    <span class="market-topline-mark">G</span>
+    <span>Temukan karya digital.</span>
+    <span class="market-topline-separator">·</span>
+    <span>Kenali produk sebelum memilih.</span>
+  </div>
+  <header class="market-header product-market-header">
+    <a class="market-brand" href="index.html" aria-label="Gicomm beranda">
+      <img class="market-brand-icon" src="/assets/gicomm-butterfly.svg" alt="" aria-hidden="true"><span>gicomm</span>
+    </a>
+    <nav class="product-header-links" aria-label="Navigasi produk">
+      <a href="index.html#catalog">Jelajahi</a>
+      <a href="terms.html">Ketentuan</a>
+      <a id="productSignIn" class="product-header-login" href="login.html">Masuk</a>
+      <a id="productAccount" class="product-header-account" href="dashboard.html" hidden>Akun</a>
+    </nav>
   </header>
-  <main class="product-detail-wrap">
-    <nav class="product-breadcrumb" aria-label="Breadcrumb"><a href="index.html">Marketplace</a><span>›</span><span>Detail produk</span></nav>
+
+  <main id="mainContent" class="product-detail-wrap">
+    <nav class="product-breadcrumb" aria-label="Breadcrumb">
+      <a href="index.html">Marketplace</a><span aria-hidden="true">/</span><span>Detail produk</span>
+    </nav>
     <div id="productStatus" class="product-state" role="status" aria-live="polite">Memuat detail produk...</div>
+
     <article id="productDetail" class="product-detail-layout" data-reveal hidden>
-      <div class="product-detail-visual"><div id="productCover" class="product-detail-cover"><span>G</span></div><div class="product-safe-note"><span>✓</span> Produk digital terkurasi di Gicomm</div></div>
+      <div class="product-detail-visual">
+        <div id="productCover" class="product-detail-cover"><span>G</span></div>
+        <div class="product-safe-note"><span aria-hidden="true">✓</span> Informasi produk ditampilkan secara transparan</div>
+      </div>
       <section class="product-detail-info">
         <div class="product-detail-tags"><span id="productType"></span><span id="productCategory"></span></div>
         <h1 id="productTitle"></h1>
         <p id="productSeller" class="product-detail-seller"></p>
         <p id="productDescription" class="product-detail-description"></p>
         <div class="product-detail-purchase">
-          <div><small>Harga</small><strong id="productPrice"></strong></div>
+          <div><small>Harga yang dicantumkan kreator</small><strong id="productPrice"></strong></div>
           <button id="saveProduct" type="button" class="product-save-button">♡ Simpan ke wishlist</button>
-          <button type="button" class="product-buy-button" disabled>Beli sekarang</button>
-          <p class="product-checkout-note">Checkout dan pembayaran belum diaktifkan. Gicomm belum memiliki order, payment, dan entitlement/download workflow di backend.</p>
+          <button type="button" class="product-buy-button" disabled aria-disabled="true">Pembelian belum tersedia</button>
+          <p class="product-checkout-note">Checkout, pembayaran, pesanan, dan hak unduh belum diaktifkan. Jangan mengirim pembayaran di luar sistem Gicomm atas nama transaksi pada halaman ini.</p>
         </div>
-        <a class="product-back-link" href="index.html">← Kembali ke etalase</a>
+        <a class="product-back-link" href="index.html#catalog">← Kembali ke etalase</a>
       </section>
     </article>
+
+    <div id="productExtraSections" class="product-detail-sections" hidden>
+      <div class="product-detail-main-column">
+        <section class="product-panel product-long-description" aria-labelledby="productDetailsHeading">
+          <div class="product-panel-heading">
+            <div><span class="product-section-kicker">RINGKASAN LENGKAP</span><h2 id="productDetailsHeading">Tentang produk</h2></div>
+          </div>
+          <p id="productDetails" class="product-details-copy"></p>
+        </section>
+
+        <section class="product-panel product-file-panel" aria-labelledby="productFilesHeading">
+          <div class="product-panel-heading">
+            <div><span class="product-section-kicker">STRUKTUR PAKET</span><h2 id="productFilesHeading">Isi dan susunan berkas</h2></div>
+            <span class="product-panel-meta">Root · Child · Leaf</span>
+          </div>
+          <p class="product-panel-intro">Lihat susunan folder dan nama berkas yang dicantumkan kreator. Tampilan ini hanya metadata; bukan akses atau pratinjau file unduhan.</p>
+          <div id="productFileTree" class="product-file-tree" aria-live="polite">
+            <p class="product-tree-empty">Memuat struktur berkas…</p>
+          </div>
+          <p class="product-transparency-note"><span aria-hidden="true">ⓘ</span> File asli tetap privat. Akses unduh memerlukan sistem pesanan dan entitlement yang saat ini belum tersedia.</p>
+        </section>
+
+        <section class="product-panel product-reviews-panel" aria-labelledby="productReviewsHeading">
+          <div class="product-panel-heading">
+            <div><span class="product-section-kicker">PENGALAMAN PENGGUNA</span><h2 id="productReviewsHeading">Ulasan komunitas</h2></div>
+            <span id="reviewCount" class="product-panel-meta">0 ulasan</span>
+          </div>
+          <div class="product-review-summary">
+            <strong id="reviewAverage">—</strong>
+            <div><span id="reviewAverageStars" class="review-stars" aria-label="Belum ada rating">☆☆☆☆☆</span><small id="reviewSummaryText">Belum ada ulasan untuk produk ini.</small></div>
+          </div>
+          <div id="reviewList" class="product-review-list">
+            <p class="product-tree-empty">Memuat ulasan…</p>
+          </div>
+          <div class="product-review-composer">
+            <div class="product-panel-heading">
+              <div><span class="product-section-kicker">BAGIKAN PENDAPAT</span><h3>Tulis ulasan</h3></div>
+            </div>
+            <p class="product-panel-intro">Ulasan hanya dapat dikirim oleh akun Gicomm yang masuk. Satu akun dapat mengirim satu ulasan untuk setiap produk.</p>
+            <div id="reviewLoginPrompt" class="review-login-prompt" hidden>
+              <p>Masuk ke akun untuk menulis ulasan yang bertanggung jawab.</p>
+              <a id="reviewLoginLink" href="login.html">Masuk atau buat akun ↗</a>
+            </div>
+            <div id="reviewSellerNotice" class="review-login-prompt" hidden>
+              <p>Kreator tidak dapat memberikan ulasan pada produknya sendiri.</p>
+            </div>
+            <form id="productReviewForm" class="product-review-form" hidden>
+              <label for="reviewRating">Rating</label>
+              <select id="reviewRating" name="rating" required>
+                <option value="5">5 — Sangat baik</option>
+                <option value="4">4 — Baik</option>
+                <option value="3">3 — Cukup</option>
+                <option value="2">2 — Kurang</option>
+                <option value="1">1 — Buruk</option>
+              </select>
+              <label for="reviewTitle">Judul ulasan <span>(opsional)</span></label>
+              <input id="reviewTitle" name="title" maxlength="100" placeholder="Ringkas pengalamanmu">
+              <label for="reviewBody">Ulasan <span>(20–2.000 karakter)</span></label>
+              <textarea id="reviewBody" name="body" minlength="20" maxlength="2000" rows="4" required placeholder="Jelaskan pendapat berdasarkan informasi produk yang benar-benar kamu ketahui."></textarea>
+              <p id="reviewSafetyMessage" class="review-safety-message" aria-live="polite">Ulasan akan diperiksa dari konten yang berisi ancaman, penyalahgunaan, atau pelanggaran hak pihak lain.</p>
+              <button id="submitReview" type="submit" class="product-review-submit">Kirim ulasan</button>
+            </form>
+            <p class="product-review-disclaimer">Transparansi: checkout Gicomm belum aktif, sehingga ulasan pada tahap ini berasal dari akun terdaftar dan belum dapat diberi label “pembelian terverifikasi”.</p>
+            <p id="reviewStatus" class="product-review-status" role="status" aria-live="polite"></p>
+          </div>
+        </section>
+      </div>
+      <aside class="product-detail-sidebar">
+        <section class="product-panel product-transparency-card">
+          <span class="product-section-kicker">STATUS FITUR</span>
+          <h3>Informasi ketersediaan</h3>
+          <ul>
+            <li><span class="status-dot status-ready"></span> Detail produk publik</li>
+            <li><span class="status-dot status-ready"></span> Wishlist akun</li>
+            <li><span class="status-dot status-ready"></span> Ulasan akun</li>
+            <li><span class="status-dot status-pending"></span> Pembayaran dan pesanan</li>
+            <li><span class="status-dot status-pending"></span> Unduh file setelah pembelian</li>
+          </ul>
+          <a href="terms.html">Baca Syarat &amp; Ketentuan ↗</a>
+        </section>
+      </aside>
+    </div>
   </main>
-  <footer class="market-footer"><a class="market-brand" href="index.html"><img class="market-brand-icon" src="/assets/gicomm-butterfly.svg" alt="" aria-hidden="true"><span>gicomm</span></a><span>© 2026 Gicomm. Marketplace produk digital.</span><div><a href="index.html">Marketplace</a><a href="login.html">Akun</a></div></footer>
+
+  <footer class="market-footer product-detail-footer">
+    <a class="market-brand" href="index.html"><img class="market-brand-icon" src="/assets/gicomm-butterfly.svg" alt="" aria-hidden="true"><span>gicomm</span></a>
+    <span>© 2026 Gicomm · Marketplace produk digital</span>
+    <nav aria-label="Informasi hukum"><a href="terms.html">Syarat &amp; Ketentuan</a><a href="privacy.html">Privasi</a></nav>
+  </footer>
   <script type="module" src="js/pages/product.js"></script>
 </body>
 </html>
