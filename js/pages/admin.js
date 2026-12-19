@@ -334,6 +334,7 @@ async function loadPlatformControls() {
   $("rankingRecencyWeight").value=controls.ranking.recencyWeight;
   $("rankingPopularityWeight").value=controls.ranking.popularityWeight;
   $("catalogProductsPerPage").value=String(controls.catalog.productsPerPage);
+  $("catalogDefaultSort").value=controls.catalog.defaultSort||"recommended";
   $("catalogShowDemoWhenEmpty").checked=Boolean(controls.catalog.showDemoWhenEmpty);
   $("platformControlsStatus").textContent="Saved settings loaded from the server.";
 }
@@ -351,6 +352,11 @@ $("platformControlsForm").addEventListener("submit",async(event)=>{
     status.textContent="Recency and popularity weights must total 100%.";
     return;
   }
+  const sectionOrders=sections.map((section)=>section.order);
+  if(new Set(sectionOrders).size!==sections.length||sectionOrders.some((order)=>!Number.isInteger(order)||order<0||order>4)) {
+    status.textContent="Each storefront section must have a unique position from 1 to 5.";
+    return;
+  }
   const controls={
     layout:{sections},
     ranking:{
@@ -360,6 +366,7 @@ $("platformControlsForm").addEventListener("submit",async(event)=>{
     },
     catalog:{
       productsPerPage:Number($("catalogProductsPerPage").value),
+      defaultSort:$("catalogDefaultSort").value,
       showDemoWhenEmpty:$("catalogShowDemoWhenEmpty").checked
     }
   };
