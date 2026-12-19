@@ -1,4 +1,5 @@
 import { platform } from "../core/platform.js";
+import { inspectMarketplaceContent } from "../core/content-safety.js";
 import { querySupabasePublicCatalog } from "../adapters/supabase-public.js";
 import { migrateGuestWishlist } from "../components/wishlist.js";
 import { requireUser, signOut } from "../lib/auth.js";
@@ -531,7 +532,9 @@ async function saveSellerProductMetadata(productId) {
     highlights:sellerLines("sellerHighlights"),
     included_files:sellerLines("sellerIncludedFiles").map((line)=>{
       const match=line.match(/^(.+?)\s+[—–-]\s+(.+)$/);
-      return match?{name:match[1].trim(),detail:match[2].trim()}:{name:line,detail:""};
+      const rawPath=(match?match[1]:line).trim().replace(/\\/g,"/");
+      const segments=rawPath.split("/").map(part=>part.trim()).filter(Boolean);
+      return {path:segments.join("/"),name:segments.at(-1)||rawPath,detail:match?match[2].trim():""};
     }),
     requirements:sellerLines("sellerRequirements"),
     compatibility:sellerLines("sellerCompatibility"),
@@ -574,7 +577,7 @@ async function loadSellerProductMetadata(productId) {
   };
   $("#sellerTagline").value=details.tagline||"";
   $("#sellerHighlights").value=parse(details.highlights_json).join("\n");
-  $("#sellerIncludedFiles").value=parse(details.included_files_json).map((file)=>file.detail?file.name+" — "+file.detail:file.name).join("\n");
+  $("#sellerIncludedFiles").value=parse(details.included_files_json).map((file)=>{const path=file.path||file.name;return file.detail?path+" — "+file.detail:path;}).join("\n");
   $("#sellerRequirements").value=parse(details.requirements_json).join("\n");
   $("#sellerCompatibility").value=parse(details.compatibility_json).join("\n");
   $("#sellerLanguages").value=parse(details.languages_json).join("\n");
@@ -625,6 +628,7 @@ async function renderSellerWorkspace() {
   activities.innerHTML =
     "<form id='sellerProductForm' class='seller-workspace-form'>"+
       "<div class='seller-form-heading'><div><span class='eyebrow'>SELLER STUDIO</span><h3 id='sellerFormTitle'>Create a product listing</h3><p>Complete the digital product details. New listings are saved as drafts.</p></div></div>"+
+      "<div id='sellerSafetyFeedback' class='seller-safety-feedback' role='status' aria-live='polite'>Listing text is checked while you type and checked again by the server when saved.</div>"+
       "<label>Product name<input id='sellerTitle' name='title' maxlength='120' required placeholder='Example: Digital design template'></label>"+
       "<div class='seller-form-row'><label>Product type<select id='sellerType' name='type' required>"+typeOptions+"</select></label>"+
       "<label>Category<select id='sellerCategory' name='category' required>"+categoryOptions+"</select></label></div>"+
@@ -636,7 +640,7 @@ async function renderSellerWorkspace() {
         "<label>Short tagline<input id='sellerTagline' maxlength='240' placeholder='A short benefit-focused description'></label>"+
         "<div class='seller-form-row'><label>Version<input id='sellerVersion' maxlength='60' placeholder='Example: 1.0.0'></label><label>License type<input id='sellerLicense' maxlength='100' value='Personal use' placeholder='Personal / commercial use'></label></div>"+
         "<label>Key highlights<textarea id='sellerHighlights' rows='3' placeholder='One highlight per line'></textarea><small>Use clear, specific benefits. Avoid unsupported claims.</small></label>"+
-        "<label>Included files<textarea id='sellerIncludedFiles' rows='3' placeholder='File name — format or size'></textarea><small>One file per line. Example: Source.fig — Figma, 18 MB</small></label>"+
+        "<label>Included files<textarea id='sellerIncludedFiles' rows='3' placeholder='File name — format or size'></textarea><small>One file per line. Use folder paths with /, for example Source/Components/Button.fig — Figma, 18 MB. This is a manifest, not a download link.</small></label>"+
         "<div class='seller-form-row'><label>System requirements<textarea id='sellerRequirements' rows='3' placeholder='One requirement per line'></textarea></label><label>Compatibility<textarea id='sellerCompatibility' rows='3' placeholder='One platform or app per line'></textarea></label></div>"+
         "<label>Supported languages<textarea id='sellerLanguages' rows='2' placeholder='One language per line'></textarea></label>"+
         "<label>Update policy<textarea id='sellerUpdatePolicy' rows='2' maxlength='1000' placeholder='Explain how updates are provided'></textarea></label>"+
@@ -705,6 +709,16 @@ async function submitSellerProduct(event) {
     window.alert("Complete the product name, type, category, and price correctly.");
     return;
   }
+  const contentCheck=inspectMarketplaceContent({
+    title,description,tagline:$("#sellerTagline")?.value||"",
+    highlights:sellerLines("sellerHighlights"),included_files:sellerLines("sellerIncludedFiles"),
+    requirements:sellerLines("sellerRequirements"),compatibility:sellerLines("sellerCompatibility"),
+    languages:sellerLines("sellerLanguages"),update_policy:$("#sellerUpdatePolicy")?.value||"",
+    support_policy:$("#sellerSupportPolicy")?.value||"",
+  });
+  const safetyFeedback=$("#sellerSafetyFeedback");
+  if(!contentCheck.safe){if(safetyFeedback){safetyFeedback.textContent=contentCheck.findings[0].message;safetyFeedback.dataset.kind="error";}safetyFeedback?.scrollIntoView({behavior:"smooth",block:"center"});return;}
+  if(safetyFeedback){safetyFeedback.textContent="No threat pattern detected. Server-side screening still runs on save.";safetyFeedback.dataset.kind="success";}
   const payload={
     product_type_id:typeId,category_id:categoryId,title,
     slug:title.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""),
@@ -734,6 +748,19 @@ async function submitSellerProduct(event) {
   }
 }
 
+activities.addEventListener("input",(event)=>{
+  if(!event.target.closest("#sellerProductForm")) return;
+  const feedback=$("#sellerSafetyFeedback");if(!feedback)return;
+  const result=inspectMarketplaceContent({
+    title:$("#sellerTitle")?.value||"",description:$("#sellerDescription")?.value||"",tagline:$("#sellerTagline")?.value||"",
+    highlights:sellerLines("sellerHighlights"),included_files:sellerLines("sellerIncludedFiles"),
+    requirements:sellerLines("sellerRequirements"),compatibility:sellerLines("sellerCompatibility"),
+    languages:sellerLines("sellerLanguages"),update_policy:$("#sellerUpdatePolicy")?.value||"",
+    support_policy:$("#sellerSupportPolicy")?.value||"",
+  });
+  feedback.textContent=result.safe?"No threat pattern detected. Server-side screening still runs on save.":result.findings[0].message;
+  feedback.dataset.kind=result.safe?"success":"error";
+});
 activities.addEventListener("click",async(event)=>{
   const openTab=event.target.closest("[data-open-tab]");
   if(openTab) {
