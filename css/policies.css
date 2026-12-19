@@ -13,3 +13,12 @@
 body.dark.policy-page { --page:#0e0e0d;--text:#f3f1eb;--line:#343430;--surface:#181817;--accent:#f3f1eb;--muted:#b0afa7; }
 body.dark.policy-page .policy-draft-note { border-color:#4a4a46;background:#252523;color:#e1e1dc; }
 @media(max-width:600px) { .policy-content { margin:28px auto 55px; }.policy-card { padding:17px; }.policy-header { padding:15px 16px; } }
+
+.policy-intro { max-width:680px;color:var(--muted);font-size:14px;line-height:1.75; }
+.policy-card .policy-text { white-space:pre-line;line-height:1.8;overflow-wrap:anywhere; }
+.policy-reference-card > p { color:var(--muted);font-size:12px;line-height:1.7; }
+.policy-reference-list { display:grid;gap:13px;margin:18px 0;padding-left:20px; }
+.policy-reference-list li { color:var(--text);font-size:12px;line-height:1.7; }
+.policy-reference-list a { color:#5944ae;font-weight:750;text-decoration-thickness:1px;text-underline-offset:3px; }
+.policy-reference-warning { margin-top:20px;padding:14px;border:1px solid #ead4a5;border-radius:12px;background:#fff8e7;color:#77540c!important; }
+@media(max-width:640px){.policy-card{padding:18px}.policy-content{margin-top:28px}.policy-nav{gap:6px}.policy-nav a{font-size:11px}}
