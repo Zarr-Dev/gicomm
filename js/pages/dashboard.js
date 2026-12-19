@@ -2,6 +2,7 @@ import { getTheme, setTheme } from "../components/storage.js";
 import { platform } from "../core/platform.js";
 import { requireUser, signOut } from "../lib/auth.js";
 import { initMotion } from "../components/interactions.js";
+import { inspectMarketplaceContent } from "../core/content-safety.js";
 initMotion();
 
 const authContext = await requireUser();
@@ -140,7 +141,7 @@ async function renderSellerWorkspace() {
     platform.from("product_types").select("id,name").eq("is_active",true).order("name"),
     platform.from("categories").select("id,name").eq("is_active",true).order("name"),
     platform.from("product_type_categories").select("product_type_id,category_id"),
-    platform.from("products").select("id,title,slug,description,price,status,created_at,product_type_id,category_id")
+    platform.from("products").select("id,title,slug,description,details,price,status,created_at,product_type_id,category_id")
       .eq("seller_id",user.id).order("created_at",{ascending:false}),
   ]);
   const failure = typesResult.error || categoriesResult.error || mappingsResult.error || productsResult.error;
@@ -167,9 +168,11 @@ async function renderSellerWorkspace() {
       "<label>Nama produk<input id='sellerTitle' name='title' maxlength='120' required placeholder='Contoh: Template desain digital'></label>"+
       "<div class='seller-form-row'><label>Jenis produk<select id='sellerType' name='type' required>"+typeOptions+"</select></label>"+
       "<label>Kategori<select id='sellerCategory' name='category' required>"+categoryOptions+"</select></label></div>"+
-      "<label>Deskripsi<textarea id='sellerDescription' name='description' maxlength='3000' rows='3' placeholder='Jelaskan isi, format, dan manfaat produk'></textarea></label>"+
+      "<label>Ringkasan produk<textarea id='sellerDescription' name='description' maxlength='5000' rows='3' placeholder='Buat overview singkat yang tampil pada kartu dan bagian atas detail produk'></textarea></label>"+
+      "<label>Detail lengkap<textarea id='sellerDetails' name='details' maxlength='10000' rows='6' placeholder='Jelaskan fitur, format, kebutuhan, batasan, lisensi, dan hal yang termasuk dalam produk'></textarea></label>"+
+      "<div id='sellerSafetyStatus' class='seller-safety-status' role='status' aria-live='polite'>Konten akan diperiksa sebelum dapat disimpan.</div>"+
       "<label>Harga (IDR)<input id='sellerPrice' name='price' type='number' min='0' step='1000' required value='0'></label>"+
-      "<div class='seller-form-actions'><button type='submit' class='primary' id='sellerSaveButton'>Simpan sebagai draft</button><button type='button' class='secondary' id='sellerCancelEdit' hidden>Batal edit</button><small>Upload file dan pembayaran belum diaktifkan.</small></div>"+
+      "<div class='seller-form-actions'><button type='submit' class='primary' id='sellerSaveButton'>Simpan sebagai draft</button><button type='button' class='secondary' id='sellerCancelEdit' hidden>Batal edit</button><small>Upload file, checkout, dan unduhan belum diaktifkan.</small></div>"+
     "</form>"+
     "<div class='seller-list-heading'><h3>Produk saya</h3><span>"+sellerListings.length+" listing</span></div>"+
     "<div class='seller-product-list'>"+
@@ -196,6 +199,17 @@ async function renderSellerWorkspace() {
   };
   typeSelect.addEventListener("change",syncCategories);
   syncCategories();
+  const safetyFields=[$("#sellerTitle"),$("#sellerDescription"),$("#sellerDetails")];
+  const updateSafety=()=>{
+    const scan=inspectMarketplaceContent(...safetyFields.map((field)=>field.value));
+    const status=$("#sellerSafetyStatus");
+    status.textContent=scan.message || "Pemeriksaan konten awal tidak menemukan pola berisiko. Listing tetap dapat ditinjau oleh moderator.";
+    status.classList.toggle("is-warning",scan.flagged);
+    status.classList.toggle("is-blocked",scan.blocked);
+    $("#sellerSaveButton").disabled=scan.blocked;
+  };
+  safetyFields.forEach((field)=>field.addEventListener("input",updateSafety));
+  updateSafety();
   editingProductId=null;
   $("#sellerProductForm").addEventListener("submit",submitSellerProduct);
   $("#sellerCancelEdit").addEventListener("click",resetSellerForm);
@@ -220,6 +234,14 @@ async function submitSellerProduct(event) {
   const categoryId=$("#sellerCategory").value;
   const price=Number($("#sellerPrice").value);
   const description=$("#sellerDescription").value.trim();
+  const details=$("#sellerDetails").value.trim();
+  const scan=inspectMarketplaceContent(title,description,details);
+  if(scan.blocked) {
+    $("#sellerSafetyStatus").textContent=scan.message;
+    $("#sellerSafetyStatus").classList.add("is-blocked");
+    window.alert("Konten perlu diperbaiki sebelum disimpan.");
+    return;
+  }
   if(title.length<3||!typeId||!categoryId||!Number.isSafeInteger(price)||price<0) {
     window.alert("Lengkapi nama, jenis, kategori, dan harga produk dengan benar.");
     return;
@@ -230,6 +252,7 @@ async function submitSellerProduct(event) {
     title,
     slug:title.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""),
     description,
+    details,
     price,
     currency:"IDR",
   };
@@ -277,6 +300,10 @@ activities.addEventListener("click",async(event)=>{
     $("#sellerType").dispatchEvent(new Event("change"));
     $("#sellerCategory").value=product.category_id;
     $("#sellerDescription").value=product.description||"";
+    $("#sellerDetails").value=product.details||"";
+    $("#sellerTitle").dispatchEvent(new Event("input"));
+    $("#sellerDescription").dispatchEvent(new Event("input"));
+    $("#sellerDetails").dispatchEvent(new Event("input"));
     $("#sellerPrice").value=product.price;
     $("#sellerFormTitle").textContent="Edit draft produk";
     $("#sellerSaveButton").textContent="Simpan perubahan";
