@@ -659,6 +659,74 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(published.payload.data.length, 1);
   assert.equal(published.payload.data[0].status, "published");
 
+  const validReview = await jsonRequest("/api/data/product_reviews", {
+    method:"POST",cookie:catalogBuyer.cookie,
+    body:{action:"insert",returning:true,payload:{product_id:productId,rating:5,title:"Clear and useful",body:"The listing details are clear and the product information is easy to understand."}},
+  });
+  assert.equal(validReview.response.status,201);
+  assert.equal(validReview.payload.data.is_verified_purchase,0);
+  assert.equal(validReview.payload.data.status,"published");
+
+  const visibleReviews = await jsonRequest("/api/data/product_reviews", {
+    method:"POST",body:{action:"select",columns:"id,product_id,rating,title,body,status,is_verified_purchase,created_at,updated_at",filters:[{column:"product_id",op:"eq",value:productId},{column:"status",op:"eq",value:"published"}]},
+  });
+  assert.equal(visibleReviews.response.status,200);
+  assert.equal(visibleReviews.payload.data.length,1);
+  assert.equal(visibleReviews.payload.data[0].author,"Catalog Buyer");
+
+  const duplicateReview = await jsonRequest("/api/data/product_reviews", {
+    method:"POST",cookie:catalogBuyer.cookie,
+    body:{action:"insert",payload:{product_id:productId,rating:4,title:"Another review",body:"This account has already reviewed this listing."}},
+  });
+  assert.equal(duplicateReview.response.status,409);
+  assert.equal(duplicateReview.payload.error.code,"REVIEW_ALREADY_EXISTS");
+
+  const sellerSelfReview = await jsonRequest("/api/data/product_reviews", {
+    method:"POST",cookie:sellerCookie,
+    body:{action:"insert",payload:{product_id:productId,rating:5,title:"My own product",body:"This seller must not review their own listing."}},
+  });
+  assert.equal(sellerSelfReview.response.status,403);
+
+  const threateningReview = await jsonRequest("/api/data/product_reviews", {
+    method:"POST",cookie:catalogBuyer.cookie,
+    body:{action:"insert",payload:{product_id:productId,rating:5,title:"Threat",body:"Saya akan membunuh kamu jika tidak setuju."}},
+  });
+  assert.equal(threateningReview.response.status,422);
+  assert.equal(threateningReview.payload.error.code,"CONTENT_REVIEW_REQUIRED");
+
+  const forgedReviewer = await jsonRequest("/api/data/product_reviews", {
+    method:"POST",cookie:catalogBuyer.cookie,
+    body:{action:"insert",payload:{product_id:productId,reviewer_id:sellerId,rating:5,title:"Forged",body:"Trying to post as a different account."}},
+  });
+  assert.equal(forgedReviewer.response.status,400);
+
+  const threateningProduct = await jsonRequest("/api/data/products", {
+    method:"POST",cookie:sellerCookie,
+    body:{action:"insert",payload:{product_type_id:types.payload.data[0].id,category_id:categories.payload.data[0].id,title:"Threatening listing",slug:"threatening-listing",description:"Saya akan membunuh kamu jika tidak membeli.",price:1000}},
+  });
+  assert.equal(threateningProduct.response.status,422);
+  assert.equal(threateningProduct.payload.error.code,"CONTENT_REVIEW_REQUIRED");
+
+  const threateningDetails = await jsonRequest("/api/data/product_details", {
+    method:"POST",cookie:sellerCookie,
+    body:{action:"insert",payload:{product_id:productId,tagline:"Saya akan membunuh kamu",highlights:[],included_files:[{path:"Source/Root/Leaf.fig",name:"Leaf.fig",detail:"Figma"}]}},
+  });
+  assert.equal(threateningDetails.response.status,422);
+  assert.equal(threateningDetails.payload.error.code,"CONTENT_REVIEW_REQUIRED");
+
+  const safeDetails = await jsonRequest("/api/data/product_details", {
+    method:"POST",cookie:sellerCookie,
+    body:{action:"insert",payload:{product_id:productId,tagline:"A clear digital product listing",highlights:["Simple structure"],included_files:[{path:"Source/Components/Button.fig",name:"Button.fig",detail:"Figma, 18 MB"}]}},
+  });
+  assert.equal(safeDetails.response.status,201);
+  const storedDetails = await jsonRequest("/api/data/product_details", {
+    method:"POST",body:{action:"select",columns:"product_id,included_files_json",filters:[{column:"product_id",op:"eq",value:productId}]},
+  });
+  assert.equal(storedDetails.response.status,200);
+  const manifest=JSON.parse(storedDetails.payload.data[0].included_files_json);
+  assert.equal(manifest[0].path,"Source/Components/Button.fig");
+  assert.equal(manifest[0].name,"Button.fig");
+
   const save = await jsonRequest("/api/data/saved_products", {
     method: "POST",
     cookie: buyerCookie,
