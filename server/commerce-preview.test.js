@@ -40,7 +40,10 @@ test("marketplace header uses a subtle transparent liquid-glass treatment in bot
   assert.match(liquidHeader, /top:\s*0/);
   assert.match(liquidHeader, /z-index:\s*80/);
   assert.match(experienceCss, /body\.dark \.market-header-marketplace/);
-  assert.match(marketplaceHtml, /gicomm-experience\.css\?v=11/);
+  assert.match(experienceCss, /\.market-header-marketplace\.is-compact[\s\S]*?backdrop-filter: blur\(16px\) saturate\(165%\)/);
+  assert.match(marketplaceHtml, /gicomm-experience\.css\?v=12/);
+  assert.match(marketplaceScript, /initMarketplaceHeaderScroll\(\)/);
+  assert.match(marketplaceScript, /sortMarketplaceProducts\(/);
 });
 
 test("marketplace product overview stays compact and leaves specifications to full details", () => {
