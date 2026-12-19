@@ -1,6 +1,7 @@
 import { platform } from "../core/platform.js";
 import { querySupabasePublicCatalog } from "../adapters/supabase-public.js";
-import { initMotion } from "../components/interactions.js";
+import { initMarketplaceHeaderScroll, initMotion } from "../components/interactions.js";
+import { sortMarketplaceProducts } from "../core/marketplace-ranking.js";
 import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
 import { initSitePreferences } from "../components/i18n.js";
 import { formatPrice } from "../components/currency.js";
@@ -12,6 +13,7 @@ const commercePreview = initCommercePreview();
 
 initSitePreferences();
 initMotion();
+initMarketplaceHeaderScroll();
 
 const FALLBACK_CATEGORIES = [
   { id:"fallback-applications", slug:"applications", name:"Apps & Software", description:"Desktop, mobile, and web apps." },
@@ -88,7 +90,7 @@ const DEFAULT_STOREFRONT_CONFIG = {
     {id:"catalog",enabled:true,order:2},{id:"creator",enabled:true,order:3},{id:"faq",enabled:true,order:4}
   ]},
   ranking:{mode:"balanced",recencyWeight:60,popularityWeight:40,freshnessDays:30},
-  catalog:{productsPerPage:24,showDemoWhenEmpty:true}
+  catalog:{productsPerPage:24,showDemoWhenEmpty:true,defaultSort:"recommended"}
 };
 
 const state = {
@@ -402,22 +404,6 @@ function renderCategories() {
   ).join("");
 }
 
-function recommendationScore(product) {
-  const ranking=state.storefrontConfig?.ranking||DEFAULT_STOREFRONT_CONFIG.ranking;
-  const now=Date.now();
-  const created=new Date(product.created_at||now).getTime();
-  const ageDays=Math.max(0,(now-(Number.isFinite(created)?created:now))/86400000);
-  const recency=Math.max(0,1-ageDays/Math.max(1,Number(ranking.freshnessDays)||30));
-  const maxSaves=Math.max(1,...[...state.popularity.values()].map((value)=>Number(value)||0));
-  const saves=Number(state.popularity.get(product.id)||0);
-  const popularity=Math.min(1,saves/maxSaves);
-  if(ranking.mode==="newest")return recency;
-  if(ranking.mode==="popular")return popularity;
-  const recencyWeight=Number(ranking.recencyWeight)||0;
-  const popularityWeight=Number(ranking.popularityWeight)||0;
-  return (recency*recencyWeight+popularity*popularityWeight)/Math.max(1,recencyWeight+popularityWeight);
-}
-
 function visibleProducts() {
   const query=normalizeSearch(state.query);
   const items=state.products.filter((product)=>{
@@ -432,15 +418,12 @@ function visibleProducts() {
       (state.category==="all"||product.category_id===state.category);
   });
 
-  if(state.sort==="title") items.sort((a,b)=>a.title.localeCompare(b.title,"id"));
-  if(state.sort==="price-low") items.sort((a,b)=>Number(a.price)-Number(b.price));
-  if(state.sort==="price-high") items.sort((a,b)=>Number(b.price)-Number(a.price));
-  if(state.sort==="newest") items.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
-  if(state.sort==="recommended") items.sort((a,b)=>
-    recommendationScore(b)-recommendationScore(a)||
-    new Date(b.created_at||0)-new Date(a.created_at||0)
-  );
-  return items;
+  return sortMarketplaceProducts(items, {
+    sort:state.sort,
+    ranking:state.storefrontConfig?.ranking,
+    popularity:state.popularity,
+    locale:document.documentElement.lang||"en",
+  });
 }
 
 function applyStorefrontLayout() {
@@ -465,20 +448,30 @@ async function loadStorefrontConfiguration() {
     if(result.error)throw result.error;
     const incoming=result.data?.controls;
     if(incoming) {
+      const catalog={...DEFAULT_STOREFRONT_CONFIG.catalog,...(incoming.catalog||{})};
       state.storefrontConfig={
         layout:incoming.layout||DEFAULT_STOREFRONT_CONFIG.layout,
         ranking:incoming.ranking||DEFAULT_STOREFRONT_CONFIG.ranking,
-        catalog:incoming.catalog||DEFAULT_STOREFRONT_CONFIG.catalog
+        catalog
       };
-      PRODUCT_PAGE_SIZE=[12,24,36].includes(Number(state.storefrontConfig.catalog.productsPerPage))
-        ?Number(state.storefrontConfig.catalog.productsPerPage):24;
+      PRODUCT_PAGE_SIZE=[12,24,36].includes(Number(catalog.productsPerPage))
+        ?Number(catalog.productsPerPage):DEFAULT_STOREFRONT_CONFIG.catalog.productsPerPage;
+      const defaultSort=["recommended","newest","title","price-low","price-high"].includes(catalog.defaultSort)
+        ?catalog.defaultSort:"recommended";
+      state.sort=defaultSort;
+      if(el("sort"))el("sort").value=defaultSort;
+      state.visibleLimit=PRODUCT_PAGE_SIZE;
     }
-    state.popularity=new Map((result.data?.popularity||[]).map((item)=>[item.product_id,Number(item.save_count)||0]));
+    state.popularity=new Map((result.data?.popularity||[]).map((item)=>[
+      item.product_id,Math.max(0,Number.isFinite(Number(item.save_count))?Number(item.save_count):0)
+    ]));
   } catch(error) {
     console.warn("Gicomm storefront configuration could not be loaded; defaults remain active.",error);
     state.storefrontConfig=DEFAULT_STOREFRONT_CONFIG;
     state.popularity=new Map();
-    PRODUCT_PAGE_SIZE=24;
+    PRODUCT_PAGE_SIZE=DEFAULT_STOREFRONT_CONFIG.catalog.productsPerPage;
+    state.sort=DEFAULT_STOREFRONT_CONFIG.catalog.defaultSort;
+    if(el("sort"))el("sort").value=state.sort;
   }
   applyStorefrontLayout();
   return state.storefrontConfig;
