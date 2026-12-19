@@ -349,7 +349,7 @@ const defaultMarketplaceSettings={
   buyer_registration_enabled:"1",
   seller_applications_enabled:"1",
   terms_version:"1.1-draft",
-  terms_text:`DRAF 1.1 — KETENTUAN PENGGUNAAN GICOMM
+  terms_text:`DRAFT 1.1 — KETENTUAN PENGGUNAAN GICOMM
 Status: rancangan untuk tinjauan hukum dan verifikasi operasional sebelum transaksi komersial dibuka. Tanggal penyusunan: 19 Desember 2026.
 Pengelola: [NAMA BADAN USAHA/PENGELOLA]. Alamat: [ALAMAT RESMI]. Kontak pengaduan: [EMAIL PENGADUAN]. Lengkapi seluruh placeholder sebelum publikasi final.
 
