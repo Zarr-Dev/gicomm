@@ -498,8 +498,8 @@ async function loadUsers(){
   state.users=data?.users||[];
   $("userRows").innerHTML=state.users.map((user)=>{
     const role=user.role==="admin"?"admin":"member";
-    const created=user.created_at?new Date(user.created_at).toLocaleDateString("id-ID"):"—";
-    const last=user.last_sign_in_at?new Date(user.last_sign_in_at).toLocaleString("id-ID"):"Belum pernah";
+    const created=user.created_at?formatDate(user.created_at):"—";
+    const last=user.last_sign_in_at?formatDate(user.last_sign_in_at,{hour:"2-digit",minute:"2-digit"}):"Belum pernah";
     const roleAction = user.id === currentUser.id
       ? '<small>Admin utama yang sedang digunakan</small>'
       : role === "admin"

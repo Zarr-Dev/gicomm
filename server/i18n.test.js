@@ -40,6 +40,15 @@ test("core controls translate consistently across key locales", () => {
   assert.equal(translateText("Masuk", "ar"), "تسجيل الدخول");
 });
 
+test("dashboard, admin, and shared page strings translate in all supported locales", () => {
+  assert.equal(translateText("Gicomm — Dashboard", "id"), "Gicomm — Dasbor");
+  assert.equal(translateText("Urutan", "de"), "Reihenfolge");
+  assert.equal(translateText("Discover. Trade. Grow.", "es"), "Descubre. Intercambia. Crece.");
+  assert.equal(translateText("Library belum tersedia", "ja"), "ライブラリはまだ利用できません");
+  assert.equal(translateText("Banner tidak dapat dimuat", "fr"), "Impossible de charger les bannières");
+  assert.equal(translateText("Tautan produk tidak valid.", "ar"), "رابط المنتج غير صالح.");
+});
+
 test("dynamic catalog counts are localized without altering values", () => {
   assert.equal(translateText("3 dari 12 karya tersedia", "en"), "3 of 12 creations available");
   assert.equal(translateText("4 karya", "ja"), "4件の作品");
