@@ -203,9 +203,17 @@ function updateReviewComposer() {
   const next = "/product.html?id=" + encodeURIComponent(productId) + "#productReviewsHeading";
   $("reviewLoginLink").href = "login.html?next=" + encodeURIComponent(next);
   $("reviewLoginPrompt").hidden = Boolean(state.user);
-  const isSeller = Boolean(state.user && state.product && state.user.id===state.product.seller_id);
-  $("reviewSellerNotice").hidden = !isSeller;
-  $("productReviewForm").hidden = !state.user || isSeller;
+  const role = state.user?.app_metadata?.role || "buyer";
+  const isOwner = Boolean(state.user && state.product && state.user.id===state.product.seller_id);
+  const unsupportedRole = Boolean(state.user && !["buyer","seller"].includes(role));
+  const cannotReview = isOwner || unsupportedRole;
+  $("reviewSellerNotice").hidden = !cannotReview;
+  if (cannotReview) {
+    $("reviewSellerNotice").querySelector("p").textContent = isOwner
+      ? "Kreator tidak dapat memberikan ulasan pada produknya sendiri."
+      : "Peran akun ini tidak diizinkan mengirim ulasan.";
+  }
+  $("productReviewForm").hidden = !state.user || cannotReview;
 }
 
 async function submitReview(event) {
