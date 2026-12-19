@@ -528,7 +528,7 @@ function queryData(res,table,body,user) {
       if(!active) throw new HttpError(400,"Jenis dan kategori harus aktif.");
       if(db.prepare("SELECT id FROM products WHERE slug=? COLLATE NOCASE").get(p.slug)) throw new HttpError(409,"Slug produk sudah digunakan.","DUPLICATE_SLUG");
       const id=randomUUID(),created=now();
-      db.prepare("INSERT INTO products (id,seller_id,product_type_id,category_id,title,slug,description,details,price,currency,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,'draft',?,?)")
+      db.prepare("INSERT INTO products (id,seller_id,product_type_id,category_id,title,slug,description,details,price,currency,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,'draft',?,?)")
         .run(id,seller.id,p.product_type_id,p.category_id,p.title,p.slug,p.description,p.details,p.price,"IDR",created,created);
       const saved=db.prepare("SELECT "+columns.map(c=>'"'+c+'"').join(", ")+" FROM products WHERE id=?").get(id);
       return send(res,201,{data:body.returning?saved:null,count:1});
