@@ -237,7 +237,16 @@ $("campaignBannerRows").addEventListener("click",async(event)=>{
 $("refreshCampaignBanners").addEventListener("click",loadCampaignBanners);
 
 function statusBadge(status) {
-  return '<span class="admin-status '+esc(status)+'">'+esc(status.replaceAll("_"," "))+'</span>';
+  const labels = {
+    draft:"Draft",
+    pending_review:"Menunggu review",
+    published:"Dipublikasikan",
+    archived:"Diarsipkan",
+    active:"Aktif",
+    inactive:"Nonaktif",
+  };
+  const label = labels[status] || status.replaceAll("_"," ");
+  return '<span class="admin-status '+esc(status)+'">'+esc(t(label))+'</span>';
 }
 
 function renderProducts() {

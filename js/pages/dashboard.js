@@ -338,6 +338,11 @@ $("#logout").addEventListener("click",async()=>{
 });
 
 document.body.classList.toggle("dark",getTheme()==="dark");
+document.addEventListener("gicomm:languagechange", () => {
+  const activeTab = document.querySelector("[data-tab].active")?.dataset.tab;
+  if (activeTab === "Saved") void renderSavedProducts();
+});
+
 const initialTab=new URLSearchParams(window.location.search).get("tab");
 if(initialTab==="Saved"||initialTab==="Selling") {
   document.querySelector('[data-tab="'+initialTab+'"]')?.click();

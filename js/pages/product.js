@@ -1,3 +1,4 @@
+import { formatCurrency, t } from "../core/i18n.js";
 import { platform } from "../core/platform.js";
 import { getTheme, setTheme } from "../components/storage.js";
 import { initMotion } from "../components/interactions.js";
@@ -11,13 +12,7 @@ const state = { user: null, product: null, saved: false };
 const escapeHTML = (value = "") => String(value).replace(/[&<>"']/g, (c) => ({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
-const money = (value, currency = "IDR") => {
-  try {
-    return new Intl.NumberFormat("id-ID", { style:"currency", currency, maximumFractionDigits:0 }).format(Number(value || 0));
-  } catch {
-    return String(value || 0) + " " + currency;
-  }
-};
+const money = (value, currency = "IDR") => formatCurrency(value,currency);
 
 document.body.classList.toggle("dark", getTheme() === "dark");
 
@@ -57,7 +52,9 @@ async function loadProduct() {
   $("productPrice").textContent = money(product.price, product.currency);
   $("productType").textContent = type.data?.name || "Produk digital";
   $("productCategory").textContent = category.data?.name || "Digital";
-  $("productSeller").textContent = "Dibuat oleh " + (seller.data?.display_name || "Kreator Gicomm");
+  const creatorName = seller.data?.display_name || t("Kreator Gicomm");
+  $("productSeller").dataset.creatorName = creatorName;
+  $("productSeller").textContent = t("Dibuat oleh") + " " + creatorName;
 
   if (asset.data?.asset_path) {
     const { data: signed, error: signedError } = await platform.storage
@@ -123,3 +120,11 @@ try {
 } catch (error) {
   $("productStatus").textContent = error?.message || "Detail produk gagal dimuat.";
 }
+
+
+document.addEventListener("gicomm:languagechange", () => {
+  if (state.product) $("productPrice").textContent = money(state.product.price,state.product.currency);
+  const creatorName = $("productSeller").dataset.creatorName;
+  if (creatorName) $("productSeller").textContent = t("Dibuat oleh") + " " + creatorName;
+  updateSaveButton();
+});

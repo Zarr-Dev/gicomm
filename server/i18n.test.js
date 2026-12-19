@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  SUPPORTED_LANGUAGES,
+  translateText,
+  getLocaleTag,
+  formatCurrency,
+} from "../js/core/i18n.js";
+
+test("Gicomm exposes the ten configured interface locales", () => {
+  assert.deepEqual(SUPPORTED_LANGUAGES.map((item) => item.code), [
+    "id", "en", "zh-CN", "ja", "ko", "es", "fr", "de", "pt-BR", "ar",
+  ]);
+});
+
+test("locale columns remain aligned when source rows omit Spanish", () => {
+  assert.equal(translateText("Menyiapkan etalase...", "fr"), "Préparation du catalogue...");
+  assert.equal(translateText("Menyiapkan etalase...", "de"), "Marktplatz wird vorbereitet …");
+  assert.equal(translateText("Menyiapkan etalase...", "pt-BR"), "Preparando a vitrine...");
+  assert.equal(translateText("Menyiapkan etalase...", "ar"), "جارٍ تجهيز السوق...");
+  assert.equal(translateText("Menyiapkan etalase...", "es"), "Preparing the marketplace...");
+});
+
+test("core controls translate consistently across key locales", () => {
+  assert.equal(translateText("Masuk", "en"), "Sign in");
+  assert.equal(translateText("Masuk", "zh-CN"), "登录");
+  assert.equal(translateText("Masuk", "ja"), "ログイン");
+  assert.equal(translateText("Masuk", "ko"), "로그인");
+  assert.equal(translateText("Masuk", "fr"), "Se connecter");
+  assert.equal(translateText("Masuk", "de"), "Anmelden");
+  assert.equal(translateText("Masuk", "pt-BR"), "Entrar");
+  assert.equal(translateText("Masuk", "ar"), "تسجيل الدخول");
+});
+
+test("dynamic catalog counts are localized without altering values", () => {
+  assert.equal(translateText("3 dari 12 karya tersedia", "en"), "3 of 12 creations available");
+  assert.equal(translateText("4 karya", "ja"), "4件の作品");
+});
+
+test("user-authored content is returned unchanged when it has no translation key", () => {
+  const title = "My Original Digital Product — v2";
+  assert.equal(translateText(title, "ja"), title);
+});
+
+test("locale-aware formatting uses the selected language locale", () => {
+  assert.equal(getLocaleTag("ja"), "ja-JP");
+  assert.equal(getLocaleTag("ar"), "ar");
+  assert.match(formatCurrency(125000, "IDR"), /Rp|IDR/);
+});

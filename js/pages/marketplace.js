@@ -1,3 +1,4 @@
+import { formatCurrency, getLocaleTag } from "../core/i18n.js";
 import { platform } from "../core/platform.js";
 import { getTheme, setTheme } from "../components/storage.js";
 import { initMotion } from "../components/interactions.js";
@@ -37,15 +38,7 @@ const escapeHTML = (value="") => String(value).replace(/[&<>"']/g,(c)=>({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
 
-const formatPrice = (value,currency="IDR") => {
-  try {
-    return new Intl.NumberFormat("id-ID",{
-      style:"currency",currency,maximumFractionDigits:0
-    }).format(Number(value||0));
-  } catch {
-    return String(value||0)+" "+currency;
-  }
-};
+const formatPrice = (value,currency="IDR") => formatCurrency(value,currency);
 
 let toastTimer;
 function toast(message) {
@@ -272,7 +265,7 @@ function visibleProducts() {
       (state.category==="all"||product.category_id===state.category);
   });
 
-  if(state.sort==="title") items.sort((a,b)=>a.title.localeCompare(b.title,"id"));
+  if(state.sort==="title") items.sort((a,b)=>a.title.localeCompare(b.title,getLocaleTag()));
   if(state.sort==="price-low") items.sort((a,b)=>Number(a.price)-Number(b.price));
   if(state.sort==="price-high") items.sort((a,b)=>Number(b.price)-Number(a.price));
   if(state.sort==="newest") items.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
@@ -626,3 +619,9 @@ try {
 } catch(error) {
   showCatalogError(error);
 }
+
+
+document.addEventListener("gicomm:languagechange", () => {
+  renderCategories();
+  renderProducts();
+});

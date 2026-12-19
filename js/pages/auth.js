@@ -1,3 +1,4 @@
+import "../core/i18n.js";
 import { platform } from "../core/platform.js";
 import { initMotion } from "../components/interactions.js";
 initMotion();
