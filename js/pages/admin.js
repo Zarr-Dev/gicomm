@@ -1,13 +1,14 @@
 import { platform } from "../core/platform.js";
 import { requireAdmin, signOut } from "../lib/auth.js";
 import { initMotion } from "../components/interactions.js";
+import { inspectMarketplaceContent } from "../core/content-safety.js";
 initMotion();
 
 
 const context = await requireAdmin();
 if (!context) throw new Error("Admin authorization required.");
 const currentUser = context.user;
-const state = { products:[], categories:[], types:[], mappings:[], revisions:[], users:[], banners:[], editingProduct:null, editingBanner:null };
+const state = { products:[], categories:[], types:[], mappings:[], revisions:[], productReviews:[], users:[], banners:[], editingProduct:null, editingBanner:null };
 const $ = (id) => document.getElementById(id);
 const esc = (v="") => String(v).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const slugify = (v="") => String(v).normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
@@ -45,7 +46,7 @@ function setPanel(name) {
   $("adminPageTitle").textContent = labels[name][0];
   $("adminPageSubtitle").textContent = labels[name][1];
   if(name==="users") loadUsers();
-  if(name==="reviews") loadReviews();
+  if(name==="reviews") { loadReviews(); loadCommunityReviews(); }
   if(name==="banners") loadCampaignBanners();
 }
 document.querySelectorAll("[data-panel]").forEach((button) => button.addEventListener("click",() => setPanel(button.dataset.panel)));
@@ -460,7 +461,7 @@ $("mappingRows").addEventListener("click",async(event)=>{
 
 async function loadReviews(){
   $("reviewRows").innerHTML='<tr><td colspan="5">Memuat antrean...</td></tr>';
-  const {data,error}=await platform.from("product_revisions").select("id,product_id,seller_id,proposed_title,proposed_slug,proposed_description,proposed_price,proposed_currency,seller_note,status,created_at").eq("status","pending_review").order("created_at",{ascending:true});
+  const {data,error}=await platform.from("product_revisions").select("id,product_id,seller_id,proposed_title,proposed_slug,proposed_description,proposed_details,proposed_price,proposed_currency,seller_note,status,created_at").eq("status","pending_review").order("created_at",{ascending:true});
   if(error){$("reviewRows").innerHTML='<tr><td colspan="5">'+esc(error.message)+'</td></tr>';return;}
   state.revisions=data||[];
   const productIds=[...new Set(state.revisions.map((r)=>r.product_id))];
@@ -472,7 +473,8 @@ async function loadReviews(){
   const pmap=new Map((products.data||[]).map((p)=>[p.id,p.title]));
   const smap=new Map((profiles.data||[]).map((p)=>[p.id,p.display_name]));
   $("reviewRows").innerHTML=state.revisions.length?state.revisions.map((r)=>
-    '<tr><td><strong>'+esc(pmap.get(r.product_id)||"Produk")+'</strong><small>Usulan: '+esc(r.proposed_title)+' · '+esc(r.proposed_slug)+'</small></td>'+
+    '<tr><td><strong>'+esc(pmap.get(r.product_id)||"Produk")+'</strong><small>Usulan: '+esc(r.proposed_title)+' · '+esc(r.proposed_slug)+'</small>'+
+      '<details class="admin-review-details"><summary>Lihat ringkasan dan detail</summary><p><b>Ringkasan:</b> '+esc(r.proposed_description||"Belum diisi")+'</p><p><b>Detail:</b> '+esc(r.proposed_details||"Belum diisi")+'</p></details></td>'+
     '<td>'+esc(smap.get(r.seller_id)||"Kreator")+'</td><td>'+money(r.proposed_price,r.proposed_currency)+'</td>'+
     '<td><input class="admin-review-note" data-review-note="'+r.id+'" maxlength="2000" placeholder="Catatan, wajib jika ditolak"></td>'+
     '<td><button data-review="'+r.id+'" data-decision="approved">Setujui</button><button data-review="'+r.id+'" data-decision="rejected">Tolak</button></td></tr>'
@@ -489,7 +491,56 @@ $("reviewRows").addEventListener("click",async(event)=>{
   await Promise.all([loadReviews(),loadProducts(),loadOverview()]);
   notify(button.dataset.decision==="approved"?"Revisi disetujui.":"Revisi ditolak.");
 });
+
 $("refreshReviews").addEventListener("click",loadReviews);
+
+async function loadCommunityReviews() {
+  const body=$("productReviewRows");
+  body.innerHTML='<tr><td colspan="4">Memuat ulasan…</td></tr>';
+  const {data,error}=await platform.from("product_reviews")
+    .select("id,product_id,reviewer_name,rating,title,body,status,created_at")
+    .order("created_at",{ascending:false});
+  if(error) {
+    body.innerHTML='<tr><td colspan="4">'+esc(error.message)+'</td></tr>';
+    return;
+  }
+  state.productReviews=data||[];
+  const productIds=[...new Set(state.productReviews.map((review)=>review.product_id))];
+  const products=productIds.length
+    ? await platform.from("products").select("id,title").in("id",productIds)
+    : {data:[]};
+  if(products.error) {
+    body.innerHTML='<tr><td colspan="4">'+esc(products.error.message)+'</td></tr>';
+    return;
+  }
+  const names=new Map((products.data||[]).map((product)=>[product.id,product.title]));
+  body.innerHTML=state.productReviews.length ? state.productReviews.map((review)=>{
+    const next=review.status==="published"?"hidden":"published";
+    const action=next==="hidden"?"Sembunyikan":"Pulihkan";
+    const stars="★".repeat(Number(review.rating))+"☆".repeat(5-Number(review.rating));
+    return '<tr><td><strong>'+esc(names.get(review.product_id)||"Produk")+'</strong><small>'+formatDate(review.created_at)+'</small></td>'+
+      '<td><strong>'+esc(review.reviewer_name||"Pengguna Gicomm")+'</strong><small class="admin-review-stars">'+stars+'</small></td>'+
+      '<td><strong>'+esc(review.title||"Tanpa judul")+'</strong><small class="admin-review-body">'+esc(review.body)+'</small></td>'+
+      '<td>'+statusBadge(review.status==="published"?"active":"inactive")+'<button type="button" data-community-review="'+review.id+'" data-next-status="'+next+'">'+action+'</button></td></tr>';
+  }).join("") : '<tr><td colspan="4">Belum ada ulasan komunitas.</td></tr>';
+}
+$("refreshProductReviews").addEventListener("click",loadCommunityReviews);
+$("productReviewRows").addEventListener("click",async(event)=>{
+  const button=event.target.closest("[data-community-review]");
+  if(!button)return;
+  button.disabled=true;
+  const result=await platform.from("product_reviews")
+    .update({status:button.dataset.nextStatus})
+    .eq("id",button.dataset.communityReview);
+  if(result.error) {
+    notify(result.error.message);
+    button.disabled=false;
+    return;
+  }
+  await loadCommunityReviews();
+  notify(button.dataset.nextStatus==="hidden"?"Ulasan disembunyikan dari publik.":"Ulasan dipulihkan.");
+});
+
 
 async function loadUsers(){
   $("userRows").innerHTML='<tr><td colspan="5">Memuat akun pengguna...</td></tr>';
