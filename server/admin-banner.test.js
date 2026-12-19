@@ -29,3 +29,12 @@ test("Banner upload uses a same-origin binary API call, not a client-side fake U
   assert.match(api, /body:\s*file/);
   assert.match(api, /credentials:\s*"same-origin"/);
 });
+
+test("Admin review panel exposes revision details and authenticated community review moderation", () => {
+  assert.match(html, /id="panel-reviews"/);
+  assert.match(html, /id="productReviewRows"/);
+  assert.match(html, /id="refreshProductReviews"/);
+  assert.match(script, /proposed_details/);
+  assert.match(script, /loadCommunityReviews/);
+  assert.match(script, /data-community-review/);
+});
