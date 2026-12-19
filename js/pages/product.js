@@ -172,7 +172,7 @@ async function loadWishlistState() {
   const guest=readGuestWishlist();
   if(guest.error) console.warn("Temporary wishlist could not be read:",guest.error);
   state.guestSaved=guest.items.some((item)=>item.id===state.product.id);
-  if(state.user&&!state.demo) {
+  if(state.user&&!state.demo&&!state.demoAccount) {
     const {data,error}=await platform.from("saved_products").select("product_id")
       .eq("user_id",state.user.id).eq("product_id",state.product.id).maybeSingle();
     if(error) throw error;
@@ -283,7 +283,7 @@ function renderReviews() {
   const average=reviews.length?getRatingValue(reviews):(state.demo?Number(state.product.rating||0):null);
   const visibleCount=reviews.length;
   if(average===null||!visibleCount) {
-    summary.innerHTML='<div class="product-review-empty">No verified reviews yet.</div>';
+    summary.innerHTML='<div class="product-review-empty">No published reviews yet.</div>';
   } else {
     const counts=[5,4,3,2,1].map(star=>reviews.filter(review=>Number(review.rating)===star).length);
     summary.innerHTML='<div class="product-review-score"><strong>'+escapeHTML(average.toFixed(1))+'</strong><span class="product-rating-stars">'+starText(average)+'</span><small>'+(state.demo?"Sample reviews":"Published reviews")+'</small></div>'+
@@ -293,15 +293,15 @@ function renderReviews() {
       }).join("")+'</div>';
   }
   const notice=$("productReviewNotice");
-  notice.hidden=!state.demo;
+  notice.hidden=false;
   notice.textContent=state.demo
-    ?"DEMO REVIEWS · Illustrative sample content only. These ratings and comments are not verified purchases or real buyer feedback."
-    :"Reviews are shown only when published. Verified purchase status is displayed only when confirmed by Gicomm.";
+    ?"DEMO LISTING · Illustrative sample feedback. Demo account reviews are stored locally in this browser; none are verified purchases."
+    :"Community feedback from Gicomm accounts. A verified-purchase label appears only when a completed order can be confirmed.";
   $("productReviewsList").innerHTML=reviews.length?reviews.map((review)=>{
     const name=review.author||"Gicomm buyer",initial=name.trim().charAt(0).toUpperCase()||"G";
     const verified=Boolean(review.is_verified_purchase);
     const date=review.date||formatReviewDate(review.created_at);
-    const label=state.demo?"DEMO REVIEW":verified?"VERIFIED PURCHASE":"BUYER REVIEW";
+    const label=review.is_demo?"DEMO REVIEW":verified?"VERIFIED PURCHASE":"ACCOUNT REVIEW";
     return '<article class="product-review-card"><div class="product-review-head">'+
       '<div class="product-review-author"><span class="product-review-avatar">'+escapeHTML(initial)+'</span><span><strong>'+escapeHTML(name)+'</strong><small>'+escapeHTML(date)+'</small></span></div>'+
       '<div class="product-review-meta"><span class="product-rating-stars">'+starText(review.rating)+'</span><small class="'+(state.demo?"product-review-demo-label":verified?"product-review-verified-label":"")+'">'+label+'</small></div></div>'+
@@ -409,7 +409,7 @@ async function toggleSaved() {
   const button=$("saveProduct");
   button.disabled=true;
   try {
-    if(state.demo||!state.user) {
+    if(state.demo||state.demoAccount||!state.user) {
       const result=state.saved
         ?removeGuestProduct(state.product.id)
         :saveGuestProduct(state.product.id,{id:state.product.id,title:state.product.title,description:state.product.description,price:state.product.price,currency:state.product.currency,slug:state.product.slug,category_name:state.product.category_name,is_demo:state.demo});
