@@ -354,7 +354,7 @@ $("platformControlsForm").addEventListener("submit",async(event)=>{
   }
   const sectionOrders=sections.map((section)=>section.order);
   if(new Set(sectionOrders).size!==sections.length||sectionOrders.some((order)=>!Number.isInteger(order)||order<0||order>4)) {
-    status.textContent="Each storefront section must have a unique position from 1 to 5.";
+    status.textContent="Each storefront section must have a unique position from 0 to 4.";
     return;
   }
   const controls={
