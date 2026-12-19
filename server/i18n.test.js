@@ -13,12 +13,20 @@ test("Gicomm exposes the ten configured interface locales", () => {
   ]);
 });
 
-test("locale columns remain aligned when source rows omit Spanish", () => {
+test("locale columns remain aligned when either Spanish or French is absent", () => {
+  // This row lacks Spanish; French, German, Portuguese, and Arabic must retain their own values.
   assert.equal(translateText("Menyiapkan etalase...", "fr"), "Préparation du catalogue...");
   assert.equal(translateText("Menyiapkan etalase...", "de"), "Marktplatz wird vorbereitet …");
   assert.equal(translateText("Menyiapkan etalase...", "pt-BR"), "Preparando a vitrine...");
   assert.equal(translateText("Menyiapkan etalase...", "ar"), "جارٍ تجهيز السوق...");
   assert.equal(translateText("Menyiapkan etalase...", "es"), "Preparing the marketplace...");
+
+  // This row lacks French; its Spanish column must not be shifted into French.
+  assert.equal(translateText("DIBUAT UNTUK PENJELAJAH", "es"), "HECHO PARA EXPLORADORES");
+  assert.equal(translateText("DIBUAT UNTUK PENJELAJAH", "fr"), "MADE FOR EXPLORERS");
+  assert.equal(translateText("DIBUAT UNTUK PENJELAJAH", "de"), "FÜR ENTDECKER GEMACHT");
+  assert.equal(translateText("DIBUAT UNTUK PENJELAJAH", "pt-BR"), "FEITO PARA QUEM EXPLORA");
+  assert.equal(translateText("DIBUAT UNTUK PENJELAJAH", "ar"), "صُمم للمستكشفين");
 });
 
 test("core controls translate consistently across key locales", () => {

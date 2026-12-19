@@ -512,22 +512,54 @@ const TRANSLATION_ROWS = [
   ["Halaman tidak ditemukan", "Halaman tidak ditemukan", "Page not found", "页面未找到", "ページが見つかりません", "페이지를 찾을 수 없습니다", "Página no encontrada", "Page introuvable", "Seite nicht gefunden", "Página não encontrada", "الصفحة غير موجودة"]
 ];
 
-const DICTIONARY = new Map();
+const TAIL_LOCALES = ["es", "fr", "de", "pt-BR", "ar"];
 const SPANISH_FALLBACK_KEYS = new Set();
+const FRENCH_FALLBACK_KEYS = new Set();
+
+function firstTrailingValueIsSpanish(value) {
+  const source = String(value || "");
+  const lower = source.toLowerCase();
+  if (/[ñ¿¡áíóú]/.test(source)) return true;
+  return /\b(hecho|mostrar|ocultar|cuenta|tipo|correo|electrónico|contraseña|comprador|vendedor|creador|guardados|pedidos|ventas|resumen|precio|descripción|perfil|continuar|cerrar|acceso|enlace|búsqueda|publicado|categoría|categorías|deseos|sesión|configuración|inscríbete|regístrate|registrarse|inicia|iniciar|crear|actualizar|elige|selecciona|preguntas|frecuentes|explorar|explora|descubre|creaciones|producto|productos|biblioteca|volver|siguiente|anterior|administrador|usuarios|mensaje|mensajes|notificaciones|página|opciones|ayuda|ninguno|ninguna|registrar|comprar|guardar|buscar|publicar|editar|eliminar|menú|favoritos|correo|información|vacío|vacía|pendiente|activo|inactivo|próximo|próxima|tienes|puedes|está|aquí|todavía|aún|vuelve|envía|restablecer|recuperación|panel|hay|desconocido|desconocida|actividad|archivado|archivada|aprobar|rechazar|ver|cargando|cancelar|abrir|compartir|subir|descargar|archivo|archivos|compras|pago|pagos|compra|vender|ventas|usuario|usuarios|administración|administrador|sistema|seguridad|acerca|registro|crear cuenta|iniciar sesión|disponible|disponibles|error)\b/.test(lower)
+    || /\bpara mostrar\b/.test(lower);
+}
+
+function normalizeTranslationRow(originalRow) {
+  if (originalRow.length !== 10) return { row: originalRow, fallbackLocale: null };
+  // The original data omitted either Spanish or French on a row-by-row basis.
+  // Detect the first trailing locale, then preserve the ordered DE/PT/AR columns.
+  const missingLocale = firstTrailingValueIsSpanish(originalRow[6]) ? "fr" : "es";
+  const providedLocales = TAIL_LOCALES.filter((locale) => locale !== missingLocale);
+  const provided = Object.fromEntries(
+    providedLocales.map((locale, index) => [locale, originalRow[6 + index]])
+  );
+  const aligned = [
+    ...originalRow.slice(0, 6),
+    ...TAIL_LOCALES.map((locale) => locale === missingLocale ? originalRow[2] : provided[locale]),
+  ];
+  return { row: aligned, fallbackLocale: missingLocale };
+}
+
+const DICTIONARY = new Map();
 for (const originalRow of TRANSLATION_ROWS) {
-  // Older rows omitted Spanish. Use the English column as a clearly safe fallback
-  // instead of shifting French, German, Portuguese, and Arabic into the wrong locales.
-  const row = originalRow.length === 10
-    ? [...originalRow.slice(0, 6), originalRow[2], ...originalRow.slice(6)]
-    : originalRow;
+  const normalized = normalizeTranslationRow(originalRow);
+  const row = normalized.row;
   if (row.length !== LANGUAGES.length + 1) continue;
   const key = row[0];
   if (!DICTIONARY.has(key)) {
     DICTIONARY.set(key, Object.fromEntries(LANGUAGES.map((language, index) => [language.code, row[index + 1]])));
-    if (originalRow.length === 10) SPANISH_FALLBACK_KEYS.add(key);
-  } else if (originalRow.length === 11 && SPANISH_FALLBACK_KEYS.has(key)) {
-    DICTIONARY.get(key).es = row[6];
-    SPANISH_FALLBACK_KEYS.delete(key);
+    if (normalized.fallbackLocale === "es") SPANISH_FALLBACK_KEYS.add(key);
+    if (normalized.fallbackLocale === "fr") FRENCH_FALLBACK_KEYS.add(key);
+  } else if (originalRow.length === 11) {
+    const entry = DICTIONARY.get(key);
+    if (SPANISH_FALLBACK_KEYS.has(key)) {
+      entry.es = row[6];
+      SPANISH_FALLBACK_KEYS.delete(key);
+    }
+    if (FRENCH_FALLBACK_KEYS.has(key)) {
+      entry.fr = row[7];
+      FRENCH_FALLBACK_KEYS.delete(key);
+    }
   }
 }
 
@@ -887,6 +919,7 @@ export function auditTranslations() {
     language: activeLanguage,
     untranslated: [...new Set(untranslated)],
     spanishFallbackCount: activeLanguage === "es" ? SPANISH_FALLBACK_KEYS.size : 0,
+    frenchFallbackCount: activeLanguage === "fr" ? FRENCH_FALLBACK_KEYS.size : 0,
   };
 }
 
