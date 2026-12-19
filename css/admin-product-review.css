@@ -1,0 +1,14 @@
+.admin-community-review-card { margin-top:18px; }
+.admin-community-review-card .admin-table-heading { display:flex;align-items:center;justify-content:space-between;gap:16px; }
+.admin-community-review-card .admin-table-heading h2 { margin:0;color:var(--admin-text);font:800 15px "Plus Jakarta Sans",sans-serif; }
+.admin-community-review-card .admin-table-heading p { margin:5px 0 0;color:var(--admin-muted);font-size:10px;line-height:1.6; }
+.admin-review-details { margin-top:7px;color:var(--admin-muted);font-size:9px; }
+.admin-review-details summary { cursor:pointer;color:var(--admin-purple);font-weight:800; }
+.admin-review-details p { margin:6px 0;max-width:560px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7; }
+.admin-review-body { display:block;max-width:420px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7; }
+.admin-review-stars { color:#d99f2e;letter-spacing:.08em; }
+#productReviewRows button { margin-top:6px;border:1px solid var(--admin-line);border-radius:8px;background:var(--admin-card);color:var(--admin-purple);padding:7px 9px;font-size:9px;font-weight:800; }
+#productReviewRows button:hover { border-color:var(--admin-purple); }
+@media(max-width:760px) {
+  .admin-community-review-card .admin-table-heading { align-items:flex-start;flex-direction:column; }
+}
