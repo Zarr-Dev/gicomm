@@ -435,7 +435,6 @@ function enforcePermission(table,action,user) {
   if(action==="select"){
     if(!PUBLIC_TABLES.has(table)) requireUser(user);
     if(table==="product_revisions") requireRole(user,["seller","admin"]);
-    if(table==="product_files") requireRole(user,["admin"]);
     if(table==="saved_products") requireUser(user);
     return;
   }
@@ -574,7 +573,7 @@ function queryData(res,table,body,user) {
     if(Object.keys(payload).some(k=>!COLUMNS[table].has(k))) throw new HttpError(400,"Payload berisi kolom yang tidak dikenal.");
     if(table==="products"){
       if(user.role==="admin"){
-        const allowed=new Set(["title","slug","description","price","product_type_id","category_id","status"]);
+        const allowed=new Set(["title","slug","description","details","price","product_type_id","category_id","status"]);
         if(Object.keys(payload).some(k=>!allowed.has(k))) throw new HttpError(400,"Perubahan produk tidak diizinkan.");
         const old=db.prepare("SELECT * FROM products"+where.sql+" LIMIT 1").get(...where.params);
         if(!old) return send(res,200,{data:null,count:0});
@@ -587,7 +586,7 @@ function queryData(res,table,body,user) {
         audit(user,"product.updated","product",old.id,{status:payload.status||old.status});
       }else{
         const seller=requireRole(user,["seller"]);
-        if(Object.keys(payload).some(k=>!["title","slug","description","price","product_type_id","category_id","status"].includes(k))) throw new HttpError(400,"Perubahan listing tidak diizinkan.");
+        if(Object.keys(payload).some(k=>!["title","slug","description","details","price","product_type_id","category_id","status"].includes(k))) throw new HttpError(400,"Perubahan listing tidak diizinkan.");
         const old=db.prepare("SELECT * FROM products"+where.sql+" LIMIT 1").get(...where.params);
         if(!old||old.seller_id!==seller.id) return send(res,200,{data:null,count:0});
         if(old.status!=="draft") throw new HttpError(409,"Listing hanya dapat diubah ketika masih berstatus draft.");
