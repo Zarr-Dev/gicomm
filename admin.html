@@ -12,6 +12,7 @@
   <link href="css/style.css" rel="stylesheet">
   <link href="css/admin-campaign-banners.css" rel="stylesheet">
   <link href="css/brand-system.css" rel="stylesheet">
+  <link href="css/admin-product-review.css" rel="stylesheet">
 </head>
 <body class="admin-shell">
   <header class="admin-topbar">
@@ -27,7 +28,7 @@
       <button class="admin-nav-item" data-panel="products"><span>▦</span> Produk</button>
       <button class="admin-nav-item" data-panel="categories"><span>◇</span> Kategori</button>
       <button class="admin-nav-item" data-panel="types"><span>▤</span> Jenis produk</button>
-      <button class="admin-nav-item" data-panel="reviews"><span>✓</span> Moderasi revisi</button>
+      <button class="admin-nav-item" data-panel="reviews"><span>✓</span> Moderasi & ulasan</button>
       <button class="admin-nav-item" data-panel="users"><span>◎</span> Pengguna & Admin</button>
       <div class="admin-sidebar-bottom"><a href="index.html">← Kembali ke marketplace</a><small>Gicomm Admin · Marketplace operations</small></div>
     </aside>
@@ -88,6 +89,13 @@
         <div class="admin-card"><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produk / Usulan</th><th>Kreator</th><th>Perubahan</th><th>Catatan review</th><th>Keputusan</th></tr></thead><tbody id="reviewRows"></tbody></table></div></div>
       </section>
 
+        <div class="admin-card admin-community-review-card">
+          <div class="admin-table-heading">
+            <div><h2>Moderasi ulasan komunitas</h2><p>Periksa ulasan publik dan sembunyikan konten yang melanggar kebijakan.</p></div>
+            <button class="admin-secondary" id="refreshProductReviews" type="button">Muat ulang</button>
+          </div>
+          <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produk</th><th>Penulis &amp; rating</th><th>Isi ulasan</th><th>Status / aksi</th></tr></thead><tbody id="productReviewRows"><tr><td colspan="4">Memuat ulasan…</td></tr></tbody></table></div>
+        </div>
       <section class="admin-panel" id="panel-banners">
         <div class="admin-section-toolbar">
           <div><h2>Banner & kampanye</h2><p>Tambahkan, ganti, edit, nonaktifkan, atau hapus gambar banner umum dan komersial.</p></div>

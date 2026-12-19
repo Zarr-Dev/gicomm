@@ -158,6 +158,40 @@ if (!legacyUserColumns.some((column) => column.name === "google_sub")) {
 }
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL");
 
+function ensureColumn(table, column, definition) {
+  const existing = db.pragma("table_info(" + table + ")");
+  if (!existing.some((item) => item.name === column)) {
+    db.exec("ALTER TABLE " + table + " ADD COLUMN " + definition);
+  }
+}
+
+ensureColumn("products", "details", "details TEXT NOT NULL DEFAULT ''");
+ensureColumn("product_revisions", "proposed_details", "proposed_details TEXT NOT NULL DEFAULT ''");
+ensureColumn("product_files", "relative_path", "relative_path TEXT NOT NULL DEFAULT ''");
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS product_reviews (
+    id TEXT PRIMARY KEY,
+    product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    reviewer_name TEXT NOT NULL,
+    rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),
+    title TEXT NOT NULL DEFAULT '',
+    body TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'published' CHECK(status IN ('published','hidden')),
+    created_at TEXT NOT NULL,
+    UNIQUE(product_id, user_id),
+    CHECK(length(reviewer_name) BETWEEN 1 AND 80),
+    CHECK(length(title) <= 100),
+    CHECK(length(body) BETWEEN 20 AND 2000)
+  );
+  CREATE INDEX IF NOT EXISTS idx_product_reviews_public
+    ON product_reviews(product_id, status, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_product_reviews_user
+    ON product_reviews(user_id, created_at DESC);
+`);
+
+
 const timestamp = () => new Date().toISOString();
 
 const seedCatalog = db.transaction(() => {

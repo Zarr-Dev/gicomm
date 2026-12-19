@@ -4,6 +4,7 @@ import { extname, resolve, sep } from "node:path";
 import { isIP } from "node:net";
 import { createHash, randomBytes, randomUUID, timingSafeEqual, createPublicKey, verify as cryptoVerify } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { inspectMarketplaceContent } from "../js/core/content-safety.js";
 import { db, hashPassword, verifyPassword, bootstrapAdminFromEnvironment, publicUser, auditAdminAction } from "./db.js";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -349,32 +350,37 @@ function validateProduct(p) {
   const title=String(p.title||"").trim();
   const slug=slugify(p.slug||title);
   const description=String(p.description||"").trim();
+  const details=String(p.details||"").trim();
   const price=Number(p.price);
   const typeId=String(p.product_type_id||"");
   const categoryId=String(p.category_id||"");
   if(title.length<3||title.length>120) throw new HttpError(400,"Nama produk harus 3–120 karakter.");
   if(!slug) throw new HttpError(400,"Slug produk tidak valid.");
   if(description.length>5000) throw new HttpError(400,"Deskripsi maksimal 5.000 karakter.");
+  if(details.length>10000) throw new HttpError(400,"Detail produk maksimal 10.000 karakter.");
+  const contentCheck=inspectMarketplaceContent(title,description,details);
+  if(contentCheck.blocked) throw new HttpError(422,contentCheck.message,"CONTENT_POLICY_REJECTED");
   if(!Number.isSafeInteger(price)||price<0||price>2_000_000_000) throw new HttpError(400,"Harga harus bilangan bulat IDR yang valid.");
   const mapping=db.prepare("SELECT 1 FROM product_type_categories m JOIN product_types t ON t.id=m.product_type_id AND t.is_active=1 JOIN categories c ON c.id=m.category_id AND c.is_active=1 WHERE m.product_type_id=? AND m.category_id=?").get(typeId,categoryId);
   if(!mapping) throw new HttpError(400,"Kategori tidak aktif atau belum dipetakan ke jenis produk.");
-  return {title,slug,description,price,product_type_id:typeId,category_id:categoryId,currency:"IDR"};
+  return {title,slug,description,details,price,product_type_id:typeId,category_id:categoryId,currency:"IDR"};
 }
 
 const COLUMNS={
-  products:new Set(["id","seller_id","product_type_id","category_id","title","slug","description","price","currency","status","moderation_note","created_at","updated_at"]),
+  products:new Set(["id","seller_id","product_type_id","category_id","title","slug","description","details","price","currency","status","moderation_note","created_at","updated_at"]),
   categories:new Set(["id","name","slug","description","is_active","created_at","updated_at"]),
   product_types:new Set(["id","name","slug","description","is_active","created_at","updated_at"]),
   product_type_categories:new Set(["product_type_id","category_id"]),
   profiles:new Set(["id","username","display_name","avatar_path","bio","website_url","created_at","updated_at"]),
   saved_products:new Set(["user_id","product_id","created_at"]),
   product_assets:new Set(["id","product_id","asset_path","asset_kind","alt_text","sort_order","created_at"]),
-  product_files:new Set(["id","product_id","object_path","file_name","mime_type","size_bytes","version","is_primary","created_at"]),
-  product_revisions:new Set(["id","product_id","seller_id","proposed_title","proposed_slug","proposed_description","proposed_price","proposed_currency","seller_note","status","review_note","created_at","reviewed_at"]),
-  campaign_banners:new Set(["id","type","image_url","alt_text","target_href","is_active","sort_order","created_at","updated_at"])
+  product_files:new Set(["id","product_id","relative_path","file_name","mime_type","size_bytes","version","is_primary","created_at"]),
+  product_revisions:new Set(["id","product_id","seller_id","proposed_title","proposed_slug","proposed_description","proposed_details","proposed_price","proposed_currency","seller_note","status","review_note","created_at","reviewed_at"]),
+  campaign_banners:new Set(["id","type","image_url","alt_text","target_href","is_active","sort_order","created_at","updated_at"]),
+  product_reviews:new Set(["id","product_id","reviewer_name","rating","title","body","status","created_at"])
 };
-const PUBLIC_TABLES=new Set(["products","categories","product_types","product_type_categories","profiles","product_assets","campaign_banners"]);
-const ADMIN_TABLES=new Set(["products","categories","product_types","product_type_categories","product_revisions","campaign_banners"]);
+const PUBLIC_TABLES=new Set(["products","categories","product_types","product_type_categories","profiles","product_assets","campaign_banners","product_files","product_reviews"]);
+const ADMIN_TABLES=new Set(["products","categories","product_types","product_type_categories","product_revisions","product_reviews","campaign_banners"]);
 function columnsFor(table,columns,user) {
   const allowed=COLUMNS[table];
   const requested=!columns||columns==="*"?[...allowed]:String(columns).split(",").map(x=>x.trim());
@@ -414,6 +420,11 @@ function whereFor(table,filters,user) {
   }else if(table==="product_revisions"){
     requireRole(user,["seller","admin"]);
     if(user.role!=="admin"){clauses.push("seller_id=?");params.push(user.id);}
+  }else if(table==="product_reviews"){
+    if(user?.role!=="admin") clauses.push("status='published'");
+  }else if(table==="product_files"){
+    clauses.push("EXISTS (SELECT 1 FROM products p WHERE p.id=product_files.product_id AND (p.status='published'"+(user ? " OR p.seller_id=?" : "")+"))");
+    if(user) params.push(user.id);
   }else if(table==="campaign_banners"){
     if(user?.role!=="admin") clauses.push("is_active=1");
   }
@@ -424,7 +435,6 @@ function enforcePermission(table,action,user) {
   if(action==="select"){
     if(!PUBLIC_TABLES.has(table)) requireUser(user);
     if(table==="product_revisions") requireRole(user,["seller","admin"]);
-    if(table==="product_files") requireRole(user,["admin"]);
     if(table==="saved_products") requireUser(user);
     return;
   }
@@ -435,6 +445,10 @@ function enforcePermission(table,action,user) {
   if(table==="products"){
     requireRole(user,["seller","admin"]);
     if(action==="insert"||action==="update") return;
+  }
+  if(table==="product_reviews"&&action==="insert"){
+    requireRole(user,["buyer","seller"]);
+    return;
   }
   if(ADMIN_TABLES.has(table)&&user?.role==="admin"){
     if(table==="product_revisions"&&action!=="update") throw new HttpError(405,"Aksi moderasi tidak tersedia.");
@@ -452,7 +466,6 @@ function queryData(res,table,body,user) {
   const sqlTable='"'+table+'"';
 
   if(action==="select"){
-    if(table==="product_files"&&user?.role!=="admin") throw new HttpError(403,"Akses file belum tersedia pada fase P0.");
     let safeWhere=where;
     if(table==="product_assets"&&user?.role!=="admin"){
       safeWhere={sql:where.sql+(where.sql?" AND ":" WHERE ")+"EXISTS (SELECT 1 FROM products p WHERE p.id=product_assets.product_id AND p.status='published')",params:where.params};
@@ -464,7 +477,10 @@ function queryData(res,table,body,user) {
     const sql="SELECT "+columns.map(c=>'"'+c+'"').join(", ")+" FROM "+sqlTable+safeWhere.sql+(orders?" ORDER BY "+orders:"")+" LIMIT 500";
     const data=db.prepare(sql).all(...safeWhere.params);
     if(body.head) return send(res,200,{data:null,count:data.length});
-    let result=data;
+    let result=table==="product_files" ? data.map((row)=>({
+      ...row,
+      relative_path:String(row.relative_path||row.file_name||"").replace(/\\\\/g,"/").split("/").filter((part)=>part&&part!=="."&&part!==".."&&!part.startsWith(".")).join("/").slice(0,500)
+    })) : data;
     if(body.single==="single"){
       if(result.length!==1) throw new HttpError(406,result.length?"Hasil tidak tunggal.":"Data tidak ditemukan.","NOT_SINGLE");
       result=result[0];
@@ -486,6 +502,25 @@ function queryData(res,table,body,user) {
       const result=db.prepare("INSERT OR IGNORE INTO saved_products (user_id,product_id,created_at) VALUES (?,?,?)").run(owner.id,record.product_id,created);
       return send(res,200,{data:body.returning?{user_id:owner.id,product_id:record.product_id,created_at:created}:null,count:Number(result.changes)});
     }
+    if(table==="product_reviews"){
+      const reviewer=requireRole(user,["buyer","seller"]);
+      const product=db.prepare("SELECT id,seller_id FROM products WHERE id=? AND status='published'").get(String(record.product_id||""));
+      if(!product) throw new HttpError(404,"Produk tidak tersedia untuk diberi ulasan.");
+      if(product.seller_id===reviewer.id) throw new HttpError(403,"Kreator tidak dapat mengulas produknya sendiri.");
+      const rating=Number(record.rating),title=String(record.title||"").trim(),bodyText=String(record.body||"").trim();
+      if(!Number.isInteger(rating)||rating<1||rating>5) throw new HttpError(400,"Rating harus berada pada rentang 1–5.");
+      if(title.length>100||bodyText.length<20||bodyText.length>2000) throw new HttpError(400,"Judul ulasan maksimal 100 karakter dan isi ulasan 20–2.000 karakter.");
+      const scan=inspectMarketplaceContent(title,bodyText);
+      if(scan.blocked) throw new HttpError(422,scan.message,"CONTENT_POLICY_REJECTED");
+      if(db.prepare("SELECT id FROM product_reviews WHERE product_id=? AND user_id=?").get(product.id,reviewer.id)) {
+        throw new HttpError(409,"Akun ini sudah mengirim ulasan untuk produk tersebut.","REVIEW_EXISTS");
+      }
+      const id=randomUUID(),created=now(),reviewerName=String(reviewer.display_name||"Pengguna Gicomm").slice(0,80);
+      db.prepare("INSERT INTO product_reviews (id,product_id,user_id,reviewer_name,rating,title,body,status,created_at) VALUES (?,?,?,?,?,?,?,'published',?)")
+        .run(id,product.id,reviewer.id,reviewerName,rating,title,bodyText,created);
+      const saved=db.prepare("SELECT "+columns.map(c=>'"'+c+'"').join(", ")+" FROM product_reviews WHERE id=?").get(id);
+      return send(res,201,{data:body.returning?saved:null,count:1});
+    }
     if(table==="products"){
       const seller=requireRole(user,["seller","admin"]);
       const p=validateProduct(record);
@@ -493,8 +528,8 @@ function queryData(res,table,body,user) {
       if(!active) throw new HttpError(400,"Jenis dan kategori harus aktif.");
       if(db.prepare("SELECT id FROM products WHERE slug=? COLLATE NOCASE").get(p.slug)) throw new HttpError(409,"Slug produk sudah digunakan.","DUPLICATE_SLUG");
       const id=randomUUID(),created=now();
-      db.prepare("INSERT INTO products (id,seller_id,product_type_id,category_id,title,slug,description,price,currency,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,'draft',?,?)")
-        .run(id,seller.id,p.product_type_id,p.category_id,p.title,p.slug,p.description,p.price,"IDR",created,created);
+      db.prepare("INSERT INTO products (id,seller_id,product_type_id,category_id,title,slug,description,details,price,currency,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,'draft',?,?)")
+        .run(id,seller.id,p.product_type_id,p.category_id,p.title,p.slug,p.description,p.details,p.price,"IDR",created,created);
       const saved=db.prepare("SELECT "+columns.map(c=>'"'+c+'"').join(", ")+" FROM products WHERE id=?").get(id);
       return send(res,201,{data:body.returning?saved:null,count:1});
     }
@@ -538,7 +573,7 @@ function queryData(res,table,body,user) {
     if(Object.keys(payload).some(k=>!COLUMNS[table].has(k))) throw new HttpError(400,"Payload berisi kolom yang tidak dikenal.");
     if(table==="products"){
       if(user.role==="admin"){
-        const allowed=new Set(["title","slug","description","price","product_type_id","category_id","status"]);
+        const allowed=new Set(["title","slug","description","details","price","product_type_id","category_id","status"]);
         if(Object.keys(payload).some(k=>!allowed.has(k))) throw new HttpError(400,"Perubahan produk tidak diizinkan.");
         const old=db.prepare("SELECT * FROM products"+where.sql+" LIMIT 1").get(...where.params);
         if(!old) return send(res,200,{data:null,count:0});
@@ -546,12 +581,12 @@ function queryData(res,table,body,user) {
         if(payload.status&&!["draft","published","archived"].includes(payload.status)) throw new HttpError(400,"Status produk tidak valid.");
         const p=validateProduct({...old,...payload});
         if(db.prepare("SELECT id FROM products WHERE slug=? COLLATE NOCASE AND id<>?").get(p.slug,old.id)) throw new HttpError(409,"Slug produk sudah digunakan.");
-        db.prepare("UPDATE products SET title=?,slug=?,description=?,price=?,product_type_id=?,category_id=?,status=COALESCE(?,status),updated_at=? WHERE id=?")
-          .run(p.title,p.slug,p.description,p.price,p.product_type_id,p.category_id,payload.status||null,now(),old.id);
+        db.prepare("UPDATE products SET title=?,slug=?,description=?,details=?,price=?,product_type_id=?,category_id=?,status=COALESCE(?,status),updated_at=? WHERE id=?")
+          .run(p.title,p.slug,p.description,p.details,p.price,p.product_type_id,p.category_id,payload.status||null,now(),old.id);
         audit(user,"product.updated","product",old.id,{status:payload.status||old.status});
       }else{
         const seller=requireRole(user,["seller"]);
-        if(Object.keys(payload).some(k=>!["title","slug","description","price","product_type_id","category_id","status"].includes(k))) throw new HttpError(400,"Perubahan listing tidak diizinkan.");
+        if(Object.keys(payload).some(k=>!["title","slug","description","details","price","product_type_id","category_id","status"].includes(k))) throw new HttpError(400,"Perubahan listing tidak diizinkan.");
         const old=db.prepare("SELECT * FROM products"+where.sql+" LIMIT 1").get(...where.params);
         if(!old||old.seller_id!==seller.id) return send(res,200,{data:null,count:0});
         if(old.status!=="draft") throw new HttpError(409,"Listing hanya dapat diubah ketika masih berstatus draft.");
@@ -561,15 +596,26 @@ function queryData(res,table,body,user) {
         if(payload.status==="pending_review"){
           const revisionId=randomUUID();
           db.transaction(()=>{
-            db.prepare("INSERT INTO product_revisions (id,product_id,seller_id,proposed_title,proposed_slug,proposed_description,proposed_price,proposed_currency,seller_note,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,'pending_review',?)")
-              .run(revisionId,old.id,seller.id,p.title,p.slug,p.description,p.price,"IDR",String(payload.seller_note||"").slice(0,1000),created);
+            db.prepare("INSERT INTO product_revisions (id,product_id,seller_id,proposed_title,proposed_slug,proposed_description,proposed_details,proposed_price,proposed_currency,seller_note,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,'pending_review',?)")
+              .run(revisionId,old.id,seller.id,p.title,p.slug,p.description,p.details,p.price,"IDR",String(payload.seller_note||"").slice(0,1000),created);
             db.prepare("UPDATE products SET status='pending_review',updated_at=? WHERE id=?").run(created,old.id);
           })();
         }else{
-          db.prepare("UPDATE products SET title=?,slug=?,description=?,price=?,product_type_id=?,category_id=?,updated_at=? WHERE id=?")
-            .run(p.title,p.slug,p.description,p.price,p.product_type_id,p.category_id,created,old.id);
+          db.prepare("UPDATE products SET title=?,slug=?,description=?,details=?,price=?,product_type_id=?,category_id=?,updated_at=? WHERE id=?")
+            .run(p.title,p.slug,p.description,p.details,p.price,p.product_type_id,p.category_id,created,old.id);
         }
       }
+      return send(res,200,{data:null,count:1});
+    }
+    if(table==="product_reviews"){
+      requireRole(user,["admin"]);
+      if(Object.keys(payload).some((key)=>key!=="status")||!["published","hidden"].includes(payload.status)) {
+        throw new HttpError(400,"Perubahan moderasi ulasan tidak valid.");
+      }
+      const review=db.prepare("SELECT id FROM product_reviews"+where.sql+" LIMIT 1").get(...where.params);
+      if(!review) return send(res,200,{data:null,count:0});
+      db.prepare("UPDATE product_reviews SET status=? WHERE id=?").run(payload.status,review.id);
+      audit(user,"product_review.moderated","product_review",review.id,{status:payload.status});
       return send(res,200,{data:null,count:1});
     }
     if(table==="product_revisions"){
@@ -585,8 +631,8 @@ function queryData(res,table,body,user) {
       db.transaction(()=>{
         db.prepare("UPDATE product_revisions SET status=?,review_note=?,reviewed_at=? WHERE id=?").run(payload.status,note||null,created,revision.id);
         if(payload.status==="approved"){
-          db.prepare("UPDATE products SET title=?,slug=?,description=?,price=?,currency=?,status='published',moderation_note=NULL,updated_at=? WHERE id=?")
-            .run(revision.proposed_title,revision.proposed_slug,revision.proposed_description,revision.proposed_price,revision.proposed_currency,created,revision.product_id);
+          db.prepare("UPDATE products SET title=?,slug=?,description=?,details=?,price=?,currency=?,status='published',moderation_note=NULL,updated_at=? WHERE id=?")
+            .run(revision.proposed_title,revision.proposed_slug,revision.proposed_description,revision.proposed_details||"",revision.proposed_price,revision.proposed_currency,created,revision.product_id);
         }else{
           db.prepare("UPDATE products SET status='draft',moderation_note=?,updated_at=? WHERE id=?").run(note,created,revision.product_id);
         }

@@ -38,3 +38,12 @@ The SQL files below were recovered from the live project's `supabase_migrations.
 ## Verification performed
 
 The nine migration SQL files were fetched from the live migration history and compared with the source-controlled files. All nine matched exactly at the time this inventory was written.
+
+
+## Pending migration (not applied)
+
+| Version | Migration | Purpose | Status |
+|---|---|---|---|
+| `20261219101000` | `009_product_reviews_details_and_file_tree` | Product long-form details, reviews, and a safe metadata-only file-tree view | **Prepared on the feature branch; not applied to Supabase** |
+
+Do not run migration `009` against production until the active data architecture is deliberately moved from the same-origin SQLite API or Supabase integration is explicitly enabled, and the live migration history/schema have been rechecked. The current UI/backend implementation is backed by SQLite through `server/index.js`; the Supabase migration is a separate prepared schema track.
