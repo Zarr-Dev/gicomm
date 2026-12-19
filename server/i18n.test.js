@@ -19,7 +19,7 @@ test("locale columns remain aligned when either Spanish or French is absent", ()
   assert.equal(translateText("Menyiapkan etalase...", "de"), "Marktplatz wird vorbereitet …");
   assert.equal(translateText("Menyiapkan etalase...", "pt-BR"), "Preparando a vitrine...");
   assert.equal(translateText("Menyiapkan etalase...", "ar"), "جارٍ تجهيز السوق...");
-  assert.equal(translateText("Menyiapkan etalase...", "es"), "Preparing the marketplace...");
+  assert.equal(translateText("Menyiapkan etalase...", "es"), "Preparando el catálogo...");
 
   // This row lacks French; its Spanish column must not be shifted into French.
   assert.equal(translateText("DIBUAT UNTUK PENJELAJAH", "es"), "HECHO PARA EXPLORADORES");
