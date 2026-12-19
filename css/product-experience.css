@@ -601,3 +601,7 @@ body.dark.account-dashboard .seller-safety-status.is-blocked { color:#f19a9a; }
   .legal-page .legal-toc a { font-size:8px; }
   .legal-page .legal-content { padding:16px; }
 }
+
+
+/* Preserve native hidden semantics when component rules use grid or flex. */
+.product-detail-page [hidden] { display:none !important; }
