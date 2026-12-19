@@ -485,6 +485,7 @@
               <label>Recency weight · %<input id="rankingRecencyWeight" type="number" min="0" max="100" value="60"></label>
               <label>Popularity weight · %<input id="rankingPopularityWeight" type="number" min="0" max="100" value="40"></label>
               <label>Products per page<select id="catalogProductsPerPage"><option value="12">12 products</option><option value="24">24 products</option><option value="36">36 products</option></select></label>
+              <label>Default catalog sort<select id="catalogDefaultSort"><option value="recommended">Recommended</option><option value="newest">Newest first</option><option value="title">Name A–Z</option><option value="price-low">Lowest price</option><option value="price-high">Highest price</option></select></label>
               <label class="admin-setting-toggle"><input id="catalogShowDemoWhenEmpty" type="checkbox" checked><span>Show demo listings when no published products are available</span></label>
             </div>
             <div class="admin-algorithm-note"><strong>Balanced score</strong><code>score = recency × recencyWeight + save popularity × popularityWeight</code><span>Newness is measured against the freshness window. Popularity uses aggregate wishlist saves for published products. The algorithm does not infer purchases or sales.</span></div>
@@ -538,7 +539,7 @@
     </main>
   </div>
   <div class="admin-toast" id="adminToast" role="status" aria-live="polite"></div>
-  <script type="module" src="js/pages/admin.js?v=4"></script>
+  <script type="module" src="js/pages/admin.js?v=5"></script>
 </body>
 
 </html>
