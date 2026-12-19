@@ -562,3 +562,42 @@ body.dark.account-dashboard .seller-safety-status.is-blocked { color:#f19a9a; }
 @media(prefers-reduced-motion:reduce) {
   .account-dashboard .dash-nav button { transition:none; }
 }
+
+/* Legal documents: long-form reading layout and accessible section navigation. */
+.legal-page { display:block; }
+.legal-page .legal-wrap { width:min(1180px,calc(100% - 56px));margin:0 auto;padding:25px 0 75px; }
+.legal-page .legal-breadcrumb { display:flex;gap:10px;color:var(--detail-muted);font-size:10px;margin-bottom:22px; }
+.legal-page .legal-breadcrumb a { color:var(--detail-accent);font-weight:800; }
+.legal-page .legal-hero { padding:clamp(24px,4vw,42px);border:1px solid var(--detail-line);border-radius:23px;background:linear-gradient(125deg,var(--detail-card),var(--detail-accent-soft)); }
+.legal-page .legal-hero h1 { margin:11px 0 8px;color:var(--detail-text);font:800 clamp(30px,5vw,46px)/1.1 "Plus Jakarta Sans",sans-serif;letter-spacing:-.05em; }
+.legal-page .legal-hero p { max-width:700px;margin:0;color:var(--detail-muted);font-size:12px;line-height:1.8; }
+.legal-page .legal-meta { display:flex;flex-wrap:wrap;gap:8px;margin-top:18px; }
+.legal-page .legal-meta span { padding:6px 9px;border:1px solid var(--detail-line);border-radius:8px;background:var(--detail-card);color:var(--detail-muted);font-size:8px;font-weight:700; }
+.legal-page .legal-notice { margin:16px 0;padding:17px 19px;border:1px solid rgba(205,157,58,.35);border-radius:13px;background:rgba(211,165,66,.09);color:var(--detail-muted);font-size:10px;line-height:1.8; }
+.legal-page .legal-notice strong { display:block;margin-bottom:4px;color:var(--detail-text);font:800 12px "Plus Jakarta Sans",sans-serif; }
+.legal-page .legal-layout { display:grid;grid-template-columns:235px minmax(0,1fr);gap:17px;align-items:start;margin-top:17px; }
+.legal-page .legal-toc { position:sticky;top:96px;display:grid;gap:3px;padding:12px;border:1px solid var(--detail-line);border-radius:15px;background:var(--detail-card); }
+.legal-page .legal-toc a { padding:8px 9px;border-radius:8px;color:var(--detail-muted);font-size:9px;font-weight:700;line-height:1.5; }
+.legal-page .legal-toc a:hover { background:var(--detail-accent-soft);color:var(--detail-accent); }
+.legal-page .legal-content { min-width:0;padding:clamp(19px,3vw,32px);border:1px solid var(--detail-line);border-radius:16px;background:var(--detail-card); }
+.legal-page .legal-content section { scroll-margin-top:95px;padding:0 0 22px;margin:0 0 22px;border-bottom:1px solid var(--detail-line); }
+.legal-page .legal-content section:last-child { margin-bottom:0;padding-bottom:0;border:0; }
+.legal-page .legal-content h2 { margin:0 0 11px;color:var(--detail-text);font:800 17px/1.35 "Plus Jakarta Sans",sans-serif;letter-spacing:-.025em; }
+.legal-page .legal-content p,.legal-page .legal-content li { color:var(--detail-muted);font-size:10px;line-height:1.9; }
+.legal-page .legal-content p { margin:8px 0; }
+.legal-page .legal-content ul,.legal-page .legal-content ol { padding-left:20px; }
+.legal-page .legal-content li { margin:5px 0; }
+.legal-page .legal-content strong { color:var(--detail-text); }
+.legal-page .legal-content a { color:var(--detail-accent);font-weight:700;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--detail-accent) 35%,transparent);text-underline-offset:2px; }
+.legal-page .legal-reference-list li { overflow-wrap:anywhere; }
+.legal-page .legal-disclaimer { padding:12px;border-radius:10px;background:var(--detail-bg);font-size:9px!important; }
+@media(max-width:850px) {
+  .legal-page .legal-layout { grid-template-columns:1fr; }
+  .legal-page .legal-toc { position:static;grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:620px) {
+  .legal-page .legal-wrap { width:calc(100% - 28px);padding-top:18px; }
+  .legal-page .legal-toc { grid-template-columns:1fr 1fr; }
+  .legal-page .legal-toc a { font-size:8px; }
+  .legal-page .legal-content { padding:16px; }
+}
