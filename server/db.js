@@ -348,16 +348,97 @@ const timestamp = () => new Date().toISOString();
 const defaultMarketplaceSettings={
   buyer_registration_enabled:"1",
   seller_applications_enabled:"1",
-  terms_version:"1.0-draft",
-  terms_text:"DRAFT — For legal review before public launch.\n\nGicomm provides a marketplace for digital products and services. Users must provide accurate account information, protect their credentials, and use the marketplace lawfully. Product availability, payments, refunds, and delivery are subject to features that Gicomm explicitly enables. Do not rely on this starter draft as legal advice.",
-  privacy_version:"1.0-draft",
-  privacy_text:"DRAFT — For legal review before public launch.\n\nGicomm stores account details, profile information, saved products, and marketplace activity to operate the service. Access is limited according to account roles. Users should not submit sensitive personal information in public profile or product content. This starter draft does not describe every legal obligation or data-processing practice.",
-  seller_policy_version:"1.0-draft",
-  seller_policy_text:"DRAFT — For legal review before public launch.\n\nSeller applicants must be active Gicomm Buyers, provide accurate identity and store information, describe their digital business, select at least one marketplace category, and accept this policy. Seller access is granted only after Admin approval. Sellers must own or have permission to distribute submitted content, describe products accurately, respect intellectual-property rights, and follow applicable law. Listings may be reviewed, rejected, or removed.",
+  terms_version:"1.1-draft",
+  terms_text:`DRAF 1.1 — KETENTUAN PENGGUNAAN GICOMM
+Status: rancangan untuk tinjauan hukum dan verifikasi operasional sebelum transaksi komersial dibuka. Tanggal penyusunan: 19 Desember 2026.
+Pengelola: [NAMA BADAN USAHA/PENGELOLA]. Alamat: [ALAMAT RESMI]. Kontak pengaduan: [EMAIL PENGADUAN]. Lengkapi seluruh placeholder sebelum publikasi final.
+
+1. RUANG LINGKUP DAN PERAN. Gicomm menyediakan sarana lokapasar digital bagi penjual/kreator untuk menampilkan produk digital dan bagi pengguna untuk menemukan informasi, menyimpan listing, serta berinteraksi. Penjual tetap bertanggung jawab atas produk, hak distribusi, lisensi, informasi, dan kewajiban usahanya. Gicomm bukan otomatis pencipta, pemilik, pemberi lisensi, atau penjual setiap produk. Peran dan pihak yang berkontrak untuk setiap transaksi harus dinyatakan jelas saat transaksi diaktifkan.
+
+2. STATUS FITUR. Akun, katalog, dashboard, wishlist, dan fitur komunitas dapat tersedia untuk pengujian. Pembayaran, pesanan komersial, pencairan dana, dan unduhan file berbayar belum aktif hanya karena tombol atau pratinjau checkout tersedia. Jangan mengirim pembayaran di luar alur resmi dan jangan menganggap produk telah dibeli sebelum sistem menyatakan transaksi berhasil. Harga total, biaya, pajak, metode pembayaran, akses, dukungan, pembatalan, dan refund harus diinformasikan sebelum konfirmasi transaksi.
+
+3. AKUN DAN KELAYAKAN. Pengguna wajib memberikan informasi benar, menjaga kata sandi/kode autentikasi, menggunakan akun sendiri, dan melaporkan akses tidak sah. Akun tidak boleh dijual atau dipindahtangankan. Pengguna yang belum cakap hukum harus memperoleh persetujuan dan pendampingan wali sesuai ketentuan; fitur terkait anak dapat dibatasi sampai kontrol usia dan persetujuan yang diwajibkan tersedia. Akun demo hanya simulasi, bukan bukti identitas, pembelian, saldo, atau akses produksi.
+
+4. INFORMASI PRODUK DAN TRANSPARANSI. Penjual wajib menyatakan judul, ringkasan, deskripsi, harga, format, versi, kompatibilitas, kebutuhan sistem, bahasa, lisensi, kebijakan pembaruan/dukungan, dan daftar file terstruktur (root, folder turunan, file). Informasi harus akurat, tidak menyesatkan, dan tidak mengklaim fungsi, hasil, sertifikasi, afiliasi, garansi, atau jaminan yang tidak dapat dibuktikan. Bedakan file manifest dari file unduhan dan pratinjau. Informasi yang belum diverifikasi harus disebut sebagai pernyataan penjual.
+
+5. BIAYA DAN KONTRAK PENJUAL. Setiap biaya platform kepada penjual harus diinformasikan secara transparan, dijelaskan dasar perhitungannya, disetujui melalui perjanjian tertulis/kontrak elektronik, tersedia untuk diunduh, dan perubahan materialnya memerlukan pemberitahuan serta persetujuan sesuai hukum. Penjual dapat mengajukan keberatan melalui [EMAIL PENGADUAN]. Komisi, pembayaran, dan payout produksi Gicomm saat ini belum aktif.
+
+6. ULASAN DAN REPUTASI. Ulasan harus relevan, jujur, dan berasal dari akun yang masuk. Dilarang membeli/memalsukan ulasan, menekan pengguna untuk memberi rating, mengancam pembeli, atau menampilkan data pribadi. Label terverifikasi hanya digunakan setelah pesanan selesai dapat dicocokkan secara nyata. Ulasan akun demo diberi label DEMO, disimpan lokal pada browser, dan bukan bukti pembelian maupun data produksi.
+
+7. KONTEN TERLARANG DAN KEAMANAN. Dilarang mengunggah ancaman, intimidasi, pemerasan, pelecehan, penipuan, pelanggaran hak cipta/merek, pencurian kredensial, malware, akses tanpa izin, atau konten terlarang. Jangan menaruh kata sandi, OTP, data kartu, nomor identitas, atau data pribadi sensitif pada area publik. Pemindaian otomatis berbasis pola hanyalah pemeriksaan awal, tidak menjamin semua pelanggaran terdeteksi dan tidak menggantikan pemeriksaan manusia. Gicomm dapat meminta klarifikasi, membatasi visibilitas, menolak, menyembunyikan, atau menghapus konten dan menangguhkan akun secara proporsional.
+
+8. KEKAYAAN INTELEKTUAL. Penjual menyatakan memiliki hak atau izin untuk mengunggah, memasarkan, melisensikan, dan mendistribusikan semua komponen termasuk kode, font, gambar, musik, film, model, dan aset pihak ketiga. Penjual wajib menyatakan batas penggunaan, atribusi, modifikasi, redistribusi, dan penggunaan komersial. Pembelian file tidak otomatis memindahkan hak cipta. Gicomm dapat meminta bukti lisensi dan menindaklanjuti laporan pelanggaran.
+
+9. MODERASI DAN PENGADUAN. Laporan listing, ulasan, atau akun dapat diajukan ke [EMAIL PENGADUAN] dengan URL/ID, alasan, dan bukti secukupnya. Gicomm menilai konteks, bukti, risiko, dan kewajiban hukum; tindakan dapat berupa permintaan perubahan, pembatasan, penghapusan, atau eskalasi. Banding diajukan ke [EMAIL BANDING]. SLA waktu penyelesaian harus diumumkan setelah proses operasional ditetapkan.
+
+10. KONSUMEN, PEMBATALAN, DAN REFUND. Saat transaksi diaktifkan, identitas penjual, karakteristik produk, harga total, biaya, metode pembayaran, cara/waktu akses, dukungan, pembatalan, refund, dan kanal pengaduan wajib diinformasikan sebelum persetujuan. Ketentuan produk digital tidak boleh menghapus hak konsumen menurut undang-undang. Prosedur refund produksi belum aktif dan wajib ditetapkan sebelum pembayaran dibuka.
+
+11. PRIVASI. Pemrosesan data pribadi dijelaskan di Kebijakan Privasi. Pengguna tidak boleh mengunggah data pihak lain tanpa dasar sah. Hak konsumen dan subjek data berdasarkan undang-undang tetap berlaku.
+
+12. PENANGGUHAN DAN PERUBAHAN. Akun/konten dapat dibatasi jika ada risiko keamanan, dugaan pelanggaran, permintaan otoritas, atau kewajiban hukum. Jika memungkinkan, alasan dan jalur keberatan diberikan. Perubahan kebijakan material diberitahukan dan dimintakan persetujuan bila diwajibkan. Catatan yang wajib disimpan untuk hukum, keamanan, atau sengketa dapat dipertahankan berdasarkan dasar yang sah.
+
+13. HUKUM. Ketentuan ini ditujukan untuk operasi di Indonesia dan tunduk pada hukum Republik Indonesia tanpa mengurangi hak pengguna mengakses mekanisme penyelesaian sengketa dan otoritas yang berwenang. Kontak: [ALAMAT RESMI] / [EMAIL PENGADUAN].
+
+Catatan: lengkapi identitas operator, kanal pengaduan/banding, kontrak Seller, SLA, kebijakan refund, biaya, dan alur transaksi nyata. Dokumen ini merupakan rancangan produk, bukan opini hukum final atau bukti kepatuhan penuh.`,
+  privacy_version:"1.1-draft",
+  privacy_text:`DRAF 1.1 — KEBIJAKAN PRIVASI DAN PELINDUNGAN DATA PRIBADI
+Status: rancangan, wajib disesuaikan dengan konfigurasi dan vendor nyata. Tanggal: 19 Desember 2026.
+Pengendali Data Pribadi: [NAMA BADAN USAHA/PENGELOLA]. Alamat: [ALAMAT RESMI]. Email privasi: [EMAIL PRIVASI]. Kontak petugas PDP: [NAMA/JABATAN/KONTAK, JIKA DIPERSYARATKAN]. Placeholder harus dilengkapi sebelum peluncuran.
+
+1. PENGENDALI DAN PROSESOR. Pengelola Gicomm yang disebut di atas menentukan tujuan dan cara pemrosesan yang menjadi tanggung jawabnya. Vendor hosting, penyimpanan, autentikasi, analitik, email, dan pembayaran dapat berperan sebagai prosesor atau pengendali terpisah sesuai kontrak. Nama vendor aktual, lokasi pusat data, subprosesor, peran, dan mekanisme transfer lintas negara wajib diverifikasi lalu diumumkan; jangan menganggap nama teknologi pada kode sama dengan kontrak vendor.
+
+2. KATEGORI DATA. Data dapat mencakup: akun (nama tampilan, username, email, hash kredensial); profil (avatar, bio, situs web); listing (judul, deskripsi, harga, kategori, manifest file, media, lisensi, moderasi); interaksi (wishlist, ulasan, pesan, laporan, aplikasi Seller, persetujuan kebijakan); teknis (IP, cookie/session ID, waktu akses, user-agent, log keamanan dan audit); serta data transaksi/pembayaran hanya bila fitur tersebut benar-benar diaktifkan. Gicomm tidak meminta PIN, OTP, kata sandi e-wallet, atau kredensial kartu.
+
+3. TUJUAN DAN DASAR. Data digunakan untuk membuat/mengamankan akun; menjalankan katalog, profil, wishlist, ulasan, pesan, dan dashboard; mengelola Seller; moderasi; mencegah spam, ancaman, penipuan, penyalahgunaan, dan akses tidak sah; memberi dukungan; memenuhi kewajiban hukum; serta, jika diaktifkan, menjalankan pesanan, pembayaran, refund, dan akses digital. Dasar pemrosesan ditetapkan per tujuan, seperti persetujuan sah, pelaksanaan perjanjian/permintaan pengguna, kewajiban hukum, dan kepentingan sah setelah uji keseimbangan. Persetujuan tidak menjadi dasar serba-guna untuk tujuan yang tidak dijelaskan.
+
+4. INFORMASI PUBLIK. Nama tampilan, username, bio, situs, listing, media, dan ulasan dapat terlihat publik apabila pengguna mengirimkannya ke area publik. Email, data sesi, hash kredensial, data keamanan, dan pesan privat tidak boleh ditampilkan sebagai informasi publik. Jangan memasukkan alamat rumah, nomor identitas, data keuangan, atau data sensitif orang lain ke listing.
+
+5. PENERIMA DAN TRANSFER. Data dibagikan terbatas kepada personel berwenang, vendor yang diperlukan berdasarkan instruksi/kontrak, penyedia pembayaran jika digunakan, penasihat profesional, dan otoritas bila diwajibkan hukum. Transfer lintas negara harus memiliki dasar dan perlindungan sesuai ketentuan. Gicomm tidak menjual data pribadi untuk pemasaran pihak lain.
+
+6. KEAMANAN DAN INSIDEN. Kontrol yang relevan mencakup akses berbasis peran, pengamanan kredensial, sesi, audit, pembaruan sistem, dan pembatasan akses file. Tidak ada sistem yang dapat dijamin bebas risiko. Dalam kegagalan pelindungan data, Pengendali melaksanakan pemberitahuan kepada subjek data dan lembaga sesuai Pasal 46 UU PDP, termasuk tenggat 3 x 24 jam ketika ketentuan itu berlaku.
+
+7. RETENSI. Data disimpan selama diperlukan untuk tujuan, hubungan akun/kontrak, keamanan, keluhan, sengketa, dan kewajiban hukum. Setelah tujuan berakhir data dihapus/dimusnahkan kecuali ada dasar sah untuk menyimpan lebih lama. Jadwal retensi spesifik untuk akun, transaksi, log, pesan, laporan, dan backup wajib ditetapkan berdasarkan konfigurasi nyata sebelum peluncuran; jangan mengarang jangka waktu.
+
+8. HAK SUBJEK DATA. Sesuai syarat dan pengecualian hukum, subjek data dapat meminta informasi pemrosesan, akses/salinan, koreksi, pembaruan, penghentian/pembatasan pemrosesan, penarikan persetujuan, penghapusan/pemusnahan, dan hak lain berdasarkan UU PDP. Ajukan ke [EMAIL PRIVASI] dengan data secukupnya untuk verifikasi identitas. Pengelola menangani sesuai tenggat hukum dan menjelaskan alasan bila permintaan tidak dapat dipenuhi.
+
+9. DATA ANAK. Pemrosesan data pribadi anak wajib mematuhi ketentuan khusus, termasuk persetujuan orang tua/wali bila diwajibkan, penilaian risiko, dan desain sesuai usia. Fitur terkait dapat dibatasi sampai kontrol usia, persetujuan wali, dan perlindungan anak telah diterapkan dan diuji. Jangan unggah data/gambar anak lain tanpa dasar sah.
+
+10. COOKIE DAN DEMO. Cookie/penyimpanan lokal dapat menjaga sesi, preferensi, bahasa, tema, wishlist, dan simulasi demo. Data demo browser bersifat lokal, dapat hilang ketika penyimpanan browser dibersihkan, dan tidak sama dengan catatan produksi. Analitik/iklan tambahan hanya diaktifkan setelah tujuan, vendor, dasar, masa simpan, dan pilihan pengguna diinformasikan.
+
+11. KONTAK DAN PEMBARUAN. Permintaan privasi, keluhan, atau insiden diajukan ke [EMAIL PRIVASI] dan [ALAMAT RESMI]. Setiap perubahan tujuan, kategori data, vendor, atau fitur harus diikuti pembaruan versi, tanggal efektif, ringkasan perubahan, dan persetujuan ulang bila diperlukan. Kontak PDP dan prosedur permintaan subjek data harus tersedia sebelum layanan komersial diluncurkan.`,
+  seller_policy_version:"1.1-draft",
+  seller_policy_text:`DRAF 1.1 — KEBIJAKAN PENJUAL / KREATOR GICOMM
+Status: rancangan yang harus diselaraskan dengan badan usaha, proses moderasi, kontrak, dan regulasi yang berlaku.
+
+1. PENDAFTARAN. Akses Seller memerlukan persetujuan Admin dan verifikasi proporsional menurut risiko dan jenis produk. Penjual wajib memberi identitas, kontak, informasi usaha/perizinan, dan bukti yang sah bila diminta. Persetujuan akun bukan jaminan Gicomm atas mutu, keamanan, atau legalitas setiap produk.
+
+2. HAK DISTRIBUSI. Penjual hanya boleh menawarkan produk yang dibuat sendiri atau yang telah memperoleh semua hak dan izin distribusi, lisensi, atribusi, serta hak komersial yang diperlukan, termasuk untuk kode, font, gambar, musik, film, model, dan aset pihak ketiga. Dilarang menawarkan konten bajakan, data curian, kredensial, atau karya tanpa izin. Hak cipta tetap pada pemegang hak; izin kepada Gicomm dibatasi pada penyimpanan, tampilan, moderasi, dan promosi listing selama layanan digunakan.
+
+3. INFORMASI DAN MANIFEST. Penjual wajib menjelaskan judul, ringkasan, deskripsi, harga, versi, format, kompatibilitas, kebutuhan sistem, bahasa, lisensi, update, dukungan, serta struktur folder Root/Child/Leaf. Jangan masukkan path privat, token, password, atau tautan tidak aman. Bedakan file manifest, pratinjau, dan file unduhan; sebutkan batas penggunaan setiap file. Perubahan material wajib memperbarui versi dan catatan perubahan.
+
+4. KONTEN DAN KEAMANAN. Dilarang mengirim ancaman, intimidasi, pemerasan, pelecehan, diskriminasi, doxxing, penipuan, malware, backdoor, spyware, pencurian kredensial, akses tanpa izin, dan konten melanggar hukum. Jangan memuat data pribadi pembeli/pihak ketiga pada contoh, dokumentasi, screenshot, atau metadata. Pemindaian pola otomatis adalah penyaring awal, bukan sertifikasi aman dan bukan pengganti tanggung jawab penjual atau moderasi manusia.
+
+5. IKLAN DAN HARGA. Klaim kualitas, fungsi, lisensi, performa, keamanan, kompatibilitas, garansi, dan pendapatan harus jujur serta dapat dibuktikan. Harga dan biaya harus ditampilkan jelas. Setiap biaya Gicomm bagi Seller harus dituangkan dalam perjanjian/kontrak elektronik yang dapat diunduh, dan perubahan disampaikan serta disetujui menurut hukum. Komisi, pembayaran, dan payout produksi saat ini belum aktif.
+
+6. ULASAN DAN KELUHAN. Dilarang membeli ulasan, menulis ulasan palsu, memaksa rating tertentu, mengancam pembeli, atau mempublikasikan data pribadi. Label pembelian terverifikasi hanya boleh digunakan jika pesanan selesai dapat diverifikasi. Penjual wajib menjawab secara profesional, memenuhi dukungan yang dijanjikan, dan bekerja sama dalam keluhan. Ketentuan refund final harus tersedia sebelum pembayaran diaktifkan dan tidak menghapus hak konsumen.
+
+7. MODERASI. Gicomm dapat meminta klarifikasi/dokumen, menolak atau membatasi listing, menyembunyikan ulasan, membatasi fitur, dan menangguhkan akun berdasarkan bukti, risiko, riwayat, atau perintah otoritas. Banding ke [EMAIL BANDING]. Untuk dugaan ancaman atau risiko keselamatan, konten dapat dibatasi sambil ditinjau. Catatan moderasi harus dijaga dan akses internal dibatasi.
+
+8. USAHA DAN PAJAK. Penjual bertanggung jawab atas perizinan, perpajakan, informasi konsumen, bukti hak distribusi, dan kewajiban lain sesuai model serta skala usaha. Jika pembayaran/payout diaktifkan, ketentuan provider, biaya, pajak/potongan, saldo, sengketa, dan jadwal payout harus dijelaskan sebelum penjual setuju. Gicomm tidak meminta PIN, OTP, atau password layanan keuangan.
+
+9. PERUBAHAN DAN PENGAKHIRAN. Perubahan material diberitahukan dan disetujui melalui mekanisme sesuai hukum. Pengakhiran listing tidak otomatis menghapus kewajiban hukum, penanganan laporan, lisensi yang telah diberikan, atau catatan wajib simpan. Dokumen ini belum menggantikan kontrak elektronik Seller yang wajib disediakan sebelum aktivitas komersial.`,
 };
 const seedMarketplaceSettings=db.transaction(()=>{
   const insert=db.prepare("INSERT OR IGNORE INTO app_meta (key,value) VALUES (?,?)");
   for(const [key,value] of Object.entries(defaultMarketplaceSettings)) insert.run("marketplace_"+key,value);
+  const upgrade=db.prepare("UPDATE app_meta SET value=? WHERE key=?");
+  for(const [versionKey,textKey] of [["terms_version","terms_text"],["privacy_version","privacy_text"],["seller_policy_version","seller_policy_text"]]){
+    const stored=db.prepare("SELECT value FROM app_meta WHERE key=?").get("marketplace_"+versionKey);
+    if(stored?.value==="1.0-draft"){
+      upgrade.run(defaultMarketplaceSettings[versionKey],"marketplace_"+versionKey);
+      upgrade.run(defaultMarketplaceSettings[textKey],"marketplace_"+textKey);
+    }
+  }
 });
 seedMarketplaceSettings();
 
