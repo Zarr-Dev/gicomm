@@ -17,7 +17,7 @@ const RULES = [
   {
     category: "Ancaman atau pemaksaan",
     severity: "block",
-    pattern: /\b(?:ancam(?:an)?|intimidasi|pemerasan|blackmail)\s+(?:kepada|terhadap|untuk|dengan)\b/i,
+    pattern: /\b(?:ancam(?:an)?|mengancam|intimidasi|pemerasan|blackmail)\s+(?:kepada|terhadap|untuk|dengan)\b/i,
   },
   {
     category: "Penyebaran data pribadi",
