@@ -422,3 +422,63 @@
     transition-duration: .01ms !important;
   }
 }
+
+
+@media screen and (max-width: 900px) {
+  body.messages-page {
+    box-sizing: border-box;
+    height: 100dvh;
+    min-height: 0;
+    padding-bottom: 0 !important;
+    overflow: hidden;
+  }
+
+  .messages-page-header {
+    flex-basis: 60px;
+    min-height: 60px;
+  }
+
+  .messages-main {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .messages-page .message-sidebar-top,
+  .messages-page .message-find-people {
+    flex: 0 0 auto;
+  }
+
+  .messages-page .message-conversation-list {
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+
+  .messages-page.message-thread-active .message-chat-panel {
+    min-height: 0;
+    height: 100%;
+  }
+
+  .messages-page.message-thread-active .message-thread {
+    min-height: 0;
+    height: 100%;
+  }
+
+  .messages-page .message-feed {
+    min-height: 0;
+  }
+}
+
+@media screen and (max-width: 380px) {
+  .gicomm-bottom-nav-item span {
+    font-size: 9px;
+  }
+
+  .gicomm-bottom-nav-item svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .wishlist-page .wishlist-tabs button {
+    padding-inline: 8px;
+    font-size: 10px;
+  }
+}
