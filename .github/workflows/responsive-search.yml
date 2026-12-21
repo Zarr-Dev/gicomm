@@ -4,9 +4,15 @@ on:
   pull_request:
     paths:
       - "index.html"
+      - "wishlist.html"
+      - "messages.html"
       - "js/pages/marketplace.js"
+      - "js/pages/messages.js"
+      - "js/pages/wishlist.js"
+      - "js/components/marketplace-dialogs.js"
       - "js/components/responsive-navigation.js"
       - "css/search-experience.css"
+      - "css/mobile-workspace.css"
       - "css/responsive-platform.css"
       - "server/dedicated-search.test.js"
       - "server/responsive-navigation.test.js"
