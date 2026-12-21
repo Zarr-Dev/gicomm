@@ -21,7 +21,7 @@
   <link href="css/marketplace-actions.css?v=1" rel="stylesheet">
   <link href="css/currency.css?v=1" rel="stylesheet">
   <link href="css/responsive-platform.css?v=2" rel="stylesheet">
-  <link href="css/search-experience.css?v=2" rel="stylesheet">
+  <link href="css/search-experience.css?v=3" rel="stylesheet">
 </head>
 
 <body class="storefront">
@@ -39,10 +39,33 @@
       <img class="market-brand-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true"><span>gicomm</span>
     </a>
 
-    <a class="market-search-launch" id="searchTabLaunch" href="#search" aria-label="Open product search">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
-      <span>Search products</span>
-    </a>
+    <div class="market-search-wrap" id="marketSearchWrap">
+      <form class="market-search" id="searchForm" role="search" autocomplete="off">
+        <svg class="market-search-symbol" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+        <label class="sr-only" for="search">Search digital products and services</label>
+        <input id="search" name="q" type="search" placeholder="Search products, creators, and digital assets..." autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-controls="searchSuggestions" aria-expanded="false">
+        <button id="clearSearchInput" class="market-search-clear" type="button" aria-label="Clear search" title="Clear search" hidden>×</button>
+        <button id="searchBtn" class="market-search-submit" type="submit" aria-label="Search products" title="Search products">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+        </button>
+      </form>
+      <div class="market-search-suggestions" id="searchSuggestions" hidden>
+        <div class="market-search-suggestions-head">
+          <div><span class="market-kicker" id="searchSuggestionKicker">QUICK DISCOVERY</span><strong id="searchSuggestionTitle">Find something worth exploring</strong></div>
+          <span class="market-search-esc">ESC to close</span>
+        </div>
+        <div class="market-search-suggestions-grid">
+          <section class="market-search-suggestion-group" aria-labelledby="searchRecommendedTitle">
+            <h2 id="searchRecommendedTitle">Recommended</h2>
+            <div class="search-term-list" id="searchRecommended" aria-label="Recommended searches"></div>
+          </section>
+          <section class="market-search-suggestion-group" aria-labelledby="searchTrendingTitle">
+            <h2 id="searchTrendingTitle">Trending now</h2>
+            <div class="search-term-list" id="searchTrending" aria-label="Trending searches"></div>
+          </section>
+        </div>
+      </div>
+    </div>
 
     <div class="market-header-tools">
       
@@ -87,49 +110,6 @@
 
 
   <main id="mainContent">
-    <section class="market-search-page" id="searchPage" hidden aria-labelledby="searchPageTitle">
-      <div class="search-page-intro">
-        <span class="market-kicker" id="searchPageKicker">DISCOVER GICOMM</span>
-        <h1 id="searchPageTitle">Find your next digital discovery</h1>
-        <p id="searchPageDescription">Search apps, learning resources, creative assets, games, and services from independent creators.</p>
-      </div>
-
-      <form class="market-search search-page-form" id="searchForm" role="search">
-        <span class="search-page-form-icon" aria-hidden="true">⌕</span>
-        <label class="sr-only" for="search">Search digital products and services</label>
-        <input id="search" type="search" placeholder="Search apps, ebooks, games, films..." autocomplete="off" enterkeyhint="search">
-        <button id="clearSearchInput" class="market-search-clear" type="button" aria-label="Clear search" title="Clear search" hidden>×</button>
-        <button id="searchBtn" type="submit">Search <span aria-hidden="true">↗</span></button>
-      </form>
-
-      <div class="search-discovery" id="searchDiscovery">
-        <section class="search-discovery-group" aria-labelledby="searchRecommendedTitle">
-          <div class="search-discovery-heading">
-            <div>
-              <span class="market-kicker" id="searchRecommendedKicker">CURATED FOR YOU</span>
-              <h2 id="searchRecommendedTitle">Recommended searches</h2>
-              <p id="searchRecommendedDescription">A few ideas to help you get started.</p>
-            </div>
-            <span class="search-discovery-mark" aria-hidden="true">✦</span>
-          </div>
-          <div class="search-term-list" id="searchRecommended" aria-label="Recommended searches"></div>
-        </section>
-
-        <section class="search-discovery-group search-hot-group" aria-labelledby="searchHotTitle">
-          <div class="search-discovery-heading">
-            <div>
-              <span class="market-kicker" id="searchHotKicker">POPULAR TOPICS</span>
-              <h2 id="searchHotTitle">Trending searches</h2>
-              <p id="searchHotDescription">Explore topics selected for the Gicomm marketplace.</p>
-            </div>
-            <span class="search-hot-mark" aria-hidden="true">↗</span>
-          </div>
-          <div class="search-term-list" id="searchTrending" aria-label="Trending searches"></div>
-        </section>
-      </div>
-
-      <div class="search-results-host" id="searchResultsHost" hidden></div>
-    </section>
     <section id="home" class="market-campaigns" data-reveal aria-label="Gicomm information and promotions">
       <div class="market-campaign-viewport" id="campaignViewport" role="region" aria-roledescription="carousel"
         aria-label="General and commercial banners" tabindex="0">
@@ -166,13 +146,18 @@
           <p id="resultText">Preparing marketplace...</p>
         </div>
         <div class="catalog-toolbar">
+          <label class="catalog-sort-label" for="catalogCategoryFilter">Category</label>
+          <select id="catalogCategoryFilter" aria-label="Filter by category">
+            <option value="all">All categories</option>
+          </select>
           <label class="catalog-sort-label" for="sort">Sort</label>
           <select id="sort" aria-label="Sort products">
             <option value="recommended" selected>Recommended</option>
-            <option value="newest">Newest</option>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="price-low">Price: low to high</option>
+            <option value="price-high">Price: high to low</option>
             <option value="title">Name A–Z</option>
-            <option value="price-low">Lowest price</option>
-            <option value="price-high">Highest price</option>
           </select>
           <div class="catalog-view-switch" role="group" aria-label="Catalog view">
             <button type="button" data-view="grid" aria-pressed="true" aria-label="Grid view"
@@ -184,9 +169,10 @@
       </div>
 
       <nav class="market-feed-tabs" id="feedTabs" aria-label="Filter marketplace feed">
-        <button type="button" data-feed-mode="all" aria-pressed="true">All work</button>
+        <button type="button" data-feed-mode="all" aria-pressed="true">All results</button>
         <button type="button" data-feed-mode="products" aria-pressed="false">Digital products</button>
         <button type="button" data-feed-mode="services" aria-pressed="false">Digital services</button>
+        <button type="button" data-feed-mode="latest" aria-pressed="false">Latest releases</button>
       </nav>
 
       <div class="market-catalog-status" id="catalogStatus" role="status" aria-live="polite" hidden>
@@ -335,8 +321,8 @@
     </div>
   </dialog>
   <div class="market-toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="js/pages/marketplace.js?v=8"></script>
-  <script src="js/components/responsive-navigation.js?v=1"></script>
+  <script type="module" src="js/pages/marketplace.js?v=9"></script>
+  <script src="js/components/responsive-navigation.js?v=2"></script>
 </body>
 
 </html>
