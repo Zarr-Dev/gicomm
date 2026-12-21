@@ -19,7 +19,7 @@ test("all primary Gicomm surfaces load the shared responsive navigation", () => 
   for (const page of pages) {
     const html = readFileSync(resolve(root, page), "utf8");
     assert.match(html, /name="viewport"[^>]*viewport-fit=cover|content="[^"]*viewport-fit=cover"[^>]*name="viewport"/i, `${page} must opt into device safe areas`);
-    assert.match(html, /css\/responsive-platform\.css\?v=1/, `${page} must load responsive styles`);
+    assert.ok(html.includes("css/responsive-platform.css?v=2"), `${page} must load responsive styles`);
     assert.match(html, /js\/components\/responsive-navigation\.js\?v=1/, `${page} must load shared navigation`);
   }
 });

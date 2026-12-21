@@ -169,3 +169,120 @@
     transition: none !important;
   }
 }
+
+
+/* Shared small-screen layout guardrails across Storefront, Account, Product,
+   Policy, and Admin surfaces. Keep every major region inside the viewport. */
+@media screen and (max-width: 900px) {
+  html {
+    overflow-x: clip;
+  }
+
+  body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  main,
+  #mainContent,
+  .account-dashboard,
+  .admin-shell,
+  .product-detail-wrap,
+  .policy-content {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .account-dashboard .dash-content,
+  .admin-shell .admin-main,
+  .admin-shell .admin-layout,
+  .account-dashboard .dash-layout,
+  .product-detail-layout {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  img,
+  picture,
+  video,
+  canvas,
+  iframe {
+    max-width: 100%;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    max-width: 100%;
+  }
+}
+
+@media screen and (max-width: 760px) {
+  body.storefront .market-category-section,
+  body.storefront .market-catalog,
+  body.storefront .market-creator,
+  body.storefront .market-faq {
+    width: calc(100% - 28px);
+    max-width: 1260px;
+    min-width: 0;
+    margin-inline: auto;
+  }
+
+  body.storefront .market-section-heading > div,
+  body.storefront .catalog-toolbar,
+  body.storefront .market-product-grid {
+    min-width: 0;
+  }
+
+  body.storefront .market-footer-main {
+    width: calc(100% - 28px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px 18px;
+  }
+}
+
+@media screen and (max-width: 520px) {
+  body.storefront .market-footer-main {
+    width: calc(100% - 28px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 14px;
+    padding-block: 26px;
+  }
+
+  body.storefront .market-footer-bottom {
+    width: calc(100% - 28px);
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px 14px;
+    padding-block: 14px;
+    line-height: 1.45;
+  }
+
+  body.storefront .market-footer-bottom > * {
+    min-width: 0;
+  }
+
+  body.storefront .market-footer-bottom a {
+    margin-left: auto;
+  }
+
+  .marketplace-dialog {
+    width: calc(100vw - 20px);
+    max-width: calc(100vw - 20px);
+    height: min(760px, calc(100dvh - 112px));
+    max-height: calc(100dvh - 112px);
+    border-radius: 18px;
+  }
+
+  .marketplace-dialog-header {
+    gap: 10px;
+    padding: 16px 16px 13px;
+  }
+
+  .marketplace-dialog-body {
+    min-width: 0;
+    overflow: auto;
+  }
+}
