@@ -65,6 +65,46 @@ function toast(message) {
   }, 2800);
 }
 
+
+function syncDrawerAccount(user) {
+  const nameNode = document.getElementById("gicommDrawerAccountName");
+  const roleNode = document.getElementById("gicommDrawerAccountRole");
+  const signIn = document.getElementById("gicommDrawerSignIn");
+  const signOut = document.getElementById("gicommDrawerSignOut");
+  const seller = document.getElementById("gicommDrawerSellerStudio");
+  const admin = document.getElementById("gicommDrawerAdmin");
+  if (!nameNode || !roleNode) return;
+
+  const displayName = user
+    ? (user.user_metadata?.display_name || user.email?.split("@")[0] || "Account")
+    : "Welcome to Gicomm";
+  const role = user?.app_metadata?.role || "buyer";
+  nameNode.textContent = displayName;
+  roleNode.textContent = user
+    ? (role === "admin" ? "Administrator" : role === "seller" ? "Seller" : "Buyer")
+    : "Explore digital work";
+  if (signIn) signIn.hidden = Boolean(user);
+  if (signOut) signOut.hidden = !user;
+  if (seller) seller.hidden = role !== "seller";
+  if (admin) admin.hidden = role !== "admin";
+
+  if (signOut && !signOut.dataset.bound) {
+    signOut.dataset.bound = "true";
+    signOut.addEventListener("click", async () => {
+      signOut.disabled = true;
+      try {
+        const result = await platform.auth.signOut();
+        if (result.error) throw result.error;
+        window.location.assign("index.html");
+      } catch (error) {
+        setStatus(error.message || "Could not sign out.", "error");
+      } finally {
+        signOut.disabled = false;
+      }
+    });
+  }
+}
+
 function productKind(product) {
   const category = state.categories.get(product.category_id);
   return serviceCategories.has(category?.slug) ? "services" : "products";
@@ -132,6 +172,7 @@ function showGuestSnapshots(items) {
   const snapshots = items.filter((item) => item.snapshot);
   if (!snapshots.length) return false;
   state.user = null;
+  syncDrawerAccount(null);
   state.savedIds = items.map((item) => item.id);
   state.guestIds = new Set(state.savedIds);
   state.guestItems = items;
@@ -162,6 +203,7 @@ async function loadWishlist() {
     return;
   }
   state.user = identity.data.user;
+  syncDrawerAccount(state.user);
   if (local.error && !state.user) throw local.error;
   if (local.error) console.warn("Temporary guest wishlist is unavailable:", local.error);
   $("wishlistAccountLink").textContent = state.user
