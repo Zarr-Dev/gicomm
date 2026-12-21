@@ -33,3 +33,17 @@ Vercel project/deployment read calls returned HTTP 403 during the audit; the loc
 6. Only cut over Production after restore testing, backend health, full regression, environment isolation, domain verification, and rollback readiness pass.
 
 **No Production deploy or live database change is authorized by this audit checkpoint.**
+
+## Post-upload Preview and backend health verification — 21 December 2026, 04:34 UTC
+
+The audit checkpoint was pushed on `chore/production-audit-checkpoint-2026-12-21` and opened as draft PR #17 against `feat/admin-operations-buyer-dashboard`. The PR is intentionally not merged into `main`.
+
+Vercel Git integration reported the Preview deployment as **Ready**:
+- Preview URL: https://gicomm-git-chore-production-audit-che-194ba6-zarr-devs-projects.vercel.app
+- `GET /`: HTTP 200; the static Gicomm storefront HTML was served successfully.
+- `GET /api/health`: HTTP 404, Vercel `NOT_FOUND`; the backend's expected health JSON (`status: ok`, `service: gicomm-api`, `database: connected`) was not returned. Therefore the API backend is **not verified healthy or reachable through this Preview**. A successful static deployment is not an API health check.
+- The Vercel account API returned 403 to direct deployment-management calls. The deployment status and Preview URL above were obtained from the Vercel GitHub integration status/comment.
+- Supabase project `Gicomm Butterfly` returned `ACTIVE_HEALTHY`, PostgreSQL 17.11. A read-only `SELECT 1` returned `database_health = 1`; the database service itself is reachable.
+- Local `npm run check` passed. The last full `npm test` run remains 156 passed / 3 blocked because local `better-sqlite3` installation could not complete.
+
+**Current health verdict:** Vercel static Preview = ready; Supabase PostgreSQL = reachable; Gicomm API via Preview = failing/unavailable at `/api/health` (404). Do not call the backend healthy, and do not promote this checkpoint to Production. The API route/proxy and actual server-to-database integration must be repaired and tested before release.
