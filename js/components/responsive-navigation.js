@@ -26,7 +26,7 @@
 
     if (panel === "wishlist" || dashboardTab === "Saved") return "saved";
     if (panel === "messages" || dashboardTab === "Messages") return "messages";
-    if (window.location.hash === "#catalog" || path.endsWith("/product.html")) return "explore";
+    if (params.has("q") || window.location.hash === "#catalog" || path.endsWith("/product.html")) return "explore";
     if (path.endsWith("/dashboard.html") || path.endsWith("/admin.html") || path.endsWith("/login.html") || path.endsWith("/signup.html")) return "account";
     return "home";
   }
