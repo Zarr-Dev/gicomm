@@ -520,3 +520,18 @@ body.dark .search-hot-group {
     transition: none !important;
   }
 }
+
+@media screen and (orientation: portrait) and (max-width: 900px) {
+  /* Saved and Messages are available in the fixed tab bar on compact screens. */
+  .market-header-marketplace #headerWishlistToggle,
+  .market-header-marketplace #headerMessagesToggle {
+    display: none;
+  }
+
+  .market-header-marketplace #headerNotificationsToggle {
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+    min-height: 30px;
+  }
+}
