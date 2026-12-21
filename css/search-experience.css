@@ -6,13 +6,14 @@
 }
 
 .market-header-marketplace .market-search-launch {
-  margin-inline: auto;
+  margin: 0 auto 0 0;
 }
 
 .market-search-launch {
   display: inline-flex;
-  flex: 0 1 176px;
-  min-width: 118px;
+  flex: 1 1 clamp(280px, 36vw, 520px);
+  min-width: 220px;
+  max-width: 620px;
   min-height: 42px;
   align-items: center;
   justify-content: center;
@@ -588,5 +589,160 @@ body.search-page-active .market-header-marketplace .market-search-launch {
 
   .search-results-host #catalog .market-feed-tabs::-webkit-scrollbar {
     display: none;
+  }
+}
+
+
+/* Header responsive correction: keep the brand/actions together and give Search
+   its own full-width row on portrait screens. This intentionally overrides the
+   earlier compact icon-only rules below 390px. */
+@media screen and (orientation: portrait) and (max-width: 900px) {
+  .market-header-marketplace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand tools"
+      "search search";
+    align-items: center;
+    justify-content: stretch;
+    gap: 10px 12px;
+    width: calc(100% - 28px);
+    min-height: 0;
+    padding: 10px 0 12px;
+  }
+
+  .market-header-marketplace .market-brand {
+    grid-area: brand;
+    min-width: 0;
+    flex: 0 1 auto;
+    gap: 7px;
+    font-size: 19px;
+  }
+
+  .market-header-marketplace .market-brand-icon {
+    width: 31px;
+    height: 31px;
+  }
+
+  .market-header-marketplace .market-search-launch {
+    grid-area: search;
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    min-height: 45px;
+    flex: 1 1 auto;
+    align-self: stretch;
+    justify-content: flex-start;
+    gap: 10px;
+    margin: 0;
+    padding: 0 15px;
+    border-radius: 13px;
+    font-size: 12px;
+  }
+
+  .market-header-marketplace .market-search-launch span {
+    display: inline;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .market-header-marketplace .market-search-launch svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .market-header-marketplace .market-header-tools {
+    grid-area: tools;
+    display: flex;
+    min-width: 0;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-self: end;
+    justify-content: flex-end;
+    gap: 6px;
+    margin: 0;
+  }
+
+  .market-header-marketplace .market-header-tools > * {
+    flex: 0 0 auto;
+  }
+
+  .market-header-marketplace .market-header-icon,
+  .market-header-marketplace .market-icon-button {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    min-height: 32px;
+    border-radius: 10px;
+    font-size: 15px;
+  }
+
+  .market-header-marketplace .market-account-area {
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+
+  .market-header-marketplace .market-login {
+    display: inline-flex;
+    min-height: 32px;
+    align-items: center;
+    padding: 3px 1px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+}
+
+@media screen and (orientation: portrait) and (max-width: 390px) {
+  .market-header-marketplace {
+    width: calc(100% - 24px);
+    column-gap: 8px;
+  }
+
+  .market-header-marketplace .market-brand {
+    gap: 6px;
+    font-size: 18px;
+  }
+
+  .market-header-marketplace .market-brand-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .market-header-marketplace .market-header-tools {
+    gap: 4px;
+  }
+
+  .market-header-marketplace .market-header-icon,
+  .market-header-marketplace .market-icon-button,
+  .market-header-marketplace #headerNotificationsToggle {
+    width: 29px;
+    min-width: 29px;
+    height: 29px;
+    min-height: 29px;
+  }
+
+  .market-header-marketplace .market-login {
+    font-size: 9px;
+  }
+
+  .market-header-marketplace .market-search-launch {
+    width: 100%;
+    min-height: 43px;
+    padding-inline: 13px;
+  }
+
+  .market-header-marketplace .market-search-launch span {
+    display: inline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .market-header-marketplace .market-search-launch {
+    transition: none !important;
   }
 }
