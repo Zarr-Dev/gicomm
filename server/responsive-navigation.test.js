@@ -26,8 +26,8 @@ test("all primary Gicomm surfaces load the shared responsive navigation", () => 
 
 test("shared navigation exposes exactly five stable destinations", () => {
   const source = readFileSync(resolve(root, "js/components/responsive-navigation.js"), "utf8");
-  const ids = [...source.matchAll(/\{ id: "(home|explore|saved|messages|account)", label:/g)].map((match) => match[1]);
-  assert.deepEqual(ids, ["home", "explore", "saved", "messages", "account"]);
+  const ids = [...source.matchAll(/\{ id: "(home|search|saved|messages|account)", label:/g)].map((match) => match[1]);
+  assert.deepEqual(ids, ["home", "search", "saved", "messages", "account"]);
   assert.match(source, /aria-current="page"/);
   assert.match(source, /panel=wishlist/);
   assert.match(source, /panel=messages/);
