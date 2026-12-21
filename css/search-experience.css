@@ -535,3 +535,58 @@ body.dark .search-hot-group {
     min-height: 30px;
   }
 }
+
+/* The Search tab keeps the live marketplace catalog directly below discovery. */
+.search-results-host {
+  margin-top: clamp(22px, 3.2vw, 38px);
+  padding-top: clamp(18px, 2.4vw, 28px);
+  border-top: 1px solid var(--market-line, #e5e1ee);
+}
+
+.search-results-host #catalog .catalog-heading {
+  margin-bottom: 17px;
+}
+
+.search-results-host #catalog .market-feed-tabs {
+  margin-bottom: 16px;
+}
+
+.search-results-host #catalog .market-product-grid {
+  width: 100%;
+}
+
+.search-results-host #catalog .market-product-card {
+  min-width: 0;
+}
+
+body.search-page-active .market-header-marketplace .market-search-launch {
+  border-color: color-mix(in srgb, var(--gicomm-accent, #7554f6) 34%, var(--market-line, #e5e1ee));
+  background: color-mix(in srgb, var(--gicomm-accent, #7554f6) 8%, var(--market-card, #fff));
+  color: var(--gicomm-accent-strong, #5d3de0);
+}
+
+@media screen and (orientation: portrait) and (max-width: 900px) {
+  .search-results-host {
+    margin-top: 20px;
+    padding-top: 17px;
+  }
+
+  .search-results-host #catalog .catalog-heading {
+    margin-bottom: 12px;
+  }
+
+  .search-results-host #catalog .catalog-heading h2 {
+    font-size: 19px;
+  }
+
+  .search-results-host #catalog .market-feed-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+  }
+
+  .search-results-host #catalog .market-feed-tabs::-webkit-scrollbar {
+    display: none;
+  }
+}
