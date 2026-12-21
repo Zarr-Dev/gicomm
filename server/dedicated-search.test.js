@@ -62,3 +62,13 @@ test("portrait header keeps the search input full-width and suggestion panel bou
   assert.match(css, /\.market-header-marketplace \.market-search input[\s\S]*?font-size:\s*16px/);
   assert.match(css, /max-height:\s*min\(360px, calc\(100dvh - 140px\)\)/);
 });
+
+test("header is centered and search expands horizontally when focused", () => {
+  assert.match(css, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto\s+minmax\(0,\s*1fr\)/);
+  assert.match(css, /grid-template-areas:\s*"brand search tools"/);
+  assert.match(css, /market-search-wrap[\s\S]*?width:\s*clamp\(232px, 27vw, 340px\)/);
+  assert.match(css, /market-search-wrap\.is-open[\s\S]*?width:\s*clamp\(340px, 44vw, 560px\)/);
+  assert.match(css, /transition:\s*width 420ms cubic-bezier\(\.2, \.72, \.25, 1\)/);
+  assert.match(css, /orientation: portrait\) and \(max-width: 900px\)/);
+  assert.match(css, /market-search-wrap\.is-open[\s\S]*?width:\s*100%/);
+});
