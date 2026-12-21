@@ -129,11 +129,14 @@
       backdrop.addEventListener("click", () => closeDrawer(true));
     }
 
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !document.getElementById("gicommNavigationDrawer")?.hidden) {
-        closeDrawer(true);
-      }
-    }, { passive: true });
+    if (!document.documentElement.dataset.gicommDrawerKeysBound) {
+      document.documentElement.dataset.gicommDrawerKeysBound = "true";
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !document.getElementById("gicommNavigationDrawer")?.hidden) {
+          closeDrawer(true);
+        }
+      }, { passive: true });
+    }
   }
 
   function renderNavigation() {
