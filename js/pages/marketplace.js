@@ -160,7 +160,7 @@ function toast(message) {
 
 function readLocationSearchQuery() {
   return String(new URLSearchParams(window.location.search).get("q") || "")
-    .replace(/\\s+/g, " ").trim();
+    .replace(/\s+/g, " ").trim();
 }
 
 function updateSearchUrl(query, { replace = false } = {}) {
