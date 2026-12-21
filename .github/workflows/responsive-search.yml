@@ -1,0 +1,32 @@
+name: Responsive Search UI Checks
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "js/pages/marketplace.js"
+      - "js/components/responsive-navigation.js"
+      - "css/search-experience.css"
+      - "css/responsive-platform.css"
+      - "server/dedicated-search.test.js"
+      - "server/responsive-navigation.test.js"
+      - "package.json"
+      - ".github/workflows/responsive-search.yml"
+  push:
+    branches:
+      - feat/dedicated-search-responsive-experience
+
+jobs:
+  responsive-search:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        run: npm run check
+      - name: Run responsive navigation and search tests
+        run: node --test server/responsive-navigation.test.js server/dedicated-search.test.js
