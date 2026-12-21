@@ -29,4 +29,4 @@ jobs:
       - name: Check JavaScript syntax
         run: npm run check
       - name: Run responsive navigation and search tests
-        run: node --test server/responsive-navigation.test.js server/dedicated-search.test.js
+        run: node --test server/responsive-navigation.test.js server/dedicated-search.test.js server/marketplace-ranking.test.js
