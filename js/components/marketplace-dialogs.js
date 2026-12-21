@@ -546,6 +546,46 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     return false;
   }
 
+
+  function syncDrawerAccount(user) {
+    const nameNode = document.getElementById("gicommDrawerAccountName");
+    const roleNode = document.getElementById("gicommDrawerAccountRole");
+    const signIn = document.getElementById("gicommDrawerSignIn");
+    const signOut = document.getElementById("gicommDrawerSignOut");
+    const seller = document.getElementById("gicommDrawerSellerStudio");
+    const admin = document.getElementById("gicommDrawerAdmin");
+    if (!nameNode || !roleNode) return;
+
+    const displayName = user
+      ? (user.user_metadata?.display_name || user.email?.split("@")[0] || "Account")
+      : "Welcome to Gicomm";
+    const role = user?.app_metadata?.role || "buyer";
+    nameNode.textContent = displayName;
+    roleNode.textContent = user
+      ? (role === "admin" ? "Administrator" : role === "seller" ? "Seller" : "Buyer")
+      : "Explore digital work";
+    if (signIn) signIn.hidden = Boolean(user);
+    if (signOut) signOut.hidden = !user;
+    if (seller) seller.hidden = role !== "seller";
+    if (admin) admin.hidden = role !== "admin";
+
+    if (signOut && !signOut.dataset.bound) {
+      signOut.dataset.bound = "true";
+      signOut.addEventListener("click", async () => {
+        signOut.disabled = true;
+        try {
+          const result = await platform.auth.signOut();
+          if (result.error) throw result.error;
+          window.location.assign("index.html");
+        } catch (error) {
+          setStatus(error.message || "Could not sign out.", "error");
+        } finally {
+          signOut.disabled = false;
+        }
+      });
+    }
+  }
+
   async function loadInbox(requestSequence = dialogRequestSequence) {
     const loadToken = ++inbox.loadToken;
     const isCurrent = () => requestSequence === dialogRequestSequence &&
@@ -566,6 +606,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       const identity = await platform.auth.getUser();
       if (!isCurrent()) return;
       if (!identity.error) inbox.user = identity.data?.user || null;
+      syncDrawerAccount(inbox.user);
       inbox.pinnedStorageKey = "gicomm.pinned-messages.v1:" + (inbox.user?.id || "guest");
       try {
         const savedPins = JSON.parse(localStorage.getItem(inbox.pinnedStorageKey) || "[]");
@@ -581,6 +622,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       }
     } catch (error) {
       if (!isCurrent()) return;
+      syncDrawerAccount(null);
       setStatus(error.message || "Daftar pesan belum dapat dimuat.", "error");
     }
     if (!isCurrent()) return;
