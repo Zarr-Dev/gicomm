@@ -482,3 +482,20 @@
     font-size: 10px;
   }
 }
+
+
+@media screen and (max-width: 900px) {
+  .wishlist-page .wishlist-header .theme-toggle,
+  .messages-page-header .theme-toggle {
+    display: none !important;
+  }
+
+  body.messages-page {
+    padding-bottom: 0 !important;
+  }
+
+  .messages-page .messages-main {
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+}
