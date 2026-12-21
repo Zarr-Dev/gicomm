@@ -32,6 +32,9 @@ test("search query remains in the edit field and reuses marketplace product filt
   assert.match(page, /state\.query = state\.searchQuery/);
   assert.match(page, /function selectSearchTerm/);
   assert.match(page, /renderProducts\(\)/);
+  assert.match(page, /function openSearchTab\(\)/);
+  assert.match(page, /searchTabLaunch\?\.addEventListener\("click"/);
+  assert.match(page, /window\.dispatchEvent\(new Event\("gicomm:navigationchange"\)\)/);
 });
 
 test("dedicated search layout has compact portrait controls without changing landscape rules", () => {
@@ -40,4 +43,13 @@ test("dedicated search layout has compact portrait controls without changing lan
   assert.match(css, /font-size:\s*16px/);
   assert.match(css, /grid-template-columns:\s*minmax\(0,\s*1fr\)/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
+});
+
+test("Search always shows real catalog products underneath discovery, including an empty query", () => {
+  assert.match(page, /const SEARCH_FEATURED_LIMIT = 8/);
+  assert.match(page, /if \(catalogSection\.parentNode !== searchResultsHost\) searchResultsHost\.append\(catalogSection\)/);
+  assert.match(page, /catalogSection\.hidden = false/);
+  assert.match(page, /searchResultsHost\.hidden = false/);
+  assert.match(page, /Featured products for you/);
+  assert.match(page, /Produk pilihan untukmu/);
 });
