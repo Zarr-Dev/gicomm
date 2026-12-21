@@ -2,13 +2,74 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="robots" content="noindex">
-  <meta http-equiv="refresh" content="0;url=index.html?panel=wishlist">
-  <title>Opening Gicomm Wishlist</title>
-  <script>window.location.replace("index.html?panel=wishlist");</script>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f6ff">
+  <meta name="description" content="Your saved digital products and services on Gicomm.">
+  <title>Wishlist — Gicomm</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+  <link href="css/brand-system.css" rel="stylesheet">
+  <link href="css/gicomm-experience.css?v=12" rel="stylesheet">
+  <link href="css/wishlist.css?v=2" rel="stylesheet">
+  <link href="css/responsive-platform.css?v=3" rel="stylesheet">
+  <link href="css/mobile-workspace.css?v=1" rel="stylesheet">
 </head>
-<body>
-  <p>Opening your Gicomm wishlist… <a href="index.html?panel=wishlist">Continue to marketplace</a>.</p>
+<body class="storefront wishlist-page">
+  <header class="wishlist-header">
+    <a class="market-brand" href="index.html#home" aria-label="Gicomm home">
+      <img class="market-brand-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true">
+      <span>gicomm</span>
+    </a>
+    <nav aria-label="Wishlist navigation">
+      <a href="index.html#catalog">Explore</a>
+      <a href="messages.html">Chat</a>
+      <a href="dashboard.html">Account</a>
+    </nav>
+    <div class="wishlist-header-actions">
+      <a href="index.html#catalog">Continue exploring</a>
+      <a href="login.html" id="wishlistAccountLink" class="wishlist-account-link">Sign in</a>
+      <button class="gicomm-drawer-toggle" id="mobileDrawerToggle" type="button" aria-label="Open navigation menu" aria-controls="gicommNavigationDrawer" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wishlist-main">
+    <section class="wishlist-intro">
+      <div>
+        <span class="market-kicker">YOUR PERSONAL COLLECTION</span>
+        <h1>Your <span>wishlist.</span></h1>
+        <p>Keep the digital products and services you want to revisit.</p>
+      </div>
+      <button class="wishlist-clear" id="clearWishlistButton" type="button" hidden>Clear wishlist</button>
+    </section>
+
+    <div class="wishlist-retention" id="wishlistRetention">
+      Guest saves stay on this device. Sign in to sync your collection across devices.
+    </div>
+
+    <div class="wishlist-tabs" role="tablist" aria-label="Filter saved items">
+      <button type="button" role="tab" data-wishlist-filter="all" aria-selected="true">All <span id="wishlistCountAll">0</span></button>
+      <button type="button" role="tab" data-wishlist-filter="products" aria-selected="false">Products <span id="wishlistCountProducts">0</span></button>
+      <button type="button" role="tab" data-wishlist-filter="services" aria-selected="false">Services <span id="wishlistCountServices">0</span></button>
+    </div>
+
+    <p class="wishlist-status" id="wishlistStatus" role="status" aria-live="polite">Loading your wishlist…</p>
+    <section class="wishlist-grid" id="wishlistGrid" aria-label="Saved digital work" aria-busy="true">
+      <div class="wishlist-empty"><strong>Loading your collection</strong>Saved items will appear here.</div>
+    </section>
+  </main>
+
+  <footer class="wishlist-footer">
+    <span>© 2026 Gicomm. All rights reserved.</span>
+    <span>Your digital discoveries, saved in one place.</span>
+    <a href="index.html#home">Back to marketplace ↑</a>
+  </footer>
+
+  <div class="wishlist-toast" id="wishlistToast" role="status" aria-live="polite" aria-hidden="true"></div>
+  <script type="module" src="js/pages/wishlist.js?v=2"></script>
+  <script src="js/components/responsive-navigation.js?v=3"></script>
 </body>
 </html>
