@@ -5,7 +5,6 @@ import { sortMarketplaceProducts } from "../core/marketplace-ranking.js";
 import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
 import { initSitePreferences } from "../components/i18n.js";
 import { formatPrice } from "../components/currency.js";
-import "../components/marketplace-dialogs.js?v=5";
 import { initCommercePreview } from "../components/commerce-preview.js";
 import { DEMO_PRODUCTS } from "../components/demo-products.js";
 
@@ -190,8 +189,8 @@ function renderSearchSuggestions() {
   const isIndonesian = (document.documentElement.lang || "").toLowerCase().startsWith("id");
   const input = el("search");
   if (input) input.placeholder = isIndonesian
-    ? "Cari produk, kreator, dan aset digital..."
-    : "Search products, creators, and digital assets...";
+    ? "Cari produk digital..."
+    : "Search products...";
 
   const kicker = el("searchSuggestionKicker");
   const title = el("searchSuggestionTitle");
@@ -436,15 +435,21 @@ async function loadIdentity() {
     el("signInLink").hidden=true;
     el("accountWrap").hidden=false;
     el("accountLink").textContent=displayName;
-    el("headerAccountName").textContent=displayName;
-    el("headerAccountEmail").textContent=user.email||"";
     el("headerAccountAvatar").textContent=initials;
     el("headerAccountRole").textContent=role==="admin"?"Administrator":role==="seller"?"Seller":"Buyer";
-    const sellerAccessLink=el("headerSellerStudio");
-    sellerAccessLink.hidden=role!=="seller";
-    sellerAccessLink.textContent="Seller Studio";
-    sellerAccessLink.href="dashboard.html?tab=Selling";
-    if(role==="admin") el("adminLink").hidden=false;
+
+    const drawerName=document.getElementById("gicommDrawerAccountName");
+    const drawerRole=document.getElementById("gicommDrawerAccountRole");
+    const drawerSignIn=document.getElementById("gicommDrawerSignIn");
+    const drawerSignOut=document.getElementById("gicommDrawerSignOut");
+    const sellerAccessLink=document.getElementById("gicommDrawerSellerStudio");
+    const adminAccessLink=document.getElementById("gicommDrawerAdmin");
+    if(drawerName) drawerName.textContent=displayName;
+    if(drawerRole) drawerRole.textContent=role==="admin"?"Administrator":role==="seller"?"Seller":"Buyer";
+    if(drawerSignIn) drawerSignIn.hidden=true;
+    if(drawerSignOut) drawerSignOut.hidden=false;
+    if(sellerAccessLink) sellerAccessLink.hidden=role!=="seller";
+    if(adminAccessLink) adminAccessLink.hidden=role!=="admin";
     const creatorActionLink=el("creatorActionLink");
     const creatorActionNote=el("creatorActionNote");
     if(role==="buyer") {
@@ -901,61 +906,20 @@ async function toggleSaved(productId,button) {
   }
 }
 
-function closeHeaderPopovers() {
-  const popover=el("headerPopover");
-  if(popover) popover.hidden=true;
-  const button=el("headerNotificationsToggle");
-  if(button) button.setAttribute("aria-expanded","false");
-}
-function openHeaderPopover() {
-  const button=el("headerNotificationsToggle");
-  const popover=el("headerPopover");
-  const wasOpen=!popover.hidden&&button.getAttribute("aria-expanded")==="true";
-  closeHeaderPopovers();
-  el("accountMenu").hidden=true;
-  el("accountMenuToggle").setAttribute("aria-expanded","false");
-  if(!wasOpen) {
-    el("headerPopoverTitle").textContent="Notifications";
-    el("headerPopoverContent").innerHTML=
-      '<strong>No notifications yet</strong><p>Account updates, listing status, and marketplace information will appear here when notifications are enabled.</p>';
-    popover.hidden=false;
-    button.setAttribute("aria-expanded","true");
-  }
-}
-el("headerNotificationsToggle").addEventListener("click",openHeaderPopover);
-el("headerPopoverClose").addEventListener("click",closeHeaderPopovers);
-el("accountMenuToggle").addEventListener("click",()=>{
-  const menu=el("accountMenu");
-  const open=menu.hidden;
-  menu.hidden=!open;
-  el("accountMenuToggle").setAttribute("aria-expanded",String(open));
-  closeHeaderPopovers();
-});
-document.addEventListener("click",(event)=>{
-  if(!event.target.closest(".market-header-tools")&&!event.target.closest(".market-header-popover")) {
-    el("accountMenu").hidden=true;
-    el("accountMenuToggle").setAttribute("aria-expanded","false");
-    closeHeaderPopovers();
-  }
-});
-document.addEventListener("keydown",(event)=>{
-  if(event.key!=="Escape") return;
-  el("accountMenu").hidden=true;
-  el("accountMenuToggle").setAttribute("aria-expanded","false");
-  closeHeaderPopovers();
-});
-el("headerSignOut").addEventListener("click",async()=>{
-  const button=el("headerSignOut");
+document.getElementById("gicommDrawerSignOut")?.addEventListener("click",async()=>{
+  const button=document.getElementById("gicommDrawerSignOut");
+  if(!button) return;
   button.disabled=true;
   try {
     const result=await platform.auth.signOut();
     if(result.error) throw result.error;
     window.location.assign("index.html");
   } catch(error) {
-    notifyHeaderError(error.message||"Could not sign out.");
-  } finally {button.disabled=false;}
+    toast(error.message||"Could not sign out.");
+  } finally {
+    button.disabled=false;
+  }
 });
-function notifyHeaderError(message) { toast(message); }
 
 const searchWrap = el("marketSearchWrap");
 const searchForm = el("searchForm");
