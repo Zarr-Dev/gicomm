@@ -18,6 +18,12 @@
   flex: 0 0 auto;
 }
 
+.market-header-marketplace .market-header-tools {
+  grid-area: tools;
+  justify-self: end;
+  min-width: 0;
+}
+
 .market-search-wrap {
   position: relative;
   grid-area: search;
