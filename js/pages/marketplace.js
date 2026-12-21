@@ -237,6 +237,15 @@ function renderSearchSuggestions() {
   if (input) input.placeholder = labels.placeholder;
   const submit = el("searchBtn");
   if (submit) submit.innerHTML = labels.search + ' <span aria-hidden="true">↗</span>';
+  const headerSearchLabel = el("searchTabLaunch")?.querySelector("span");
+  if (headerSearchLabel) headerSearchLabel.textContent = isIndonesian ? "Cari produk" : "Search products";
+
+  const resultsTitle = catalogSection?.querySelector(".catalog-heading h2");
+  if (resultsTitle && state.searchQuery && window.location.hash === "#search") {
+    resultsTitle.textContent = isIndonesian ? "Hasil pencarian" : "Search results";
+  } else if (resultsTitle) {
+    resultsTitle.textContent = isIndonesian ? "Jelajahi karya digital" : "Discover digital work";
+  }
 
   const renderTerms = (items) => items.map((term,index) =>
     '<button class="search-term-chip" type="button" data-search-term="' + escapeHTML(term) + '">' +
@@ -1191,6 +1200,10 @@ renderSearchSuggestions();
 if (el("search")) el("search").value=state.searchQuery;
 setSearchTabView();
 syncSearchControls();
+window.addEventListener("gicomm:languagechange",()=>{
+  renderSearchSuggestions();
+  setSearchTabView();
+});
 initCampaignCarousel();
 void loadCampaignBanners();
 renderCategories();
