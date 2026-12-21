@@ -77,4 +77,5 @@
   window.addEventListener("hashchange", renderNavigation, { passive: true });
   window.addEventListener("popstate", renderNavigation, { passive: true });
   window.addEventListener("gicomm:languagechange", renderNavigation, { passive: true });
+  window.addEventListener("gicomm:navigationchange", renderNavigation, { passive: true });
 })();
