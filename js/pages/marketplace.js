@@ -105,6 +105,7 @@ const state = {
   feedMode:"all",
   visibleLimit:PRODUCT_PAGE_SIZE,
   query:"",
+  searchQuery:readStoredSearchQuery(),
   sort:"recommended",
   view:"grid",
   storefrontConfig:DEFAULT_STOREFRONT_CONFIG,
@@ -119,6 +120,14 @@ state.saved = new Set(initialGuestWishlist.items.map((item) => item.id));
 state.guestSaved = new Set(initialGuestWishlist.items.map((item) => item.id));
 
 const el = (id) => document.getElementById(id);
+const mainContent = el("mainContent");
+const searchPage = el("searchPage");
+const searchDiscovery = el("searchDiscovery");
+const searchResultsHost = el("searchResultsHost");
+const catalogSection = el("catalog");
+const catalogHomeSlot = document.createComment("Gicomm catalog home placement");
+if (catalogSection?.parentNode) catalogSection.parentNode.insertBefore(catalogHomeSlot, catalogSection);
+
 const mobileNavLinks = [...document.querySelectorAll(".market-mobile-nav-link")];
 function syncMobileNavigation() {
   const activeHash = window.location.hash || "#home";
@@ -154,9 +163,139 @@ function toast(message) {
   },2800);
 }
 
+function readStoredSearchQuery() {
+  const fromUrl = new URLSearchParams(window.location.search).get("q");
+  if (fromUrl) return fromUrl;
+  try {
+    return window.sessionStorage.getItem("gicomm-search-query") || "";
+  } catch (_) {
+    return "";
+  }
+}
+
+function persistSearchQuery(value) {
+  const query = normalizeSearch(value);
+  try {
+    if (query) window.sessionStorage.setItem("gicomm-search-query", query);
+    else window.sessionStorage.removeItem("gicomm-search-query");
+  } catch (_) {
+    /* Search still works when browser storage is unavailable. */
+  }
+  const nextUrl = window.location.pathname + (query ? "?q=" + encodeURIComponent(query) : "") + "#search";
+  window.history.replaceState({}, "", nextUrl);
+}
+
+const SEARCH_RECOMMENDATIONS = [
+  "AI tools", "Website templates", "E-books & courses",
+  "Design assets", "Productivity apps", "Game assets"
+];
+const SEARCH_TRENDING = [
+  "Minecraft assets", "Notion templates", "UI kits",
+  "Presentation templates", "Video presets", "Code snippets"
+];
+
+function renderSearchSuggestions() {
+  const isIndonesian = (document.documentElement.lang || "").toLowerCase().startsWith("id");
+  const labels = isIndonesian
+    ? {
+        kicker:"TEMUKAN DI GICOMM", title:"Temukan karya digital berikutnya",
+        description:"Cari aplikasi, materi belajar, aset kreatif, game, dan layanan dari kreator independen.",
+        recommendedKicker:"REKOMENDASI UNTUKMU", recommendedTitle:"Pencarian rekomendasi",
+        recommendedDescription:"Beberapa ide untuk memulai pencarian.",
+        hotKicker:"TOPIK POPULER", hotTitle:"Lagi hangat",
+        hotDescription:"Jelajahi topik pilihan di marketplace Gicomm.",
+        placeholder:"Cari aplikasi, e-book, game, desain, dan lainnya...",
+        search:"Cari"
+      }
+    : {
+        kicker:"DISCOVER GICOMM", title:"Find your next digital discovery",
+        description:"Search apps, learning resources, creative assets, games, and services from independent creators.",
+        recommendedKicker:"CURATED FOR YOU", recommendedTitle:"Recommended searches",
+        recommendedDescription:"A few ideas to help you get started.",
+        hotKicker:"POPULAR TOPICS", hotTitle:"Trending searches",
+        hotDescription:"Explore topics selected for the Gicomm marketplace.",
+        placeholder:"Search apps, ebooks, games, films, and more...",
+        search:"Search"
+      };
+
+  const copy = {
+    searchPageKicker:labels.kicker,
+    searchPageTitle:labels.title,
+    searchPageDescription:labels.description,
+    searchRecommendedKicker:labels.recommendedKicker,
+    searchRecommendedTitle:labels.recommendedTitle,
+    searchRecommendedDescription:labels.recommendedDescription,
+    searchHotKicker:labels.hotKicker,
+    searchHotTitle:labels.hotTitle,
+    searchHotDescription:labels.hotDescription
+  };
+  Object.entries(copy).forEach(([id,value]) => {
+    const node = el(id);
+    if (node) node.textContent = value;
+  });
+  const input = el("search");
+  if (input) input.placeholder = labels.placeholder;
+  const submit = el("searchBtn");
+  if (submit) submit.innerHTML = labels.search + ' <span aria-hidden="true">↗</span>';
+
+  const renderTerms = (items) => items.map((term,index) =>
+    '<button class="search-term-chip" type="button" data-search-term="' + escapeHTML(term) + '">' +
+      (index === 0 ? '<span class="search-term-spark" aria-hidden="true">✦</span>' : '') +
+      '<span>' + escapeHTML(term) + '</span><span class="search-term-arrow" aria-hidden="true">↗</span>' +
+    '</button>'
+  ).join("");
+  const recommended = el("searchRecommended");
+  const trending = el("searchTrending");
+  if (recommended) recommended.innerHTML = renderTerms(SEARCH_RECOMMENDATIONS);
+  if (trending) trending.innerHTML = renderTerms(SEARCH_TRENDING);
+}
+
+function setSearchTabView() {
+  if (!searchPage || !mainContent || !catalogSection || !searchResultsHost) return;
+  const active = window.location.hash === "#search";
+
+  searchPage.hidden = !active;
+  [...mainContent.children].forEach((child) => {
+    if (child !== searchPage) child.hidden = active;
+  });
+
+  if (active) {
+    state.query = state.searchQuery;
+    state.category = "all";
+    state.feedMode = "all";
+    if (el("search")) el("search").value = state.searchQuery;
+    const hasQuery = Boolean(state.searchQuery);
+    if (hasQuery) {
+      if (catalogSection.parentNode !== searchResultsHost) searchResultsHost.append(catalogSection);
+      catalogSection.hidden = false;
+      searchResultsHost.hidden = false;
+      if (searchDiscovery) searchDiscovery.hidden = true;
+    } else {
+      if (catalogSection.parentNode === searchResultsHost && catalogHomeSlot.parentNode) {
+        catalogHomeSlot.parentNode.insertBefore(catalogSection, catalogHomeSlot.nextSibling);
+      }
+      catalogSection.hidden = true;
+      searchResultsHost.hidden = true;
+      if (searchDiscovery) searchDiscovery.hidden = false;
+    }
+    document.body.classList.add("search-page-active");
+  } else {
+    state.query = "";
+    if (catalogSection.parentNode === searchResultsHost && catalogHomeSlot.parentNode) {
+      catalogHomeSlot.parentNode.insertBefore(catalogSection, catalogHomeSlot.nextSibling);
+    }
+    catalogSection.hidden = false;
+    searchResultsHost.hidden = true;
+    if (searchDiscovery) searchDiscovery.hidden = false;
+    document.body.classList.remove("search-page-active");
+  }
+  syncSearchControls();
+}
+
 function syncSearchControls() {
   const clear=el("clearSearchInput");
-  if(clear) clear.hidden=!el("search").value;
+  const input=el("search");
+  if(clear && input) clear.hidden=!input.value;
 }
 
 let campaignScrollFrame=0;
@@ -817,47 +956,77 @@ el("headerSignOut").addEventListener("click",async()=>{
 function notifyHeaderError(message) { toast(message); }
 
 const searchForm=el("searchForm");
-searchForm.addEventListener("focusin",()=>{
-  searchForm.classList.add("is-expanded");
-});
-searchForm.addEventListener("focusout",(event)=>{
-  if(!searchForm.contains(event.relatedTarget)) {
-    searchForm.classList.remove("is-expanded");
-  }
-});
-searchForm.addEventListener("animationend",(event)=>{
-  if(event.animationName==="gicomm-search-submit") {
-    searchForm.classList.remove("is-submitting");
-  }
-});
+if (searchForm) {
+  searchForm.addEventListener("focusin",()=>searchForm.classList.add("is-expanded"));
+  searchForm.addEventListener("focusout",(event)=>{
+    if(!searchForm.contains(event.relatedTarget)) searchForm.classList.remove("is-expanded");
+  });
+  searchForm.addEventListener("submit",(event)=>{
+    event.preventDefault();
+    const value=el("search")?.value || "";
+    state.searchQuery=normalizeSearch(value);
+    state.query=state.searchQuery;
+    state.visibleLimit=PRODUCT_PAGE_SIZE;
+    persistSearchQuery(state.searchQuery);
+    setSearchTabView();
+    syncSearchControls();
+    renderProducts();
+  });
+}
 
-el("searchForm").addEventListener("submit",(event)=>{
-  event.preventDefault();
-  searchForm.classList.remove("is-expanded","is-submitting");
-  void searchForm.offsetWidth;
-  searchForm.classList.add("is-submitting");
+el("search")?.addEventListener("input",(event)=>{
+  state.searchQuery=normalizeSearch(event.target.value);
+  state.query=state.searchQuery;
   state.visibleLimit=PRODUCT_PAGE_SIZE;
-  state.query=normalizeSearch(el("search").value);
+  persistSearchQuery(state.searchQuery);
   syncSearchControls();
-  renderProducts();
-  el("catalog").scrollIntoView({behavior:"smooth",block:"start"});
-});
-
-el("search").addEventListener("input",(event)=>{
-  state.visibleLimit=PRODUCT_PAGE_SIZE;
-  state.query=normalizeSearch(event.target.value);
-  syncSearchControls();
+  setSearchTabView();
   renderProducts();
 });
 
-el("clearSearchInput").addEventListener("click",()=>{
-  el("search").value="";
-  state.visibleLimit=PRODUCT_PAGE_SIZE;
+el("clearSearchInput")?.addEventListener("click",()=>{
+  if (el("search")) el("search").value="";
+  state.searchQuery="";
   state.query="";
+  state.visibleLimit=PRODUCT_PAGE_SIZE;
+  persistSearchQuery("");
+  syncSearchControls();
+  setSearchTabView();
+  renderProducts();
+  el("search")?.focus();
+});
+
+function selectSearchTerm(term) {
+  const value=String(term || "").trim();
+  if (!value) return;
+  if (el("search")) el("search").value=value;
+  state.searchQuery=normalizeSearch(value);
+  state.query=state.searchQuery;
+  state.visibleLimit=PRODUCT_PAGE_SIZE;
+  persistSearchQuery(state.searchQuery);
+  setSearchTabView();
   syncSearchControls();
   renderProducts();
-  el("search").focus();
+  el("search")?.focus({preventScroll:true});
+}
+
+[el("searchRecommended"),el("searchTrending")].forEach((container)=>{
+  container?.addEventListener("click",(event)=>{
+    const button=event.target.closest("[data-search-term]");
+    if (!button) return;
+    selectSearchTerm(button.dataset.searchTerm);
+  });
 });
+
+window.addEventListener("hashchange",()=>{
+  setSearchTabView();
+  renderProducts();
+},{passive:true});
+window.addEventListener("popstate",()=>{
+  state.searchQuery=readStoredSearchQuery();
+  setSearchTabView();
+  renderProducts();
+},{passive:true});
 
 el("categoryList").addEventListener("click",(event)=>{
   const button=event.target.closest("[data-category]");
@@ -967,12 +1136,15 @@ el("productGrid").addEventListener("keydown",(event)=>{
 
 el("clearSearch").addEventListener("click",()=>{
   state.query="";
+  state.searchQuery="";
   state.category="all";
   state.feedMode="all";
   state.visibleLimit=PRODUCT_PAGE_SIZE;
-  el("search").value="";
+  if (el("search")) el("search").value="";
+  persistSearchQuery("");
   syncSearchControls();
   renderCategories();
+  setSearchTabView();
   renderProducts();
 });
 
@@ -1015,6 +1187,9 @@ function initSectionNavigation() {
   sections.forEach((section)=>observer.observe(section));
 }
 
+renderSearchSuggestions();
+if (el("search")) el("search").value=state.searchQuery;
+setSearchTabView();
 syncSearchControls();
 initCampaignCarousel();
 void loadCampaignBanners();
