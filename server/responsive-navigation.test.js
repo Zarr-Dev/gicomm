@@ -5,42 +5,101 @@ import { resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
 const pages = [
-  "index.html",
-  "login.html",
-  "signup.html",
-  "dashboard.html",
-  "admin.html",
-  "product.html",
-  "payment-result.html",
-  "policies.html"
+  "index.html", "login.html", "signup.html", "dashboard.html",
+  "admin.html", "product.html", "payment-result.html", "policies.html",
+  "wishlist.html", "messages.html"
 ];
 
-test("all primary Gicomm surfaces load the shared responsive navigation", () => {
+test("all primary Gicomm surfaces load shared mobile navigation and safe-area layout", () => {
   for (const page of pages) {
     const html = readFileSync(resolve(root, page), "utf8");
-    assert.match(html, /name="viewport"[^>]*viewport-fit=cover|content="[^"]*viewport-fit=cover"[^>]*name="viewport"/i, `${page} must opt into device safe areas`);
-    assert.ok(html.includes("css/responsive-platform.css?v=2"), `${page} must load responsive styles`);
-    assert.match(html, /js\/components\/responsive-navigation\.js\?v=2/, `${page} must load shared navigation`);
+    assert.match(html, /name="viewport"[^>]*viewport-fit=cover|content="[^"]*viewport-fit=cover"[^>]*name="viewport"/i, page + " must opt into device safe areas");
+    assert.ok(html.includes("css/responsive-platform.css?v=3"), page + " must load current responsive styles");
+    assert.ok(html.includes("js/components/responsive-navigation.js?v=3"), page + " must load shared navigation");
   }
 });
 
-test("shared navigation exposes exactly five stable destinations", () => {
+test("bottom navigation has five stable destinations: Home, Explore, Wishlist, Chat, Account", () => {
   const source = readFileSync(resolve(root, "js/components/responsive-navigation.js"), "utf8");
-  const ids = [...source.matchAll(/\{ id: "(home|explore|saved|messages|account)", label:/g)].map((match) => match[1]);
-  assert.deepEqual(ids, ["home", "explore", "saved", "messages", "account"]);
-  assert.doesNotMatch(source, /id: "search"/);
-  assert.match(source, /index\.html#catalog/);
+  const ids = [...source.matchAll(/\{ id: "(home|explore|wishlist|messages|account)", label:/g)].map((match) => match[1]);
+  assert.deepEqual(ids, ["home", "explore", "wishlist", "messages", "account"]);
+  assert.doesNotMatch(source, /id: "saved"/);
+  assert.doesNotMatch(source, /panel=wishlist|panel=messages/);
+  assert.match(source, /href: "wishlist\.html"/);
+  assert.match(source, /href: "messages\.html"/);
   assert.match(source, /aria-current="page"/);
-  assert.match(source, /panel=wishlist/);
-  assert.match(source, /panel=messages/);
   assert.match(source, /dashboard\.html/);
 });
 
-test("bottom navigation is reserved for portrait compact layouts and respects safe areas", () => {
+test("persistent mobile navigation respects safe areas and works in portrait and landscape", () => {
   const css = readFileSync(resolve(root, "css/responsive-platform.css"), "utf8");
   assert.match(css, /\.gicomm-bottom-nav\s*\{\s*display:\s*none\s*!important/);
-  assert.match(css, /orientation:\s*portrait\)\s*and\s*\(max-width:\s*900px\)/);
+  assert.match(css, /@media screen and \(max-width: 900px\)/);
+  assert.match(css, /\.gicomm-bottom-nav\s*\{[\s\S]*?position:\s*fixed[\s\S]*?display:\s*grid\s*!important/);
   assert.match(css, /env\(safe-area-inset-bottom\)/);
   assert.match(css, /grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(css, /\.market-footer,[\s\S]*?display:\s*none\s*!important/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
+});
+
+test("navigation drawer opens from a control, closes by Escape/backdrop, and exposes account destinations", () => {
+  const source = readFileSync(resolve(root, "js/components/responsive-navigation.js"), "utf8");
+  const index = readFileSync(resolve(root, "index.html"), "utf8");
+  assert.match(index, /id="mobileDrawerToggle"/);
+  assert.match(source, /id="gicommNavigationDrawer"/);
+  assert.match(source, /id="gicommDrawerBackdrop"/);
+  assert.match(source, /function openDrawer\(\)/);
+  assert.match(source, /function closeDrawer\(/);
+  assert.match(source, /event\.key === "Escape"/);
+  assert.match(source, /gicommDrawerKeysBound/);
+  assert.match(source, /wishlist\.html/);
+  assert.match(source, /messages\.html/);
+  assert.match(source, /dashboard\.html/);
+  assert.match(source, /policies\.html/);
+});
+
+test("Wishlist is a real page using existing guest and account persistence", () => {
+  const html = readFileSync(resolve(root, "wishlist.html"), "utf8");
+  const page = readFileSync(resolve(root, "js/pages/wishlist.js"), "utf8");
+  assert.doesNotMatch(html, /http-equiv="refresh"|window\.location\.replace/);
+  for (const id of ["wishlistStatus", "wishlistGrid", "wishlistCountAll", "wishlistCountProducts", "wishlistCountServices", "clearWishlistButton", "wishlistRetention", "wishlistAccountLink", "wishlistToast"]) {
+    assert.ok(html.includes('id="' + id + '"'), "Wishlist page must include " + id);
+  }
+  assert.match(html, /js\/pages\/wishlist\.js\?v=2/);
+  assert.match(page, /readGuestWishlist\(\)/);
+  assert.match(page, /platform\.from\("saved_products"\)/);
+  assert.match(page, /removeGuestProduct\(/);
+  assert.match(html, /data-wishlist-filter="all"/);
+  assert.match(html, /data-wishlist-filter="products"/);
+  assert.match(html, /data-wishlist-filter="services"/);
+});
+
+test("Messages is a dedicated non-modal workspace that reuses the existing chat engine", () => {
+  const html = readFileSync(resolve(root, "messages.html"), "utf8");
+  const page = readFileSync(resolve(root, "js/pages/messages.js"), "utf8");
+  const component = readFileSync(resolve(root, "js/components/marketplace-dialogs.js"), "utf8");
+  const styles = readFileSync(resolve(root, "css/mobile-workspace.css"), "utf8");
+  assert.match(html, /class="storefront messages-page messages-workspace"/);
+  assert.match(html, /id="marketplaceDialog" open/);
+  for (const id of ["marketplaceDialogTitle", "marketplaceDialogSubtitle", "marketplaceDialogStatus", "marketplaceDialogBody"]) {
+    assert.ok(html.includes('id="' + id + '"'), "Messages page must include " + id);
+  }
+  assert.match(html, /js\/pages\/messages\.js\?v=1/);
+  assert.match(page, /marketplace-dialogs\.js\?v=6/);
+  assert.match(component, /standaloneMessages/);
+  assert.match(component, /dialog\.setAttribute\("open", ""\)/);
+  assert.match(component, /message-thread-active/);
+  assert.match(component, /window\.location\.assign\("index\.html#home"\)/);
+  assert.match(styles, /\.messages-page \.message-workspace/);
+  assert.match(styles, /\.messages-page\.message-thread-active \.message-chat-panel/);
+  assert.match(styles, /padding-bottom:\s*calc\(76px \+ env\(safe-area-inset-bottom\)\)/);
+});
+
+test("storefront no longer loads chat or wishlist popover dialogs", () => {
+  const html = readFileSync(resolve(root, "index.html"), "utf8");
+  const page = readFileSync(resolve(root, "js/pages/marketplace.js"), "utf8");
+  assert.doesNotMatch(html, /id="marketplaceDialog"|id="headerPopover"|id="accountMenu"/);
+  assert.doesNotMatch(html, /id="headerWishlistToggle"|id="headerMessagesToggle"/);
+  assert.doesNotMatch(page, /marketplace-dialogs\.js/);
+  assert.doesNotMatch(page, /headerPopover|headerNotificationsToggle|accountMenu/);
 });
