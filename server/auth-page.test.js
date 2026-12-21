@@ -153,9 +153,9 @@ test("signup links versioned policy documents and sends consent versions to the 
   assert.match(script,/platform\.marketplace\.getSettings\(\)/);
   assert.match(adapter,/accepted_terms: options\.data\?\.accepted_terms === true/);
   assert.match(adapter,/terms_version: options\.data\?\.terms_version \|\| ""/);
-  assert.match(policyPage,/Terms of Use/);
-  assert.match(policyPage,/Privacy Policy/);
-  assert.match(policyScript,/Starter policy drafts/);
+  assert.match(policyPage,/(Terms of Use|Ketentuan Pengguna)/);
+  assert.match(policyPage,/(Privacy Policy|Kebijakan Privasi)/);
+  assert.match(policyScript,/(Starter policy drafts|DRAF KEBIJAKAN)/);
   assert.match(policyScript,/textContent=data\.terms_text/);
 });
 

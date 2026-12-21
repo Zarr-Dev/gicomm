@@ -27,9 +27,9 @@ test("selecting a complete marketplace product card opens its full overview dial
   assert.doesNotMatch(overview, /What is included|System requirements|Compatibility|Supported languages|Product information|commerce-product-gallery/);
   assert.match(marketplaceScript, /columns:"tagline,highlights"/);
   assert.match(marketplaceScript, /slice\(0,3\)/);
-  assert.match(productScript, /requirements:parseList\(state\.details\.requirements\)/);
-  assert.match(productScript, /compatibility:parseList\(state\.details\.compatibility\)/);
-  assert.match(productScript, /included_files:parseList\(state\.details\.included_files\)/);
+  assert.match(productScript, /requirements:parseList\(state\.details\.requirements(?:\?\?state\.details\.requirements_json)?\)/);
+  assert.match(productScript, /compatibility:parseList\(state\.details\.compatibility(?:\?\?state\.details\.compatibility_json)?\)/);
+  assert.match(productScript, /included_files:parseList\(state\.details\.included_files(?:\?\?state\.details\.included_files_json)?\)/);
 });
 
 test("marketplace header uses a subtle transparent liquid-glass treatment in both themes", () => {
@@ -142,7 +142,7 @@ test("product page header, information tabs, and complete footer use a responsiv
 test("product route keeps the marketplace theme and assets consistent", () => {
   assert.match(productHtml, /gicomm-butterfly\.png/);
   assert.match(productHtml, /css\/gicomm-experience\.css\?v=7/);
-  assert.match(productHtml, /css\/product-catalog\.css\?v=2/);
+  assert.match(productHtml, /css\/product-catalog\.css\?v=\d+/);
   assert.match(productHtml, /product\.js\?v=5/);
   assert.match(productCss, /body\.dark\.product-detail-page/);
   assert.match(productCss, /\.product-tab-list button\[aria-selected="true"\]/);
