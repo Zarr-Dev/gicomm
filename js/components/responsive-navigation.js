@@ -46,11 +46,14 @@
     }
 
     nav.className = "gicomm-bottom-nav";
-    nav.setAttribute("aria-label", "Main navigation");
+    const isIndonesian = (document.documentElement.lang || "").toLowerCase().startsWith("id");
+    nav.setAttribute("aria-label", isIndonesian ? "Navigasi utama" : "Main navigation");
     const active = currentDestination();
+    const localizedLabels = isIndonesian ? { home: "Beranda", search: "Cari", saved: "Tersimpan", messages: "Pesan", account: "Akun" } : null;
 
     nav.innerHTML = destinations.map((item) => {
       const current = item.id === active;
+      const label = localizedLabels ? localizedLabels[item.id] : item.label;
       let href = item.href;
       if (item.id === "search") {
         try {
@@ -61,7 +64,7 @@
         }
       }
       return '<a class="gicomm-bottom-nav-item" data-nav-destination="' + item.id + '" href="' + href + '"' +
-        (current ? ' aria-current="page"' : "") + '>' + icons[item.id] + '<span>' + item.label + '</span></a>';
+        (current ? ' aria-current="page"' : "") + '>' + icons[item.id] + '<span>' + label + '</span></a>;'
     }).join("");
   }
 
@@ -73,4 +76,5 @@
 
   window.addEventListener("hashchange", renderNavigation, { passive: true });
   window.addEventListener("popstate", renderNavigation, { passive: true });
+  window.addEventListener("gicomm:languagechange", renderNavigation, { passive: true });
 })();
