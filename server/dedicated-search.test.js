@@ -8,6 +8,7 @@ const html = readFileSync(resolve(root, "index.html"), "utf8");
 const nav = readFileSync(resolve(root, "js/components/responsive-navigation.js"), "utf8");
 const page = readFileSync(resolve(root, "js/pages/marketplace.js"), "utf8");
 const css = readFileSync(resolve(root, "css/search-experience.css"), "utf8");
+const responsiveCss = readFileSync(resolve(root, "css/responsive-platform.css"), "utf8");
 
 test("search field lives on its own route rather than the marketplace header or feed", () => {
   assert.match(html, /id="searchPage"/);
@@ -52,4 +53,19 @@ test("Search always shows real catalog products underneath discovery, including 
   assert.match(page, /searchResultsHost\.hidden = false/);
   assert.match(page, /Featured products for you/);
   assert.match(page, /Produk pilihan untukmu/);
+});
+
+
+test("portrait header gives Search a full-width row and keeps its label visible", () => {
+  assert.match(css, /grid-template-areas:[\s\S]*"brand tools"[\s\S]*"search search"/);
+  assert.match(css, /\.market-header-marketplace \.market-search-launch[\s\S]*?width:\s*100%/);
+  assert.match(css, /\.market-header-marketplace \.market-search-launch span[\s\S]*?display:\s*inline/);
+  assert.match(css, /min-height:\s*45px/);
+});
+
+test("shared responsive stylesheet keeps key Gicomm surfaces within compact viewports", () => {
+  assert.match(responsiveCss, /overflow-x:\s*clip/);
+  assert.match(responsiveCss, /body\.storefront \.market-footer-main/);
+  assert.match(responsiveCss, /\.marketplace-dialog/);
+  assert.match(responsiveCss, /\.admin-shell \.admin-main/);
 });
