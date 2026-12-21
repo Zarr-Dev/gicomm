@@ -21,6 +21,7 @@
   <link href="css/marketplace-actions.css?v=1" rel="stylesheet">
   <link href="css/currency.css?v=1" rel="stylesheet">
   <link href="css/responsive-platform.css?v=1" rel="stylesheet">
+  <link href="css/search-experience.css?v=1" rel="stylesheet">
 </head>
 
 <body class="storefront">
@@ -38,14 +39,10 @@
       <img class="market-brand-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true"><span>gicomm</span>
     </a>
 
-    <form class="market-search" id="searchForm" role="search">
-      <span aria-hidden="true">⌕</span>
-      <label class="sr-only" for="search">Search digital products</label>
-      <input id="search" type="search" placeholder="Search apps, ebooks, games, films..." autocomplete="off">
-      <button id="clearSearchInput" class="market-search-clear" type="button" aria-label="Clear search"
-        title="Clear search" hidden>×</button>
-      <button id="searchBtn" type="submit">Search <span aria-hidden="true">↗</span></button>
-    </form>
+    <a class="market-search-launch" id="searchTabLaunch" href="#search" aria-label="Open product search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+      <span>Search products</span>
+    </a>
 
     <div class="market-header-tools">
       
@@ -90,6 +87,49 @@
 
 
   <main id="mainContent">
+    <section class="market-search-page" id="searchPage" hidden aria-labelledby="searchPageTitle">
+      <div class="search-page-intro">
+        <span class="market-kicker" id="searchPageKicker">DISCOVER GICOMM</span>
+        <h1 id="searchPageTitle">Find your next digital discovery</h1>
+        <p id="searchPageDescription">Search apps, learning resources, creative assets, games, and services from independent creators.</p>
+      </div>
+
+      <form class="market-search search-page-form" id="searchForm" role="search">
+        <span class="search-page-form-icon" aria-hidden="true">⌕</span>
+        <label class="sr-only" for="search">Search digital products and services</label>
+        <input id="search" type="search" placeholder="Search apps, ebooks, games, films..." autocomplete="off" enterkeyhint="search">
+        <button id="clearSearchInput" class="market-search-clear" type="button" aria-label="Clear search" title="Clear search" hidden>×</button>
+        <button id="searchBtn" type="submit">Search <span aria-hidden="true">↗</span></button>
+      </form>
+
+      <div class="search-discovery" id="searchDiscovery">
+        <section class="search-discovery-group" aria-labelledby="searchRecommendedTitle">
+          <div class="search-discovery-heading">
+            <div>
+              <span class="market-kicker" id="searchRecommendedKicker">CURATED FOR YOU</span>
+              <h2 id="searchRecommendedTitle">Recommended searches</h2>
+              <p id="searchRecommendedDescription">A few ideas to help you get started.</p>
+            </div>
+            <span class="search-discovery-mark" aria-hidden="true">✦</span>
+          </div>
+          <div class="search-term-list" id="searchRecommended" aria-label="Recommended searches"></div>
+        </section>
+
+        <section class="search-discovery-group search-hot-group" aria-labelledby="searchHotTitle">
+          <div class="search-discovery-heading">
+            <div>
+              <span class="market-kicker" id="searchHotKicker">POPULAR TOPICS</span>
+              <h2 id="searchHotTitle">Trending searches</h2>
+              <p id="searchHotDescription">Explore topics selected for the Gicomm marketplace.</p>
+            </div>
+            <span class="search-hot-mark" aria-hidden="true">↗</span>
+          </div>
+          <div class="search-term-list" id="searchTrending" aria-label="Trending searches"></div>
+        </section>
+      </div>
+
+      <div class="search-results-host" id="searchResultsHost" hidden></div>
+    </section>
     <section id="home" class="market-campaigns" data-reveal aria-label="Gicomm information and promotions">
       <div class="market-campaign-viewport" id="campaignViewport" role="region" aria-roledescription="carousel"
         aria-label="General and commercial banners" tabindex="0">
@@ -274,21 +314,6 @@
       <a href="#home">Back to top ↑</a>
     </div>
   </footer>
-
-  <nav class="market-mobile-nav" aria-label="Mobile navigation">
-    <a class="market-mobile-nav-link is-active" href="#home" aria-current="page">
-      <span aria-hidden="true">⌂</span><small>Home</small>
-    </a>
-    <a class="market-mobile-nav-link" href="#catalog">
-      <span aria-hidden="true">⌕</span><small>Explore</small>
-    </a>
-    <button class="market-mobile-nav-link" type="button" data-open-wishlist aria-label="Open wishlist">
-      <span aria-hidden="true">♡</span><small>Saved</small>
-    </button>
-    <a class="market-mobile-nav-link" href="dashboard.html">
-      <span aria-hidden="true">◎</span><small>Account</small>
-    </a>
-  </nav>
 
   <dialog class="marketplace-dialog" id="marketplaceDialog" aria-labelledby="marketplaceDialogTitle">
     <div class="marketplace-dialog-shell">
