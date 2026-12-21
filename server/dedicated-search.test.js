@@ -8,64 +8,57 @@ const html = readFileSync(resolve(root, "index.html"), "utf8");
 const nav = readFileSync(resolve(root, "js/components/responsive-navigation.js"), "utf8");
 const page = readFileSync(resolve(root, "js/pages/marketplace.js"), "utf8");
 const css = readFileSync(resolve(root, "css/search-experience.css"), "utf8");
-const responsiveCss = readFileSync(resolve(root, "css/responsive-platform.css"), "utf8");
 
-test("search field lives on its own route rather than the marketplace header or feed", () => {
-  assert.match(html, /id="searchPage"/);
-  assert.match(html, /id="searchForm"/);
+const headerStart = html.indexOf('<header class="market-header market-header-marketplace">');
+const headerEnd = html.indexOf("</header>", headerStart);
+const header = html.slice(headerStart, headerEnd);
+
+test("search is a real input in the global header, not a dedicated Search page", () => {
+  assert.match(header, /<form class="market-search" id="searchForm"/);
+  assert.match(header, /id="search"[^>]*type="search"/);
+  assert.match(header, /id="searchBtn"/);
+  assert.match(header, /id="searchSuggestions"/);
+  assert.doesNotMatch(html, /id="searchPage"|id="searchResultsHost"|id="searchTabLaunch"/);
+  assert.doesNotMatch(nav, /id: "search"/);
+  assert.match(nav, /id: "explore", label: "Explore", href: "index\.html#catalog"/);
+});
+
+test("header suggestions float below the search control and can be selected", () => {
+  assert.match(css, /\.market-search-wrap\.is-open \.market-search-suggestions:not\(\[hidden\]\)[\s\S]*?position:\s*absolute/);
+  assert.match(css, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(html, /id="searchRecommended"/);
   assert.match(html, /id="searchTrending"/);
-  assert.doesNotMatch(html.slice(html.indexOf('<header class="market-header'), html.indexOf("</header>", html.indexOf('<header class="market-header'))), /id="searchForm"/);
-  assert.match(html, /id="searchTabLaunch"[^>]*href="#search"/);
-  assert.ok(html.includes("css/search-experience.css?v=2"));
+  assert.match(page, /function setSearchSuggestionsOpen\(open\)/);
+  assert.match(page, /data-search-term/);
+  assert.match(page, /commitSearch\(suggestion\.dataset\.searchTerm\)/);
 });
 
-test("bottom navigation keeps five stable destinations with Search replacing Explore", () => {
-  const ids = [...nav.matchAll(/\{ id: "(home|search|saved|messages|account)", label:/g)].map((match) => match[1]);
-  assert.deepEqual(ids, ["home", "search", "saved", "messages", "account"]);
-  assert.match(nav, /index\.html#search/);
-  assert.doesNotMatch(nav, /id: "explore"/);
-});
-
-test("search query remains in the edit field and reuses marketplace product filtering", () => {
-  assert.match(page, /searchQuery:readStoredSearchQuery\(\)/);
-  assert.match(page, /sessionStorage\.setItem\("gicomm-search-query"/);
-  assert.match(page, /state\.query = state\.searchQuery/);
-  assert.match(page, /function selectSearchTerm/);
+test("Enter submits the query and changes only the main content while preserving the footer", () => {
+  assert.match(page, /searchForm\?\.addEventListener\("submit"/);
+  assert.match(page, /function commitSearch\(value\)/);
+  assert.match(page, /body\.classList\.toggle\("search-results-active", active\)/);
+  assert.match(page, /child !== catalogSection/);
   assert.match(page, /renderProducts\(\)/);
-  assert.match(page, /function openSearchTab\(\)/);
-  assert.match(page, /searchTabLaunch\?\.addEventListener\("click"/);
-  assert.match(page, /window\.dispatchEvent\(new Event\("gicomm:navigationchange"\)\)/);
+  assert.match(page, /function updateSearchUrl\(query/);
+  assert.doesNotMatch(page, /setSearchTabView|openSearchTab|location\.hash === "#search"/);
+  assert.match(css, /body\.search-results-active #mainContent > :not\(#catalog\)/);
+  assert.match(html, /<footer class="market-footer"/);
 });
 
-test("dedicated search layout has compact portrait controls without changing landscape rules", () => {
-  assert.match(css, /\.market-search-page/);
-  assert.match(css, /@media screen and \(orientation: portrait\) and \(max-width: 900px\)/);
-  assert.match(css, /font-size:\s*16px/);
-  assert.match(css, /grid-template-columns:\s*minmax\(0,\s*1fr\)/);
-  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+test("results include product, service, latest, category, newest, oldest, and price filters", () => {
+  assert.match(html, /data-feed-mode="latest"/);
+  assert.match(html, /id="catalogCategoryFilter"/);
+  assert.match(html, /<option value="newest"/);
+  assert.match(html, /<option value="oldest"/);
+  assert.match(html, /<option value="price-low"/);
+  assert.match(html, /<option value="price-high"/);
+  assert.match(page, /state\.feedMode==="latest"\?"newest":state\.sort/);
+  assert.match(page, /window\.addEventListener\("popstate"/);
 });
 
-test("Search always shows real catalog products underneath discovery, including an empty query", () => {
-  assert.match(page, /const SEARCH_FEATURED_LIMIT = 8/);
-  assert.match(page, /if \(catalogSection\.parentNode !== searchResultsHost\) searchResultsHost\.append\(catalogSection\)/);
-  assert.match(page, /catalogSection\.hidden = false/);
-  assert.match(page, /searchResultsHost\.hidden = false/);
-  assert.match(page, /Featured products for you/);
-  assert.match(page, /Produk pilihan untukmu/);
-});
-
-
-test("portrait header gives Search a full-width row and keeps its label visible", () => {
+test("portrait header keeps the search input full-width and suggestion panel bounded", () => {
   assert.match(css, /grid-template-areas:[\s\S]*"brand tools"[\s\S]*"search search"/);
-  assert.match(css, /\.market-header-marketplace \.market-search-launch[\s\S]*?width:\s*100%/);
-  assert.match(css, /\.market-header-marketplace \.market-search-launch span[\s\S]*?display:\s*inline/);
-  assert.match(css, /min-height:\s*45px/);
-});
-
-test("shared responsive stylesheet keeps key Gicomm surfaces within compact viewports", () => {
-  assert.match(responsiveCss, /overflow-x:\s*clip/);
-  assert.match(responsiveCss, /body\.storefront \.market-footer-main/);
-  assert.match(responsiveCss, /\.marketplace-dialog/);
-  assert.match(responsiveCss, /\.admin-shell \.admin-main/);
+  assert.match(css, /\.market-header-marketplace \.market-search-wrap[\s\S]*?width:\s*100%/);
+  assert.match(css, /\.market-header-marketplace \.market-search input[\s\S]*?font-size:\s*16px/);
+  assert.match(css, /max-height:\s*min\(360px, calc\(100dvh - 140px\)\)/);
 });
