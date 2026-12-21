@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const root = resolve(import.meta.dirname, "..");
+const html = readFileSync(resolve(root, "index.html"), "utf8");
+const nav = readFileSync(resolve(root, "js/components/responsive-navigation.js"), "utf8");
+const page = readFileSync(resolve(root, "js/pages/marketplace.js"), "utf8");
+const css = readFileSync(resolve(root, "css/search-experience.css"), "utf8");
+
+test("search field lives on its own route rather than the marketplace header or feed", () => {
+  assert.match(html, /id="searchPage"/);
+  assert.match(html, /id="searchForm"/);
+  assert.match(html, /id="searchRecommended"/);
+  assert.match(html, /id="searchTrending"/);
+  assert.doesNotMatch(html.slice(html.indexOf('<header class="market-header'), html.indexOf("</header>", html.indexOf('<header class="market-header'))), /id="searchForm"/);
+  assert.match(html, /id="searchTabLaunch"[^>]*href="#search"/);
+  assert.match(html, /css\/search-experience\.css\?v=1/);
+});
+
+test("bottom navigation keeps five stable destinations with Search replacing Explore", () => {
+  const ids = [...nav.matchAll(/\{ id: "(home|search|saved|messages|account)", label:/g)].map((match) => match[1]);
+  assert.deepEqual(ids, ["home", "search", "saved", "messages", "account"]);
+  assert.match(nav, /index\.html#search/);
+  assert.doesNotMatch(nav, /id: "explore"/);
+});
+
+test("search query remains in the edit field and reuses marketplace product filtering", () => {
+  assert.match(page, /searchQuery:readStoredSearchQuery\(\)/);
+  assert.match(page, /sessionStorage\.setItem\("gicomm-search-query"/);
+  assert.match(page, /state\.query = state\.searchQuery/);
+  assert.match(page, /function selectSearchTerm/);
+  assert.match(page, /renderProducts\(\)/);
+});
+
+test("dedicated search layout has compact portrait controls without changing landscape rules", () => {
+  assert.match(css, /\.market-search-page/);
+  assert.match(css, /@media screen and \(orientation: portrait\) and \(max-width: 900px\)/);
+  assert.match(css, /font-size:\s*16px/);
+  assert.match(css, /grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+});
