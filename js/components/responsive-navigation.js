@@ -64,7 +64,7 @@
         }
       }
       return '<a class="gicomm-bottom-nav-item" data-nav-destination="' + item.id + '" href="' + href + '"' +
-        (current ? ' aria-current="page"' : "") + '>' + icons[item.id] + '<span>' + label + '</span></a>;'
+        (current ? ' aria-current="page"' : "") + '>' + icons[item.id] + '<span>' + label + '</span></a>';
     }).join("");
   }
 
