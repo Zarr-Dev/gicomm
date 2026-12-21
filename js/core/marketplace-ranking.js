@@ -132,6 +132,8 @@ export function sortMarketplaceProducts(products, {
       }
     } else if (mode === "newest") {
       comparison = right.createdAt - left.createdAt;
+    } else if (mode === "oldest") {
+      comparison = left.createdAt - right.createdAt;
     } else {
       comparison = right.score - left.score;
       if (comparison === 0) comparison = right.createdAt - left.createdAt;
