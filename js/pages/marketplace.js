@@ -259,9 +259,12 @@ function renderSearchSuggestions() {
   if (trending) trending.innerHTML = renderTerms(SEARCH_TRENDING);
 }
 
+const SEARCH_FEATURED_LIMIT = 8;
+
 function setSearchTabView() {
   if (!searchPage || !mainContent || !catalogSection || !searchResultsHost) return;
   const active = window.location.hash === "#search";
+  const wasActive = document.body.classList.contains("search-page-active");
 
   searchPage.hidden = !active;
   [...mainContent.children].forEach((child) => {
@@ -273,19 +276,23 @@ function setSearchTabView() {
     state.category = "all";
     state.feedMode = "all";
     if (el("search")) el("search").value = state.searchQuery;
+
+    // Keep the real marketplace catalog directly under Search recommendations.
+    // It is moved, not cloned, so existing product cards, filters, and handlers stay intact.
+    if (catalogSection.parentNode !== searchResultsHost) searchResultsHost.append(catalogSection);
+    catalogSection.hidden = false;
+    searchResultsHost.hidden = false;
+
     const hasQuery = Boolean(state.searchQuery);
-    if (hasQuery) {
-      if (catalogSection.parentNode !== searchResultsHost) searchResultsHost.append(catalogSection);
-      catalogSection.hidden = false;
-      searchResultsHost.hidden = false;
-      if (searchDiscovery) searchDiscovery.hidden = true;
-    } else {
-      if (catalogSection.parentNode === searchResultsHost && catalogHomeSlot.parentNode) {
-        catalogHomeSlot.parentNode.insertBefore(catalogSection, catalogHomeSlot.nextSibling);
-      }
-      catalogSection.hidden = true;
-      searchResultsHost.hidden = true;
-      if (searchDiscovery) searchDiscovery.hidden = false;
+    if (searchDiscovery) searchDiscovery.hidden = hasQuery;
+    if (!wasActive) state.visibleLimit = hasQuery ? PRODUCT_PAGE_SIZE : SEARCH_FEATURED_LIMIT;
+
+    const resultsTitle = catalogSection.querySelector(".catalog-heading h2");
+    if (resultsTitle) {
+      const isIndonesian = (document.documentElement.lang || "").toLowerCase().startsWith("id");
+      resultsTitle.textContent = hasQuery
+        ? (isIndonesian ? "Hasil pencarian" : "Search results")
+        : (isIndonesian ? "Produk pilihan untukmu" : "Featured products for you");
     }
     document.body.classList.add("search-page-active");
   } else {
@@ -299,6 +306,25 @@ function setSearchTabView() {
     document.body.classList.remove("search-page-active");
   }
   syncSearchControls();
+}
+
+function openSearchTab() {
+  const next = new URL(window.location.href);
+  next.hash = "search";
+  if (next.href !== window.location.href) {
+    window.history.pushState({}, "", next);
+  }
+
+  state.searchQuery = readStoredSearchQuery();
+  state.query = state.searchQuery;
+  state.visibleLimit = state.searchQuery ? PRODUCT_PAGE_SIZE : SEARCH_FEATURED_LIMIT;
+  if (el("search")) el("search").value = state.searchQuery;
+
+  setSearchTabView();
+  renderProducts();
+  window.dispatchEvent(new Event("gicomm:navigationchange"));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.requestAnimationFrame(() => el("search")?.focus({ preventScroll: true }));
 }
 
 function syncSearchControls() {
@@ -964,6 +990,12 @@ el("headerSignOut").addEventListener("click",async()=>{
 });
 function notifyHeaderError(message) { toast(message); }
 
+const searchTabLaunch = el("searchTabLaunch");
+searchTabLaunch?.addEventListener("click",(event)=>{
+  event.preventDefault();
+  openSearchTab();
+});
+
 const searchForm=el("searchForm");
 if (searchForm) {
   searchForm.addEventListener("focusin",()=>searchForm.classList.add("is-expanded"));
@@ -980,6 +1012,7 @@ if (searchForm) {
     setSearchTabView();
     syncSearchControls();
     renderProducts();
+    window.dispatchEvent(new Event("gicomm:navigationchange"));
   });
 }
 
@@ -991,6 +1024,7 @@ el("search")?.addEventListener("input",(event)=>{
   syncSearchControls();
   setSearchTabView();
   renderProducts();
+  window.dispatchEvent(new Event("gicomm:navigationchange"));
 });
 
 el("clearSearchInput")?.addEventListener("click",()=>{
