@@ -98,7 +98,7 @@ export function sortMarketplaceProducts(products, {
 
   const currentTime = Number.isFinite(Number(now)) ? Number(now) : Date.now();
   const maxPopularity = maximumPopularity(popularity);
-  const mode = ["recommended", "newest", "title", "price-low", "price-high"].includes(sort)
+  const mode = ["recommended", "newest", "oldest", "title", "price-low", "price-high"].includes(sort)
     ? sort
     : "recommended";
   const collator = new Intl.Collator(locale || "en", {
