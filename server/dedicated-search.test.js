@@ -72,3 +72,13 @@ test("header is centered and search expands horizontally when focused", () => {
   assert.match(css, /orientation: portrait\) and \(max-width: 900px\)/);
   assert.match(css, /market-search-wrap\.is-open[\s\S]*?width:\s*100%/);
 });
+
+test("idle search hint is readable and expands into the full mobile row", () => {
+  const mobileCss = readFileSync(resolve(root, "css/mobile-workspace.css"), "utf8");
+  assert.match(html, /placeholder="Search products\.\.\."/);
+  assert.match(css, /width:\s*clamp\(320px, 29vw, 380px\)/);
+  assert.match(css, /width:\s*clamp\(440px, 42vw, 520px\)/);
+  assert.match(css, /font-size:\s*16px/);
+  assert.match(css, /market-header-marketplace \.gicomm-drawer-toggle/);
+  assert.match(mobileCss, /\.market-footer,[\s\S]*?display:\s*none\s*!important/);
+});
