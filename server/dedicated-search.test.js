@@ -17,7 +17,7 @@ test("search field lives on its own route rather than the marketplace header or 
   assert.match(html, /id="searchTrending"/);
   assert.doesNotMatch(html.slice(html.indexOf('<header class="market-header'), html.indexOf("</header>", html.indexOf('<header class="market-header'))), /id="searchForm"/);
   assert.match(html, /id="searchTabLaunch"[^>]*href="#search"/);
-  assert.match(html, /css\/search-experience\.css\?v=1/);
+  assert.match(html, /css\\/search-experience\\.css\\?v=\\d+/);
 });
 
 test("bottom navigation keeps five stable destinations with Search replacing Explore", () => {
