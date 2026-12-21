@@ -133,7 +133,10 @@ export function sortMarketplaceProducts(products, {
     } else if (mode === "newest") {
       comparison = right.createdAt - left.createdAt;
     } else if (mode === "oldest") {
-      comparison = left.createdAt - right.createdAt;
+      const leftHasDate = left.createdAt > 0;
+      const rightHasDate = right.createdAt > 0;
+      if (leftHasDate !== rightHasDate) return leftHasDate ? -1 : 1;
+      if (leftHasDate) comparison = left.createdAt - right.createdAt;
     } else {
       comparison = right.score - left.score;
       if (comparison === 0) comparison = right.createdAt - left.createdAt;
