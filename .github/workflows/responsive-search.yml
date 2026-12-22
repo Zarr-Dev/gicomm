@@ -25,6 +25,12 @@ on:
       - "js/components/i18n.js"
       - "js/pages/messages.js"
       - "js/pages/wishlist.js"
+      - "js/pages/auth.js"
+      - "login.html"
+      - "signup.html"
+      - "css/gicomm-experience.css"
+      - "css/auth-final-overrides.css"
+      - "server/auth-page.test.js"
       - "js/components/marketplace-dialogs.js"
       - "js/components/responsive-navigation.js"
       - "css/search-experience.css"
@@ -58,4 +64,4 @@ jobs:
       - name: Check JavaScript syntax
         run: npm run check
       - name: Run responsive navigation and search tests
-        run: node --test server/responsive-navigation.test.js server/dedicated-search.test.js server/search-moderation.test.js server/i18n.test.js server/profile-avatar.test.js server/dashboard-settings.test.js server/demo-mode.test.js server/category-taxonomy.test.js server/workspace-responsive.test.js server/dashboard-layout.test.js server/dashboard-health.test.js server/marketplace-ranking.test.js server/messages.test.js server/wishlist.test.js
+        run: node --test server/auth-page.test.js server/responsive-navigation.test.js server/dedicated-search.test.js server/search-moderation.test.js server/i18n.test.js server/profile-avatar.test.js server/dashboard-settings.test.js server/demo-mode.test.js server/category-taxonomy.test.js server/workspace-responsive.test.js server/dashboard-layout.test.js server/dashboard-health.test.js server/marketplace-ranking.test.js server/messages.test.js server/wishlist.test.js
