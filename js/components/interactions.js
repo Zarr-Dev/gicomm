@@ -26,27 +26,35 @@ export function initMotion() {
 }
 
 export function initMarketplaceHeaderScroll() {
-  const header = document.querySelector(".market-header-marketplace");
-  if (!header || header.dataset.scrollEffectReady === "true") return;
-  header.dataset.scrollEffectReady = "true";
-  let threshold = Math.max(8, header.getBoundingClientRect().top + window.scrollY + 10);
-  let frame = 0;
-  const apply = () => {
-    header.classList.toggle("is-compact", window.scrollY >= threshold);
-    frame = 0;
-  };
-  const schedule = () => {
-    if (frame) return;
-    frame = window.requestAnimationFrame(apply);
-  };
-  const onResize = () => {
-    if (window.scrollY < threshold) threshold = Math.max(8, header.getBoundingClientRect().top + window.scrollY + 10);
-    schedule();
-  };
-  window.addEventListener("scroll", schedule, { passive: true });
-  window.addEventListener("resize", onResize, { passive: true });
-  window.addEventListener("pageshow", schedule);
-  apply();
+  const headers = [...document.querySelectorAll(
+    ".market-header-marketplace, .dash-header, .admin-topbar, .wishlist-header, .signup-workspace-header, .policy-header"
+  )];
+  headers.forEach((header) => {
+    if (header.dataset.scrollEffectReady === "true") return;
+    header.dataset.scrollEffectReady = "true";
+
+    let threshold = Math.max(8, header.getBoundingClientRect().top + window.scrollY + 10);
+    let frame = 0;
+    const apply = () => {
+      header.classList.toggle("is-compact", window.scrollY >= threshold);
+      frame = 0;
+    };
+    const schedule = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(apply);
+    };
+    const onResize = () => {
+      if (window.scrollY < threshold) {
+        threshold = Math.max(8, header.getBoundingClientRect().top + window.scrollY + 10);
+      }
+      schedule();
+    };
+
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
+    window.addEventListener("pageshow", schedule);
+    apply();
+  });
 }
 
 export function initMarketMenu() {
