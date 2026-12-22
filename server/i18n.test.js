@@ -74,6 +74,35 @@ test("marketplace, account dashboard, and Admin labels are translated in all nin
   }
 });
 
+test("search interface phrases have curated translations across all supported locales", () => {
+  const phrases = [
+    "Search products...", "QUICK DISCOVERY", "Find something worth exploring",
+    "Recommended", "Trending now", "AI tools", "Website templates", "E-books & courses",
+    "Minecraft assets", "Notion templates", "UI kits", "Search blocked",
+    "Search can't be completed because it may contain sensitive or restricted terms. Please revise your query.",
+    "results", "digital listings",
+  ];
+  for (const language of SUPPORTED_LANGUAGES.filter((item) => item.code !== "en")) {
+    for (const phrase of phrases) {
+      const translated = translate(phrase, language.code);
+      assert.equal(typeof translated, "string");
+      assert.ok(translated.length > 0);
+      assert.notEqual(translated, phrase, language.code + " has no search translation for " + phrase);
+    }
+  }
+});
+
+test("automatic on-device translation is a fallback and preserves creator-authored content", async () => {
+  const source = await readFile(new URL("../js/components/i18n.js", import.meta.url), "utf8");
+  assert.match(source, /function prepareAutomaticTranslator\(language\)/);
+  assert.match(source, /globalThis\.Translator\.create/);
+  assert.match(source, /sourceLanguage:\s*"en"/);
+  assert.match(source, /queueAutomaticTranslation\(source, requestedLanguage/);
+  assert.match(source, /\.market-product-card/);
+  assert.match(source, /\.product-detail-description/);
+  assert.match(source, /setLanguage\(language\);\s*void prepareAutomaticTranslator\(language\)/);
+});
+
 test("language metadata and cross-tab display preference updates are applied by the shared i18n module", async () => {
   const source = await readFile(new URL("../js/components/i18n.js", import.meta.url), "utf8");
   assert.match(source, /document\.documentElement\.lang = languageLocale\(language\)/);
