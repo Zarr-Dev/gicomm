@@ -47,7 +47,7 @@ export const CATEGORY_SLUG_ALIASES = Object.freeze({
 
 export function normalizeCategorySlug(value = "") {
   return String(value).trim().toLowerCase()
-    .normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"")
+    .normalize("NFKD").replace(/[\u0300-\u036f]/g,"")
     .replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 }
 
@@ -125,8 +125,10 @@ export function completeCategoryTaxonomy(liveCategories) {
       if (nameKey) byNameKey.set(group + ":" + nameKey, replacement);
       idAliases.set(existing.id, replacement.id);
       idAliases.set(category.id, replacement.id);
-    } else if (category.id) {
-      idAliases.set(category.id, existing.id);
+    } else {
+      if (canonicalKey) byCanonicalKey.set(canonicalKey, existing);
+      if (nameKey) byNameKey.set(group + ":" + nameKey, existing);
+      if (category.id) idAliases.set(category.id, existing.id);
     }
   }
 
