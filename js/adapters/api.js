@@ -11,6 +11,8 @@ import {
   signOutDemo,
   DEMO_ADMIN_EMAIL,
   DEMO_ADMIN_USERNAME,
+  DEMO_BUYER_EMAIL,
+  DEMO_BUYER_USERNAME,
   signUpDemoAccount,
   updateDemoPassword,
   updateDemoProfile,
@@ -238,7 +240,8 @@ const auth = {
 
   async signInWithPassword({ email, password }) {
     const identifier = String(email || "").trim().toLowerCase();
-    if (identifier === DEMO_ADMIN_EMAIL || identifier === DEMO_ADMIN_USERNAME) {
+    if (identifier === DEMO_ADMIN_EMAIL || identifier === DEMO_ADMIN_USERNAME ||
+        identifier === DEMO_BUYER_EMAIL || identifier === DEMO_BUYER_USERNAME) {
       try {
         return { data: await signInDemoAccount({ email: identifier, password }), error: null };
       } catch (demoError) {
