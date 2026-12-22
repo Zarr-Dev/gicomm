@@ -2392,7 +2392,7 @@ function localizeText(node) {
 
 function localizeAttributes(element) {
   if (element.closest(".gicomm-preferences") || element.closest(
-    "[data-i18n-skip],.market-product-card,.market-category-card,.message-body,.message-bubble,[data-user-content]"
+    "[data-i18n-skip],.policy-text,.product-detail-description,.market-product-card,.market-category-card,.market-campaign-slide,.message-body,.message-bubble,[data-user-content]"
   )) return;
 
   const attributes = ["aria-label", "placeholder", "title"];
