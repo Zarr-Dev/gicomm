@@ -104,18 +104,6 @@ async function readBody(req) {
   try{return JSON.parse(Buffer.concat(chunks).toString("utf8"));}
   catch{throw new HttpError(400,"Format JSON tidak valid.","INVALID_JSON");}
 }
-async function readBinaryBody(req,limit) {
-  const declared=Number(req.headers["content-length"]||0);
-  if(declared>limit) throw new HttpError(413,"Ukuran gambar profil melebihi batas 5 MB.","AVATAR_TOO_LARGE");
-  let size=0;
-  const chunks=[];
-  for await(const chunk of req) {
-    size+=chunk.length;
-    if(size>limit) throw new HttpError(413,"Ukuran gambar profil melebihi batas 5 MB.","AVATAR_TOO_LARGE");
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks,size);
-}
 function clientAddress(req) {
   const remote=req.socket.remoteAddress||"unknown";
   if(!production||!isTrustedVercelProxy(req)) return remote;
