@@ -6,6 +6,9 @@ import {
   DEMO_ADMIN_EMAIL,
   DEMO_ADMIN_PASSWORD,
   DEMO_ADMIN_USERNAME,
+  DEMO_BUYER_EMAIL,
+  DEMO_BUYER_PASSWORD,
+  DEMO_BUYER_USERNAME,
   getDemoProfile,
   getDemoUser,
   hasDemoAccount,
@@ -273,4 +276,60 @@ test("demo administrator credentials cannot be registered as a buyer account", a
     })),
     (error) => error.code === "DEMO_CREDENTIAL_RESERVED",
   );
+});
+
+
+test("Preview Buyer demo account is provisioned once, persists locally, and supports wishlist activity", async () => {
+  memory.clear();
+  assert.equal(hasDemoAccount(DEMO_BUYER_EMAIL), true);
+  assert.equal(hasDemoAccount(DEMO_BUYER_USERNAME), true);
+
+  const originalFetch = globalThis.fetch;
+  let networkRequests = 0;
+  globalThis.fetch = async () => {
+    networkRequests += 1;
+    throw new Error("The Preview Buyer demo must stay browser-local.");
+  };
+
+  try {
+    const result = await platform.auth.signInWithPassword({
+      email: DEMO_BUYER_EMAIL,
+      password: DEMO_BUYER_PASSWORD,
+    });
+    assert.equal(result.error, null);
+    assert.equal(result.data.demo, true);
+    assert.equal(result.data.user.email, DEMO_BUYER_EMAIL);
+    assert.equal(result.data.user.user_metadata.username, DEMO_BUYER_USERNAME);
+    assert.equal(result.data.user.app_metadata.role, "buyer");
+    assert.equal(result.data.user.app_metadata.demo_mode, true);
+    assert.equal(result.data.user.app_metadata.demo_read_only, false);
+    assert.equal(networkRequests, 0);
+
+    const userId = result.data.user.id;
+    const stored = JSON.parse(memory.get("gicomm.demo-browser.v1"));
+    const account = stored.accounts.find((item) => item.id === userId);
+    assert.equal(account.role, "buyer");
+    assert.ok(account.passwordHash);
+    assert.equal(memory.get("gicomm.demo-browser.v1").includes(DEMO_BUYER_PASSWORD), false);
+
+    const productId = "4f7dbf93-7718-48d7-83a8-000000000001";
+    const save = await platform.from("saved_products").insert({ user_id: userId, product_id: productId });
+    assert.equal(save.error, null);
+    assert.equal(getDemoUser().user.id, userId);
+
+    await platform.auth.signOut();
+    assert.equal((await platform.auth.getUser()).data.user, null);
+    const nextLogin = await platform.auth.signInWithPassword({
+      email: DEMO_BUYER_USERNAME,
+      password: DEMO_BUYER_PASSWORD,
+    });
+    assert.equal(nextLogin.error, null);
+    assert.equal(nextLogin.data.user.id, userId);
+    const saved = await platform.from("saved_products").select("product_id");
+    assert.deepEqual(saved.data.map((item) => item.product_id), [productId]);
+    assert.equal(networkRequests, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    memory.clear();
+  }
 });
