@@ -252,10 +252,34 @@ test("marketplace header compaction is stable and toast notifications use the bo
   assert.match(experience, /\.market-toast\.show,\s*\.admin-toast\.show/);
   assert.match(experience, /\.market-header-marketplace\.is-compact/);
   assert.doesNotMatch(marketplace, /initScrollHeader|window\.addEventListener\("scroll"/);
-  assert.match(experience, /\.market-header-marketplace\s*\{[^}]*backdrop-filter:\s*none !important/s);
+  assert.doesNotMatch(experience, /\.market-header-marketplace\s*\{[^}]*transition:\s*none !important/s);
+  assert.match(experience, /\.market-header-marketplace\.is-compact\s*\{[^}]*backdrop-filter:\s*blur\(16px\)/s);
+  const storefrontStyles = await readFile(new URL("../css/storefront-refinement.css", import.meta.url), "utf8");
+  assert.match(storefrontStyles, /\.market-header-marketplace\s*\{[^}]*transition:\s*min-height/s);
   assert.match(marketplace, /node\.setAttribute\("aria-hidden","false"\)/);
   assert.match(wishlist, /clearTimeout\(wishlistToastTimer\)/);
   assert.match(wishlist, /node\.setAttribute\("aria-hidden", "true"\)/);
   assert.match(admin, /node\.setAttribute\("aria-hidden", "false"\)/);
   assert.match(admin, /clearTimeout\(toastTimer\)/);
+});
+
+
+test("final auth layer keeps the active tab readable and input icons out of placeholders", async () => {
+  const fixes = await readFile(new URL("../css/auth-final-overrides.css", import.meta.url), "utf8");
+  assert.match(html, /css\/auth-final-overrides\.css\?v=1/);
+  assert.match(signupHtml, /css\/auth-final-overrides\.css\?v=1/);
+  assert.match(fixes, /auth-input-control \.auth-input-icon\s*\{[^}]*position:\s*static !important/s);
+  assert.match(fixes, /auth-mode-switch button\[aria-selected="true"\][\s\S]*?color:\s*#6249ca !important/);
+  assert.match(fixes, /auth-mode-switch button\[aria-selected="true"\][\s\S]*?background:\s*#fff !important/);
+  assert.match(script, /initMarketplaceHeaderScroll\(\)/);
+  assert.match(script, /BACKEND_UNAVAILABLE:/);
+  assert.match(script, /setGoogleHint\(authErrorMessage\(error,/);
+});
+
+test("signup header uses the shared compact-on-scroll state and respects reduced motion", async () => {
+  const fixes = await readFile(new URL("../css/auth-final-overrides.css", import.meta.url), "utf8");
+  const interactions = await readFile(new URL("../js/components/interactions.js", import.meta.url), "utf8");
+  assert.match(interactions, /signup-workspace-header/);
+  assert.match(fixes, /signup-workspace-header\.is-compact/);
+  assert.match(fixes, /prefers-reduced-motion:\s*reduce/);
 });
