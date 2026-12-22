@@ -239,7 +239,7 @@ function syncSearchControls() {
 
 function setSearchResultsView() {
   if (!mainContent || !catalogSection) return;
-  const active = Boolean(state.searchQuery);
+  const active = Boolean(state.searchQuery || state.searchBlocked);
   const configuredSections = state.storefrontConfig?.layout?.sections || [];
 
   [...mainContent.children].forEach((child) => {
@@ -252,7 +252,7 @@ function setSearchResultsView() {
   document.body.classList.toggle("search-results-active", active);
   const heading = catalogSection.querySelector(".catalog-heading h2");
   const kicker = catalogSection.querySelector(".catalog-heading .market-kicker");
-  if (heading) heading.textContent = translate(active ? "Search results" : "Discover digital work");
+  if (heading) heading.textContent = translate(state.searchBlocked ? "Search blocked" : active ? "Search results" : "Discover digital work");
   if (kicker) kicker.textContent = translate(active ? "MARKETPLACE RESULTS" : "THE GICOMM MARKETPLACE");
 }
 
