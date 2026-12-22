@@ -2,6 +2,7 @@ import { platform } from "../core/platform.js";
 import { querySupabasePublicCatalog } from "../adapters/supabase-public.js";
 import { initMarketplaceHeaderScroll, initMotion } from "../components/interactions.js";
 import { sortMarketplaceProducts } from "../core/marketplace-ranking.js";
+import { FALLBACK_CATEGORIES, canonicalCategorySlug, completeCategoryTaxonomy, isServiceCategory, normalizeCategorySlug } from "../core/category-taxonomy.js";
 import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
 import { initSitePreferences, translate } from "../components/i18n.js";
 import { isSensitiveSearchQuery, normalizeMarketplaceSearchQuery } from "../core/search-moderation.js";
@@ -15,20 +16,6 @@ initSitePreferences();
 initMotion();
 initMarketplaceHeaderScroll();
 
-const FALLBACK_CATEGORIES = [
-  { id:"fallback-applications", slug:"applications", name:"Apps & Software", description:"Desktop, mobile, and web apps." },
-  { id:"fallback-ebooks", slug:"ebooks", name:"Books & Learning", description:"E-books, courses, and digital learning materials." },
-  { id:"fallback-design-assets", slug:"design-assets", name:"Design Assets", description:"Illustrations, graphics, and creative resources." },
-  { id:"fallback-games", slug:"games", name:"Games & Game Assets", description:"Digital games, game assets, and interactive experiences." },
-  { id:"fallback-music-audio", slug:"music-audio", name:"Audio", description:"Music, sound effects, and digital audio." },
-  { id:"fallback-films-media", slug:"films-media", name:"Video & Motion", description:"Films, animation, and motion graphics." },
-  { id:"fallback-design-branding", slug:"design-branding", name:"Design & Branding", description:"Digital design, identity, and brand services." },
-  { id:"fallback-web-development", slug:"web-development", name:"Web & App Development", description:"Website, app, and software development services." },
-  { id:"fallback-writing-translation", slug:"writing-translation", name:"Writing & Translation", description:"Writing, editing, localization, and translation." },
-  { id:"fallback-marketing-social", slug:"marketing-social", name:"Marketing & Social Media", description:"Digital marketing, content, and social media services." },
-  { id:"fallback-consulting-coaching", slug:"consulting-coaching", name:"Consulting & Coaching", description:"Online consulting, mentoring, and coaching." },
-  { id:"fallback-other-digital-services", slug:"other-digital-services", name:"Other Digital Services", description:"Other services delivered entirely online." }
-];
 
 const CATEGORY_VISUALS = {
   applications:{icon:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>'},
@@ -44,44 +31,12 @@ const CATEGORY_VISUALS = {
   "consulting-coaching":{icon:'<svg viewBox="0 0 24 24"><path d="M4 5.5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 3v-3.3a2 2 0 0 1-2-2v-8.7a2 2 0 0 1 2-2Z"/><path d="M7 10h10M7 14h6"/></svg>'},
   "other-digital-services":{icon:'<svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>'}
 };
-const SERVICE_CATEGORY_SLUGS = new Set([
-  "design-branding","web-development","writing-translation","marketing-social",
-  "consulting-coaching","other-digital-services"
-]);
-const SERVICE_CATEGORY_SLUG_ALIASES = {
-  "design-and-branding":"design-branding",
-  "graphic-design":"design-branding",
-  "branding":"design-branding",
-  "web-app-development":"web-development",
-  "website-development":"web-development",
-  "writing-editing-translation":"writing-translation",
-  "translation-localization":"writing-translation",
-  "digital-marketing":"marketing-social",
-  "social-media-marketing":"marketing-social",
-  "consulting":"consulting-coaching",
-  "coaching":"consulting-coaching",
-  "other-services":"other-digital-services"
-};
+
 const DEFAULT_CAMPAIGN_BANNERS = [
   {id:"general-template",type:"general",image_url:"/campaign-templates/general.svg",alt_text:"Gicomm digital discovery banner",sort_order:10},
   {id:"commercial-template",type:"commercial",image_url:"/campaign-templates/commercial.svg",alt_text:"Gicomm creator marketplace banner",sort_order:20}
 ];
-const normalizeCategorySlug = (value="") => String(value).trim().toLowerCase()
-  .normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"")
-  .replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-function isServiceCategory(category) {
-  const slug=normalizeCategorySlug(category?.slug||"");
-  return SERVICE_CATEGORY_SLUGS.has(slug)||SERVICE_CATEGORY_SLUGS.has(SERVICE_CATEGORY_SLUG_ALIASES[slug]);
-}
-function completeCategoryTaxonomy(liveCategories) {
-  const categories=Array.isArray(liveCategories)?[...liveCategories]:[];
-  if(!categories.length) return FALLBACK_CATEGORIES;
-  const known=new Set(categories.map((category)=>normalizeCategorySlug(category.slug)).filter(Boolean));
-  FALLBACK_CATEGORIES.forEach((fallback)=>{
-    if(!known.has(fallback.slug)) categories.push({...fallback,discoveryOnly:true});
-  });
-  return categories;
-}
+
 
 let PRODUCT_PAGE_SIZE = 24;
 const DEFAULT_STOREFRONT_CONFIG = {
@@ -517,7 +472,7 @@ async function loadIdentity() {
 
 function categoryVisual(category) {
   const slug=normalizeCategorySlug(category.slug||"");
-  const canonicalSlug=SERVICE_CATEGORY_SLUG_ALIASES[slug]||slug;
+  const canonicalSlug=canonicalCategorySlug(slug);
   return CATEGORY_VISUALS[canonicalSlug]||CATEGORY_VISUALS["other-digital-services"];
 }
 
@@ -812,8 +767,12 @@ async function loadCatalog() {
   if(productResult.error) throw productResult.error;
 
   const liveCategories=categoryResult.data||[];
-  state.categories=completeCategoryTaxonomy(liveCategories);
-  const publishedProducts=productResult.data||[];
+  const taxonomy=completeCategoryTaxonomy(liveCategories);
+  state.categories=taxonomy.categories;
+  const publishedProducts=(productResult.data||[]).map((product)=>({
+    ...product,
+    category_id:taxonomy.idAliases.get(product.category_id)||product.category_id
+  }));
   state.products=publishedProducts.length?publishedProducts:
     state.storefrontConfig?.catalog?.showDemoWhenEmpty!==false?buildDemoCatalogProducts():[];
 
