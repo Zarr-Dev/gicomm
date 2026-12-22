@@ -8,6 +8,12 @@ export const DEMO_ADMIN_EMAIL = "admin-demo@gicomm.test";
 export const DEMO_ADMIN_PASSWORD = "Gicomm-DemoAdmin-2026!";
 export const DEMO_ADMIN_USERNAME = "demo_admin";
 
+// Public browser-only Buyer credentials for Preview walkthroughs.
+// The account is created locally on first sign-in and never provisions a production user.
+export const DEMO_BUYER_EMAIL = "buyer-demo@gicomm.test";
+export const DEMO_BUYER_PASSWORD = "GicommBuyer2026!";
+export const DEMO_BUYER_USERNAME = "demo_buyer";
+
 const IDS = {
   categories: {
     apps: "1c8c8c60-44e4-4aab-9e41-5f87cf460001",
@@ -220,6 +226,7 @@ function authError(message, code) {
 export function hasDemoAccount(identifier) {
   const value = normalizeEmail(identifier);
   return value === DEMO_ADMIN_EMAIL || value === DEMO_ADMIN_USERNAME ||
+    value === DEMO_BUYER_EMAIL || value === DEMO_BUYER_USERNAME ||
     readStore().accounts.some((account) =>
       account.email.toLowerCase() === value || account.username.toLowerCase() === value);
 }
@@ -239,7 +246,8 @@ export async function signUpDemoAccount({
   const normalizedEmail = normalizeEmail(email);
   const normalizedUsername = normalizeUsername(username);
   const displayName = String(display_name || "").trim();
-  if (normalizedEmail === DEMO_ADMIN_EMAIL || normalizedUsername === DEMO_ADMIN_USERNAME) {
+  if (normalizedEmail === DEMO_ADMIN_EMAIL || normalizedUsername === DEMO_ADMIN_USERNAME ||
+      normalizedEmail === DEMO_BUYER_EMAIL || normalizedUsername === DEMO_BUYER_USERNAME) {
     throw authError("This email and username are reserved for the read-only demo administrator.", "DEMO_CREDENTIAL_RESERVED");
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
@@ -314,6 +322,29 @@ export async function signInDemoAccount({ email, password }) {
       website_url: "",
       favorite_categories: [],
       discovery_source: "gicomm_demo",
+      created_at: created,
+      updated_at: created,
+      ...passwordRecord,
+    };
+    store.accounts.push(account);
+    const createError = writeStore(store);
+    if (createError) throw createError;
+  } else if (!account && (identifier === DEMO_BUYER_EMAIL || identifier === DEMO_BUYER_USERNAME)) {
+    if (suppliedPassword !== DEMO_BUYER_PASSWORD) {
+      throw authError("Email/username or password is incorrect. Check your details and try again.", "INVALID_CREDENTIALS");
+    }
+    const created = new Date().toISOString();
+    const passwordRecord = await makePasswordRecord(DEMO_BUYER_PASSWORD);
+    account = {
+      id: createId(),
+      email: DEMO_BUYER_EMAIL,
+      username: DEMO_BUYER_USERNAME,
+      display_name: "Gicomm Demo Buyer",
+      role: "buyer",
+      bio: "Buyer demo account for exploring Gicomm during Preview.",
+      website_url: "",
+      favorite_categories: ["applications", "design-assets", "games"],
+      discovery_source: "gicomm_preview",
       created_at: created,
       updated_at: created,
       ...passwordRecord,

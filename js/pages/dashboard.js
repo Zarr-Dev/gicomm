@@ -3,7 +3,7 @@ import { inspectMarketplaceContent } from "../core/content-safety.js";
 import { querySupabasePublicCatalog } from "../adapters/supabase-public.js";
 import { migrateGuestWishlist } from "../components/wishlist.js";
 import { requireUser, signOut } from "../lib/auth.js";
-import { initMotion } from "../components/interactions.js";
+import { initMotion, initMarketplaceHeaderScroll } from "../components/interactions.js";
 import {
   initSitePreferences,
   SUPPORTED_LANGUAGES,
@@ -16,6 +16,7 @@ import { isDemoUser, demoModeDescription } from "../components/demo-mode.js";
 import { formatPrice, bindCurrencyControl } from "../components/currency.js";
 initSitePreferences();
 initMotion();
+initMarketplaceHeaderScroll();
 
 const authContext = await requireUser();
 if (!authContext) throw new Error("Redirecting to sign in.");
@@ -26,26 +27,57 @@ if (guestWishlistMigration.error) {
   console.warn("Some guest wishlist items could not be moved to the account:", guestWishlistMigration.error);
 }
 const role = user.app_metadata?.role || "buyer";
+const $ = (selector) => document.querySelector(selector);
 const displayName =
   authContext.profile?.display_name ||
   user.user_metadata?.display_name ||
   user.email?.split("@")[0] || "Gicomm user";
-const initials = displayName.split(/\s+/).filter(Boolean).slice(0,2)
-  .map((part) => part[0].toUpperCase()).join("") || "G";
-
-document.querySelector("#accountWelcome").textContent = ", " + displayName + ".";
-document.querySelector("#dashboardAvatar").textContent = initials;
-document.querySelector("#profileAvatar").textContent = initials;
-document.querySelector("#profileDisplayName").textContent = displayName;
-document.querySelector("#profileEmail").textContent = user.email || "";
-
-const $ = (selector) => document.querySelector(selector);
 const profileNameInput = $("#profileName");
 const profileBioInput = $("#profileBio");
 const profileWebsiteInput = $("#profileWebsite");
 const profileUsernameInput = $("#profileUsername");
 const profileSaveButton = $("#saveProfile");
 const profileMessage = $("#profileMessage");
+const profileAvatarInput = $("#profileAvatarInput");
+const profileAvatarImage = $("#profileAvatarImage");
+const profileAvatarInitials = $("#profileAvatarInitials");
+const dashboardHeaderAvatarImage = $("#dashboardHeaderAvatarImage");
+const dashboardAvatarInitials = $("#dashboardAvatarInitials");
+let selectedAvatarFile = null;
+let avatarPreviewUrl = "";
+
+function initialsFor(value) {
+  return String(value || "G").trim().split(/\s+/).filter(Boolean).slice(0,2)
+    .map((part) => part[0].toUpperCase()).join("") || "G";
+}
+
+function applyProfileAvatar(source = "") {
+  const hasImage = Boolean(source);
+  for (const image of [profileAvatarImage, dashboardHeaderAvatarImage]) {
+    if (!image) continue;
+    if (hasImage) {
+      image.src = source;
+      image.hidden = false;
+    } else {
+      image.removeAttribute("src");
+      image.hidden = true;
+    }
+  }
+  if (profileAvatarInitials) profileAvatarInitials.hidden = hasImage;
+  if (dashboardAvatarInitials) dashboardAvatarInitials.hidden = hasImage;
+}
+
+function setProfileInitials(value) {
+  const initials = initialsFor(value);
+  if (profileAvatarInitials) profileAvatarInitials.textContent = initials;
+  if (dashboardAvatarInitials) dashboardAvatarInitials.textContent = initials;
+}
+
+$("#accountWelcome").textContent = ", " + displayName + ".";
+$("#profileDisplayName").textContent = displayName;
+$("#profileEmail").textContent = user.email || "";
+setProfileInitials(displayName);
+applyProfileAvatar(authContext.profile?.avatar_path || "");
 
 profileNameInput.value = displayName;
 profileBioInput.value = authContext.profile?.bio || "";
@@ -53,30 +85,87 @@ profileWebsiteInput.value = authContext.profile?.website_url || "";
 profileUsernameInput.value = authContext.profile?.username || "";
 
 function updateProfileCompletion() {
-  const fields=[profileNameInput.value.trim(),profileUsernameInput.value.trim(),profileBioInput.value.trim(),profileWebsiteInput.value.trim()];
-  const percent=Math.round(fields.filter(Boolean).length/fields.length*100);
-  $("#profileCompletionPercent").textContent=percent+"%";
-  $("#profileCompletionBar").style.width=percent+"%";
+  const fields = [
+    profileNameInput.value.trim(),
+    profileUsernameInput.value.trim(),
+    profileBioInput.value.trim(),
+    profileWebsiteInput.value.trim(),
+    authContext.profile?.avatar_path || selectedAvatarFile,
+  ];
+  const percent = Math.round(fields.filter(Boolean).length / fields.length * 100);
+  $("#profileCompletionPercent").textContent = percent + "%";
+  $("#profileCompletionBar").style.width = percent + "%";
 }
 updateProfileCompletion();
-[profileNameInput,profileBioInput,profileWebsiteInput].forEach((input)=>input.addEventListener("input",updateProfileCompletion));
+[profileNameInput,profileBioInput,profileWebsiteInput].forEach((input) => input.addEventListener("input",updateProfileCompletion));
+
+profileAvatarInput?.addEventListener("change", (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const allowedTypes = new Set(["image/jpeg","image/png","image/webp"]);
+  if (!allowedTypes.has(file.type)) {
+    profileMessage.textContent = "Choose a PNG, JPEG, or WebP image.";
+    profileMessage.dataset.kind = "error";
+    profileAvatarInput.value = "";
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    profileMessage.textContent = "Profile images must be 5 MB or smaller.";
+    profileMessage.dataset.kind = "error";
+    profileAvatarInput.value = "";
+    return;
+  }
+  selectedAvatarFile = file;
+  if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
+  avatarPreviewUrl = URL.createObjectURL(file);
+  applyProfileAvatar(avatarPreviewUrl);
+  profileMessage.textContent = "Image preview ready. Save your profile to upload it.";
+  profileMessage.dataset.kind = "success";
+  updateProfileCompletion();
+});
 
 profileSaveButton.addEventListener("click", async () => {
   profileMessage.textContent = "";
   profileSaveButton.disabled = true;
   try {
+    let avatarPath = authContext.profile?.avatar_path || "";
+    let temporaryDemoAvatar = false;
+    if (selectedAvatarFile) {
+      if (isDemoUser(user)) {
+        temporaryDemoAvatar = true;
+      } else {
+        const upload = await platform.uploadProfileAvatar(user.id, selectedAvatarFile);
+        if (upload.error) throw upload.error;
+        avatarPath = upload.data?.avatar_path || upload.data?.avatar_url || avatarPath;
+        if (!avatarPath) throw new Error("The server did not return a profile image URL.");
+      }
+    }
+
     const profile = await platform.updateProfile(user.id, {
       display_name: profileNameInput.value.trim(),
       bio: profileBioInput.value.trim(),
       website_url: profileWebsiteInput.value.trim(),
     });
-    document.querySelector("#accountWelcome").textContent = ", " + profile.display_name + ".";
-    document.querySelector("#profileDisplayName").textContent = profile.display_name;
-    const updatedInitials = profile.display_name.split(/\s+/).slice(0,2).map((part) => part[0]).join("").toUpperCase();
-    document.querySelector("#dashboardAvatar").textContent = updatedInitials;
-    document.querySelector("#profileAvatar").textContent = updatedInitials;
+    authContext.profile = {
+      ...(authContext.profile || {}),
+      ...(profile || {}),
+      avatar_path: avatarPath || authContext.profile?.avatar_path || "",
+    };
+    $("#accountWelcome").textContent = ", " + (profile?.display_name || profileNameInput.value.trim()) + ".";
+    $("#profileDisplayName").textContent = profile?.display_name || profileNameInput.value.trim();
+    setProfileInitials(profile?.display_name || profileNameInput.value.trim());
+
+    if (selectedAvatarFile && !temporaryDemoAvatar) {
+      selectedAvatarFile = null;
+      if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
+      avatarPreviewUrl = "";
+      applyProfileAvatar(avatarPath);
+      profileAvatarInput.value = "";
+    }
     updateProfileCompletion();
-    profileMessage.textContent = "Profile saved successfully.";
+    profileMessage.textContent = temporaryDemoAvatar
+      ? "Profile saved. The image is a temporary demo preview; sign in with a real account to upload it."
+      : "Profile and photo saved successfully.";
     profileMessage.dataset.kind = "success";
   } catch (error) {
     profileMessage.textContent = error.message || "Profile could not be saved.";
@@ -85,6 +174,14 @@ profileSaveButton.addEventListener("click", async () => {
     profileSaveButton.disabled = false;
   }
 });
+
+for (const image of [profileAvatarImage,dashboardHeaderAvatarImage]) {
+  image?.addEventListener("error", () => {
+    image.hidden = true;
+    if (image === profileAvatarImage && profileAvatarInitials) profileAvatarInitials.hidden = false;
+    if (image === dashboardHeaderAvatarImage && dashboardAvatarInitials) dashboardAvatarInitials.hidden = false;
+  });
+}
 
 const activities = $(".activities");
 const tabTitle = $("#tabTitle");
@@ -135,7 +232,7 @@ const sections = {
         "<div class='buyer-hub-actions'>"+
           "<a href='index.html#catalog'><span class='buyer-action-icon'><svg viewBox='0 0 24 24' aria-hidden='true'><circle cx='10.5' cy='10.5' r='6.5'/><path d='m16 16 5 5'/></svg></span><strong>Explore marketplace</strong><small>Discover digital products</small></a>"+
           "<button type='button' data-open-tab='Saved'><span class='buyer-action-icon'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M20.8 8.8c0 5.2-8.8 10.2-8.8 10.2S3.2 14 3.2 8.8A4.5 4.5 0 0 1 12 6.4a4.5 4.5 0 0 1 8.8 2.4Z'/></svg></span><strong>Saved collection</strong><small>Return to your wishlist</small></button>"+
-          "<a href='index.html?panel=messages'><span class='buyer-action-icon'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M4 5h16v12H9l-5 4z'/><path d='M8 10h8M8 13h5'/></svg></span><strong>Messages</strong><small>Talk with Gicomm members</small></a>"+
+          "<a href='messages.html'><span class='buyer-action-icon'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M4 5h16v12H9l-5 4z'/><path d='M8 10h8M8 13h5'/></svg></span><strong>Messages</strong><small>Talk with Gicomm members</small></a>"+
           "<button type='button' data-open-tab='Settings'><span class='buyer-action-icon'><svg viewBox='0 0 24 24' aria-hidden='true'><circle cx='12' cy='8' r='4'/><path d='M4 21a8 8 0 0 1 16 0'/></svg></span><strong>Account settings</strong><small>Profile and preferences</small></button>"+
         "</div>"+
         "<div class='buyer-feature-status'><article><b>My Library</b><span>Available after digital delivery launches.</span></article><article><b>Orders</b><span>Checkout and payment are not active yet.</span></article></div>"+
@@ -185,7 +282,7 @@ async function renderAccountSettings() {
   const profile=authContext.profile||{};
   const favoriteCategories=new Set(profile.favorite_categories||[]);
   const categoryChoices=(categoriesResult.data||[]).map((category)=>
-    "<label class='seller-category-choice'><input type='checkbox' name='accountFavoriteCategory' value='"+escapeHTML(category.slug)+"'"+(favoriteCategories.has(category.slug)?" checked":"")+"><span>"+escapeHTML(category.name)+"</span></label>"
+    "<label class='seller-category-choice'><input type='checkbox' name='accountFavoriteCategory' value='"+escapeHTML(category.slug)+"'"+(favoriteCategories.has(category.slug)?" checked":"")+"><span data-i18n-skip>"+escapeHTML(category.name)+"</span></label>"
   ).join("");
   const discoveryOptions=[
     ["","Choose if you like (optional)"],["search_engine","Search"],["social_media","Social media"],
@@ -406,7 +503,7 @@ async function renderSellerApplication() {
     return;
   }
   if(application?.status==="pending") {
-    activities.innerHTML="<div class='seller-application-state is-pending'><span class='eyebrow'>APPLICATION STATUS</span><h4>Awaiting Admin review</h4><p>Your application for <strong>"+escapeHTML(application.store_name)+"</strong> was received. Admin will review your store profile, categories, experience, and payout preference.</p><p class='seller-application-hint'>Your account remains a Buyer until Admin approval. You do not need to submit another application.</p><button type='button' class='secondary' id='refreshSellerApplication'>Check status</button></div>";
+    activities.innerHTML="<div class='seller-application-state is-pending'><span class='eyebrow'>APPLICATION STATUS</span><h4>Awaiting Admin review</h4><p>Your application for <strong data-i18n-skip>"+escapeHTML(application.store_name)+"</strong> was received. Admin will review your store profile, categories, experience, and payout preference.</p><p class='seller-application-hint'>Your account remains a Buyer until Admin approval. You do not need to submit another application.</p><button type='button' class='secondary' id='refreshSellerApplication'>Check status</button></div>";
     $("#refreshSellerApplication").addEventListener("click",()=>void renderSellerApplication());
     setStat(3,"Seller application","Pending","Awaiting Admin review");
     return;
@@ -420,7 +517,7 @@ async function renderSellerApplication() {
     ["support_community","Share useful work with a community"],
   ];
   const categoryMarkup=categories.map((category)=>
-    "<label class='seller-category-choice'><input type='checkbox' name='sellerCategory' value='"+escapeHTML(category.id)+"'"+((application?.category_ids||[]).includes(category.id)?" checked":"")+"><span><strong>"+escapeHTML(category.name)+"</strong><small>"+escapeHTML(category.description||"Digital marketplace category")+"</small></span></label>"
+    "<label class='seller-category-choice'><input type='checkbox' name='sellerCategory' value='"+escapeHTML(category.id)+"'"+((application?.category_ids||[]).includes(category.id)?" checked":"")+"><span><strong data-i18n-skip>"+escapeHTML(category.name)+"</strong><small data-i18n-skip>"+escapeHTML(category.description||"Digital marketplace category")+"</small></span></label>"
   ).join("");
   const motivationMarkup=motivationOptions.map(([value,label])=>
     "<label class='seller-category-choice'><input type='checkbox' name='sellerMotivation' value='"+value+"'"+((application?.motivation_codes||[]).includes(value)?" checked":"")+"><span>"+label+"</span></label>"
@@ -428,7 +525,7 @@ async function renderSellerApplication() {
   const experience=application?.experience_level||"beginner";
   const payout=application?.payout_method||"configure_later";
   const reviewNote=application?.status==="rejected"
-    ? "<div class='seller-application-review'><b>Admin feedback</b><p>"+escapeHTML(application.review_note||"Please update your application and submit again.")+"</p></div>"
+    ? "<div class='seller-application-review'><b>Admin feedback</b><p data-i18n-skip>"+escapeHTML(application.review_note||"Please update your application and submit again.")+"</p></div>"
     : "";
   const disabledNote=demo
     ? "<div class='account-demo-mode-note'><strong>Demo account</strong><p>Demo accounts can preview this form but cannot submit a real Seller application.</p></div>"
@@ -454,7 +551,7 @@ async function renderSellerApplication() {
         "<label class='seller-category-choice'><input type='radio' name='sellerPayoutMethod' value='configure_later'"+(payout==="configure_later"?" checked":"")+"><span><strong>Set up later</strong><small>Choose a payout method after a secure payout service is available.</small></span></label>"+
       "</div></fieldset>"+
       "<div class='seller-application-security'><strong>Security note</strong><p>Seller registration does not require card or wallet credentials. Never enter a card number, bank account number, PIN, OTP, or wallet password here. Payout setup will use a separate secure provider flow in a later release.</p></div>"+
-      "<details class='seller-policy-details'><summary>Read Seller policy · "+escapeHTML(policyVersion||"Draft")+"</summary><p>"+escapeHTML(policyText)+"</p><small>Current policy wording is a working draft and should be reviewed before public launch.</small></details>"+
+      "<details class='seller-policy-details'><summary><span>Read Seller policy</span> · <span data-i18n-skip>"+escapeHTML(policyVersion||"Draft")+"</span></summary><p data-i18n-skip>"+escapeHTML(policyText)+"</p><small>Current policy wording is a working draft and should be reviewed before public launch.</small></details>"+
       "<label class='seller-policy-consent'><input id='sellerApplicationConsent' type='checkbox' required><span>I have read the Seller policy and confirm that my store information and product distribution rights are accurate.</span></label>"+
       "<p id='sellerApplicationMessage' class='profile-message' role='status' aria-live='polite'></p>"+
       "<div class='seller-form-actions'><button class='primary' type='submit' id='submitSellerApplication' "+(demo||!enabled||!onboardingReady?"disabled":"")+">Submit Seller application ↗</button><small>Submitting does not grant Seller access immediately. Admin approval is required.</small></div>"+
@@ -825,9 +922,9 @@ const dashboardPanel=$("#dashboardPanel");
 const tabList=document.querySelector(".dash-tab-list");
 function revealSelectedTab(button) {
   if(!tabList||tabList.scrollWidth<=tabList.clientWidth)return;
-  const relativeLeft=button.getBoundingClientRect().left-tabList.getBoundingClientRect().left+tabList.scrollLeft;
-  const target=Math.max(0,relativeLeft-(tabList.clientWidth-button.clientWidth)/2);
-  tabList.scrollTo({left:target,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+  const behavior=window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth";
+  // scrollIntoView respects the browser's RTL scroll model (including negative scrollLeft).
+  button.scrollIntoView({behavior,block:"nearest",inline:"nearest"});
 }
 
 document.querySelector(".dash-tab-list").addEventListener("keydown",(event)=>{

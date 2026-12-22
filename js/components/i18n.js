@@ -2200,8 +2200,1058 @@ const extendedUiMaps = Object.fromEntries(Object.entries(extendedUiTranslations)
 export const GLOBAL_UI_TRANSLATION_KEYS = Object.freeze([...globalUiMessages, ...extendedUiMessages]);
 
 
+const searchUiMessages = ["Search products...","QUICK DISCOVERY","Find something worth exploring","Recommended","Trending now","AI tools","Website templates","E-books & courses","Minecraft assets","Notion templates","UI kits","Search results","Discover digital work","MARKETPLACE RESULTS","THE GICOMM MARKETPLACE","Search blocked","Search can't be completed because it may contain sensitive or restricted terms. Please revise your query.","results","digital listings","Catalog service unavailable"];
+const searchUiTranslations = {"id":["Cari produk digital...","PENEMUAN CEPAT","Temukan sesuatu yang layak dijelajahi","Rekomendasi","Sedang populer","Alat AI","Template website","Buku elektronik & kursus","Aset Minecraft","Template Notion","Kit UI","Hasil pencarian","Jelajahi karya digital","HASIL MARKETPLACE","MARKETPLACE GICOMM","Pencarian ditolak","Pencarian tidak dapat diproses karena mungkin memuat istilah sensitif atau dibatasi. Silakan ubah kueri Anda.","hasil","produk digital","Layanan katalog tidak tersedia"],"es":["Buscar productos...","DESCUBRIMIENTO RÁPIDO","Encuentra algo que merezca la pena explorar","Recomendados","Tendencias","Herramientas de IA","Plantillas web","Libros electrónicos y cursos","Recursos de Minecraft","Plantillas de Notion","Kits de interfaz","Resultados de búsqueda","Descubre creaciones digitales","RESULTADOS DEL MARKETPLACE","EL MARKETPLACE DE GICOMM","Búsqueda bloqueada","No se puede completar la búsqueda porque puede contener términos sensibles o restringidos. Modifica la consulta.","resultados","productos digitales","El servicio de catálogo no está disponible"],"fr":["Rechercher des produits...","DÉCOUVERTE RAPIDE","Trouvez quelque chose qui mérite d’être exploré","Recommandations","Tendances","Outils d’IA","Modèles de sites web","Livres numériques et cours","Ressources Minecraft","Modèles Notion","Kits d’interface","Résultats de recherche","Découvrez des créations numériques","RÉSULTATS DE LA MARKETPLACE","LA MARKETPLACE GICOMM","Recherche bloquée","La recherche ne peut pas être effectuée, car elle peut contenir des termes sensibles ou restreints. Veuillez modifier votre requête.","résultats","produits numériques","Le service de catalogue est indisponible"],"de":["Produkte suchen...","SCHNELLE ENTDECKUNG","Finde etwas, das sich zu entdecken lohnt","Empfehlungen","Aktuelle Trends","KI-Tools","Website-Vorlagen","E-Books und Kurse","Minecraft-Assets","Notion-Vorlagen","UI-Kits","Suchergebnisse","Digitale Werke entdecken","MARKTPLATZ-ERGEBNISSE","DER GICOMM-MARKTPLATZ","Suche blockiert","Die Suche kann nicht ausgeführt werden, da sie möglicherweise sensible oder eingeschränkte Begriffe enthält. Bitte ändere deine Suchanfrage.","Ergebnisse","digitale Produkte","Katalogdienst nicht verfügbar"],"pt":["Buscar produtos...","DESCOBERTA RÁPIDA","Encontre algo que vale a pena explorar","Recomendados","Em alta","Ferramentas de IA","Modelos de sites","E-books e cursos","Recursos de Minecraft","Modelos do Notion","Kits de interface","Resultados da pesquisa","Descubra trabalhos digitais","RESULTADOS DO MARKETPLACE","O MARKETPLACE GICOMM","Pesquisa bloqueada","Não foi possível concluir a pesquisa porque ela pode conter termos sensíveis ou restritos. Altere sua consulta.","resultados","produtos digitais","O serviço de catálogo está indisponível"],"ja":["商品を検索...","クイックディスカバリー","探してみる価値のあるものを見つけましょう","おすすめ","トレンド","AIツール","ウェブサイトテンプレート","電子書籍・コース","Minecraft アセット","Notion テンプレート","UIキット","検索結果","デジタル作品を探す","マーケットプレイスの検索結果","GICOMM マーケットプレイス","検索はブロックされました","機密情報または制限対象の語句が含まれている可能性があるため、検索を実行できません。検索内容を変更してください。","件の結果","デジタル商品","カタログサービスを利用できません"],"zh":["搜索数字商品...","快速发现","发现值得探索的内容","推荐","热门趋势","AI 工具","网站模板","电子书与课程","Minecraft 资源","Notion 模板","界面套件","搜索结果","发现数字作品","市场搜索结果","GICOMM 数字商品市场","搜索已拦截","搜索内容可能包含敏感或受限词语，因此无法完成。请修改搜索内容。","条结果","数字商品","商品目录服务暂不可用"],"ar":["البحث عن المنتجات...","اكتشاف سريع","اعثر على شيء يستحق الاستكشاف","موصى به","الأكثر رواجاً","أدوات الذكاء الاصطناعي","قوالب المواقع","كتب إلكترونية ودورات","أصول Minecraft","قوالب Notion","مجموعات واجهة المستخدم","نتائج البحث","اكتشف الأعمال الرقمية","نتائج السوق","سوق GICOMM","تم حظر البحث","تعذّر إكمال البحث لأنه قد يحتوي على مصطلحات حساسة أو مقيّدة. يُرجى تعديل عبارة البحث.","نتائج","منتجات رقمية","خدمة الكتالوج غير متاحة"],"hi":["डिजिटल उत्पाद खोजें...","त्वरित खोज","खोजने लायक कुछ नया पाएँ","सुझाव","अभी लोकप्रिय","AI टूल","वेबसाइट टेम्पलेट","ई-बुक और कोर्स","Minecraft एसेट","Notion टेम्पलेट","UI किट","खोज परिणाम","डिजिटल रचनाएँ खोजें","मार्केटप्लेस परिणाम","GICOMM मार्केटप्लेस","खोज अवरुद्ध","खोज पूरी नहीं की जा सकती क्योंकि इसमें संवेदनशील या प्रतिबंधित शब्द हो सकते हैं। कृपया अपनी खोज बदलें।","परिणाम","डिजिटल उत्पाद","कैटलॉग सेवा उपलब्ध नहीं है"]};
+const searchUiMaps = Object.fromEntries(Object.entries(searchUiTranslations).map(([locale, values]) => {
+  if (values.length !== searchUiMessages.length) throw new Error("Incomplete search UI translations for " + locale);
+  return [locale, new Map(searchUiMessages.map((message, index) => [message, values[index]]))];
+}));
+
+
+const dashboardUiTranslations = {
+  id: {
+    "CREATOR ONBOARDING":"PERSIAPAN KREATOR",
+    "Turn your digital work into a Gicomm storefront.":"Ubah karya digitalmu menjadi etalase Gicomm.",
+    "Use your current Buyer account. Complete this application, then wait for Admin review before Seller tools are unlocked.":"Gunakan akun Buyer yang sudah ada. Lengkapi formulir ini dan tunggu peninjauan Admin sebelum fitur Seller dibuka.",
+    "Demo account":"Akun demo",
+    "Demo accounts can preview this form but cannot submit a real Seller application.":"Akun demo dapat melihat formulir ini, tetapi tidak dapat mengirim pengajuan Seller sungguhan.",
+    "Seller applications are temporarily unavailable":"Pengajuan Seller sementara tidak tersedia",
+    "The form is ready, but the connected backend has not enabled Seller onboarding yet.":"Formulir sudah tersedia, tetapi backend yang terhubung belum mengaktifkan pendaftaran Seller.",
+    "SELLER APPLICATION":"PENGAJUAN SELLER",
+    "Application approved":"Pengajuan disetujui",
+    "Your Seller access has been approved. Refresh your account session to open Seller Studio.":"Akses Seller telah disetujui. Muat ulang sesi akun untuk membuka Seller Studio.",
+    "Refresh account":"Muat ulang akun",
+    "APPLICATION STATUS":"STATUS PENGAJUAN",
+    "Awaiting Admin review":"Menunggu peninjauan Admin",
+    "Your account remains a Buyer until Admin approval. You do not need to submit another application.":"Akunmu tetap menjadi Buyer sampai disetujui Admin. Kamu tidak perlu mengirim pengajuan lagi.",
+    "Check status":"Periksa status",
+    "01 · STORE PROFILE":"01 · PROFIL TOKO",
+    "Tell us about your store":"Ceritakan tentang tokomu",
+    "Help buyers and Gicomm understand what you create.":"Bantu pembeli dan Gicomm memahami karya yang kamu buat.",
+    "Store or creator name":"Nama toko atau kreator",
+    "Business and product description":"Deskripsi bisnis dan produk",
+    "30–1,500 characters. Be specific and accurate.":"30–1.500 karakter. Jelaskan secara spesifik dan akurat.",
+    "Portfolio or website (optional)":"Portofolio atau situs web (opsional)",
+    "Use HTTPS. Do not submit private account credentials.":"Gunakan HTTPS. Jangan kirim kredensial akun pribadi.",
+    "02 · WHAT WILL YOU OFFER? (Choose 1–6 categories)":"02 · APA YANG AKAN KAMU TAWARKAN? (Pilih 1–6 kategori)",
+    "03 · WHY DO YOU WANT TO BECOME A SELLER? (Choose 1–3 reasons)":"03 · MENGAPA INGIN MENJADI SELLER? (Pilih 1–3 alasan)",
+    "Sell digital products":"Menjual produk digital",
+    "Offer online services":"Menawarkan layanan online",
+    "Earn from skills and expertise":"Menghasilkan pendapatan dari keahlian",
+    "Build a creator or business brand":"Membangun merek kreator atau bisnis",
+    "Grow an audience and customer base":"Mengembangkan audiens dan pelanggan",
+    "Share useful work with a community":"Membagikan karya bermanfaat kepada komunitas",
+    "04 · Your experience":"04 · Pengalamanmu",
+    "I am just starting":"Saya baru memulai",
+    "I have some experience":"Saya memiliki sedikit pengalaman",
+    "I already create or sell digital work":"Saya sudah membuat atau menjual karya digital",
+    "05 · HOW WOULD YOU PREFER TO RECEIVE PAYOUTS LATER?":"05 · BAGAIMANA KAMU INGIN MENERIMA PEMBAYARAN NANTINYA?",
+    "E-wallet":"Dompet digital",
+    "Preference only. No wallet ID or password is collected.":"Hanya pilihan preferensi. ID atau kata sandi dompet digital tidak diminta.",
+    "Bank transfer":"Transfer bank",
+    "Preference only. No account number or card details are collected.":"Hanya pilihan preferensi. Nomor rekening atau detail kartu tidak diminta.",
+    "Set up later":"Atur nanti",
+    "Security note":"Catatan keamanan",
+    "Read Seller policy":"Baca kebijakan Seller",
+    "Submit Seller application":"Kirim pengajuan Seller",
+    "Submitting does not grant Seller access immediately. Admin approval is required.":"Pengiriman formulir tidak langsung memberikan akses Seller. Persetujuan Admin tetap diperlukan.",
+    "Choose one to six categories and one to three reasons.":"Pilih satu hingga enam kategori dan satu hingga tiga alasan.",
+    "Your business description must be 30–1,500 characters.":"Deskripsi bisnis harus terdiri dari 30–1.500 karakter.",
+    "Your portfolio link must use HTTPS.":"Tautan portofolio harus menggunakan HTTPS.",
+    "Choose a payout preference or set it up later.":"Pilih preferensi pencairan atau atur nanti.",
+    "Application submitted. Your account remains a Buyer while Admin reviews it.":"Pengajuan terkirim. Akunmu tetap menjadi Buyer selama Admin melakukan peninjauan.",
+    "Your application could not be submitted.":"Pengajuanmu tidak dapat dikirim.",
+    "Account Active":"Akun aktif",
+    "Connected account":"Akun terhubung",
+    "Your account is using the configured Gicomm service.":"Akunmu menggunakan layanan Gicomm yang telah dikonfigurasi.",
+    "Your conversations with Gicomm members and creators.":"Percakapanmu dengan anggota dan kreator Gicomm.",
+    "Keep your conversations in one place":"Kelola semua percakapan di satu tempat",
+    "Open the Gicomm inbox to continue existing chats or start a conversation with another member.":"Buka kotak pesan Gicomm untuk melanjutkan obrolan atau memulai percakapan dengan anggota lain.",
+    "Open messages inbox":"Buka kotak pesan",
+    "No order system yet":"Sistem pesanan belum tersedia",
+    "Gicomm does not accept or process payments at this stage.":"Gicomm belum menerima atau memproses pembayaran pada tahap ini.",
+    "Digital library is not active yet":"Perpustakaan digital belum aktif",
+    "Purchases and secure downloads will appear here after checkout and digital delivery are enabled. No purchases are being processed yet.":"Pembelian dan unduhan aman akan muncul di sini setelah checkout dan pengiriman digital diaktifkan. Saat ini belum ada pembelian yang diproses.",
+    "Seller applications are for Buyer accounts.":"Pengajuan Seller hanya tersedia untuk akun Buyer.",
+    "Open Seller Studio to manage your listings.":"Buka Seller Studio untuk mengelola listing.",
+    "New password":"Kata sandi baru",
+    "Confirm new password":"Konfirmasi kata sandi baru",
+    "Update password":"Perbarui kata sandi",
+    "Password updated. Please sign in again.":"Kata sandi diperbarui. Silakan masuk kembali.",
+    "The passwords do not match.":"Kedua kata sandi tidak cocok.",
+    "Use a password with at least 12 characters.":"Gunakan kata sandi minimal 12 karakter.",
+    "Your account preferences are saved.":"Preferensi akun berhasil disimpan.",
+    "Choose up to six categories.":"Pilih maksimal enam kategori.",
+    "Choose up to three reasons.":"Pilih maksimal tiga alasan.",
+    "Choose a payout method after a secure payout service is available.":"Pilih metode pencairan setelah layanan pembayaran yang aman tersedia.",
+    "Current policy wording is a working draft and should be reviewed before public launch.":"Naskah kebijakan saat ini masih berupa draf dan perlu ditinjau sebelum peluncuran publik.",
+    "I have read the Seller policy and confirm that my store information and product distribution rights are accurate.":"Saya telah membaca kebijakan Seller dan memastikan informasi toko serta hak distribusi produk saya akurat."
+  },
+  es: {
+    "CREATOR ONBOARDING":"INCORPORACIÓN DE CREADORES",
+    "Turn your digital work into a Gicomm storefront.":"Convierte tu trabajo digital en una tienda de Gicomm.",
+    "Use your current Buyer account. Complete this application, then wait for Admin review before Seller tools are unlocked.":"Usa tu cuenta Buyer actual. Completa esta solicitud y espera la revisión del administrador antes de habilitar las herramientas de vendedor.",
+    "Demo account":"Cuenta de demostración",
+    "Demo accounts can preview this form but cannot submit a real Seller application.":"Las cuentas de demostración pueden ver este formulario, pero no enviar una solicitud real de vendedor.",
+    "Seller applications are temporarily unavailable":"Las solicitudes de vendedor no están disponibles temporalmente",
+    "The form is ready, but the connected backend has not enabled Seller onboarding yet.":"El formulario está listo, pero el backend conectado aún no ha habilitado el registro de vendedores.",
+    "SELLER APPLICATION":"SOLICITUD DE VENDEDOR",
+    "Application approved":"Solicitud aprobada",
+    "Your Seller access has been approved. Refresh your account session to open Seller Studio.":"Se aprobó tu acceso de vendedor. Actualiza la sesión de tu cuenta para abrir Seller Studio.",
+    "Refresh account":"Actualizar cuenta",
+    "APPLICATION STATUS":"ESTADO DE LA SOLICITUD",
+    "Awaiting Admin review":"En espera de revisión del administrador",
+    "Your account remains a Buyer until Admin approval. You do not need to submit another application.":"Tu cuenta seguirá siendo Buyer hasta que el administrador la apruebe. No necesitas enviar otra solicitud.",
+    "Check status":"Comprobar estado",
+    "01 · STORE PROFILE":"01 · PERFIL DE LA TIENDA",
+    "Tell us about your store":"Cuéntanos sobre tu tienda",
+    "Help buyers and Gicomm understand what you create.":"Ayuda a los compradores y a Gicomm a entender lo que creas.",
+    "Store or creator name":"Nombre de la tienda o del creador",
+    "Business and product description":"Descripción del negocio y del producto",
+    "30–1,500 characters. Be specific and accurate.":"Entre 30 y 1.500 caracteres. Sé claro y preciso.",
+    "Portfolio or website (optional)":"Portafolio o sitio web (opcional)",
+    "Use HTTPS. Do not submit private account credentials.":"Usa HTTPS. No envíes credenciales privadas de tu cuenta.",
+    "02 · WHAT WILL YOU OFFER? (Choose 1–6 categories)":"02 · ¿QUÉ OFRECERÁS? (Elige entre 1 y 6 categorías)",
+    "03 · WHY DO YOU WANT TO BECOME A SELLER? (Choose 1–3 reasons)":"03 · ¿POR QUÉ QUIERES SER VENDEDOR? (Elige entre 1 y 3 motivos)",
+    "Sell digital products":"Vender productos digitales",
+    "Offer online services":"Ofrecer servicios en línea",
+    "Earn from skills and expertise":"Obtener ingresos con tus habilidades y conocimientos",
+    "Build a creator or business brand":"Crear una marca de creador o de negocio",
+    "Grow an audience and customer base":"Ampliar tu audiencia y tus clientes",
+    "Share useful work with a community":"Compartir trabajo útil con una comunidad",
+    "04 · Your experience":"04 · Tu experiencia",
+    "I am just starting":"Estoy empezando",
+    "I have some experience":"Tengo algo de experiencia",
+    "I already create or sell digital work":"Ya creo o vendo contenido digital",
+    "05 · HOW WOULD YOU PREFER TO RECEIVE PAYOUTS LATER?":"05 · ¿CÓMO PREFIERES RECIBIR LOS PAGOS MÁS ADELANTE?",
+    "E-wallet":"Monedero electrónico",
+    "Preference only. No wallet ID or password is collected.":"Solo es una preferencia. No se solicita el ID ni la contraseña del monedero.",
+    "Bank transfer":"Transferencia bancaria",
+    "Preference only. No account number or card details are collected.":"Solo es una preferencia. No se solicitan números de cuenta ni datos de tarjetas.",
+    "Set up later":"Configurar más tarde",
+    "Security note":"Nota de seguridad",
+    "Read Seller policy":"Leer la política de vendedores",
+    "Submit Seller application":"Enviar solicitud de vendedor",
+    "Submitting does not grant Seller access immediately. Admin approval is required.":"Enviar la solicitud no concede acceso de vendedor de inmediato. Se requiere la aprobación del administrador.",
+    "Choose one to six categories and one to three reasons.":"Elige de una a seis categorías y de uno a tres motivos.",
+    "Your business description must be 30–1,500 characters.":"La descripción del negocio debe tener entre 30 y 1.500 caracteres.",
+    "Your portfolio link must use HTTPS.":"El enlace del portafolio debe usar HTTPS.",
+    "Choose a payout preference or set it up later.":"Elige una preferencia de pago o configúrala más tarde.",
+    "Application submitted. Your account remains a Buyer while Admin reviews it.":"Solicitud enviada. Tu cuenta seguirá siendo Buyer mientras el administrador la revisa.",
+    "Your application could not be submitted.":"No se pudo enviar tu solicitud.",
+    "Account Active":"Cuenta activa",
+    "Connected account":"Cuenta conectada",
+    "Your account is using the configured Gicomm service.":"Tu cuenta utiliza el servicio de Gicomm configurado.",
+    "Your conversations with Gicomm members and creators.":"Tus conversaciones con miembros y creadores de Gicomm.",
+    "Keep your conversations in one place":"Mantén todas tus conversaciones en un solo lugar",
+    "Open the Gicomm inbox to continue existing chats or start a conversation with another member.":"Abre la bandeja de Gicomm para continuar tus chats o iniciar una conversación con otro miembro.",
+    "Open messages inbox":"Abrir mensajes",
+    "No order system yet":"El sistema de pedidos aún no está disponible",
+    "Gicomm does not accept or process payments at this stage.":"Gicomm todavía no acepta ni procesa pagos.",
+    "Digital library is not active yet":"La biblioteca digital aún no está activa",
+    "Purchases and secure downloads will appear here after checkout and digital delivery are enabled. No purchases are being processed yet.":"Tus compras y descargas seguras aparecerán aquí cuando se activen los pagos y la entrega digital. Todavía no se procesa ninguna compra.",
+    "Seller applications are for Buyer accounts.":"Las solicitudes de vendedor son para cuentas Buyer.",
+    "Open Seller Studio to manage your listings.":"Abre Seller Studio para gestionar tus anuncios.",
+    "New password":"Nueva contraseña",
+    "Confirm new password":"Confirmar nueva contraseña",
+    "Update password":"Actualizar contraseña",
+    "Password updated. Please sign in again.":"Contraseña actualizada. Vuelve a iniciar sesión.",
+    "The passwords do not match.":"Las contraseñas no coinciden.",
+    "Use a password with at least 12 characters.":"Usa una contraseña de al menos 12 caracteres.",
+    "Your account preferences are saved.":"Se guardaron las preferencias de tu cuenta.",
+    "Choose up to six categories.":"Elige hasta seis categorías.",
+    "Choose up to three reasons.":"Elige hasta tres motivos.",
+    "Choose a payout method after a secure payout service is available.":"Elige un método de pago cuando haya un servicio seguro disponible.",
+    "Current policy wording is a working draft and should be reviewed before public launch.":"El texto actual de la política es un borrador que debe revisarse antes del lanzamiento público.",
+    "I have read the Seller policy and confirm that my store information and product distribution rights are accurate.":"He leído la política de vendedores y confirmo que la información de mi tienda y los derechos de distribución son correctos."
+  },
+  fr: {
+    "CREATOR ONBOARDING":"INTÉGRATION DES CRÉATEURS",
+    "Turn your digital work into a Gicomm storefront.":"Transformez vos créations numériques en boutique Gicomm.",
+    "Use your current Buyer account. Complete this application, then wait for Admin review before Seller tools are unlocked.":"Utilisez votre compte Buyer actuel. Remplissez cette demande et attendez l’examen de l’administration avant l’activation des outils vendeur.",
+    "Demo account":"Compte de démonstration",
+    "Demo accounts can preview this form but cannot submit a real Seller application.":"Les comptes de démonstration peuvent consulter ce formulaire, mais pas envoyer une véritable candidature vendeur.",
+    "Seller applications are temporarily unavailable":"Les candidatures vendeur sont temporairement indisponibles",
+    "The form is ready, but the connected backend has not enabled Seller onboarding yet.":"Le formulaire est prêt, mais le serveur connecté n’a pas encore activé l’intégration des vendeurs.",
+    "SELLER APPLICATION":"CANDIDATURE VENDEUR",
+    "Application approved":"Candidature approuvée",
+    "Your Seller access has been approved. Refresh your account session to open Seller Studio.":"Votre accès vendeur a été approuvé. Actualisez votre session pour ouvrir Seller Studio.",
+    "Refresh account":"Actualiser le compte",
+    "APPLICATION STATUS":"ÉTAT DE LA CANDIDATURE",
+    "Awaiting Admin review":"En attente de l’examen de l’administration",
+    "Your account remains a Buyer until Admin approval. You do not need to submit another application.":"Votre compte reste Buyer jusqu’à l’approbation de l’administration. Il est inutile d’envoyer une autre candidature.",
+    "Check status":"Vérifier le statut",
+    "01 · STORE PROFILE":"01 · PROFIL DE LA BOUTIQUE",
+    "Tell us about your store":"Présentez-nous votre boutique",
+    "Help buyers and Gicomm understand what you create.":"Aidez les acheteurs et Gicomm à comprendre vos créations.",
+    "Store or creator name":"Nom de la boutique ou du créateur",
+    "Business and product description":"Description de l’activité et des produits",
+    "30–1,500 characters. Be specific and accurate.":"De 30 à 1 500 caractères. Soyez précis et exact.",
+    "Portfolio or website (optional)":"Portfolio ou site web (facultatif)",
+    "Use HTTPS. Do not submit private account credentials.":"Utilisez HTTPS. Ne transmettez pas d’identifiants privés.",
+    "02 · WHAT WILL YOU OFFER? (Choose 1–6 categories)":"02 · QUE PROPOSEREZ-VOUS ? (Choisissez 1 à 6 catégories)",
+    "03 · WHY DO YOU WANT TO BECOME A SELLER? (Choose 1–3 reasons)":"03 · POURQUOI DEVENIR VENDEUR ? (Choisissez 1 à 3 raisons)",
+    "Sell digital products":"Vendre des produits numériques",
+    "Offer online services":"Proposer des services en ligne",
+    "Earn from skills and expertise":"Valoriser vos compétences et votre expertise",
+    "Build a creator or business brand":"Développer une marque de créateur ou d’entreprise",
+    "Grow an audience and customer base":"Développer une audience et une clientèle",
+    "Share useful work with a community":"Partager des créations utiles avec une communauté",
+    "04 · Your experience":"04 · Votre expérience",
+    "I am just starting":"Je débute",
+    "I have some experience":"J’ai déjà un peu d’expérience",
+    "I already create or sell digital work":"Je crée ou vends déjà des créations numériques",
+    "05 · HOW WOULD YOU PREFER TO RECEIVE PAYOUTS LATER?":"05 · COMMENT SOUHAITERIEZ-VOUS RECEVOIR VOS PAIEMENTS ?",
+    "E-wallet":"Portefeuille électronique",
+    "Preference only. No wallet ID or password is collected.":"Il s’agit uniquement d’une préférence. Aucun identifiant ni mot de passe de portefeuille n’est demandé.",
+    "Bank transfer":"Virement bancaire",
+    "Preference only. No account number or card details are collected.":"Il s’agit uniquement d’une préférence. Aucun numéro de compte ni renseignement de carte n’est demandé.",
+    "Set up later":"Configurer plus tard",
+    "Security note":"Note de sécurité",
+    "Read Seller policy":"Lire la politique vendeur",
+    "Submit Seller application":"Envoyer la candidature vendeur",
+    "Submitting does not grant Seller access immediately. Admin approval is required.":"L’envoi ne donne pas immédiatement accès aux outils vendeur. L’approbation de l’administration est obligatoire.",
+    "Choose one to six categories and one to three reasons.":"Choisissez une à six catégories et une à trois raisons.",
+    "Your business description must be 30–1,500 characters.":"La description de votre activité doit contenir entre 30 et 1 500 caractères.",
+    "Your portfolio link must use HTTPS.":"Le lien de votre portfolio doit utiliser HTTPS.",
+    "Choose a payout preference or set it up later.":"Choisissez une préférence de versement ou configurez-la plus tard.",
+    "Application submitted. Your account remains a Buyer while Admin reviews it.":"Candidature envoyée. Votre compte reste Buyer pendant son examen par l’administration.",
+    "Your application could not be submitted.":"Votre candidature n’a pas pu être envoyée.",
+    "Account Active":"Compte actif",
+    "Connected account":"Compte connecté",
+    "Your account is using the configured Gicomm service.":"Votre compte utilise le service Gicomm configuré.",
+    "Your conversations with Gicomm members and creators.":"Vos échanges avec les membres et créateurs de Gicomm.",
+    "Keep your conversations in one place":"Retrouvez toutes vos conversations au même endroit",
+    "Open the Gicomm inbox to continue existing chats or start a conversation with another member.":"Ouvrez la messagerie Gicomm pour poursuivre vos discussions ou contacter un autre membre.",
+    "Open messages inbox":"Ouvrir la messagerie",
+    "No order system yet":"Le système de commandes n’est pas encore disponible",
+    "Gicomm does not accept or process payments at this stage.":"Gicomm n’accepte ni ne traite de paiements à ce stade.",
+    "Digital library is not active yet":"La bibliothèque numérique n’est pas encore active",
+    "Purchases and secure downloads will appear here after checkout and digital delivery are enabled. No purchases are being processed yet.":"Vos achats et téléchargements sécurisés apparaîtront ici lorsque le paiement et la livraison numérique seront activés. Aucun achat n’est actuellement traité.",
+    "Seller applications are for Buyer accounts.":"Les candidatures vendeur sont réservées aux comptes Buyer.",
+    "Open Seller Studio to manage your listings.":"Ouvrez Seller Studio pour gérer vos annonces.",
+    "New password":"Nouveau mot de passe",
+    "Confirm new password":"Confirmer le nouveau mot de passe",
+    "Update password":"Mettre à jour le mot de passe",
+    "Password updated. Please sign in again.":"Mot de passe modifié. Veuillez vous reconnecter.",
+    "The passwords do not match.":"Les mots de passe ne correspondent pas.",
+    "Use a password with at least 12 characters.":"Utilisez un mot de passe d’au moins 12 caractères.",
+    "Your account preferences are saved.":"Les préférences de votre compte ont été enregistrées.",
+    "Choose up to six categories.":"Choisissez jusqu’à six catégories.",
+    "Choose up to three reasons.":"Choisissez jusqu’à trois raisons.",
+    "Choose a payout method after a secure payout service is available.":"Choisissez un mode de versement lorsqu’un service sécurisé sera disponible.",
+    "Current policy wording is a working draft and should be reviewed before public launch.":"Le texte actuel de la politique est un brouillon à examiner avant le lancement public.",
+    "I have read the Seller policy and confirm that my store information and product distribution rights are accurate.":"J’ai lu la politique vendeur et confirme l’exactitude des informations de ma boutique et de mes droits de distribution."
+  },
+  de: {
+    "CREATOR ONBOARDING":"CREATOR-ONBOARDING",
+    "Turn your digital work into a Gicomm storefront.":"Mache aus deinen digitalen Werken einen Gicomm-Shop.",
+    "Use your current Buyer account. Complete this application, then wait for Admin review before Seller tools are unlocked.":"Nutze dein bestehendes Buyer-Konto. Fülle den Antrag aus und warte auf die Prüfung durch den Admin, bevor Seller-Werkzeuge freigeschaltet werden.",
+    "Demo account":"Demokonto",
+    "Demo accounts can preview this form but cannot submit a real Seller application.":"Demokonten können dieses Formular ansehen, aber keinen echten Verkäuferantrag einreichen.",
+    "Seller applications are temporarily unavailable":"Verkäuferbewerbungen sind vorübergehend nicht verfügbar",
+    "The form is ready, but the connected backend has not enabled Seller onboarding yet.":"Das Formular ist bereit, aber das verbundene Backend hat das Seller-Onboarding noch nicht aktiviert.",
+    "SELLER APPLICATION":"VERKÄUFERBEWERBUNG",
+    "Application approved":"Bewerbung genehmigt",
+    "Your Seller access has been approved. Refresh your account session to open Seller Studio.":"Dein Verkäuferzugang wurde genehmigt. Aktualisiere deine Kontositzung, um Seller Studio zu öffnen.",
+    "Refresh account":"Konto aktualisieren",
+    "APPLICATION STATUS":"BEWERBUNGSSTATUS",
+    "Awaiting Admin review":"Wartet auf Admin-Prüfung",
+    "Your account remains a Buyer until Admin approval. You do not need to submit another application.":"Dein Konto bleibt bis zur Genehmigung durch den Admin ein Buyer-Konto. Du musst keinen weiteren Antrag stellen.",
+    "Check status":"Status prüfen",
+    "01 · STORE PROFILE":"01 · SHOP-PROFIL",
+    "Tell us about your store":"Stelle deinen Shop vor",
+    "Help buyers and Gicomm understand what you create.":"Hilf Käufern und Gicomm zu verstehen, was du erstellst.",
+    "Store or creator name":"Shop- oder Creator-Name",
+    "Business and product description":"Geschäfts- und Produktbeschreibung",
+    "30–1,500 characters. Be specific and accurate.":"30–1.500 Zeichen. Beschreibe alles konkret und korrekt.",
+    "Portfolio or website (optional)":"Portfolio oder Website (optional)",
+    "Use HTTPS. Do not submit private account credentials.":"Verwende HTTPS. Übermittle keine privaten Zugangsdaten.",
+    "02 · WHAT WILL YOU OFFER? (Choose 1–6 categories)":"02 · WAS MÖCHTEST DU ANBIETEN? (1–6 Kategorien auswählen)",
+    "03 · WHY DO YOU WANT TO BECOME A SELLER? (Choose 1–3 reasons)":"03 · WARUM MÖCHTEST DU VERKÄUFER WERDEN? (1–3 Gründe auswählen)",
+    "Sell digital products":"Digitale Produkte verkaufen",
+    "Offer online services":"Online-Dienstleistungen anbieten",
+    "Earn from skills and expertise":"Mit Fähigkeiten und Fachwissen Geld verdienen",
+    "Build a creator or business brand":"Eine Creator- oder Geschäftsmarke aufbauen",
+    "Grow an audience and customer base":"Publikum und Kundenstamm erweitern",
+    "Share useful work with a community":"Nützliche Werke mit einer Community teilen",
+    "04 · Your experience":"04 · Deine Erfahrung",
+    "I am just starting":"Ich fange gerade erst an",
+    "I have some experience":"Ich habe bereits etwas Erfahrung",
+    "I already create or sell digital work":"Ich erstelle oder verkaufe bereits digitale Werke",
+    "05 · HOW WOULD YOU PREFER TO RECEIVE PAYOUTS LATER?":"05 · WIE MÖCHTEST DU SPÄTER AUSZAHLUNGEN ERHALTEN?",
+    "E-wallet":"E-Wallet",
+    "Preference only. No wallet ID or password is collected.":"Nur eine Präferenz. Es werden keine Wallet-ID und kein Passwort erfasst.",
+    "Bank transfer":"Banküberweisung",
+    "Preference only. No account number or card details are collected.":"Nur eine Präferenz. Es werden keine Kontonummern oder Kartendaten erfasst.",
+    "Set up later":"Später einrichten",
+    "Security note":"Sicherheitshinweis",
+    "Read Seller policy":"Verkäuferrichtlinie lesen",
+    "Submit Seller application":"Verkäuferbewerbung einreichen",
+    "Submitting does not grant Seller access immediately. Admin approval is required.":"Das Einreichen gewährt nicht sofort Verkäuferzugang. Eine Admin-Genehmigung ist erforderlich.",
+    "Choose one to six categories and one to three reasons.":"Wähle eine bis sechs Kategorien und einen bis drei Gründe.",
+    "Your business description must be 30–1,500 characters.":"Deine Geschäftsbeschreibung muss 30–1.500 Zeichen umfassen.",
+    "Your portfolio link must use HTTPS.":"Dein Portfolio-Link muss HTTPS verwenden.",
+    "Choose a payout preference or set it up later.":"Wähle eine Auszahlungspräferenz oder richte sie später ein.",
+    "Application submitted. Your account remains a Buyer while Admin reviews it.":"Bewerbung eingereicht. Dein Konto bleibt ein Buyer-Konto, während der Admin den Antrag prüft.",
+    "Your application could not be submitted.":"Deine Bewerbung konnte nicht eingereicht werden.",
+    "Account Active":"Konto aktiv",
+    "Connected account":"Verbundenes Konto",
+    "Your account is using the configured Gicomm service.":"Dein Konto nutzt den konfigurierten Gicomm-Dienst.",
+    "Your conversations with Gicomm members and creators.":"Deine Unterhaltungen mit Gicomm-Mitgliedern und Kreativen.",
+    "Keep your conversations in one place":"Behalte alle Unterhaltungen an einem Ort",
+    "Open the Gicomm inbox to continue existing chats or start a conversation with another member.":"Öffne den Gicomm-Posteingang, um Chats fortzusetzen oder eine Unterhaltung zu beginnen.",
+    "Open messages inbox":"Posteingang öffnen",
+    "No order system yet":"Noch kein Bestellsystem",
+    "Gicomm does not accept or process payments at this stage.":"Gicomm nimmt in dieser Phase keine Zahlungen an und verarbeitet sie nicht.",
+    "Digital library is not active yet":"Die digitale Bibliothek ist noch nicht aktiv",
+    "Purchases and secure downloads will appear here after checkout and digital delivery are enabled. No purchases are being processed yet.":"Käufe und sichere Downloads erscheinen hier, sobald Checkout und digitale Lieferung aktiviert sind. Derzeit werden keine Käufe verarbeitet.",
+    "Seller applications are for Buyer accounts.":"Verkäuferbewerbungen sind für Buyer-Konten vorgesehen.",
+    "Open Seller Studio to manage your listings.":"Öffne Seller Studio, um deine Angebote zu verwalten.",
+    "New password":"Neues Passwort",
+    "Confirm new password":"Neues Passwort bestätigen",
+    "Update password":"Passwort aktualisieren",
+    "Password updated. Please sign in again.":"Passwort aktualisiert. Bitte melde dich erneut an.",
+    "The passwords do not match.":"Die Passwörter stimmen nicht überein.",
+    "Use a password with at least 12 characters.":"Verwende ein Passwort mit mindestens 12 Zeichen.",
+    "Your account preferences are saved.":"Deine Kontoeinstellungen wurden gespeichert.",
+    "Choose up to six categories.":"Wähle bis zu sechs Kategorien.",
+    "Choose up to three reasons.":"Wähle bis zu drei Gründe.",
+    "Choose a payout method after a secure payout service is available.":"Wähle eine Auszahlungsmethode, sobald ein sicherer Dienst verfügbar ist.",
+    "Current policy wording is a working draft and should be reviewed before public launch.":"Der aktuelle Richtlinientext ist ein Entwurf und sollte vor dem öffentlichen Start geprüft werden.",
+    "I have read the Seller policy and confirm that my store information and product distribution rights are accurate.":"Ich habe die Verkäuferrichtlinie gelesen und bestätige, dass meine Shop-Informationen und Vertriebsrechte korrekt sind."
+  },
+  pt: {
+    "CREATOR ONBOARDING":"INTEGRAÇÃO DE CRIADORES",
+    "Turn your digital work into a Gicomm storefront.":"Transforme seu trabalho digital em uma vitrine Gicomm.",
+    "Use your current Buyer account. Complete this application, then wait for Admin review before Seller tools are unlocked.":"Use sua conta Buyer atual. Preencha a solicitação e aguarde a análise do Admin antes que as ferramentas de Seller sejam liberadas.",
+    "Demo account":"Conta de demonstração",
+    "Demo accounts can preview this form but cannot submit a real Seller application.":"Contas de demonstração podem visualizar este formulário, mas não enviar uma solicitação real de Seller.",
+    "Seller applications are temporarily unavailable":"As solicitações de Seller estão temporariamente indisponíveis",
+    "The form is ready, but the connected backend has not enabled Seller onboarding yet.":"O formulário está pronto, mas o backend conectado ainda não ativou o cadastro de Sellers.",
+    "SELLER APPLICATION":"SOLICITAÇÃO DE SELLER",
+    "Application approved":"Solicitação aprovada",
+    "Your Seller access has been approved. Refresh your account session to open Seller Studio.":"Seu acesso de Seller foi aprovado. Atualize a sessão da conta para abrir o Seller Studio.",
+    "Refresh account":"Atualizar conta",
+    "APPLICATION STATUS":"STATUS DA SOLICITAÇÃO",
+    "Awaiting Admin review":"Aguardando análise do Admin",
+    "Your account remains a Buyer until Admin approval. You do not need to submit another application.":"Sua conta continuará como Buyer até a aprovação do Admin. Não é necessário enviar outra solicitação.",
+    "Check status":"Verificar status",
+    "01 · STORE PROFILE":"01 · PERFIL DA LOJA",
+    "Tell us about your store":"Conte-nos sobre sua loja",
+    "Help buyers and Gicomm understand what you create.":"Ajude compradores e a Gicomm a entender o que você cria.",
+    "Store or creator name":"Nome da loja ou do criador",
+    "Business and product description":"Descrição do negócio e dos produtos",
+    "30–1,500 characters. Be specific and accurate.":"De 30 a 1.500 caracteres. Seja específico e preciso.",
+    "Portfolio or website (optional)":"Portfólio ou site (opcional)",
+    "Use HTTPS. Do not submit private account credentials.":"Use HTTPS. Não envie credenciais privadas da conta.",
+    "02 · WHAT WILL YOU OFFER? (Choose 1–6 categories)":"02 · O QUE VOCÊ VAI OFERECER? (Escolha de 1 a 6 categorias)",
+    "03 · WHY DO YOU WANT TO BECOME A SELLER? (Choose 1–3 reasons)":"03 · POR QUE VOCÊ QUER SE TORNAR SELLER? (Escolha de 1 a 3 motivos)",
+    "Sell digital products":"Vender produtos digitais",
+    "Offer online services":"Oferecer serviços online",
+    "Earn from skills and expertise":"Ganhar com habilidades e conhecimentos",
+    "Build a creator or business brand":"Construir uma marca de criador ou empresa",
+    "Grow an audience and customer base":"Ampliar público e base de clientes",
+    "Share useful work with a community":"Compartilhar trabalhos úteis com uma comunidade",
+    "04 · Your experience":"04 · Sua experiência",
+    "I am just starting":"Estou começando agora",
+    "I have some experience":"Tenho alguma experiência",
+    "I already create or sell digital work":"Já crio ou vendo trabalhos digitais",
+    "05 · HOW WOULD YOU PREFER TO RECEIVE PAYOUTS LATER?":"05 · COMO VOCÊ PREFERE RECEBER PAGAMENTOS NO FUTURO?",
+    "E-wallet":"Carteira digital",
+    "Preference only. No wallet ID or password is collected.":"Apenas uma preferência. Nenhum ID ou senha da carteira é solicitado.",
+    "Bank transfer":"Transferência bancária",
+    "Preference only. No account number or card details are collected.":"Apenas uma preferência. Nenhum número de conta ou dado de cartão é solicitado.",
+    "Set up later":"Configurar depois",
+    "Security note":"Nota de segurança",
+    "Read Seller policy":"Ler a política de Seller",
+    "Submit Seller application":"Enviar solicitação de Seller",
+    "Submitting does not grant Seller access immediately. Admin approval is required.":"O envio não concede acesso de Seller imediatamente. É necessária a aprovação do Admin.",
+    "Choose one to six categories and one to three reasons.":"Escolha de uma a seis categorias e de um a três motivos.",
+    "Your business description must be 30–1,500 characters.":"A descrição do negócio deve ter de 30 a 1.500 caracteres.",
+    "Your portfolio link must use HTTPS.":"O link do portfólio deve usar HTTPS.",
+    "Choose a payout preference or set it up later.":"Escolha uma preferência de recebimento ou configure depois.",
+    "Application submitted. Your account remains a Buyer while Admin reviews it.":"Solicitação enviada. Sua conta permanece como Buyer enquanto o Admin analisa o pedido.",
+    "Your application could not be submitted.":"Não foi possível enviar sua solicitação.",
+    "Account Active":"Conta ativa",
+    "Connected account":"Conta conectada",
+    "Your account is using the configured Gicomm service.":"Sua conta está usando o serviço Gicomm configurado.",
+    "Your conversations with Gicomm members and creators.":"Suas conversas com membros e criadores da Gicomm.",
+    "Keep your conversations in one place":"Mantenha suas conversas em um só lugar",
+    "Open the Gicomm inbox to continue existing chats or start a conversation with another member.":"Abra a caixa de mensagens da Gicomm para continuar conversas ou iniciar uma nova com outro membro.",
+    "Open messages inbox":"Abrir caixa de mensagens",
+    "No order system yet":"O sistema de pedidos ainda não está disponível",
+    "Gicomm does not accept or process payments at this stage.":"A Gicomm ainda não recebe nem processa pagamentos nesta etapa.",
+    "Digital library is not active yet":"A biblioteca digital ainda não está ativa",
+    "Purchases and secure downloads will appear here after checkout and digital delivery are enabled. No purchases are being processed yet.":"As compras e os downloads seguros aparecerão aqui quando o checkout e a entrega digital forem ativados. Nenhuma compra está sendo processada ainda.",
+    "Seller applications are for Buyer accounts.":"As solicitações de Seller são destinadas a contas Buyer.",
+    "Open Seller Studio to manage your listings.":"Abra o Seller Studio para gerenciar seus anúncios.",
+    "New password":"Nova senha",
+    "Confirm new password":"Confirmar nova senha",
+    "Update password":"Atualizar senha",
+    "Password updated. Please sign in again.":"Senha atualizada. Entre novamente.",
+    "The passwords do not match.":"As senhas não correspondem.",
+    "Use a password with at least 12 characters.":"Use uma senha com pelo menos 12 caracteres.",
+    "Your account preferences are saved.":"As preferências da sua conta foram salvas.",
+    "Choose up to six categories.":"Escolha até seis categorias.",
+    "Choose up to three reasons.":"Escolha até três motivos.",
+    "Choose a payout method after a secure payout service is available.":"Escolha um método de recebimento quando houver um serviço seguro disponível.",
+    "Current policy wording is a working draft and should be reviewed before public launch.":"O texto atual da política é um rascunho e deve ser revisado antes do lançamento público.",
+    "I have read the Seller policy and confirm that my store information and product distribution rights are accurate.":"Li a política de Seller e confirmo que as informações da minha loja e os direitos de distribuição dos produtos estão corretos."
+  },
+  ja: {
+    "CREATOR ONBOARDING":"クリエイター登録",
+    "Turn your digital work into a Gicomm storefront.":"あなたのデジタル作品を Gicomm のストアにしましょう。",
+    "Use your current Buyer account. Complete this application, then wait for Admin review before Seller tools are unlocked.":"現在の Buyer アカウントを使用してください。申請を完了し、管理者の審査が終わると Seller 機能が利用可能になります。",
+    "Demo account":"デモアカウント",
+    "Demo accounts can preview this form but cannot submit a real Seller application.":"デモアカウントではフォームを確認できますが、実際の Seller 申請は送信できません。",
+    "Seller applications are temporarily unavailable":"Seller 申請は一時的に利用できません",
+    "The form is ready, but the connected backend has not enabled Seller onboarding yet.":"フォームは準備されていますが、接続されたバックエンドでは Seller 登録がまだ有効になっていません。",
+    "SELLER APPLICATION":"SELLER 申請",
+    "Application approved":"申請が承認されました",
+    "Your Seller access has been approved. Refresh your account session to open Seller Studio.":"Seller アクセスが承認されました。アカウントセッションを更新して Seller Studio を開いてください。",
+    "Refresh account":"アカウントを更新",
+    "APPLICATION STATUS":"申請状況",
+    "Awaiting Admin review":"管理者の審査待ち",
+    "Your account remains a Buyer until Admin approval. You do not need to submit another application.":"管理者の承認までは Buyer アカウントのままです。再申請する必要はありません。",
+    "Check status":"状況を確認",
+    "01 · STORE PROFILE":"01 · ストアプロフィール",
+    "Tell us about your store":"ストアについて教えてください",
+    "Help buyers and Gicomm understand what you create.":"購入者と Gicomm に、あなたの制作内容を伝えましょう。",
+    "Store or creator name":"ストア名またはクリエイター名",
+    "Business and product description":"事業・商品の説明",
+    "30–1,500 characters. Be specific and accurate.":"30〜1,500 文字で、具体的かつ正確に記入してください。",
+    "Portfolio or website (optional)":"ポートフォリオまたはウェブサイト（任意）",
+    "Use HTTPS. Do not submit private account credentials.":"HTTPS を使用してください。個人のアカウント認証情報は送信しないでください。",
+    "02 · WHAT WILL YOU OFFER? (Choose 1–6 categories)":"02 · 何を提供しますか？（1〜6 カテゴリー）",
+    "03 · WHY DO YOU WANT TO BECOME A SELLER? (Choose 1–3 reasons)":"03 · Seller になりたい理由は？（1〜3 個）",
+    "Sell digital products":"デジタル商品を販売する",
+    "Offer online services":"オンラインサービスを提供する",
+    "Earn from skills and expertise":"スキルや専門知識を収益化する",
+    "Build a creator or business brand":"クリエイターまたは事業ブランドを構築する",
+    "Grow an audience and customer base":"読者や顧客を増やす",
+    "Share useful work with a community":"役立つ作品をコミュニティで共有する",
+    "04 · Your experience":"04 · 経験",
+    "I am just starting":"始めたばかりです",
+    "I have some experience":"少し経験があります",
+    "I already create or sell digital work":"すでにデジタル作品を制作・販売しています",
+    "05 · HOW WOULD YOU PREFER TO RECEIVE PAYOUTS LATER?":"05 · 今後、どの方法で受け取りたいですか？",
+    "E-wallet":"電子ウォレット",
+    "Preference only. No wallet ID or password is collected.":"希望の確認のみです。ウォレット ID やパスワードは収集しません。",
+    "Bank transfer":"銀行振込",
+    "Preference only. No account number or card details are collected.":"希望の確認のみです。口座番号やカード情報は収集しません。",
+    "Set up later":"後で設定する",
+    "Security note":"セキュリティに関する注意",
+    "Read Seller policy":"Seller ポリシーを読む",
+    "Submit Seller application":"Seller 申請を送信",
+    "Submitting does not grant Seller access immediately. Admin approval is required.":"送信してもすぐに Seller 権限は付与されません。管理者の承認が必要です。",
+    "Choose one to six categories and one to three reasons.":"カテゴリーを1〜6個、理由を1〜3個選択してください。",
+    "Your business description must be 30–1,500 characters.":"事業の説明は30〜1,500文字で入力してください。",
+    "Your portfolio link must use HTTPS.":"ポートフォリオのリンクには HTTPS が必要です。",
+    "Choose a payout preference or set it up later.":"受取方法の希望を選択するか、後で設定してください。",
+    "Application submitted. Your account remains a Buyer while Admin reviews it.":"申請を送信しました。管理者の審査中もアカウントは Buyer のままです。",
+    "Your application could not be submitted.":"申請を送信できませんでした。",
+    "Account Active":"アカウント有効",
+    "Connected account":"接続済みアカウント",
+    "Your account is using the configured Gicomm service.":"アカウントは設定済みの Gicomm サービスを利用しています。",
+    "Your conversations with Gicomm members and creators.":"Gicomm のメンバーやクリエイターとの会話です。",
+    "Keep your conversations in one place":"会話を1か所にまとめましょう",
+    "Open the Gicomm inbox to continue existing chats or start a conversation with another member.":"Gicomm の受信箱を開いて、既存のチャットを続けたり、他のメンバーと会話を始めたりできます。",
+    "Open messages inbox":"受信箱を開く",
+    "No order system yet":"注文システムはまだありません",
+    "Gicomm does not accept or process payments at this stage.":"現段階では Gicomm は支払いを受け付けたり処理したりしません。",
+    "Digital library is not active yet":"デジタルライブラリはまだ有効ではありません",
+    "Purchases and secure downloads will appear here after checkout and digital delivery are enabled. No purchases are being processed yet.":"チェックアウトとデジタル配信が有効になると、購入履歴と安全なダウンロードがここに表示されます。現在、購入処理は行われていません。",
+    "Seller applications are for Buyer accounts.":"Seller 申請は Buyer アカウント向けです。",
+    "Open Seller Studio to manage your listings.":"Seller Studio を開いて出品を管理してください。",
+    "New password":"新しいパスワード",
+    "Confirm new password":"新しいパスワードを確認",
+    "Update password":"パスワードを更新",
+    "Password updated. Please sign in again.":"パスワードを更新しました。もう一度ログインしてください。",
+    "The passwords do not match.":"パスワードが一致しません。",
+    "Use a password with at least 12 characters.":"12文字以上のパスワードを使用してください。",
+    "Your account preferences are saved.":"アカウント設定を保存しました。",
+    "Choose up to six categories.":"カテゴリーは最大6個まで選択できます。",
+    "Choose up to three reasons.":"理由は最大3個まで選択できます。",
+    "Choose a payout method after a secure payout service is available.":"安全な支払いサービスが利用可能になってから受取方法を選択してください。",
+    "Current policy wording is a working draft and should be reviewed before public launch.":"現在のポリシー文面は作業中の草案です。公開前に確認が必要です。",
+    "I have read the Seller policy and confirm that my store information and product distribution rights are accurate.":"Seller ポリシーを読み、ストア情報と商品の配布権が正確であることを確認しました。"
+  },
+  zh: {
+    "CREATOR ONBOARDING":"创作者入驻",
+    "Turn your digital work into a Gicomm storefront.":"将你的数字作品变成 Gicomm 店铺。",
+    "Use your current Buyer account. Complete this application, then wait for Admin review before Seller tools are unlocked.":"使用现有 Buyer 账户填写申请。等待管理员审核通过后，Seller 工具才会开放。",
+    "Demo account":"演示账户",
+    "Demo accounts can preview this form but cannot submit a real Seller application.":"演示账户可以预览此表单，但不能提交真实的 Seller 申请。",
+    "Seller applications are temporarily unavailable":"Seller 申请暂时不可用",
+    "The form is ready, but the connected backend has not enabled Seller onboarding yet.":"表单已准备好，但当前连接的后端尚未启用 Seller 入驻。",
+    "SELLER APPLICATION":"SELLER 申请",
+    "Application approved":"申请已获批准",
+    "Your Seller access has been approved. Refresh your account session to open Seller Studio.":"你的 Seller 权限已获批准。请刷新账户会话以打开 Seller Studio。",
+    "Refresh account":"刷新账户",
+    "APPLICATION STATUS":"申请状态",
+    "Awaiting Admin review":"等待管理员审核",
+    "Your account remains a Buyer until Admin approval. You do not need to submit another application.":"在管理员批准之前，你的账户仍是 Buyer。无需重复提交申请。",
+    "Check status":"查看状态",
+    "01 · STORE PROFILE":"01 · 店铺资料",
+    "Tell us about your store":"介绍一下你的店铺",
+    "Help buyers and Gicomm understand what you create.":"帮助买家和 Gicomm 了解你创作的内容。",
+    "Store or creator name":"店铺或创作者名称",
+    "Business and product description":"业务与产品描述",
+    "30–1,500 characters. Be specific and accurate.":"30–1,500 个字符，请具体且准确地描述。",
+    "Portfolio or website (optional)":"作品集或网站（选填）",
+    "Use HTTPS. Do not submit private account credentials.":"请使用 HTTPS。不要提交私人账户凭据。",
+    "02 · WHAT WILL YOU OFFER? (Choose 1–6 categories)":"02 · 你将提供什么？（选择 1–6 个分类）",
+    "03 · WHY DO YOU WANT TO BECOME A SELLER? (Choose 1–3 reasons)":"03 · 为什么想成为 Seller？（选择 1–3 个原因）",
+    "Sell digital products":"销售数字商品",
+    "Offer online services":"提供在线服务",
+    "Earn from skills and expertise":"通过技能和专业知识获得收入",
+    "Build a creator or business brand":"建立创作者或商业品牌",
+    "Grow an audience and customer base":"扩大受众和客户群",
+    "Share useful work with a community":"与社区分享有用的作品",
+    "04 · Your experience":"04 · 你的经验",
+    "I am just starting":"我刚刚起步",
+    "I have some experience":"我有一些经验",
+    "I already create or sell digital work":"我已经在创作或销售数字作品",
+    "05 · HOW WOULD YOU PREFER TO RECEIVE PAYOUTS LATER?":"05 · 你希望日后如何收款？",
+    "E-wallet":"电子钱包",
+    "Preference only. No wallet ID or password is collected.":"仅用于记录偏好，不会收集钱包 ID 或密码。",
+    "Bank transfer":"银行转账",
+    "Preference only. No account number or card details are collected.":"仅用于记录偏好，不会收集银行账号或银行卡信息。",
+    "Set up later":"稍后设置",
+    "Security note":"安全提示",
+    "Read Seller policy":"阅读 Seller 政策",
+    "Submit Seller application":"提交 Seller 申请",
+    "Submitting does not grant Seller access immediately. Admin approval is required.":"提交申请不会立即获得 Seller 权限，必须经过管理员批准。",
+    "Choose one to six categories and one to three reasons.":"请选择 1–6 个分类和 1–3 个原因。",
+    "Your business description must be 30–1,500 characters.":"业务描述必须为 30–1,500 个字符。",
+    "Your portfolio link must use HTTPS.":"作品集链接必须使用 HTTPS。",
+    "Choose a payout preference or set it up later.":"请选择收款偏好，或稍后再设置。",
+    "Application submitted. Your account remains a Buyer while Admin reviews it.":"申请已提交。管理员审核期间，你的账户仍为 Buyer。",
+    "Your application could not be submitted.":"无法提交你的申请。",
+    "Account Active":"账户正常",
+    "Connected account":"已连接账户",
+    "Your account is using the configured Gicomm service.":"你的账户正在使用已配置的 Gicomm 服务。",
+    "Your conversations with Gicomm members and creators.":"你与 Gicomm 成员和创作者的对话。",
+    "Keep your conversations in one place":"在一个地方管理所有对话",
+    "Open the Gicomm inbox to continue existing chats or start a conversation with another member.":"打开 Gicomm 收件箱，继续现有聊天或与其他成员开始对话。",
+    "Open messages inbox":"打开消息收件箱",
+    "No order system yet":"订单系统尚未启用",
+    "Gicomm does not accept or process payments at this stage.":"Gicomm 目前尚不接受或处理付款。",
+    "Digital library is not active yet":"数字资料库尚未启用",
+    "Purchases and secure downloads will appear here after checkout and digital delivery are enabled. No purchases are being processed yet.":"启用结账和数字交付后，购买记录和安全下载会显示在这里。目前尚未处理任何购买。",
+    "Seller applications are for Buyer accounts.":"Seller 申请仅适用于 Buyer 账户。",
+    "Open Seller Studio to manage your listings.":"打开 Seller Studio 管理你的商品。",
+    "New password":"新密码",
+    "Confirm new password":"确认新密码",
+    "Update password":"更新密码",
+    "Password updated. Please sign in again.":"密码已更新，请重新登录。",
+    "The passwords do not match.":"两次输入的密码不一致。",
+    "Use a password with at least 12 characters.":"密码至少需要 12 个字符。",
+    "Your account preferences are saved.":"账户偏好已保存。",
+    "Choose up to six categories.":"最多选择六个分类。",
+    "Choose up to three reasons.":"最多选择三个原因。",
+    "Choose a payout method after a secure payout service is available.":"安全收款服务上线后再选择收款方式。",
+    "Current policy wording is a working draft and should be reviewed before public launch.":"当前政策文本仍为工作草案，公开发布前需要审核。",
+    "I have read the Seller policy and confirm that my store information and product distribution rights are accurate.":"我已阅读 Seller 政策，并确认店铺信息和产品分发权准确无误。"
+  },
+  ar: {
+    "CREATOR ONBOARDING":"تهيئة المبدعين",
+    "Turn your digital work into a Gicomm storefront.":"حوّل أعمالك الرقمية إلى متجر على Gicomm.",
+    "Use your current Buyer account. Complete this application, then wait for Admin review before Seller tools are unlocked.":"استخدم حساب Buyer الحالي. أكمل الطلب وانتظر مراجعة المسؤول قبل تفعيل أدوات Seller.",
+    "Demo account":"حساب تجريبي",
+    "Demo accounts can preview this form but cannot submit a real Seller application.":"يمكن للحسابات التجريبية معاينة هذا النموذج، لكنها لا تستطيع إرسال طلب Seller حقيقي.",
+    "Seller applications are temporarily unavailable":"طلبات Seller غير متاحة مؤقتاً",
+    "The form is ready, but the connected backend has not enabled Seller onboarding yet.":"النموذج جاهز، لكن النظام الخلفي المتصل لم يفعّل تسجيل Seller بعد.",
+    "SELLER APPLICATION":"طلب Seller",
+    "Application approved":"تمت الموافقة على الطلب",
+    "Your Seller access has been approved. Refresh your account session to open Seller Studio.":"تمت الموافقة على صلاحية Seller. حدّث جلسة حسابك لفتح Seller Studio.",
+    "Refresh account":"تحديث الحساب",
+    "APPLICATION STATUS":"حالة الطلب",
+    "Awaiting Admin review":"بانتظار مراجعة المسؤول",
+    "Your account remains a Buyer until Admin approval. You do not need to submit another application.":"سيظل حسابك Buyer حتى موافقة المسؤول. لا حاجة لإرسال طلب آخر.",
+    "Check status":"التحقق من الحالة",
+    "01 · STORE PROFILE":"01 · ملف المتجر",
+    "Tell us about your store":"أخبرنا عن متجرك",
+    "Help buyers and Gicomm understand what you create.":"ساعد المشترين وGicomm على فهم ما تقدمه.",
+    "Store or creator name":"اسم المتجر أو المبدع",
+    "Business and product description":"وصف النشاط التجاري والمنتجات",
+    "30–1,500 characters. Be specific and accurate.":"من 30 إلى 1,500 حرف. اكتب وصفاً دقيقاً ومحدداً.",
+    "Portfolio or website (optional)":"معرض الأعمال أو الموقع (اختياري)",
+    "Use HTTPS. Do not submit private account credentials.":"استخدم HTTPS. لا ترسل بيانات اعتماد حسابك الخاصة.",
+    "02 · WHAT WILL YOU OFFER? (Choose 1–6 categories)":"02 · ماذا ستقدم؟ (اختر من فئة إلى ست فئات)",
+    "03 · WHY DO YOU WANT TO BECOME A SELLER? (Choose 1–3 reasons)":"03 · لماذا تريد أن تصبح Seller؟ (اختر سبباً إلى ثلاثة أسباب)",
+    "Sell digital products":"بيع منتجات رقمية",
+    "Offer online services":"تقديم خدمات عبر الإنترنت",
+    "Earn from skills and expertise":"تحقيق دخل من المهارات والخبرة",
+    "Build a creator or business brand":"بناء علامة تجارية للمبدع أو النشاط التجاري",
+    "Grow an audience and customer base":"زيادة الجمهور والعملاء",
+    "Share useful work with a community":"مشاركة أعمال مفيدة مع المجتمع",
+    "04 · Your experience":"04 · خبرتك",
+    "I am just starting":"ما زلت في البداية",
+    "I have some experience":"لدي بعض الخبرة",
+    "I already create or sell digital work":"أُنشئ أو أبيع أعمالاً رقمية بالفعل",
+    "05 · HOW WOULD YOU PREFER TO RECEIVE PAYOUTS LATER?":"05 · كيف تفضّل استلام المدفوعات لاحقاً؟",
+    "E-wallet":"محفظة إلكترونية",
+    "Preference only. No wallet ID or password is collected.":"هذا تفضيل فقط. لن يتم جمع معرّف المحفظة أو كلمة مرورها.",
+    "Bank transfer":"تحويل بنكي",
+    "Preference only. No account number or card details are collected.":"هذا تفضيل فقط. لن يتم جمع رقم الحساب أو بيانات البطاقة.",
+    "Set up later":"الإعداد لاحقاً",
+    "Security note":"ملاحظة أمنية",
+    "Read Seller policy":"قراءة سياسة Seller",
+    "Submit Seller application":"إرسال طلب Seller",
+    "Submitting does not grant Seller access immediately. Admin approval is required.":"إرسال الطلب لا يمنح صلاحية Seller فوراً. يلزم الحصول على موافقة المسؤول.",
+    "Choose one to six categories and one to three reasons.":"اختر من فئة إلى ست فئات ومن سبب إلى ثلاثة أسباب.",
+    "Your business description must be 30–1,500 characters.":"يجب أن يتراوح وصف النشاط بين 30 و1,500 حرف.",
+    "Your portfolio link must use HTTPS.":"يجب أن يستخدم رابط معرض الأعمال HTTPS.",
+    "Choose a payout preference or set it up later.":"اختر تفضيل الدفع أو اضبطه لاحقاً.",
+    "Application submitted. Your account remains a Buyer while Admin reviews it.":"تم إرسال الطلب. سيظل حسابك Buyer أثناء مراجعته من المسؤول.",
+    "Your application could not be submitted.":"تعذّر إرسال طلبك.",
+    "Account Active":"الحساب نشط",
+    "Connected account":"حساب متصل",
+    "Your account is using the configured Gicomm service.":"يستخدم حسابك خدمة Gicomm المُهيأة.",
+    "Your conversations with Gicomm members and creators.":"محادثاتك مع أعضاء ومبدعي Gicomm.",
+    "Keep your conversations in one place":"احتفظ بكل محادثاتك في مكان واحد",
+    "Open the Gicomm inbox to continue existing chats or start a conversation with another member.":"افتح صندوق وارد Gicomm لمتابعة المحادثات أو بدء محادثة مع عضو آخر.",
+    "Open messages inbox":"فتح صندوق الرسائل",
+    "No order system yet":"لا يوجد نظام طلبات بعد",
+    "Gicomm does not accept or process payments at this stage.":"لا تقبل Gicomm المدفوعات ولا تعالجها في هذه المرحلة.",
+    "Digital library is not active yet":"المكتبة الرقمية غير نشطة بعد",
+    "Purchases and secure downloads will appear here after checkout and digital delivery are enabled. No purchases are being processed yet.":"ستظهر المشتريات والتنزيلات الآمنة هنا بعد تفعيل الدفع والتسليم الرقمي. لا تتم معالجة أي مشتريات حالياً.",
+    "Seller applications are for Buyer accounts.":"طلبات Seller مخصصة لحسابات Buyer.",
+    "Open Seller Studio to manage your listings.":"افتح Seller Studio لإدارة إعلاناتك.",
+    "New password":"كلمة مرور جديدة",
+    "Confirm new password":"تأكيد كلمة المرور الجديدة",
+    "Update password":"تحديث كلمة المرور",
+    "Password updated. Please sign in again.":"تم تحديث كلمة المرور. يرجى تسجيل الدخول مجدداً.",
+    "The passwords do not match.":"كلمتا المرور غير متطابقتين.",
+    "Use a password with at least 12 characters.":"استخدم كلمة مرور تتكون من 12 حرفاً على الأقل.",
+    "Your account preferences are saved.":"تم حفظ تفضيلات حسابك.",
+    "Choose up to six categories.":"اختر ما يصل إلى ست فئات.",
+    "Choose up to three reasons.":"اختر ما يصل إلى ثلاثة أسباب.",
+    "Choose a payout method after a secure payout service is available.":"اختر طريقة الدفع بعد توفر خدمة دفع آمنة.",
+    "Current policy wording is a working draft and should be reviewed before public launch.":"صياغة السياسة الحالية مسودة عمل ويجب مراجعتها قبل الإطلاق العام.",
+    "I have read the Seller policy and confirm that my store information and product distribution rights are accurate.":"قرأت سياسة Seller وأؤكد دقة معلومات متجري وحقوق توزيع المنتجات."
+  },
+  hi: {
+    "CREATOR ONBOARDING":"क्रिएटर ऑनबोर्डिंग",
+    "Turn your digital work into a Gicomm storefront.":"अपने डिजिटल काम को Gicomm स्टोर में बदलें।",
+    "Use your current Buyer account. Complete this application, then wait for Admin review before Seller tools are unlocked.":"अपने मौजूदा Buyer खाते का उपयोग करें। आवेदन पूरा करें और Seller टूल खुलने से पहले Admin की समीक्षा की प्रतीक्षा करें।",
+    "Demo account":"डेमो खाता",
+    "Demo accounts can preview this form but cannot submit a real Seller application.":"डेमो खाते इस फ़ॉर्म को देख सकते हैं, लेकिन वास्तविक Seller आवेदन जमा नहीं कर सकते।",
+    "Seller applications are temporarily unavailable":"Seller आवेदन अस्थायी रूप से उपलब्ध नहीं हैं",
+    "The form is ready, but the connected backend has not enabled Seller onboarding yet.":"फ़ॉर्म तैयार है, लेकिन जुड़े हुए बैकएंड ने अभी Seller ऑनबोर्डिंग सक्षम नहीं की है।",
+    "SELLER APPLICATION":"SELLER आवेदन",
+    "Application approved":"आवेदन स्वीकृत",
+    "Your Seller access has been approved. Refresh your account session to open Seller Studio.":"आपकी Seller पहुँच स्वीकृत हो गई है। Seller Studio खोलने के लिए अपना खाता सत्र रीफ़्रेश करें।",
+    "Refresh account":"खाता रीफ़्रेश करें",
+    "APPLICATION STATUS":"आवेदन की स्थिति",
+    "Awaiting Admin review":"Admin की समीक्षा की प्रतीक्षा",
+    "Your account remains a Buyer until Admin approval. You do not need to submit another application.":"Admin की मंज़ूरी तक आपका खाता Buyer रहेगा। आपको दूसरा आवेदन जमा करने की आवश्यकता नहीं है।",
+    "Check status":"स्थिति देखें",
+    "01 · STORE PROFILE":"01 · स्टोर प्रोफ़ाइल",
+    "Tell us about your store":"अपने स्टोर के बारे में बताएँ",
+    "Help buyers and Gicomm understand what you create.":"खरीदारों और Gicomm को बताएँ कि आप क्या बनाते हैं।",
+    "Store or creator name":"स्टोर या क्रिएटर का नाम",
+    "Business and product description":"व्यवसाय और उत्पाद का विवरण",
+    "30–1,500 characters. Be specific and accurate.":"30–1,500 अक्षर। स्पष्ट और सटीक जानकारी दें।",
+    "Portfolio or website (optional)":"पोर्टफ़ोलियो या वेबसाइट (वैकल्पिक)",
+    "Use HTTPS. Do not submit private account credentials.":"HTTPS का उपयोग करें। निजी खाता क्रेडेंशियल न भेजें।",
+    "02 · WHAT WILL YOU OFFER? (Choose 1–6 categories)":"02 · आप क्या पेश करेंगे? (1–6 श्रेणियाँ चुनें)",
+    "03 · WHY DO YOU WANT TO BECOME A SELLER? (Choose 1–3 reasons)":"03 · आप Seller क्यों बनना चाहते हैं? (1–3 कारण चुनें)",
+    "Sell digital products":"डिजिटल उत्पाद बेचें",
+    "Offer online services":"ऑनलाइन सेवाएँ दें",
+    "Earn from skills and expertise":"कौशल और विशेषज्ञता से कमाएँ",
+    "Build a creator or business brand":"क्रिएटर या व्यवसाय ब्रांड बनाएँ",
+    "Grow an audience and customer base":"दर्शक और ग्राहक बढ़ाएँ",
+    "Share useful work with a community":"समुदाय के साथ उपयोगी काम साझा करें",
+    "04 · Your experience":"04 · आपका अनुभव",
+    "I am just starting":"मैं अभी शुरुआत कर रहा हूँ",
+    "I have some experience":"मुझे थोड़ा अनुभव है",
+    "I already create or sell digital work":"मैं पहले से डिजिटल काम बनाता या बेचता हूँ",
+    "05 · HOW WOULD YOU PREFER TO RECEIVE PAYOUTS LATER?":"05 · आप बाद में भुगतान कैसे प्राप्त करना चाहेंगे?",
+    "E-wallet":"ई-वॉलेट",
+    "Preference only. No wallet ID or password is collected.":"यह केवल आपकी पसंद है। वॉलेट ID या पासवर्ड नहीं लिया जाएगा।",
+    "Bank transfer":"बैंक ट्रांसफ़र",
+    "Preference only. No account number or card details are collected.":"यह केवल आपकी पसंद है। खाता संख्या या कार्ड विवरण नहीं लिया जाएगा।",
+    "Set up later":"बाद में सेट करें",
+    "Security note":"सुरक्षा सूचना",
+    "Read Seller policy":"Seller नीति पढ़ें",
+    "Submit Seller application":"Seller आवेदन जमा करें",
+    "Submitting does not grant Seller access immediately. Admin approval is required.":"आवेदन जमा करने से तुरंत Seller पहुँच नहीं मिलती। Admin की मंज़ूरी आवश्यक है।",
+    "Choose one to six categories and one to three reasons.":"एक से छह श्रेणियाँ और एक से तीन कारण चुनें।",
+    "Your business description must be 30–1,500 characters.":"व्यवसाय विवरण 30–1,500 अक्षरों का होना चाहिए।",
+    "Your portfolio link must use HTTPS.":"पोर्टफ़ोलियो लिंक में HTTPS होना चाहिए।",
+    "Choose a payout preference or set it up later.":"भुगतान प्राप्ति की पसंद चुनें या बाद में सेट करें।",
+    "Application submitted. Your account remains a Buyer while Admin reviews it.":"आवेदन जमा हो गया। Admin की समीक्षा के दौरान आपका खाता Buyer रहेगा।",
+    "Your application could not be submitted.":"आपका आवेदन जमा नहीं हो सका।",
+    "Account Active":"खाता सक्रिय",
+    "Connected account":"कनेक्ट किया गया खाता",
+    "Your account is using the configured Gicomm service.":"आपका खाता कॉन्फ़िगर की गई Gicomm सेवा का उपयोग कर रहा है।",
+    "Your conversations with Gicomm members and creators.":"Gicomm सदस्यों और क्रिएटर के साथ आपकी बातचीत।",
+    "Keep your conversations in one place":"अपनी सभी बातचीत एक ही जगह रखें",
+    "Open the Gicomm inbox to continue existing chats or start a conversation with another member.":"मौजूदा चैट जारी रखने या किसी अन्य सदस्य से बातचीत शुरू करने के लिए Gicomm इनबॉक्स खोलें।",
+    "Open messages inbox":"मैसेज इनबॉक्स खोलें",
+    "No order system yet":"अभी ऑर्डर सिस्टम उपलब्ध नहीं है",
+    "Gicomm does not accept or process payments at this stage.":"इस चरण में Gicomm भुगतान स्वीकार या प्रोसेस नहीं करता।",
+    "Digital library is not active yet":"डिजिटल लाइब्रेरी अभी सक्रिय नहीं है",
+    "Purchases and secure downloads will appear here after checkout and digital delivery are enabled. No purchases are being processed yet.":"चेकआउट और डिजिटल डिलीवरी सक्रिय होने के बाद खरीद और सुरक्षित डाउनलोड यहाँ दिखाई देंगे। अभी कोई खरीद प्रोसेस नहीं हो रही है।",
+    "Seller applications are for Buyer accounts.":"Seller आवेदन Buyer खातों के लिए हैं।",
+    "Open Seller Studio to manage your listings.":"अपनी लिस्टिंग प्रबंधित करने के लिए Seller Studio खोलें।",
+    "New password":"नया पासवर्ड",
+    "Confirm new password":"नए पासवर्ड की पुष्टि करें",
+    "Update password":"पासवर्ड अपडेट करें",
+    "Password updated. Please sign in again.":"पासवर्ड अपडेट हो गया। कृपया फिर से साइन इन करें।",
+    "The passwords do not match.":"दोनों पासवर्ड मेल नहीं खाते।",
+    "Use a password with at least 12 characters.":"कम से कम 12 अक्षरों वाला पासवर्ड उपयोग करें।",
+    "Your account preferences are saved.":"आपकी खाता प्राथमिकताएँ सहेज दी गई हैं।",
+    "Choose up to six categories.":"अधिकतम छह श्रेणियाँ चुनें।",
+    "Choose up to three reasons.":"अधिकतम तीन कारण चुनें।",
+    "Choose a payout method after a secure payout service is available.":"सुरक्षित भुगतान सेवा उपलब्ध होने पर भुगतान का तरीका चुनें।",
+    "Current policy wording is a working draft and should be reviewed before public launch.":"वर्तमान नीति का पाठ कार्यशील मसौदा है और सार्वजनिक लॉन्च से पहले इसकी समीक्षा होनी चाहिए।",
+    "I have read the Seller policy and confirm that my store information and product distribution rights are accurate.":"मैंने Seller नीति पढ़ ली है और पुष्टि करता हूँ कि स्टोर की जानकारी तथा उत्पाद वितरण अधिकार सही हैं।"
+  }
+};
+
+
+const dashboardUiAdditionalTranslations = {
+  id: {
+    "BUYER WORKSPACE":"RUANG KERJA BUYER",
+    "Your digital discovery space":"Ruang untuk menemukan karya digital",
+    "Keep track of saved products, contact creators, and manage your account from one place.":"Pantau produk tersimpan, hubungi kreator, dan kelola akunmu dari satu tempat.",
+    "Explore marketplace":"Jelajahi marketplace",
+    "Discover digital products":"Temukan produk digital",
+    "Saved collection":"Koleksi tersimpan",
+    "Return to your wishlist":"Kembali ke wishlist",
+    "Talk with Gicomm members":"Berkomunikasi dengan anggota Gicomm",
+    "Account settings":"Pengaturan akun",
+    "Profile and preferences":"Profil dan preferensi",
+    "My Library":"Perpustakaan saya",
+    "Available after digital delivery launches.":"Tersedia setelah pengiriman digital diluncurkan.",
+    "Checkout and payment are not active yet.":"Checkout dan pembayaran belum aktif.",
+    "Build your creator presence":"Bangun kehadiran kreatormu",
+    "Apply for a Seller profile, explain what you plan to offer, and choose your preferred payout method. Admin review is required before Seller access is enabled.":"Ajukan profil Seller, jelaskan penawaranmu, dan pilih metode pencairan yang diinginkan. Admin harus meninjau pengajuan sebelum akses Seller diaktifkan.",
+    "Become a Seller":"Jadi Seller",
+    "Choose if you like (optional)":"Pilih bila berkenan (opsional)",
+    "Social media":"Media sosial",
+    "A friend":"Teman",
+    "A creator":"Kreator",
+    "Somewhere else":"Sumber lainnya",
+    "Demo account · This browser only":"Akun demo · Hanya di browser ini",
+    "Use the same email or username and password when signing in again on this browser.":"Gunakan email atau username dan kata sandi yang sama saat masuk kembali melalui browser ini.",
+    "Your wishlist is empty":"Wishlist kamu masih kosong",
+    "Save products from the marketplace to find them here later.":"Simpan produk dari marketplace agar dapat menemukannya kembali di sini.",
+    "Open full wishlist ↗":"Buka seluruh wishlist ↗",
+    "Loading wishlist...":"Memuat wishlist...",
+    "Loading account settings…":"Memuat pengaturan akun…",
+    "Account settings could not be loaded":"Pengaturan akun tidak dapat dimuat",
+    "Admin feedback":"Masukan Admin",
+    "Please update your application and submit again.":"Perbarui pengajuanmu, lalu kirim kembali.",
+    "Digital product category":"Kategori produk digital"
+  },
+  es: {
+    "BUYER WORKSPACE":"ESPACIO DE TRABAJO BUYER",
+    "Your digital discovery space":"Tu espacio para descubrir contenido digital",
+    "Keep track of saved products, contact creators, and manage your account from one place.":"Consulta tus productos guardados, contacta con creadores y administra tu cuenta desde un solo lugar.",
+    "Explore marketplace":"Explorar el marketplace",
+    "Discover digital products":"Descubrir productos digitales",
+    "Saved collection":"Colección guardada",
+    "Return to your wishlist":"Volver a tu lista de deseos",
+    "Talk with Gicomm members":"Hablar con miembros de Gicomm",
+    "Account settings":"Configuración de la cuenta",
+    "Profile and preferences":"Perfil y preferencias",
+    "My Library":"Mi biblioteca",
+    "Available after digital delivery launches.":"Disponible cuando se lance la entrega digital.",
+    "Checkout and payment are not active yet.":"El pago y el proceso de compra aún no están activos.",
+    "Build your creator presence":"Desarrolla tu presencia como creador",
+    "Apply for a Seller profile, explain what you plan to offer, and choose your preferred payout method. Admin review is required before Seller access is enabled.":"Solicita un perfil de vendedor, explica qué ofrecerás y elige cómo prefieres recibir los pagos. El administrador debe revisar la solicitud antes de activar el acceso.",
+    "Become a Seller":"Convertirse en vendedor",
+    "Choose if you like (optional)":"Elige si quieres (opcional)",
+    "Social media":"Redes sociales",
+    "A friend":"Un amigo",
+    "A creator":"Un creador",
+    "Somewhere else":"Otro lugar",
+    "Demo account · This browser only":"Cuenta de demostración · Solo en este navegador",
+    "Use the same email or username and password when signing in again on this browser.":"Usa el mismo correo o nombre de usuario y contraseña al volver a iniciar sesión en este navegador.",
+    "Your wishlist is empty":"Tu lista de deseos está vacía",
+    "Save products from the marketplace to find them here later.":"Guarda productos del marketplace para encontrarlos aquí más tarde.",
+    "Open full wishlist ↗":"Abrir lista de deseos completa ↗",
+    "Loading wishlist...":"Cargando lista de deseos...",
+    "Loading account settings…":"Cargando la configuración de la cuenta…",
+    "Account settings could not be loaded":"No se pudo cargar la configuración de la cuenta",
+    "Admin feedback":"Comentarios del administrador",
+    "Please update your application and submit again.":"Actualiza tu solicitud y vuelve a enviarla.",
+    "Digital product category":"Categoría de producto digital"
+  },
+  fr: {
+    "BUYER WORKSPACE":"ESPACE BUYER",
+    "Your digital discovery space":"Votre espace de découverte numérique",
+    "Keep track of saved products, contact creators, and manage your account from one place.":"Retrouvez vos produits enregistrés, contactez les créateurs et gérez votre compte au même endroit.",
+    "Explore marketplace":"Explorer la marketplace",
+    "Discover digital products":"Découvrir des produits numériques",
+    "Saved collection":"Collection enregistrée",
+    "Return to your wishlist":"Revenir à votre liste de souhaits",
+    "Talk with Gicomm members":"Échanger avec les membres de Gicomm",
+    "Account settings":"Paramètres du compte",
+    "Profile and preferences":"Profil et préférences",
+    "My Library":"Ma bibliothèque",
+    "Available after digital delivery launches.":"Disponible après le lancement de la livraison numérique.",
+    "Checkout and payment are not active yet.":"Le paiement et la commande ne sont pas encore actifs.",
+    "Build your creator presence":"Développez votre présence de créateur",
+    "Apply for a Seller profile, explain what you plan to offer, and choose your preferred payout method. Admin review is required before Seller access is enabled.":"Demandez un profil vendeur, décrivez vos offres et choisissez votre mode de versement. L’administration doit examiner la demande avant l’activation de l’accès vendeur.",
+    "Become a Seller":"Devenir vendeur",
+    "Choose if you like (optional)":"Choisissez si vous le souhaitez (facultatif)",
+    "Social media":"Réseaux sociaux",
+    "A friend":"Un ami",
+    "A creator":"Un créateur",
+    "Somewhere else":"Autre",
+    "Demo account · This browser only":"Compte démo · Ce navigateur uniquement",
+    "Use the same email or username and password when signing in again on this browser.":"Utilisez le même e-mail ou identifiant et le même mot de passe pour vous reconnecter dans ce navigateur.",
+    "Your wishlist is empty":"Votre liste de souhaits est vide",
+    "Save products from the marketplace to find them here later.":"Enregistrez des produits de la marketplace pour les retrouver ici plus tard.",
+    "Open full wishlist ↗":"Ouvrir toute la liste ↗",
+    "Loading wishlist...":"Chargement de la liste de souhaits...",
+    "Loading account settings…":"Chargement des paramètres du compte…",
+    "Account settings could not be loaded":"Impossible de charger les paramètres du compte",
+    "Admin feedback":"Retour de l’administration",
+    "Please update your application and submit again.":"Veuillez modifier votre candidature et la renvoyer.",
+    "Digital product category":"Catégorie de produit numérique"
+  },
+  de: {
+    "BUYER WORKSPACE":"BUYER-ARBEITSBEREICH",
+    "Your digital discovery space":"Dein Bereich zum Entdecken digitaler Inhalte",
+    "Keep track of saved products, contact creators, and manage your account from one place.":"Behalte gespeicherte Produkte im Blick, kontaktiere Kreative und verwalte dein Konto an einem Ort.",
+    "Explore marketplace":"Marktplatz entdecken",
+    "Discover digital products":"Digitale Produkte entdecken",
+    "Saved collection":"Gespeicherte Sammlung",
+    "Return to your wishlist":"Zur Wunschliste zurückkehren",
+    "Talk with Gicomm members":"Mit Gicomm-Mitgliedern sprechen",
+    "Account settings":"Kontoeinstellungen",
+    "Profile and preferences":"Profil und Einstellungen",
+    "My Library":"Meine Bibliothek",
+    "Available after digital delivery launches.":"Verfügbar nach dem Start der digitalen Lieferung.",
+    "Checkout and payment are not active yet.":"Checkout und Zahlung sind noch nicht aktiv.",
+    "Build your creator presence":"Baue deine Creator-Präsenz auf",
+    "Apply for a Seller profile, explain what you plan to offer, and choose your preferred payout method. Admin review is required before Seller access is enabled.":"Beantrage ein Verkäuferprofil, beschreibe dein Angebot und wähle deine bevorzugte Auszahlungsmethode. Vor der Freischaltung ist eine Admin-Prüfung erforderlich.",
+    "Become a Seller":"Verkäufer werden",
+    "Choose if you like (optional)":"Bei Bedarf auswählen (optional)",
+    "Social media":"Soziale Medien",
+    "A friend":"Ein Freund",
+    "A creator":"Ein Creator",
+    "Somewhere else":"Anderswo",
+    "Demo account · This browser only":"Demokonto · Nur in diesem Browser",
+    "Use the same email or username and password when signing in again on this browser.":"Verwende bei der nächsten Anmeldung in diesem Browser dieselbe E-Mail oder denselben Benutzernamen und dasselbe Passwort.",
+    "Your wishlist is empty":"Deine Wunschliste ist leer",
+    "Save products from the marketplace to find them here later.":"Speichere Produkte aus dem Marktplatz, um sie später hier wiederzufinden.",
+    "Open full wishlist ↗":"Gesamte Wunschliste öffnen ↗",
+    "Loading wishlist...":"Wunschliste wird geladen...",
+    "Loading account settings…":"Kontoeinstellungen werden geladen…",
+    "Account settings could not be loaded":"Kontoeinstellungen konnten nicht geladen werden",
+    "Admin feedback":"Admin-Rückmeldung",
+    "Please update your application and submit again.":"Bitte aktualisiere deinen Antrag und reiche ihn erneut ein.",
+    "Digital product category":"Kategorie für digitale Produkte"
+  },
+  pt: {
+    "BUYER WORKSPACE":"ESPAÇO DO BUYER",
+    "Your digital discovery space":"Seu espaço para descobrir conteúdos digitais",
+    "Keep track of saved products, contact creators, and manage your account from one place.":"Acompanhe produtos salvos, fale com criadores e gerencie sua conta em um só lugar.",
+    "Explore marketplace":"Explorar marketplace",
+    "Discover digital products":"Descobrir produtos digitais",
+    "Saved collection":"Coleção salva",
+    "Return to your wishlist":"Voltar à lista de desejos",
+    "Talk with Gicomm members":"Conversar com membros da Gicomm",
+    "Account settings":"Configurações da conta",
+    "Profile and preferences":"Perfil e preferências",
+    "My Library":"Minha biblioteca",
+    "Available after digital delivery launches.":"Disponível após o lançamento da entrega digital.",
+    "Checkout and payment are not active yet.":"O checkout e os pagamentos ainda não estão ativos.",
+    "Build your creator presence":"Construa sua presença como criador",
+    "Apply for a Seller profile, explain what you plan to offer, and choose your preferred payout method. Admin review is required before Seller access is enabled.":"Solicite um perfil de Seller, explique o que pretende oferecer e escolha como prefere receber. O Admin precisa analisar a solicitação antes de liberar o acesso.",
+    "Become a Seller":"Tornar-se Seller",
+    "Choose if you like (optional)":"Escolha se desejar (opcional)",
+    "Social media":"Redes sociais",
+    "A friend":"Um amigo",
+    "A creator":"Um criador",
+    "Somewhere else":"Outro lugar",
+    "Demo account · This browser only":"Conta de demonstração · Apenas neste navegador",
+    "Use the same email or username and password when signing in again on this browser.":"Use o mesmo e-mail ou nome de usuário e senha ao entrar novamente neste navegador.",
+    "Your wishlist is empty":"Sua lista de desejos está vazia",
+    "Save products from the marketplace to find them here later.":"Salve produtos do marketplace para encontrá-los aqui depois.",
+    "Open full wishlist ↗":"Abrir lista completa ↗",
+    "Loading wishlist...":"Carregando lista de desejos...",
+    "Loading account settings…":"Carregando configurações da conta…",
+    "Account settings could not be loaded":"Não foi possível carregar as configurações da conta",
+    "Admin feedback":"Feedback do Admin",
+    "Please update your application and submit again.":"Atualize sua solicitação e envie novamente.",
+    "Digital product category":"Categoria de produto digital"
+  },
+  ja: {
+    "BUYER WORKSPACE":"BUYER ワークスペース",
+    "Your digital discovery space":"デジタル作品を見つけるスペース",
+    "Keep track of saved products, contact creators, and manage your account from one place.":"保存した商品を確認し、クリエイターに連絡し、アカウントを一か所で管理できます。",
+    "Explore marketplace":"マーケットプレイスを見る",
+    "Discover digital products":"デジタル商品を探す",
+    "Saved collection":"保存したコレクション",
+    "Return to your wishlist":"ウィッシュリストに戻る",
+    "Talk with Gicomm members":"Gicomm メンバーと話す",
+    "Account settings":"アカウント設定",
+    "Profile and preferences":"プロフィールと設定",
+    "My Library":"マイライブラリ",
+    "Available after digital delivery launches.":"デジタル配信開始後に利用できます。",
+    "Checkout and payment are not active yet.":"チェックアウトと決済はまだ有効ではありません。",
+    "Build your creator presence":"クリエイターとしての活動を広げましょう",
+    "Apply for a Seller profile, explain what you plan to offer, and choose your preferred payout method. Admin review is required before Seller access is enabled.":"Seller プロフィールを申請し、提供予定の内容と希望する受取方法を入力してください。Seller 権限の有効化には管理者の審査が必要です。",
+    "Become a Seller":"Seller になる",
+    "Choose if you like (optional)":"任意で選択",
+    "Social media":"ソーシャルメディア",
+    "A friend":"友人",
+    "A creator":"クリエイター",
+    "Somewhere else":"その他",
+    "Demo account · This browser only":"デモアカウント · このブラウザーのみ",
+    "Use the same email or username and password when signing in again on this browser.":"このブラウザーから再度ログインするときは、同じメールまたはユーザー名とパスワードを使用してください。",
+    "Your wishlist is empty":"ウィッシュリストは空です",
+    "Save products from the marketplace to find them here later.":"マーケットプレイスの商品を保存すると、後でここから確認できます。",
+    "Open full wishlist ↗":"ウィッシュリスト全体を開く ↗",
+    "Loading wishlist...":"ウィッシュリストを読み込み中...",
+    "Loading account settings…":"アカウント設定を読み込み中…",
+    "Account settings could not be loaded":"アカウント設定を読み込めませんでした",
+    "Admin feedback":"管理者からのフィードバック",
+    "Please update your application and submit again.":"申請内容を更新して、もう一度送信してください。",
+    "Digital product category":"デジタル商品カテゴリー"
+  },
+  zh: {
+    "BUYER WORKSPACE":"BUYER 工作区",
+    "Your digital discovery space":"发现数字内容的空间",
+    "Keep track of saved products, contact creators, and manage your account from one place.":"在一个地方查看已收藏商品、联系创作者并管理账户。",
+    "Explore marketplace":"浏览商品市场",
+    "Discover digital products":"发现数字商品",
+    "Saved collection":"已收藏内容",
+    "Return to your wishlist":"返回愿望清单",
+    "Talk with Gicomm members":"联系 Gicomm 成员",
+    "Account settings":"账户设置",
+    "Profile and preferences":"个人资料与偏好",
+    "My Library":"我的资料库",
+    "Available after digital delivery launches.":"数字交付上线后即可使用。",
+    "Checkout and payment are not active yet.":"结账和付款功能尚未启用。",
+    "Build your creator presence":"建立你的创作者形象",
+    "Apply for a Seller profile, explain what you plan to offer, and choose your preferred payout method. Admin review is required before Seller access is enabled.":"申请 Seller 资料，说明计划提供的内容并选择收款偏好。管理员审核通过后才会开放 Seller 权限。",
+    "Become a Seller":"成为 Seller",
+    "Choose if you like (optional)":"按需选择（选填）",
+    "Social media":"社交媒体",
+    "A friend":"朋友介绍",
+    "A creator":"创作者推荐",
+    "Somewhere else":"其他来源",
+    "Demo account · This browser only":"演示账户 · 仅限此浏览器",
+    "Use the same email or username and password when signing in again on this browser.":"在此浏览器再次登录时，请使用相同的邮箱或用户名和密码。",
+    "Your wishlist is empty":"愿望清单为空",
+    "Save products from the marketplace to find them here later.":"收藏市场中的商品，以便稍后在此查看。",
+    "Open full wishlist ↗":"打开完整愿望清单 ↗",
+    "Loading wishlist...":"正在加载愿望清单...",
+    "Loading account settings…":"正在加载账户设置…",
+    "Account settings could not be loaded":"无法加载账户设置",
+    "Admin feedback":"管理员反馈",
+    "Please update your application and submit again.":"请更新申请内容后重新提交。",
+    "Digital product category":"数字商品分类"
+  },
+  ar: {
+    "BUYER WORKSPACE":"مساحة عمل BUYER",
+    "Your digital discovery space":"مساحتك لاكتشاف الأعمال الرقمية",
+    "Keep track of saved products, contact creators, and manage your account from one place.":"تابع المنتجات المحفوظة وتواصل مع المبدعين وأدر حسابك من مكان واحد.",
+    "Explore marketplace":"استكشف السوق",
+    "Discover digital products":"اكتشف المنتجات الرقمية",
+    "Saved collection":"المجموعة المحفوظة",
+    "Return to your wishlist":"العودة إلى قائمة الرغبات",
+    "Talk with Gicomm members":"تواصل مع أعضاء Gicomm",
+    "Account settings":"إعدادات الحساب",
+    "Profile and preferences":"الملف الشخصي والتفضيلات",
+    "My Library":"مكتبتي",
+    "Available after digital delivery launches.":"تتوفر بعد إطلاق التسليم الرقمي.",
+    "Checkout and payment are not active yet.":"إتمام الشراء والدفع غير نشطين بعد.",
+    "Build your creator presence":"عزّز حضورك كمبدع",
+    "Apply for a Seller profile, explain what you plan to offer, and choose your preferred payout method. Admin review is required before Seller access is enabled.":"قدّم طلب ملف Seller، واشرح ما تنوي تقديمه واختر طريقة الدفع المفضلة. يجب أن يراجع المسؤول الطلب قبل تفعيل صلاحية Seller.",
+    "Become a Seller":"أصبح Seller",
+    "Choose if you like (optional)":"اختر إن رغبت (اختياري)",
+    "Social media":"وسائل التواصل الاجتماعي",
+    "A friend":"صديق",
+    "A creator":"مبدع",
+    "Somewhere else":"مصدر آخر",
+    "Demo account · This browser only":"حساب تجريبي · هذا المتصفح فقط",
+    "Use the same email or username and password when signing in again on this browser.":"استخدم البريد الإلكتروني أو اسم المستخدم وكلمة المرور نفسها عند تسجيل الدخول مجدداً من هذا المتصفح.",
+    "Your wishlist is empty":"قائمة رغباتك فارغة",
+    "Save products from the marketplace to find them here later.":"احفظ المنتجات من السوق للعثور عليها هنا لاحقاً.",
+    "Open full wishlist ↗":"فتح قائمة الرغبات كاملة ↗",
+    "Loading wishlist...":"جارٍ تحميل قائمة الرغبات...",
+    "Loading account settings…":"جارٍ تحميل إعدادات الحساب…",
+    "Account settings could not be loaded":"تعذّر تحميل إعدادات الحساب",
+    "Admin feedback":"ملاحظات المسؤول",
+    "Please update your application and submit again.":"يرجى تحديث طلبك وإرساله مرة أخرى.",
+    "Digital product category":"فئة المنتجات الرقمية"
+  },
+  hi: {
+    "BUYER WORKSPACE":"BUYER कार्यक्षेत्र",
+    "Your digital discovery space":"डिजिटल सामग्री खोजने की आपकी जगह",
+    "Keep track of saved products, contact creators, and manage your account from one place.":"सहेजे गए उत्पाद देखें, क्रिएटर से संपर्क करें और अपना खाता एक ही जगह से प्रबंधित करें।",
+    "Explore marketplace":"मार्केटप्लेस देखें",
+    "Discover digital products":"डिजिटल उत्पाद खोजें",
+    "Saved collection":"सहेजा गया संग्रह",
+    "Return to your wishlist":"अपनी इच्छा-सूची पर लौटें",
+    "Talk with Gicomm members":"Gicomm सदस्यों से बात करें",
+    "Account settings":"खाता सेटिंग्स",
+    "Profile and preferences":"प्रोफ़ाइल और प्राथमिकताएँ",
+    "My Library":"मेरी लाइब्रेरी",
+    "Available after digital delivery launches.":"डिजिटल डिलीवरी शुरू होने के बाद उपलब्ध होगा।",
+    "Checkout and payment are not active yet.":"चेकआउट और भुगतान अभी सक्रिय नहीं हैं।",
+    "Build your creator presence":"क्रिएटर के रूप में अपनी पहचान बनाएँ",
+    "Apply for a Seller profile, explain what you plan to offer, and choose your preferred payout method. Admin review is required before Seller access is enabled.":"Seller प्रोफ़ाइल के लिए आवेदन करें, अपनी पेशकश बताएँ और भुगतान प्राप्त करने का पसंदीदा तरीका चुनें। Seller पहुँच से पहले Admin की समीक्षा आवश्यक है।",
+    "Become a Seller":"Seller बनें",
+    "Choose if you like (optional)":"इच्छा हो तो चुनें (वैकल्पिक)",
+    "Social media":"सोशल मीडिया",
+    "A friend":"मित्र",
+    "A creator":"क्रिएटर",
+    "Somewhere else":"कहीं और",
+    "Demo account · This browser only":"डेमो खाता · केवल इस ब्राउज़र में",
+    "Use the same email or username and password when signing in again on this browser.":"इस ब्राउज़र में दोबारा साइन इन करते समय वही ईमेल या यूज़रनेम और पासवर्ड उपयोग करें।",
+    "Your wishlist is empty":"आपकी इच्छा-सूची खाली है",
+    "Save products from the marketplace to find them here later.":"मार्केटप्लेस से उत्पाद सहेजें ताकि बाद में उन्हें यहाँ पा सकें।",
+    "Open full wishlist ↗":"पूरी इच्छा-सूची खोलें ↗",
+    "Loading wishlist...":"इच्छा-सूची लोड हो रही है...",
+    "Loading account settings…":"खाता सेटिंग्स लोड हो रही हैं…",
+    "Account settings could not be loaded":"खाता सेटिंग्स लोड नहीं हो सकीं",
+    "Admin feedback":"Admin की प्रतिक्रिया",
+    "Please update your application and submit again.":"कृपया अपना आवेदन अपडेट करके फिर से जमा करें।",
+    "Digital product category":"डिजिटल उत्पाद श्रेणी"
+  }
+};
+const dashboardUiApplicationStatusTranslations = {
+  id: {"was received. Admin will review your store profile, categories, experience, and payout preference.":"telah diterima. Admin akan meninjau profil toko, kategori, pengalaman, dan preferensi pencairanmu."},
+  es: {"was received. Admin will review your store profile, categories, experience, and payout preference.":"se recibió. El administrador revisará el perfil de tu tienda, las categorías, tu experiencia y tu preferencia de pago."},
+  fr: {"was received. Admin will review your store profile, categories, experience, and payout preference.":"a bien été reçue. L’administration examinera le profil de votre boutique, les catégories, votre expérience et votre préférence de versement."},
+  de: {"was received. Admin will review your store profile, categories, experience, and payout preference.":"wurde empfangen. Der Admin prüft dein Shop-Profil, die Kategorien, deine Erfahrung und deine Auszahlungseinstellung."},
+  pt: {"was received. Admin will review your store profile, categories, experience, and payout preference.":"foi recebida. O Admin analisará o perfil da sua loja, as categorias, sua experiência e sua preferência de recebimento."},
+  ja: {"was received. Admin will review your store profile, categories, experience, and payout preference.":"を受け付けました。管理者がストアプロフィール、カテゴリー、経験、受取方法の希望を確認します。"},
+  zh: {"was received. Admin will review your store profile, categories, experience, and payout preference.":"已收到。管理员将审核你的店铺资料、分类、经验和收款偏好。"},
+  ar: {"was received. Admin will review your store profile, categories, experience, and payout preference.":"تم استلامها. سيراجع المسؤول ملف متجرك والفئات وخبرتك وتفضيل الدفع."},
+  hi: {"was received. Admin will review your store profile, categories, experience, and payout preference.":"प्राप्त हो गया है। Admin आपकी स्टोर प्रोफ़ाइल, श्रेणियों, अनुभव और भुगतान प्राथमिकता की समीक्षा करेगा।"}
+};
+Object.entries(dashboardUiApplicationStatusTranslations).forEach(([locale, additions]) => {
+  Object.assign(dashboardUiTranslations[locale], additions);
+});
+
+Object.entries(dashboardUiAdditionalTranslations).forEach(([locale, additions]) => {
+  Object.assign(dashboardUiTranslations[locale], additions);
+});
+
+export const DASHBOARD_UI_TRANSLATION_KEYS = Object.freeze(Object.keys(dashboardUiTranslations.id));
+const dashboardUiMaps = Object.fromEntries(Object.entries(dashboardUiTranslations).map(([locale, values]) => {
+  const missing = DASHBOARD_UI_TRANSLATION_KEYS.filter((key) => typeof values[key] !== "string" || !values[key].trim());
+  if (missing.length) throw new Error("Incomplete dashboard UI translations for " + locale + ": " + missing.join(", "));
+  return [locale, new Map(Object.entries(values))];
+}));
+
 export function translate(message, locale = "en") {
-  return productUiMaps[locale]?.get(message) ||
+  return dashboardUiMaps[locale]?.get(message) ||
+    searchUiMaps[locale]?.get(message) ||
+    productUiMaps[locale]?.get(message) ||
     extraMessageMaps[locale]?.get(message) ||
     messageMaps[locale]?.get(message) ||
     globalUiMaps[locale]?.get(message) ||
@@ -2212,8 +3262,13 @@ export function translate(message, locale = "en") {
 const LANGUAGE_KEY = "gicomm-language";
 const textSources = new WeakMap();
 const appliedTexts = new WeakMap();
+const autoAppliedTexts = new WeakMap();
 const attributeSources = new WeakMap();
 const appliedAttributes = new WeakMap();
+const autoAppliedAttributes = new WeakMap();
+const translatorPromises = new Map();
+const automaticTranslationCache = new Map();
+const pendingAutomaticTranslations = new Map();
 let activeLanguage = "en";
 let languageSetter = null;
 
@@ -2256,8 +3311,78 @@ function languageLocale(code) {
 
 function isUserContent(node) {
   return Boolean(node.parentElement?.closest(
-    "script,style,textarea,[data-i18n-skip],.policy-text,.product-detail-description",
+    "script,style,textarea,[data-i18n-skip],.policy-text,.product-detail-description," +
+    ".market-campaign-slide,.message-body,.message-bubble," +
+    "[data-user-content]"
   ));
+}
+
+function translationTargetLanguage(code) {
+  const language = SUPPORTED_LANGUAGES.find((item) => item.code === code);
+  return language?.code || "en";
+}
+
+function canAutoTranslate(source) {
+  const value = String(source || "").trim();
+  if (value.length < 3 || value.length > 220) return false;
+  if (!/[A-Za-z]{2}/.test(value)) return false;
+  if (/https?:\/\/|www\.|@[\w.-]+\.[a-z]{2,}/i.test(value)) return false;
+  return true;
+}
+
+function queueAutomaticTranslation(source, language, apply) {
+  if (language === "en" || !canAutoTranslate(source)) return;
+  const key = language + "\u0000" + source;
+  if (automaticTranslationCache.has(key)) {
+    apply(automaticTranslationCache.get(key));
+    return;
+  }
+  let task = pendingAutomaticTranslations.get(key);
+  if (!task) {
+    const translatorPromise = translatorPromises.get(language);
+    if (!translatorPromise) return;
+    task = Promise.resolve(translatorPromise)
+      .then((translator) => translator?.translate(source))
+      .then((value) => {
+        const translated = typeof value === "string" ? value.trim() : "";
+        if (!translated || translated === source) return "";
+        automaticTranslationCache.set(key, translated);
+        return translated;
+      })
+      .catch(() => "")
+      .finally(() => pendingAutomaticTranslations.delete(key));
+    pendingAutomaticTranslations.set(key, task);
+  }
+  void task.then((translated) => {
+    if (translated && activeLanguage === language) apply(translated);
+  });
+}
+
+/**
+ * Start the browser's on-device translator directly from an explicit language
+ * selection gesture. Curated translations remain preferred; this is a fallback.
+ */
+function prepareAutomaticTranslator(language) {
+  if (language === "en" || !globalThis.Translator ||
+      typeof globalThis.Translator.create !== "function") return Promise.resolve(null);
+  if (translatorPromises.has(language)) return translatorPromises.get(language);
+
+  let creation;
+  try {
+    // Keep creation synchronous with the user's language-selector gesture.
+    creation = globalThis.Translator.create({
+      sourceLanguage: "en",
+      targetLanguage: translationTargetLanguage(language),
+    });
+  } catch {
+    return Promise.resolve(null);
+  }
+  const promise = Promise.resolve(creation).catch(() => null);
+  translatorPromises.set(language, promise);
+  return promise.then((translator) => {
+    if (translator && activeLanguage === language) localizeTree(document.body);
+    return translator;
+  });
 }
 
 function localizeText(node) {
@@ -2265,44 +3390,99 @@ function localizeText(node) {
   const current = node.nodeValue || "";
   const content = current.trim();
   if (!content) return;
+
+  const previousAuto = autoAppliedTexts.get(node);
   const knownSource = textSources.get(node);
-  const source = knownSource !== undefined && current === appliedTexts.get(node)
+  const currentIsApplied = current === appliedTexts.get(node);
+  const currentIsAuto = previousAuto && current === previousAuto.value;
+  const source = knownSource !== undefined && (currentIsApplied || currentIsAuto)
     ? knownSource
     : content;
   textSources.set(node, source);
+
+  if (previousAuto && previousAuto.source === source &&
+      previousAuto.language === activeLanguage && current === previousAuto.value) {
+    appliedTexts.set(node, current);
+    return;
+  }
+
   const translated = translate(source, activeLanguage);
   const leading = current.match(/^\s*/)?.[0] || "";
   const trailing = current.match(/\s*$/)?.[0] || "";
   const result = leading + translated + trailing;
-  if (node.nodeValue !== result) {
-    appliedTexts.set(node, result);
-    node.nodeValue = result;
+  if (node.nodeValue !== result) node.nodeValue = result;
+  appliedTexts.set(node, result);
+
+  if (translated === source && activeLanguage !== "en") {
+    const requestedLanguage = activeLanguage;
+    queueAutomaticTranslation(source, requestedLanguage, (automatic) => {
+      if (!node.isConnected || activeLanguage !== requestedLanguage ||
+          textSources.get(node) !== source || (node.nodeValue || "") !== result) return;
+      const automaticResult = leading + automatic + trailing;
+      autoAppliedTexts.set(node, {
+        source,
+        value: automaticResult,
+        language: requestedLanguage,
+      });
+      appliedTexts.set(node, automaticResult);
+      node.nodeValue = automaticResult;
+    });
   } else {
-    appliedTexts.set(node, result);
+    autoAppliedTexts.delete(node);
   }
 }
 
 function localizeAttributes(element) {
-  if (element.closest(".gicomm-preferences") || element.closest("[data-i18n-skip]")) return;
+  if (element.closest(".gicomm-preferences") || element.closest(
+    "[data-i18n-skip],.policy-text,.product-detail-description,.market-campaign-slide,.message-body,.message-bubble,[data-user-content]"
+  )) return;
+
   const attributes = ["aria-label", "placeholder", "title"];
   let sources = attributeSources.get(element);
   let applied = appliedAttributes.get(element);
+  let automatic = autoAppliedAttributes.get(element);
   if (!sources) {
     sources = new Map();
     applied = new Map();
+    automatic = new Map();
     attributeSources.set(element, sources);
     appliedAttributes.set(element, applied);
+    autoAppliedAttributes.set(element, automatic);
   }
+
   for (const attribute of attributes) {
     if (!element.hasAttribute(attribute)) continue;
     const current = element.getAttribute(attribute);
-    const source = sources.has(attribute) && current === applied.get(attribute)
-      ? sources.get(attribute)
-      : current;
+    const previousAuto = automatic.get(attribute);
+    const knownSource = sources.get(attribute);
+    const isApplied = sources.has(attribute) && current === applied.get(attribute);
+    const isAuto = previousAuto && current === previousAuto.value;
+    const source = sources.has(attribute) && (isApplied || isAuto) ? knownSource : current;
     sources.set(attribute, source);
-    const result = translate(source, activeLanguage);
-    applied.set(attribute, result);
-    if (current !== result) element.setAttribute(attribute, result);
+
+    if (previousAuto && previousAuto.source === source &&
+        previousAuto.language === activeLanguage && current === previousAuto.value) continue;
+
+    const translated = translate(source, activeLanguage);
+    applied.set(attribute, translated);
+    if (current !== translated) element.setAttribute(attribute, translated);
+
+    if (translated === source && activeLanguage !== "en") {
+      const requestedLanguage = activeLanguage;
+      queueAutomaticTranslation(source, requestedLanguage, (automaticValue) => {
+        if (!element.isConnected || activeLanguage !== requestedLanguage ||
+            sources.get(attribute) !== source || element.getAttribute(attribute) !== translated) return;
+        automatic.set(attribute, {
+          source,
+          value: automaticValue,
+          language: requestedLanguage,
+        });
+        applied.set(attribute, automaticValue);
+        element.setAttribute(attribute, automaticValue);
+      });
+    } else {
+      automatic.delete(attribute);
+    }
   }
 }
 
@@ -2390,7 +3570,11 @@ export function initSitePreferences() {
   };
   languageSetter = setLanguage;
 
-  selector.addEventListener("change", () => setLanguage(selector.value));
+  selector.addEventListener("change", () => {
+    const language = selector.value;
+    setLanguage(language);
+    void prepareAutomaticTranslator(language);
+  });
   document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
     button.addEventListener("click", () => {
       setTheme(document.body.classList.contains("dark") ? "light" : "dark");

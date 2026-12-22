@@ -14,9 +14,11 @@ const SESSION_DAYS = 7;
 const MAX_BODY = 1_000_000;
 const MAX_BANNER_UPLOAD = 8 * 1024 * 1024;
 const MAX_MESSAGE_ATTACHMENT = 8 * 1024 * 1024;
+const MAX_PROFILE_AVATAR = 5 * 1024 * 1024;
 const MEDIA_ROOT = resolve(process.env.GICOMM_MEDIA_DIR || "./data/media");
 const BANNER_MEDIA_DIR = resolve(MEDIA_ROOT,"campaign-banners");
 const MESSAGE_MEDIA_DIR = resolve(MEDIA_ROOT,"messages");
+const PROFILE_AVATAR_DIR = resolve(MEDIA_ROOT,"profile-avatars");
 const GOOGLE_JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs";
 const googleNonceChallenges = new Map();
 let googleJwksCache = { keys: [], expiresAt: 0 };
@@ -338,6 +340,78 @@ async function uploadMessageAttachment(req,res,user,conversationId) {
     created_at:created,
     attachments:[{id,mime_type:contentType,size_bytes:buffer.length,view_mode:viewMode,created_at:created}]
   }});
+}
+
+function serveProfileAvatar(req,res,filename) {
+  if(!/^[a-f0-9-]{36}\.(jpg|png|webp)$/i.test(filename)) {
+    throw new HttpError(404,"Gambar profil tidak ditemukan.","PROFILE_AVATAR_NOT_FOUND");
+  }
+  const imageUrl="/api/media/profile-avatars/"+filename;
+  const linked=db.prepare("SELECT 1 FROM profiles WHERE avatar_path=? LIMIT 1").get(imageUrl);
+  if(!linked) throw new HttpError(404,"Gambar profil tidak tersedia.","PROFILE_AVATAR_NOT_FOUND");
+  const filePath=resolve(PROFILE_AVATAR_DIR,filename);
+  if(!filePath.startsWith(PROFILE_AVATAR_DIR+sep)||!existsSync(filePath)||!statSync(filePath).isFile()) {
+    throw new HttpError(404,"Gambar profil tidak ditemukan.","PROFILE_AVATAR_NOT_FOUND");
+  }
+  const size=statSync(filePath).size;
+  const extension=extname(filePath).toLowerCase();
+  const contentType=({".jpg":"image/jpeg",".png":"image/png",".webp":"image/webp"})[extension];
+  res.writeHead(200,{
+    "Content-Type":contentType,
+    "Content-Length":size,
+    "Cache-Control":"public, max-age=86400, immutable",
+    "X-Content-Type-Options":"nosniff",
+    "Cross-Origin-Resource-Policy":"same-origin",
+  });
+  createReadStream(filePath).pipe(res);
+  return true;
+}
+
+async function uploadProfileAvatar(req,res,user,profileId) {
+  sameOrigin(req);
+  const actor=requireUser(user);
+  if(profileId!==actor.id&&actor.role!=="admin") {
+    throw new HttpError(403,"You can only update your own profile image.","PROFILE_AVATAR_FORBIDDEN");
+  }
+  rateLimit(req,"profile_avatar_upload",12,60*60_000);
+  const contentType=String(req.headers["content-type"]||"").split(";")[0].trim().toLowerCase();
+  const allowed={
+    "image/jpeg":{extension:"jpg",valid:(buffer)=>buffer.length>=3&&buffer[0]===0xff&&buffer[1]===0xd8&&buffer[2]===0xff},
+    "image/png":{extension:"png",valid:(buffer)=>buffer.length>=8&&buffer.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))},
+    "image/webp":{extension:"webp",valid:(buffer)=>buffer.length>=12&&buffer.toString("ascii",0,4)==="RIFF"&&buffer.toString("ascii",8,12)==="WEBP"},
+  }[contentType];
+  if(!allowed) throw new HttpError(415,"Gunakan gambar PNG, JPEG, atau WebP.","PROFILE_AVATAR_TYPE");
+  const buffer=await readBinaryBody(req,MAX_PROFILE_AVATAR);
+  if(!buffer.length||!allowed.valid(buffer)) {
+    throw new HttpError(400,"File tidak dikenali sebagai gambar yang valid.","PROFILE_AVATAR_INVALID");
+  }
+
+  mkdirSync(PROFILE_AVATAR_DIR,{recursive:true});
+  const filename=randomUUID()+"."+allowed.extension;
+  const filePath=resolve(PROFILE_AVATAR_DIR,filename);
+  const avatarPath="/api/media/profile-avatars/"+filename;
+  const existing=db.prepare("SELECT avatar_path FROM profiles WHERE id=?").get(profileId);
+  if(!existing) throw new HttpError(404,"Profil akun tidak ditemukan.","PROFILE_NOT_FOUND");
+
+  try {
+    writeFileSync(filePath,buffer,{flag:"wx"});
+    db.prepare("UPDATE profiles SET avatar_path=?,updated_at=? WHERE id=?").run(avatarPath,now(),profileId);
+  } catch(error) {
+    try { if(existsSync(filePath)) unlinkSync(filePath); } catch {}
+    throw error;
+  }
+
+  const oldPath=String(existing.avatar_path||"");
+  const oldMatch=oldPath.match(/^\/api\/media\/profile-avatars\/([a-f0-9-]{36}\.(?:jpg|png|webp))$/i);
+  if(oldMatch&&oldMatch[1]!==filename) {
+    const oldFile=resolve(PROFILE_AVATAR_DIR,oldMatch[1]);
+    if(oldFile.startsWith(PROFILE_AVATAR_DIR+sep)&&existsSync(oldFile)) {
+      try { unlinkSync(oldFile); } catch(error) {
+        console.warn("A previous profile avatar could not be cleaned up:",error?.message||error);
+      }
+    }
+  }
+  return send(res,201,{data:{avatar_path:avatarPath,avatar_url:avatarPath,mime_type:contentType,size_bytes:buffer.length}});
 }
 
 function serveCampaignMedia(req,res,filename) {
@@ -2027,6 +2101,12 @@ async function api(req,res,url){
       return send(res,503,{error:{code:"EXCHANGE_RATE_UNAVAILABLE",message:"IDR/USD conversion is temporarily unavailable. Prices remain in their original currency."}});
     }
   }
+  const profileAvatarUploadMatch=url.pathname.match(/^\/api\/profile\/([a-f0-9-]{36})\/avatar$/i);
+  if(req.method==="POST"&&profileAvatarUploadMatch) {
+    return await uploadProfileAvatar(req,res,user,profileAvatarUploadMatch[1]);
+  }
+  const profileAvatarMediaMatch=url.pathname.match(/^\/api\/media\/profile-avatars\/([^/]+)$/);
+  if(req.method==="GET"&&profileAvatarMediaMatch) return serveProfileAvatar(req,res,profileAvatarMediaMatch[1]);
   const mediaMatch=url.pathname.match(/^\/api\/media\/campaign-banners\/([^/]+)$/);
   if(req.method==="GET"&&mediaMatch) return serveCampaignMedia(req,res,mediaMatch[1]);
   const uploadMatch=url.pathname.match(/^\/api\/admin\/campaign-banners\/([a-z0-9-]{1,80})\/image$/i);

@@ -1,11 +1,11 @@
-/* Shared five-destination navigation for Gicomm's compact portrait layout. */
+/* Persistent five-destination navigation and accessible mobile drawer. */
 (() => {
   "use strict";
 
   const icons = {
     home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>',
     explore: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.7 8.3-2.3 5.1-5.1 2.3 2.3-5.1z"/></svg>',
-    saved: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10.2-8.8 10.2S3.2 14 3.2 8.8A4.5 4.5 0 0 1 12 6.4a4.5 4.5 0 0 1 8.8 2.4Z"/></svg>',
+    wishlist: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10.2-8.8 10.2S3.2 14 3.2 8.8A4.5 4.5 0 0 1 12 6.4a4.5 4.5 0 0 1 8.8 2.4Z"/></svg>',
     messages: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg>',
     account: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>'
   };
@@ -13,58 +13,164 @@
   const destinations = [
     { id: "home", label: "Home", href: "index.html#home" },
     { id: "explore", label: "Explore", href: "index.html#catalog" },
-    { id: "saved", label: "Saved", href: "index.html?panel=wishlist" },
-    { id: "messages", label: "Messages", href: "index.html?panel=messages" },
+    { id: "wishlist", label: "Wishlist", href: "wishlist.html" },
+    { id: "messages", label: "Chat", href: "messages.html" },
     { id: "account", label: "Account", href: "dashboard.html" }
   ];
+
+  const isIndonesian = () => (document.documentElement.lang || "").toLowerCase().startsWith("id");
+
+  function redirectLegacyPanel() {
+    const params = new URLSearchParams(window.location.search);
+    const panel = params.get("panel");
+    if (panel !== "wishlist" && panel !== "messages") return false;
+    const path = window.location.pathname.toLowerCase();
+    if (!(path.endsWith("/index.html") || path.endsWith("/") || path === "")) return false;
+    window.location.replace(panel === "wishlist" ? "wishlist.html" : "messages.html");
+    return true;
+  }
 
   function currentDestination() {
     const path = window.location.pathname.toLowerCase();
     const params = new URLSearchParams(window.location.search);
-    const panel = params.get("panel");
-    const dashboardTab = params.get("tab");
-
-    if (panel === "wishlist" || dashboardTab === "Saved") return "saved";
-    if (panel === "messages" || dashboardTab === "Messages") return "messages";
+    if (path.endsWith("/wishlist.html")) return "wishlist";
+    if (path.endsWith("/messages.html")) return "messages";
     if (params.has("q") || window.location.hash === "#catalog" || path.endsWith("/product.html")) return "explore";
-    if (path.endsWith("/dashboard.html") || path.endsWith("/admin.html") || path.endsWith("/login.html") || path.endsWith("/signup.html")) return "account";
+    if (path.endsWith("/dashboard.html") || path.endsWith("/admin.html") ||
+        path.endsWith("/login.html") || path.endsWith("/signup.html")) return "account";
     return "home";
   }
 
+  function closeDrawer(restoreFocus = false) {
+    const drawer = document.getElementById("gicommNavigationDrawer");
+    const backdrop = document.getElementById("gicommDrawerBackdrop");
+    const toggle = document.getElementById("mobileDrawerToggle");
+    if (!drawer || !backdrop) return;
+    drawer.hidden = true;
+    drawer.setAttribute("aria-hidden", "true");
+    backdrop.hidden = true;
+    document.body.classList.remove("gicomm-drawer-open");
+    if (toggle) toggle.setAttribute("aria-expanded", "false");
+    if (restoreFocus) toggle?.focus({ preventScroll: true });
+  }
+
+  function openDrawer() {
+    const drawer = document.getElementById("gicommNavigationDrawer");
+    const backdrop = document.getElementById("gicommDrawerBackdrop");
+    const toggle = document.getElementById("mobileDrawerToggle");
+    if (!drawer || !backdrop) return;
+    drawer.hidden = false;
+    drawer.setAttribute("aria-hidden", "false");
+    backdrop.hidden = false;
+    document.body.classList.add("gicomm-drawer-open");
+    if (toggle) toggle.setAttribute("aria-expanded", "true");
+    drawer.querySelector("[data-drawer-close]")?.focus({ preventScroll: true });
+  }
+
+  function ensureDrawer() {
+    if (!document.getElementById("gicommNavigationDrawer")) {
+      document.body.insertAdjacentHTML("beforeend", `
+        <div class="gicomm-drawer-backdrop" id="gicommDrawerBackdrop" hidden></div>
+        <aside class="gicomm-navigation-drawer" id="gicommNavigationDrawer" aria-label="More navigation" aria-hidden="true" hidden>
+          <header class="gicomm-drawer-header">
+            <a class="gicomm-drawer-brand" href="index.html#home"><img src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true"><span>gicomm</span></a>
+            <button type="button" class="gicomm-drawer-close" data-drawer-close aria-label="Close menu">×</button>
+          </header>
+          <div class="gicomm-drawer-profile">
+            <span class="gicomm-drawer-avatar" aria-hidden="true">G</span>
+            <span><strong id="gicommDrawerAccountName">Welcome to Gicomm</strong><small id="gicommDrawerAccountRole">Explore digital work</small></span>
+          </div>
+          <nav class="gicomm-drawer-links" aria-label="More destinations">
+            <a href="wishlist.html" data-drawer-link><span aria-hidden="true">♡</span><span>Wishlist</span></a>
+            <a href="messages.html" data-drawer-link><span aria-hidden="true">✉</span><span>Chat &amp; Messages</span></a>
+            <a href="dashboard.html" data-drawer-link><span aria-hidden="true">◉</span><span>My account</span></a>
+            <a href="dashboard.html?tab=Selling" id="gicommDrawerSellerStudio" data-drawer-link hidden><span aria-hidden="true">✦</span><span>Seller Studio</span></a>
+            <a href="admin.html" id="gicommDrawerAdmin" data-drawer-link hidden><span aria-hidden="true">⚙</span><span>Admin workspace</span></a>
+            <a href="policies.html" data-drawer-link><span aria-hidden="true">ⓘ</span><span>Help, terms &amp; privacy</span></a>
+          </nav>
+          <div class="gicomm-drawer-footer">
+            <button type="button" data-drawer-theme><span aria-hidden="true">◐</span> Appearance</button>
+            <a href="login.html" id="gicommDrawerSignIn" data-drawer-link>Sign in / Create account</a>
+            <button type="button" id="gicommDrawerSignOut" hidden>Sign out</button>
+          </div>
+        </aside>
+      `);
+    }
+
+    const toggle = document.getElementById("mobileDrawerToggle");
+    if (toggle && !toggle.dataset.drawerBound) {
+      toggle.dataset.drawerBound = "true";
+      toggle.addEventListener("click", () => {
+        const drawer = document.getElementById("gicommNavigationDrawer");
+        if (drawer?.hidden) openDrawer();
+        else closeDrawer();
+      });
+    }
+
+    const drawer = document.getElementById("gicommNavigationDrawer");
+    if (drawer && !drawer.dataset.drawerBound) {
+      drawer.dataset.drawerBound = "true";
+      drawer.addEventListener("click", (event) => {
+        if (event.target.closest("[data-drawer-close]")) {
+          closeDrawer(true);
+          return;
+        }
+        if (event.target.closest("[data-drawer-theme]")) {
+          document.querySelector("[data-theme-toggle]")?.click();
+          return;
+        }
+        if (event.target.closest("[data-drawer-link]")) closeDrawer();
+      });
+    }
+
+    const backdrop = document.getElementById("gicommDrawerBackdrop");
+    if (backdrop && !backdrop.dataset.drawerBound) {
+      backdrop.dataset.drawerBound = "true";
+      backdrop.addEventListener("click", () => closeDrawer(true));
+    }
+
+    if (!document.documentElement.dataset.gicommDrawerKeysBound) {
+      document.documentElement.dataset.gicommDrawerKeysBound = "true";
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !document.getElementById("gicommNavigationDrawer")?.hidden) {
+          closeDrawer(true);
+        }
+      }, { passive: true });
+    }
+  }
+
   function renderNavigation() {
+    ensureDrawer();
     let nav = document.getElementById("gicommBottomNav");
     const oldNav = document.querySelector(".market-mobile-nav");
-
     if (!nav) {
       nav = document.createElement("nav");
       nav.id = "gicommBottomNav";
       if (oldNav) oldNav.replaceWith(nav);
       else document.body.append(nav);
-    } else if (oldNav && oldNav !== nav) {
-      oldNav.remove();
-    }
+    } else if (oldNav && oldNav !== nav) oldNav.remove();
 
     nav.className = "gicomm-bottom-nav";
-    const isIndonesian = (document.documentElement.lang || "").toLowerCase().startsWith("id");
-    nav.setAttribute("aria-label", isIndonesian ? "Navigasi utama" : "Main navigation");
+    nav.setAttribute("aria-label", isIndonesian() ? "Navigasi utama" : "Main navigation");
     const active = currentDestination();
-    const localizedLabels = isIndonesian ? { home: "Beranda", explore: "Jelajahi", saved: "Tersimpan", messages: "Pesan", account: "Akun" } : null;
+    const labels = isIndonesian()
+      ? { home: "Beranda", explore: "Jelajahi", wishlist: "Wishlist", messages: "Chat", account: "Akun" }
+      : null;
 
     nav.innerHTML = destinations.map((item) => {
       const current = item.id === active;
-      const label = localizedLabels ? localizedLabels[item.id] : item.label;
-      let href = item.href;
-      return '<a class="gicomm-bottom-nav-item" data-nav-destination="' + item.id + '" href="' + href + '"' +
+      const label = labels ? labels[item.id] : item.label;
+      return '<a class="gicomm-bottom-nav-item" data-nav-destination="' + item.id + '" href="' + item.href + '"' +
         (current ? ' aria-current="page"' : "") + '>' + icons[item.id] + '<span>' + label + '</span></a>';
     }).join("");
   }
 
+  if (redirectLegacyPanel()) return;
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", renderNavigation, { once: true });
   } else {
     renderNavigation();
   }
-
   window.addEventListener("hashchange", renderNavigation, { passive: true });
   window.addEventListener("popstate", renderNavigation, { passive: true });
   window.addEventListener("gicomm:languagechange", renderNavigation, { passive: true });
