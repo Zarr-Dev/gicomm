@@ -509,6 +509,7 @@
   min-height: 100vh;
   flex-direction: column;
   overflow-x: clip;
+  padding-bottom: 0 !important;
 }
 
 .wishlist-page .wishlist-header,
