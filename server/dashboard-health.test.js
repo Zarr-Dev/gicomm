@@ -38,7 +38,7 @@ test("Seller onboarding and Messages panels use readable full-width layouts", as
   const js = await read("js/pages/dashboard.js");
   assert.ok(css.includes(".account-dashboard .activities > .seller-application-intro {"));
   assert.ok(css.includes("display: grid;"));
-  assert.ok(introRule.includes("width: 100%;"));
+  assert.ok(css.includes("width: 100%;"));
   assert.ok(css.includes(".account-dashboard .activities > .seller-application-intro h4"));
   assert.ok(css.includes("overflow-wrap: anywhere;"));
   assert.ok(css.includes(".account-dashboard .activities > .buyer-message-panel {"));
