@@ -56,7 +56,7 @@ test("restricted queries are rejected before the query is committed or placed in
   assert.match(page, /if \(isSensitiveSearchQuery\(restoredQuery\)\)/);
   assert.match(page, /const initialSearchBlocked = isSensitiveSearchQuery\(initialSearchQuery\)/);
   assert.match(page, /if \(state\.searchBlocked\) updateSearchUrl\("", \{ replace: true \}\)/);
-  assert.match(page, /id="searchPolicyNotice"[^>]*role="alert"/);
+  assert.match(html, /id="searchPolicyNotice"[^>]*role="alert"/);
 });
 
 test("sensitive searches do not render products and display a localized policy notice", () => {
