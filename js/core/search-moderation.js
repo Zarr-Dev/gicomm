@@ -15,6 +15,9 @@ const restrictedTerms = new Set([
 ]);
 
 const restrictedPhrases = new Set([
+  "adult content",
+  "explicit content",
+  "controlled substances",
   "self harm",
   "self injury",
   "kill myself",
