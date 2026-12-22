@@ -38,7 +38,7 @@ test("Dashboard header shrinks subtly and stays aligned with a scrollable tab ba
   const stableHeader = css.slice(css.lastIndexOf("/* Keep a stable layout slot"));
   assert.ok(stableHeader.includes("width: 100%;"));
   assert.ok(stableHeader.includes("height: 72px;"));
-  assert.ok(stableHeader.includes("transition:\\n    inset 620ms"));
+  assert.ok(stableHeader.includes("inset 620ms cubic-bezier(.2,.72,.2,1)"));
   assert.ok(css.includes("overflow-x: auto;"));
   assert.ok(script.includes('header.classList.toggle("is-compact", pageScrolled || conversationScrolled);'));
 });
