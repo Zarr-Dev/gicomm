@@ -26,12 +26,14 @@ on:
       - "js/components/responsive-navigation.js"
       - "css/search-experience.css"
       - "css/mobile-workspace.css"
+      - "css/wishlist.css"
       - "css/responsive-platform.css"
       - "server/dedicated-search.test.js"
       - "server/search-moderation.test.js"
       - "server/i18n.test.js"
       - "server/profile-avatar.test.js"
       - "server/category-taxonomy.test.js"
+      - "server/demo-mode.test.js"
       - "server/workspace-responsive.test.js"
       - "server/responsive-navigation.test.js"
       - "package.json"
@@ -53,4 +55,4 @@ jobs:
       - name: Check JavaScript syntax
         run: npm run check
       - name: Run responsive navigation and search tests
-        run: node --test server/responsive-navigation.test.js server/dedicated-search.test.js server/search-moderation.test.js server/i18n.test.js server/profile-avatar.test.js server/dashboard-settings.test.js server/category-taxonomy.test.js server/workspace-responsive.test.js server/marketplace-ranking.test.js server/messages.test.js server/wishlist.test.js
+        run: node --test server/responsive-navigation.test.js server/dedicated-search.test.js server/search-moderation.test.js server/i18n.test.js server/profile-avatar.test.js server/dashboard-settings.test.js server/demo-mode.test.js server/category-taxonomy.test.js server/workspace-responsive.test.js server/marketplace-ranking.test.js server/messages.test.js server/wishlist.test.js
