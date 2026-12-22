@@ -282,7 +282,7 @@ async function renderAccountSettings() {
   const profile=authContext.profile||{};
   const favoriteCategories=new Set(profile.favorite_categories||[]);
   const categoryChoices=(categoriesResult.data||[]).map((category)=>
-    "<label class='seller-category-choice'><input type='checkbox' name='accountFavoriteCategory' value='"+escapeHTML(category.slug)+"'"+(favoriteCategories.has(category.slug)?" checked":"")+"><span>"+escapeHTML(category.name)+"</span></label>"
+    "<label class='seller-category-choice'><input type='checkbox' name='accountFavoriteCategory' value='"+escapeHTML(category.slug)+"'"+(favoriteCategories.has(category.slug)?" checked":"")+"><span data-i18n-skip>"+escapeHTML(category.name)+"</span></label>"
   ).join("");
   const discoveryOptions=[
     ["","Choose if you like (optional)"],["search_engine","Search"],["social_media","Social media"],
@@ -503,7 +503,7 @@ async function renderSellerApplication() {
     return;
   }
   if(application?.status==="pending") {
-    activities.innerHTML="<div class='seller-application-state is-pending'><span class='eyebrow'>APPLICATION STATUS</span><h4>Awaiting Admin review</h4><p>Your application for <strong>"+escapeHTML(application.store_name)+"</strong> was received. Admin will review your store profile, categories, experience, and payout preference.</p><p class='seller-application-hint'>Your account remains a Buyer until Admin approval. You do not need to submit another application.</p><button type='button' class='secondary' id='refreshSellerApplication'>Check status</button></div>";
+    activities.innerHTML="<div class='seller-application-state is-pending'><span class='eyebrow'>APPLICATION STATUS</span><h4>Awaiting Admin review</h4><p>Your application for <strong data-i18n-skip>"+escapeHTML(application.store_name)+"</strong> was received. Admin will review your store profile, categories, experience, and payout preference.</p><p class='seller-application-hint'>Your account remains a Buyer until Admin approval. You do not need to submit another application.</p><button type='button' class='secondary' id='refreshSellerApplication'>Check status</button></div>";
     $("#refreshSellerApplication").addEventListener("click",()=>void renderSellerApplication());
     setStat(3,"Seller application","Pending","Awaiting Admin review");
     return;
@@ -517,7 +517,7 @@ async function renderSellerApplication() {
     ["support_community","Share useful work with a community"],
   ];
   const categoryMarkup=categories.map((category)=>
-    "<label class='seller-category-choice'><input type='checkbox' name='sellerCategory' value='"+escapeHTML(category.id)+"'"+((application?.category_ids||[]).includes(category.id)?" checked":"")+"><span><strong>"+escapeHTML(category.name)+"</strong><small>"+escapeHTML(category.description||"Digital marketplace category")+"</small></span></label>"
+    "<label class='seller-category-choice'><input type='checkbox' name='sellerCategory' value='"+escapeHTML(category.id)+"'"+((application?.category_ids||[]).includes(category.id)?" checked":"")+"><span><strong data-i18n-skip>"+escapeHTML(category.name)+"</strong><small data-i18n-skip>"+escapeHTML(category.description||"Digital marketplace category")+"</small></span></label>"
   ).join("");
   const motivationMarkup=motivationOptions.map(([value,label])=>
     "<label class='seller-category-choice'><input type='checkbox' name='sellerMotivation' value='"+value+"'"+((application?.motivation_codes||[]).includes(value)?" checked":"")+"><span>"+label+"</span></label>"
@@ -525,7 +525,7 @@ async function renderSellerApplication() {
   const experience=application?.experience_level||"beginner";
   const payout=application?.payout_method||"configure_later";
   const reviewNote=application?.status==="rejected"
-    ? "<div class='seller-application-review'><b>Admin feedback</b><p>"+escapeHTML(application.review_note||"Please update your application and submit again.")+"</p></div>"
+    ? "<div class='seller-application-review'><b>Admin feedback</b><p data-i18n-skip>"+escapeHTML(application.review_note||"Please update your application and submit again.")+"</p></div>"
     : "";
   const disabledNote=demo
     ? "<div class='account-demo-mode-note'><strong>Demo account</strong><p>Demo accounts can preview this form but cannot submit a real Seller application.</p></div>"
@@ -551,7 +551,7 @@ async function renderSellerApplication() {
         "<label class='seller-category-choice'><input type='radio' name='sellerPayoutMethod' value='configure_later'"+(payout==="configure_later"?" checked":"")+"><span><strong>Set up later</strong><small>Choose a payout method after a secure payout service is available.</small></span></label>"+
       "</div></fieldset>"+
       "<div class='seller-application-security'><strong>Security note</strong><p>Seller registration does not require card or wallet credentials. Never enter a card number, bank account number, PIN, OTP, or wallet password here. Payout setup will use a separate secure provider flow in a later release.</p></div>"+
-      "<details class='seller-policy-details'><summary>Read Seller policy · "+escapeHTML(policyVersion||"Draft")+"</summary><p>"+escapeHTML(policyText)+"</p><small>Current policy wording is a working draft and should be reviewed before public launch.</small></details>"+
+      "<details class='seller-policy-details'><summary>Read Seller policy · "+escapeHTML(policyVersion||"Draft")+"</summary><p data-i18n-skip>"+escapeHTML(policyText)+"</p><small>Current policy wording is a working draft and should be reviewed before public launch.</small></details>"+
       "<label class='seller-policy-consent'><input id='sellerApplicationConsent' type='checkbox' required><span>I have read the Seller policy and confirm that my store information and product distribution rights are accurate.</span></label>"+
       "<p id='sellerApplicationMessage' class='profile-message' role='status' aria-live='polite'></p>"+
       "<div class='seller-form-actions'><button class='primary' type='submit' id='submitSellerApplication' "+(demo||!enabled||!onboardingReady?"disabled":"")+">Submit Seller application ↗</button><small>Submitting does not grant Seller access immediately. Admin approval is required.</small></div>"+
