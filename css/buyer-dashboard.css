@@ -1439,3 +1439,552 @@ body.dark.account-dashboard > .dash-header.is-compact {
     transform: none;
   }
 }
+
+
+/* ============================================================
+   Dashboard content health — .activities contains real workspace
+   panels as well as activity rows. Never apply the legacy row
+   grid to an entire tab panel.
+   ============================================================ */
+.account-dashboard .activities {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  align-content: start;
+  justify-items: stretch;
+  gap: 14px;
+}
+
+.account-dashboard .activities > div:not(.dashboard-activity-row) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  align-self: stretch;
+  justify-self: stretch;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 0;
+  background: transparent;
+  text-align: start;
+}
+
+.account-dashboard .activities > .buyer-hub {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-flow: row;
+  align-items: stretch;
+  gap: 16px;
+  padding: 0;
+}
+
+.account-dashboard .activities > .buyer-message-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  align-content: center;
+  width: 100%;
+  min-height: 210px;
+  gap: 12px;
+  padding: clamp(20px, 3vw, 30px);
+  border: 1px solid var(--line, #e5e1ee);
+  border-radius: 17px;
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(126, 99, 240, .10), transparent 54%),
+    var(--surface-solid, #fff);
+  box-shadow: 0 10px 28px rgba(44, 32, 96, .045);
+}
+
+.account-dashboard .activities > .buyer-message-panel > .buyer-action-icon {
+  grid-row: auto;
+  width: 46px;
+  height: 46px;
+  margin: 0;
+}
+
+.account-dashboard .activities > .buyer-message-panel h4 {
+  width: 100%;
+  max-width: 620px;
+  margin: 0;
+  font-size: clamp(18px, 2vw, 22px);
+  line-height: 1.3;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+
+.account-dashboard .activities > .buyer-message-panel p {
+  width: 100%;
+  max-width: 660px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.account-dashboard .activities > .buyer-message-panel .primary {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 43px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 3px;
+  padding: 11px 16px;
+  border-radius: 11px;
+  white-space: normal;
+  text-align: center;
+}
+
+.account-dashboard .activities > .account-status-card {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 15px 17px;
+  border: 1px solid var(--line, #e5e1ee);
+  border-radius: 14px;
+  background: var(--gicomm-glass, rgba(255,255,255,.88));
+}
+
+.account-dashboard .activities > .account-status-card > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.account-dashboard .activities > .account-status-card p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.account-dashboard .activities > .seller-application-intro {
+  display: grid;
+  min-height: 0;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: clamp(20px, 3vw, 30px);
+  border: 1px solid color-mix(in srgb, var(--accent, #7054e8) 18%, var(--line, #e5e1ee));
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 94% 6%, rgba(132, 102, 250, .14), transparent 46%),
+    linear-gradient(125deg, color-mix(in srgb, var(--surface-solid, #fff) 94%, #eeeaff), var(--surface-solid, #fff));
+  box-shadow: 0 12px 30px rgba(45, 32, 100, .045);
+}
+
+.account-dashboard .activities > .seller-application-intro .eyebrow {
+  display: block;
+  margin: 0;
+  color: var(--accent, #7054e8);
+  font-size: 10px;
+  line-height: 1.5;
+  font-weight: 850;
+  letter-spacing: .13em;
+}
+
+.account-dashboard .activities > .seller-application-intro h4 {
+  display: block;
+  width: 100%;
+  max-width: 680px;
+  margin: 0;
+  color: var(--text, #211a32);
+  font: 800 clamp(21px, 2.8vw, 30px)/1.22 "Plus Jakarta Sans", Inter, sans-serif;
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+
+.account-dashboard .activities > .seller-application-intro p {
+  width: 100%;
+  max-width: 760px;
+  margin: 0;
+  color: var(--muted, #79728d);
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.account-dashboard .activities > .account-demo-mode-note,
+.account-dashboard .activities > .seller-application-review {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line, #e5e1ee);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-solid, #fff) 91%, var(--band, #f1edff));
+  box-shadow: none;
+}
+
+.account-dashboard .activities > .account-demo-mode-note > strong,
+.account-dashboard .activities > .seller-application-review > b {
+  display: block;
+  margin: 0 0 6px;
+  color: var(--text, #211a32);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.account-dashboard .activities > .account-demo-mode-note p,
+.account-dashboard .activities > .seller-application-review p {
+  width: 100%;
+  max-width: 760px;
+  margin: 0;
+  color: var(--muted, #79728d);
+  font-size: 11px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.account-dashboard .activities > .account-demo-mode-note small {
+  display: block;
+  margin-top: 7px;
+  color: var(--muted, #79728d);
+  font-size: 10px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.account-dashboard .activities > .seller-application-state {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: clamp(18px, 2.5vw, 26px);
+  border: 1px solid var(--line, #e5e1ee);
+  border-radius: 16px;
+  background: var(--gicomm-glass, rgba(255,255,255,.9));
+}
+
+.account-dashboard .activities > .seller-application-state h4,
+.account-dashboard .activities > .seller-application-state p {
+  width: 100%;
+  max-width: 760px;
+  margin: 0;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.account-dashboard .activities > .seller-application-state .primary,
+.account-dashboard .activities > .seller-application-state .secondary {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 42px;
+  padding: 10px 15px;
+  white-space: normal;
+}
+
+.account-dashboard .activities > .seller-empty {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--line, #e5e1ee);
+  border-radius: 15px;
+  background: var(--gicomm-glass, rgba(255,255,255,.9));
+}
+
+.account-dashboard .activities > .saved-product-list,
+.account-dashboard .activities > .seller-product-list {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.account-dashboard .activities > .seller-list-heading {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0 10px;
+  border: 0;
+}
+
+.account-dashboard .activities > .seller-workspace-summary,
+.account-dashboard .activities > .seller-template-media,
+.account-dashboard .activities > .seller-form-row {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.account-dashboard .activities :not(.dashboard-activity-row) span {
+  margin-inline-start: 0;
+}
+
+.account-dashboard .activities > .seller-workspace-form {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+.account-dashboard .activities > .seller-workspace-form > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.account-dashboard .activities > .seller-workspace-form input,
+.account-dashboard .activities > .seller-workspace-form select,
+.account-dashboard .activities > .seller-workspace-form textarea {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.account-dashboard .dash-content,
+.account-dashboard .dash-cols,
+.account-dashboard .panel,
+.account-dashboard .activities,
+.account-dashboard .activities > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.account-dashboard .dash-cols {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.account-dashboard .dash-cols > .panel {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.account-dashboard .panel-head,
+.account-dashboard .panel-head > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.account-dashboard .panel-head h3,
+.account-dashboard .panel-head p {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 1181px) {
+  .account-dashboard .dash-cols {
+    grid-template-columns: minmax(0, 1.2fr) minmax(300px, .8fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .account-dashboard .dash-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .account-dashboard .dash-nav {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .account-dashboard .activities {
+    gap: 11px;
+  }
+  .account-dashboard .activities > .buyer-message-panel {
+    min-height: 0;
+    padding: 18px;
+  }
+  .account-dashboard .activities > .seller-application-intro {
+    padding: 19px 17px;
+    gap: 9px;
+  }
+  .account-dashboard .activities > .seller-application-intro h4 {
+    font-size: 22px;
+  }
+  .account-dashboard .activities > .account-demo-mode-note,
+  .account-dashboard .activities > .seller-application-review {
+    padding: 14px;
+  }
+  .account-dashboard .activities > .seller-form-row,
+  .account-dashboard .activities > .seller-template-media,
+  .account-dashboard .activities > .seller-workspace-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Keep a stable layout slot; animate only the floating glass surface. */
+.account-dashboard > .dash-header {
+  position: sticky;
+  inset: 0 0 auto;
+  z-index: 120;
+  isolation: isolate;
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 72px;
+  height: 72px;
+  align-items: center;
+  gap: 18px;
+  margin: 0;
+  padding: 10px clamp(15px, 3.2vw, 46px);
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: none;
+}
+
+.account-dashboard > .dash-header::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border: 1px solid color-mix(in srgb, var(--gicomm-line, #e6e1f0) 85%, transparent);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--surface-solid, #fff) 91%, transparent);
+  box-shadow: 0 3px 16px rgba(44, 31, 92, .035);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  backdrop-filter: blur(14px) saturate(135%);
+  content: "";
+  pointer-events: none;
+  transition:
+    inset 620ms cubic-bezier(.2,.72,.2,1),
+    border-radius 620ms cubic-bezier(.2,.72,.2,1),
+    background-color 520ms ease,
+    border-color 520ms ease,
+    box-shadow 620ms cubic-bezier(.2,.72,.2,1);
+}
+
+.account-dashboard > .dash-header.is-compact {
+  position: sticky;
+  top: 0;
+  inset-inline: 0;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 72px;
+  height: 72px;
+  margin: 0;
+  padding: 10px clamp(15px, 3.2vw, 46px);
+  transform: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.account-dashboard > .dash-header.is-compact::before {
+  inset: 7px clamp(12px, 2.2vw, 34px);
+  border-color: color-mix(in srgb, var(--accent, #7554e8) 24%, var(--line, #e5e1ee));
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--surface-solid, #fff) 78%, transparent);
+  box-shadow: 0 9px 28px rgba(40, 28, 92, .09);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  backdrop-filter: blur(24px) saturate(165%);
+}
+
+body.dark.account-dashboard > .dash-header::before {
+  border-color: rgba(190, 174, 255, .12);
+  background: rgba(19, 15, 31, .91);
+}
+
+body.dark.account-dashboard > .dash-header.is-compact::before {
+  border-color: rgba(190, 174, 255, .22);
+  background: rgba(19, 15, 31, .76);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .26);
+}
+
+.account-dashboard > .dash-header > * {
+  position: relative;
+  z-index: 1;
+}
+
+.account-dashboard .dash-header .brand {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.account-dashboard .dash-header-links {
+  flex: 0 1 auto;
+  justify-content: center;
+  gap: clamp(12px, 2vw, 26px);
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+.account-dashboard .dash-header-links a {
+  white-space: nowrap;
+}
+
+.account-dashboard .dash-header .actions {
+  flex: 0 0 auto;
+  margin-inline-start: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .account-dashboard > .dash-header,
+  .account-dashboard > .dash-header.is-compact {
+    min-height: 68px;
+    height: 68px;
+    padding-inline: 14px;
+  }
+  .account-dashboard > .dash-header.is-compact::before {
+    inset: 5px 12px;
+    border-radius: 19px;
+  }
+}
+
+@media (max-width: 760px) {
+  .account-dashboard .dash-header-links {
+    display: none;
+  }
+  .account-dashboard .dash-header .actions {
+    margin-inline-start: auto;
+  }
+}
+
+@media (max-width: 420px) {
+  .account-dashboard > .dash-header,
+  .account-dashboard > .dash-header.is-compact {
+    min-height: 64px;
+    height: 64px;
+    padding-inline: 11px;
+  }
+  .account-dashboard > .dash-header.is-compact::before {
+    inset: 4px 8px;
+    border-radius: 17px;
+  }
+  .account-dashboard .dash-header .brand {
+    font-size: 17px;
+  }
+  .account-dashboard .dash-header .brand-icon {
+    width: 31px;
+    height: 31px;
+  }
+  .account-dashboard .dash-header .actions {
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-dashboard > .dash-header::before {
+    transition: none !important;
+  }
+}
