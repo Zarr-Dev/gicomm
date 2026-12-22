@@ -194,7 +194,7 @@ test("API adapter creates a local demo account when the backend route is unavail
 
     const signedOut = await platform.auth.signOut();
     assert.equal(signedOut.error, null);
-    assert.equal((await platform.auth.getUser()).data.user, null);
+    assert.equal(getDemoUser().user, null);
 
     const signedIn = await platform.auth.signInWithPassword({
       email: "demo_student",
@@ -325,6 +325,7 @@ test("Preview Buyer demo account is provisioned once, persists locally, and supp
     });
     assert.equal(nextLogin.error, null);
     assert.equal(nextLogin.data.user.id, userId);
+    assert.equal((await platform.auth.getUser()).data.user.id, userId);
     const saved = await platform.from("saved_products").select("product_id");
     assert.deepEqual(saved.data.map((item) => item.product_id), [productId]);
     assert.equal(networkRequests, 0);
