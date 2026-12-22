@@ -45,7 +45,8 @@ test("Marketplace, Dashboard, Chat, and Wishlist headers enter the dynamic-islan
     read("js/pages/messages.js"),
   ]);
   assert.match(interactions, /\.messages-page-header/);
-  assert.match(interactions, /header\.classList\.toggle\("is-compact", window\.scrollY >= threshold\)/);
+  assert.match(interactions, /const pageScrolled = window\.scrollY >= threshold/);
+  assert.match(interactions, /pageScrolled \|\| conversationScrolled/);
   assert.match(marketCss, /\.market-header-marketplace\.is-compact[\s\S]*?border-radius: 999px/);
   assert.match(dashboardCss, /\.account-dashboard > \.dash-header\.is-compact[\s\S]*?border-radius: 999px/);
   assert.match(workspaceCss, /\.wishlist-header\.is-compact[\s\S]*?border-radius: 999px/);
