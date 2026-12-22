@@ -945,3 +945,38 @@ body.dark.account-dashboard .dash-title {
   .account-dashboard > .dash-header,
   .account-dashboard .progress .line i { transition: none !important; }
 }
+
+
+/* Dashboard header transitions into a centered dynamic-island capsule. */
+.account-dashboard > .dash-header.is-compact {
+  position: sticky;
+  top: 8px;
+  width: min(1080px, calc(100% - 32px));
+  max-width: 1080px;
+  min-height: 56px;
+  margin: 8px auto 0;
+  padding: 6px clamp(14px, 2.5vw, 26px);
+  border: 1px solid color-mix(in srgb, var(--accent, #7554e8) 25%, var(--line, #e5e1ee));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-solid, #fff) 74%, transparent);
+  box-shadow: 0 10px 30px rgba(40, 28, 92, .095);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  backdrop-filter: blur(24px) saturate(165%);
+}
+
+body.dark.account-dashboard > .dash-header.is-compact {
+  border-color: rgba(190, 174, 255, .2);
+  background: rgba(19, 15, 31, .73);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .26);
+}
+
+@media (max-width: 760px) {
+  .account-dashboard > .dash-header.is-compact {
+    top: 7px;
+    width: calc(100% - 18px);
+    min-height: 54px;
+    margin-top: 7px;
+    padding-inline: 11px;
+    border-radius: 18px;
+  }
+}
