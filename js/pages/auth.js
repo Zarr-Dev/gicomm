@@ -616,6 +616,23 @@ authInputs.forEach((input) => {
   });
 });
 
+usernameInput?.addEventListener("input", () => {
+  // The handle is a profile alias, not an email/login autofill field.
+  usernameInput.setCustomValidity("");
+  syncAuthFieldState(usernameInput);
+});
+
+usernameInput?.addEventListener("blur", () => {
+  const normalized = usernameInput.value.trim().toLowerCase();
+  usernameInput.value = normalized;
+  usernameInput.setCustomValidity(
+    !normalized || /^[a-z0-9_]{3,30}$/.test(normalized)
+      ? ""
+      : "Use 3–30 lowercase letters, numbers, or underscores for your username."
+  );
+  syncAuthFieldState(usernameInput);
+});
+
 form?.addEventListener("submit", submit);
 signupForm?.addEventListener("submit", (event) => {
   event.preventDefault();
