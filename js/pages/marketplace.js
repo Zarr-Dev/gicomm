@@ -677,7 +677,7 @@ function renderProducts() {
   grid.innerHTML=visibleItems.map((product)=>{
     const category=state.categories.find((item)=>item.id===product.category_id)?.name||"Digital";
     const cover=product.cover_url
-      ?'<img src="'+escapeHTML(product.cover_url)+'" alt="'+escapeHTML(product.title)+'" loading="lazy" decoding="async">'
+      ?'<img src="'+escapeHTML(product.cover_url)+'" alt="'+escapeHTML(product.title)+'" data-user-content loading="lazy" decoding="async">'
       :'<span class="market-product-cover-fallback" aria-hidden="true">G</span>';
     const saved=state.saved.has(product.id);
     const saving=state.saving.has(product.id);
@@ -686,13 +686,16 @@ function renderProducts() {
     const rating=Number.isFinite(Number(product.rating))
       ?'<span class="market-product-rating" aria-label="'+escapeHTML(String(product.rating))+' out of 5 stars">★ '+escapeHTML(String(product.rating))+' <small>('+escapeHTML(String(product.review_count||0))+')</small></span>'
       :"";
-    return '<article class="market-product-card" data-product-overview="'+escapeHTML(product.id)+'" tabindex="0" role="group" aria-label="Open product overview: '+escapeHTML(product.title)+'">'+
-      '<a class="market-product-cover" data-cover-product="'+escapeHTML(product.id)+'" href="'+href+'" aria-label="Open overview for '+escapeHTML(product.title)+'">'+cover+demoBadge+'</a>'+
+    const description=product.description
+      ? '<p data-user-content>'+escapeHTML(product.description)+'</p>'
+      : '<p>Digital work from a Gicomm creator.</p>';
+    return '<article class="market-product-card" data-product-overview="'+escapeHTML(product.id)+'" tabindex="0" role="group" aria-label="Open product overview">'+
+      '<a class="market-product-cover" data-cover-product="'+escapeHTML(product.id)+'" href="'+href+'" aria-label="Open product cover">'+cover+demoBadge+'</a>'+
       '<div class="market-product-info">'+
         '<div class="market-product-tags"><span>'+escapeHTML(product.type_name||"Digital product")+'</span><span>'+escapeHTML(category)+'</span></div>'+
-        '<h3><a href="'+href+'">'+escapeHTML(product.title)+'</a></h3>'+
-        '<p>'+escapeHTML(product.description||"Digital work from a Gicomm creator.")+'</p>'+
-        '<div class="market-product-review-row">'+rating+'<span class="market-product-seller">By '+escapeHTML(product.seller_name||"Gicomm creator")+'</span></div>'+
+        '<h3><a href="'+href+'"><span data-user-content>'+escapeHTML(product.title)+'</span></a></h3>'+
+        description+
+        '<div class="market-product-review-row">'+rating+'<span class="market-product-seller">By <span data-user-content>'+escapeHTML(product.seller_name||"Gicomm creator")+'</span></span></div>'+
         '<div class="market-product-bottom"><span class="market-product-price">'+formatPrice(product.price,product.currency)+'</span>'+
           '<div class="market-product-actions">'+
           '<button class="market-product-save" type="button" data-save="'+escapeHTML(product.id)+'" aria-label="'+(saved?"Remove from wishlist":"Save to wishlist")+
