@@ -3,7 +3,8 @@ import { querySupabasePublicCatalog } from "../adapters/supabase-public.js";
 import { initMarketplaceHeaderScroll, initMotion } from "../components/interactions.js";
 import { sortMarketplaceProducts } from "../core/marketplace-ranking.js";
 import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
-import { initSitePreferences } from "../components/i18n.js";
+import { initSitePreferences, translate } from "../components/i18n.js";
+import { isSensitiveSearchQuery, normalizeMarketplaceSearchQuery } from "../core/search-moderation.js";
 import { formatPrice } from "../components/currency.js";
 import { initCommercePreview } from "../components/commerce-preview.js";
 import { DEMO_PRODUCTS } from "../components/demo-products.js";
@@ -92,6 +93,9 @@ const DEFAULT_STOREFRONT_CONFIG = {
   catalog:{productsPerPage:24,showDemoWhenEmpty:true,defaultSort:"recommended"}
 };
 
+const initialSearchQuery = readLocationSearchQuery();
+const initialSearchBlocked = isSensitiveSearchQuery(initialSearchQuery);
+
 const state = {
   user:null,
   products:[],
@@ -103,8 +107,9 @@ const state = {
   category:"all",
   feedMode:"all",
   visibleLimit:PRODUCT_PAGE_SIZE,
-  query:readLocationSearchQuery(),
-  searchQuery:readLocationSearchQuery(),
+  query:initialSearchBlocked ? "" : initialSearchQuery,
+  searchQuery:initialSearchBlocked ? "" : initialSearchQuery,
+  searchBlocked:initialSearchBlocked,
   sort:"recommended",
   view:"grid",
   storefrontConfig:DEFAULT_STOREFRONT_CONFIG,
@@ -135,7 +140,7 @@ function syncMobileNavigation() {
 window.addEventListener("hashchange", syncMobileNavigation);
 syncMobileNavigation();
 
-const normalizeSearch=(value="")=>String(value).normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("id-ID").replace(/\s+/g," ").trim();
+const normalizeSearch = normalizeMarketplaceSearchQuery;
 const escapeHTML = (value="") => String(value).replace(/[&<>"']/g,(c)=>({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
@@ -177,34 +182,35 @@ function updateSearchUrl(query, { replace = false } = {}) {
 }
 
 const SEARCH_RECOMMENDATIONS = [
-  "AI tools", "Website templates", "E-books & courses",
-  "Design assets", "Productivity apps", "Game assets"
+  "AI tools",
+  "Website templates",
+  "E-books & courses",
 ];
 const SEARCH_TRENDING = [
-  "Minecraft assets", "Notion templates", "UI kits",
-  "Presentation templates", "Video presets", "Code snippets"
+  "Minecraft assets",
+  "Notion templates",
+  "UI kits",
 ];
 
 function renderSearchSuggestions() {
-  const isIndonesian = (document.documentElement.lang || "").toLowerCase().startsWith("id");
   const input = el("search");
-  if (input) input.placeholder = isIndonesian
-    ? "Cari produk digital..."
-    : "Search products...";
+  if (input) input.placeholder = translate("Search products...");
 
-  const kicker = el("searchSuggestionKicker");
-  const title = el("searchSuggestionTitle");
-  const recommendedTitle = el("searchRecommendedTitle");
-  const trendingTitle = el("searchTrendingTitle");
-  if (kicker) kicker.textContent = isIndonesian ? "PENEMUAN CEPAT" : "QUICK DISCOVERY";
-  if (title) title.textContent = isIndonesian ? "Temukan sesuatu untuk dijelajahi" : "Find something worth exploring";
-  if (recommendedTitle) recommendedTitle.textContent = isIndonesian ? "Rekomendasi" : "Recommended";
-  if (trendingTitle) trendingTitle.textContent = isIndonesian ? "Sedang populer" : "Trending now";
+  const labels = [
+    ["searchSuggestionKicker", "QUICK DISCOVERY"],
+    ["searchSuggestionTitle", "Find something worth exploring"],
+    ["searchRecommendedTitle", "Recommended"],
+    ["searchTrendingTitle", "Trending now"],
+  ];
+  labels.forEach(([id, source]) => {
+    const node = el(id);
+    if (node) node.textContent = translate(source);
+  });
 
-  const renderTerms = (items) => items.map((term, index) =>
+  const renderTerms = (items) => items.map((term) =>
     '<button class="search-term-chip" type="button" data-search-term="' + escapeHTML(term) + '">' +
-      (index === 0 ? '<span class="search-term-spark" aria-hidden="true">✦</span>' : '') +
-      '<span>' + escapeHTML(term) + '</span><span class="search-term-arrow" aria-hidden="true">↗</span>' +
+      '<span class="search-term-label">' + escapeHTML(translate(term)) + '</span>' +
+      '<span class="search-term-arrow" aria-hidden="true">↗</span>' +
     '</button>'
   ).join("");
 
@@ -244,23 +250,45 @@ function setSearchResultsView() {
   catalogSection.hidden = false;
 
   document.body.classList.toggle("search-results-active", active);
-  const isIndonesian = (document.documentElement.lang || "").toLowerCase().startsWith("id");
   const heading = catalogSection.querySelector(".catalog-heading h2");
   const kicker = catalogSection.querySelector(".catalog-heading .market-kicker");
-  if (heading) heading.textContent = active
-    ? (isIndonesian ? "Hasil pencarian" : "Search results")
-    : (isIndonesian ? "Jelajahi karya digital" : "Discover digital work");
-  if (kicker) kicker.textContent = active
-    ? (isIndonesian ? "HASIL MARKETPLACE" : "MARKETPLACE RESULTS")
-    : (isIndonesian ? "MARKETPLACE GICOMM" : "THE GICOMM MARKETPLACE");
+  if (heading) heading.textContent = translate(active ? "Search results" : "Discover digital work");
+  if (kicker) kicker.textContent = translate(active ? "MARKETPLACE RESULTS" : "THE GICOMM MARKETPLACE");
 }
 
-function commitSearch(value) {
-  const query = normalizeSearch(value);
+function rejectSensitiveSearch() {
+  state.searchBlocked = true;
+  state.searchQuery = "";
+  state.query = "";
+  state.category = "all";
+  state.feedMode = "all";
+  state.sort = "recommended";
+  state.visibleLimit = PRODUCT_PAGE_SIZE;
+  updateSearchUrl("", { replace: true });
+  if (el("search")) el("search").value = "";
+  if (el("sort")) el("sort").value = state.sort;
+  if (el("catalogCategoryFilter")) el("catalogCategoryFilter").value = "all";
+  setSearchSuggestionsOpen(false);
+  syncSearchControls();
+  setSearchResultsView();
+  renderProducts();
+}
+
+function commitSearch(value, { replaceUrl = false } = {}) {
+  const rawQuery = String(value ?? "").trim();
+  if (isSensitiveSearchQuery(rawQuery)) {
+    rejectSensitiveSearch();
+    return false;
+  }
+
+  const query = normalizeSearch(rawQuery);
+  state.searchBlocked = false;
+  const notice = el("searchPolicyNotice");
+  if (notice) notice.hidden = true;
   const input = el("search");
   if (input) input.value = query;
 
-  updateSearchUrl(query);
+  updateSearchUrl(query, { replace: replaceUrl });
   state.searchQuery = query;
   state.query = query;
   state.category = "all";
@@ -280,6 +308,7 @@ function commitSearch(value) {
   if (query) {
     catalogSection.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+  return true;
 }
 
 let campaignScrollFrame=0;
@@ -618,22 +647,32 @@ async function loadStorefrontConfiguration() {
 }
 
 function renderProducts() {
+  const grid=el("productGrid");
+  const policyNotice=el("searchPolicyNotice");
+  if (state.searchBlocked) {
+    if (policyNotice) policyNotice.hidden=false;
+    grid.innerHTML="";
+    grid.setAttribute("aria-busy","false");
+    el("resultText").textContent=translate("Search blocked");
+    el("searchEmpty").hidden=true;
+    el("emptyState").hidden=true;
+    el("loadMoreWrap").hidden=true;
+    el("catalogStatus").hidden=true;
+    updateViewControls();
+    updateFeedTabs();
+    return;
+  }
+  if (policyNotice) policyNotice.hidden=true;
   const items=visibleProducts();
   const visibleItems=items.slice(0,state.visibleLimit);
   const hasFilters=Boolean(state.query)||state.category!=="all"||state.feedMode!=="all";
-  const grid=el("productGrid");
-
   grid.setAttribute("aria-busy","false");
   grid.dataset.view=state.view;
-  el("resultText").textContent=state.products.length
-    ?"Menampilkan "+visibleItems.length+" dari "+items.length+" karya digital"
-    :state.catalogError?"Catalog service unavailable":"Gicomm marketplace";
-  if (state.searchQuery) {
-    const isIndonesian = (document.documentElement.lang || "").toLowerCase().startsWith("id");
-    el("resultText").textContent = isIndonesian
-      ? visibleItems.length + " dari " + items.length + " hasil untuk “" + state.searchQuery + "”"
-      : visibleItems.length + " of " + items.length + " results for “" + state.searchQuery + "”";
-  }
+  el("resultText").textContent=state.catalogError
+    ?translate("Catalog service unavailable")
+    :state.searchQuery
+      ?items.length+" "+translate("results")
+      :visibleItems.length+" / "+items.length+" "+translate("digital listings");
 
   grid.innerHTML=visibleItems.map((product)=>{
     const category=state.categories.find((item)=>item.id===product.category_id)?.name||"Digital";
@@ -934,6 +973,9 @@ searchForm?.addEventListener("submit", (event) => {
   commitSearch(searchInput?.value || "");
 });
 searchInput?.addEventListener("input", () => {
+  state.searchBlocked = false;
+  const notice = el("searchPolicyNotice");
+  if (notice) notice.hidden = true;
   syncSearchControls();
   setSearchSuggestionsOpen(true);
 });
@@ -965,7 +1007,13 @@ document.addEventListener("click", (event) => {
 });
 
 window.addEventListener("popstate", () => {
-  state.searchQuery = readLocationSearchQuery();
+  const restoredQuery = readLocationSearchQuery();
+  if (isSensitiveSearchQuery(restoredQuery)) {
+    rejectSensitiveSearch();
+    return;
+  }
+  state.searchBlocked = false;
+  state.searchQuery = restoredQuery;
   state.query = state.searchQuery;
   state.category = "all";
   state.feedMode = "all";
@@ -1147,12 +1195,14 @@ function initSectionNavigation() {
 }
 
 renderSearchSuggestions();
+if (state.searchBlocked) updateSearchUrl("", { replace: true });
 if (el("search")) el("search").value=state.searchQuery;
 setSearchResultsView();
 syncSearchControls();
 window.addEventListener("gicomm:languagechange",()=>{
   renderSearchSuggestions();
   setSearchResultsView();
+  renderProducts();
 });
 initCampaignCarousel();
 void loadCampaignBanners();
