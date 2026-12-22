@@ -7,8 +7,10 @@ import {
   removeGuestProduct,
 } from "../components/wishlist.js";
 import { initSitePreferences } from "../components/i18n.js";
+import { initMarketplaceHeaderScroll } from "../components/interactions.js";
 
 initSitePreferences();
+initMarketplaceHeaderScroll();
 const $ = (id) => document.getElementById(id);
 const serviceCategories = new Set([
   "design-branding", "web-development", "writing-translation",
