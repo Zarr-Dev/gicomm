@@ -2200,8 +2200,16 @@ const extendedUiMaps = Object.fromEntries(Object.entries(extendedUiTranslations)
 export const GLOBAL_UI_TRANSLATION_KEYS = Object.freeze([...globalUiMessages, ...extendedUiMessages]);
 
 
+const searchUiMessages = ["Search products...","QUICK DISCOVERY","Find something worth exploring","Recommended","Trending now","AI tools","Website templates","E-books & courses","Minecraft assets","Notion templates","UI kits","Search results","Discover digital work","MARKETPLACE RESULTS","THE GICOMM MARKETPLACE","Search blocked","Search can't be completed because it may contain sensitive or restricted terms. Please revise your query.","results","digital listings","Catalog service unavailable"];
+const searchUiTranslations = {"id":["Cari produk digital...","PENEMUAN CEPAT","Temukan sesuatu yang layak dijelajahi","Rekomendasi","Sedang populer","Alat AI","Template website","Buku elektronik & kursus","Aset Minecraft","Template Notion","Kit UI","Hasil pencarian","Jelajahi karya digital","HASIL MARKETPLACE","MARKETPLACE GICOMM","Pencarian ditolak","Pencarian tidak dapat diproses karena mungkin memuat istilah sensitif atau dibatasi. Silakan ubah kueri Anda.","hasil","produk digital","Layanan katalog tidak tersedia"],"es":["Buscar productos...","DESCUBRIMIENTO RÁPIDO","Encuentra algo que merezca la pena explorar","Recomendados","Tendencias","Herramientas de IA","Plantillas web","Libros electrónicos y cursos","Recursos de Minecraft","Plantillas de Notion","Kits de interfaz","Resultados de búsqueda","Descubre creaciones digitales","RESULTADOS DEL MARKETPLACE","EL MARKETPLACE DE GICOMM","Búsqueda bloqueada","No se puede completar la búsqueda porque puede contener términos sensibles o restringidos. Modifica la consulta.","resultados","productos digitales","El servicio de catálogo no está disponible"],"fr":["Rechercher des produits...","DÉCOUVERTE RAPIDE","Trouvez quelque chose qui mérite d’être exploré","Recommandations","Tendances","Outils d’IA","Modèles de sites web","Livres numériques et cours","Ressources Minecraft","Modèles Notion","Kits d’interface","Résultats de recherche","Découvrez des créations numériques","RÉSULTATS DE LA MARKETPLACE","LA MARKETPLACE GICOMM","Recherche bloquée","La recherche ne peut pas être effectuée, car elle peut contenir des termes sensibles ou restreints. Veuillez modifier votre requête.","résultats","produits numériques","Le service de catalogue est indisponible"],"de":["Produkte suchen...","SCHNELLE ENTDECKUNG","Finde etwas, das sich zu entdecken lohnt","Empfehlungen","Aktuelle Trends","KI-Tools","Website-Vorlagen","E-Books und Kurse","Minecraft-Assets","Notion-Vorlagen","UI-Kits","Suchergebnisse","Digitale Werke entdecken","MARKTPLATZ-ERGEBNISSE","DER GICOMM-MARKTPLATZ","Suche blockiert","Die Suche kann nicht ausgeführt werden, da sie möglicherweise sensible oder eingeschränkte Begriffe enthält. Bitte ändere deine Suchanfrage.","Ergebnisse","digitale Produkte","Katalogdienst nicht verfügbar"],"pt":["Buscar produtos...","DESCOBERTA RÁPIDA","Encontre algo que vale a pena explorar","Recomendados","Em alta","Ferramentas de IA","Modelos de sites","E-books e cursos","Recursos de Minecraft","Modelos do Notion","Kits de interface","Resultados da pesquisa","Descubra trabalhos digitais","RESULTADOS DO MARKETPLACE","O MARKETPLACE GICOMM","Pesquisa bloqueada","Não foi possível concluir a pesquisa porque ela pode conter termos sensíveis ou restritos. Altere sua consulta.","resultados","produtos digitais","O serviço de catálogo está indisponível"],"ja":["商品を検索...","クイックディスカバリー","探してみる価値のあるものを見つけましょう","おすすめ","トレンド","AIツール","ウェブサイトテンプレート","電子書籍・コース","Minecraft アセット","Notion テンプレート","UIキット","検索結果","デジタル作品を探す","マーケットプレイスの検索結果","GICOMM マーケットプレイス","検索はブロックされました","機密情報または制限対象の語句が含まれている可能性があるため、検索を実行できません。検索内容を変更してください。","件の結果","デジタル商品","カタログサービスを利用できません"],"zh":["搜索数字商品...","快速发现","发现值得探索的内容","推荐","热门趋势","AI 工具","网站模板","电子书与课程","Minecraft 资源","Notion 模板","界面套件","搜索结果","发现数字作品","市场搜索结果","GICOMM 数字商品市场","搜索已拦截","搜索内容可能包含敏感或受限词语，因此无法完成。请修改搜索内容。","条结果","数字商品","商品目录服务暂不可用"],"ar":["البحث عن المنتجات...","اكتشاف سريع","اعثر على شيء يستحق الاستكشاف","موصى به","الأكثر رواجاً","أدوات الذكاء الاصطناعي","قوالب المواقع","كتب إلكترونية ودورات","أصول Minecraft","قوالب Notion","مجموعات واجهة المستخدم","نتائج البحث","اكتشف الأعمال الرقمية","نتائج السوق","سوق GICOMM","تم حظر البحث","تعذّر إكمال البحث لأنه قد يحتوي على مصطلحات حساسة أو مقيّدة. يُرجى تعديل عبارة البحث.","نتائج","منتجات رقمية","خدمة الكتالوج غير متاحة"],"hi":["डिजिटल उत्पाद खोजें...","त्वरित खोज","खोजने लायक कुछ नया पाएँ","सुझाव","अभी लोकप्रिय","AI टूल","वेबसाइट टेम्पलेट","ई-बुक और कोर्स","Minecraft एसेट","Notion टेम्पलेट","UI किट","खोज परिणाम","डिजिटल रचनाएँ खोजें","मार्केटप्लेस परिणाम","GICOMM मार्केटप्लेस","खोज अवरुद्ध","खोज पूरी नहीं की जा सकती क्योंकि इसमें संवेदनशील या प्रतिबंधित शब्द हो सकते हैं। कृपया अपनी खोज बदलें।","परिणाम","डिजिटल उत्पाद","कैटलॉग सेवा उपलब्ध नहीं है"]};
+const searchUiMaps = Object.fromEntries(Object.entries(searchUiTranslations).map(([locale, values]) => {
+  if (values.length !== searchUiMessages.length) throw new Error("Incomplete search UI translations for " + locale);
+  return [locale, new Map(searchUiMessages.map((message, index) => [message, values[index]]))];
+}));
+
 export function translate(message, locale = "en") {
-  return productUiMaps[locale]?.get(message) ||
+  return searchUiMaps[locale]?.get(message) ||
+    productUiMaps[locale]?.get(message) ||
     extraMessageMaps[locale]?.get(message) ||
     messageMaps[locale]?.get(message) ||
     globalUiMaps[locale]?.get(message) ||
@@ -2212,8 +2220,13 @@ export function translate(message, locale = "en") {
 const LANGUAGE_KEY = "gicomm-language";
 const textSources = new WeakMap();
 const appliedTexts = new WeakMap();
+const autoAppliedTexts = new WeakMap();
 const attributeSources = new WeakMap();
 const appliedAttributes = new WeakMap();
+const autoAppliedAttributes = new WeakMap();
+const translatorPromises = new Map();
+const automaticTranslationCache = new Map();
+const pendingAutomaticTranslations = new Map();
 let activeLanguage = "en";
 let languageSetter = null;
 
@@ -2256,8 +2269,78 @@ function languageLocale(code) {
 
 function isUserContent(node) {
   return Boolean(node.parentElement?.closest(
-    "script,style,textarea,[data-i18n-skip],.policy-text,.product-detail-description",
+    "script,style,textarea,[data-i18n-skip],.policy-text,.product-detail-description," +
+    ".market-product-card,.market-category-card,.market-campaign-slide,.message-body,.message-bubble," +
+    "[data-user-content]"
   ));
+}
+
+function translationTargetLanguage(code) {
+  const language = SUPPORTED_LANGUAGES.find((item) => item.code === code);
+  return language?.code || "en";
+}
+
+function canAutoTranslate(source) {
+  const value = String(source || "").trim();
+  if (value.length < 3 || value.length > 220) return false;
+  if (!/[A-Za-z]{2}/.test(value)) return false;
+  if (/https?:\/\/|www\.|@[\w.-]+\.[a-z]{2,}/i.test(value)) return false;
+  return true;
+}
+
+function queueAutomaticTranslation(source, language, apply) {
+  if (language === "en" || !canAutoTranslate(source)) return;
+  const key = language + "\u0000" + source;
+  if (automaticTranslationCache.has(key)) {
+    apply(automaticTranslationCache.get(key));
+    return;
+  }
+  let task = pendingAutomaticTranslations.get(key);
+  if (!task) {
+    const translatorPromise = translatorPromises.get(language);
+    if (!translatorPromise) return;
+    task = Promise.resolve(translatorPromise)
+      .then((translator) => translator?.translate(source))
+      .then((value) => {
+        const translated = typeof value === "string" ? value.trim() : "";
+        if (!translated || translated === source) return "";
+        automaticTranslationCache.set(key, translated);
+        return translated;
+      })
+      .catch(() => "")
+      .finally(() => pendingAutomaticTranslations.delete(key));
+    pendingAutomaticTranslations.set(key, task);
+  }
+  void task.then((translated) => {
+    if (translated && activeLanguage === language) apply(translated);
+  });
+}
+
+/**
+ * Start the browser's on-device translator directly from an explicit language
+ * selection gesture. Curated translations remain preferred; this is a fallback.
+ */
+function prepareAutomaticTranslator(language) {
+  if (language === "en" || !globalThis.Translator ||
+      typeof globalThis.Translator.create !== "function") return Promise.resolve(null);
+  if (translatorPromises.has(language)) return translatorPromises.get(language);
+
+  let creation;
+  try {
+    // Keep creation synchronous with the user's language-selector gesture.
+    creation = globalThis.Translator.create({
+      sourceLanguage: "en",
+      targetLanguage: translationTargetLanguage(language),
+    });
+  } catch {
+    return Promise.resolve(null);
+  }
+  const promise = Promise.resolve(creation).catch(() => null);
+  translatorPromises.set(language, promise);
+  return promise.then((translator) => {
+    if (translator && activeLanguage === language) localizeTree(document.body);
+    return translator;
+  });
 }
 
 function localizeText(node) {
@@ -2265,44 +2348,99 @@ function localizeText(node) {
   const current = node.nodeValue || "";
   const content = current.trim();
   if (!content) return;
+
+  const previousAuto = autoAppliedTexts.get(node);
   const knownSource = textSources.get(node);
-  const source = knownSource !== undefined && current === appliedTexts.get(node)
+  const currentIsApplied = current === appliedTexts.get(node);
+  const currentIsAuto = previousAuto && current === previousAuto.value;
+  const source = knownSource !== undefined && (currentIsApplied || currentIsAuto)
     ? knownSource
     : content;
   textSources.set(node, source);
+
+  if (previousAuto && previousAuto.source === source &&
+      previousAuto.language === activeLanguage && current === previousAuto.value) {
+    appliedTexts.set(node, current);
+    return;
+  }
+
   const translated = translate(source, activeLanguage);
   const leading = current.match(/^\s*/)?.[0] || "";
   const trailing = current.match(/\s*$/)?.[0] || "";
   const result = leading + translated + trailing;
-  if (node.nodeValue !== result) {
-    appliedTexts.set(node, result);
-    node.nodeValue = result;
+  if (node.nodeValue !== result) node.nodeValue = result;
+  appliedTexts.set(node, result);
+
+  if (translated === source && activeLanguage !== "en") {
+    const requestedLanguage = activeLanguage;
+    queueAutomaticTranslation(source, requestedLanguage, (automatic) => {
+      if (!node.isConnected || activeLanguage !== requestedLanguage ||
+          textSources.get(node) !== source || (node.nodeValue || "") !== result) return;
+      const automaticResult = leading + automatic + trailing;
+      autoAppliedTexts.set(node, {
+        source,
+        value: automaticResult,
+        language: requestedLanguage,
+      });
+      appliedTexts.set(node, automaticResult);
+      node.nodeValue = automaticResult;
+    });
   } else {
-    appliedTexts.set(node, result);
+    autoAppliedTexts.delete(node);
   }
 }
 
 function localizeAttributes(element) {
-  if (element.closest(".gicomm-preferences") || element.closest("[data-i18n-skip]")) return;
+  if (element.closest(".gicomm-preferences") || element.closest(
+    "[data-i18n-skip],.market-product-card,.market-category-card,.message-body,.message-bubble,[data-user-content]"
+  )) return;
+
   const attributes = ["aria-label", "placeholder", "title"];
   let sources = attributeSources.get(element);
   let applied = appliedAttributes.get(element);
+  let automatic = autoAppliedAttributes.get(element);
   if (!sources) {
     sources = new Map();
     applied = new Map();
+    automatic = new Map();
     attributeSources.set(element, sources);
     appliedAttributes.set(element, applied);
+    autoAppliedAttributes.set(element, automatic);
   }
+
   for (const attribute of attributes) {
     if (!element.hasAttribute(attribute)) continue;
     const current = element.getAttribute(attribute);
-    const source = sources.has(attribute) && current === applied.get(attribute)
-      ? sources.get(attribute)
-      : current;
+    const previousAuto = automatic.get(attribute);
+    const knownSource = sources.get(attribute);
+    const isApplied = sources.has(attribute) && current === applied.get(attribute);
+    const isAuto = previousAuto && current === previousAuto.value;
+    const source = sources.has(attribute) && (isApplied || isAuto) ? knownSource : current;
     sources.set(attribute, source);
-    const result = translate(source, activeLanguage);
-    applied.set(attribute, result);
-    if (current !== result) element.setAttribute(attribute, result);
+
+    if (previousAuto && previousAuto.source === source &&
+        previousAuto.language === activeLanguage && current === previousAuto.value) continue;
+
+    const translated = translate(source, activeLanguage);
+    applied.set(attribute, translated);
+    if (current !== translated) element.setAttribute(attribute, translated);
+
+    if (translated === source && activeLanguage !== "en") {
+      const requestedLanguage = activeLanguage;
+      queueAutomaticTranslation(source, requestedLanguage, (automaticValue) => {
+        if (!element.isConnected || activeLanguage !== requestedLanguage ||
+            sources.get(attribute) !== source || element.getAttribute(attribute) !== translated) return;
+        automatic.set(attribute, {
+          source,
+          value: automaticValue,
+          language: requestedLanguage,
+        });
+        applied.set(attribute, automaticValue);
+        element.setAttribute(attribute, automaticValue);
+      });
+    } else {
+      automatic.delete(attribute);
+    }
   }
 }
 
@@ -2390,7 +2528,11 @@ export function initSitePreferences() {
   };
   languageSetter = setLanguage;
 
-  selector.addEventListener("change", () => setLanguage(selector.value));
+  selector.addEventListener("change", () => {
+    const language = selector.value;
+    setLanguage(language);
+    void prepareAutomaticTranslator(language);
+  });
   document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
     button.addEventListener("click", () => {
       setTheme(document.body.classList.contains("dark") ? "light" : "dark");
