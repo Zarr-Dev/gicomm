@@ -66,7 +66,8 @@ test("marketplace search has one clear control and a full-width responsive heade
 
 test("shared page headers receive the scroll-triggered liquid glass state", () => {
   assert.match(interactions, /\.market-header-marketplace, \.dash-header, \.admin-topbar/);
-  assert.match(interactions, /header\.classList\.toggle\("is-compact", window\.scrollY >= threshold\)/);
+  assert.match(interactions, /const pageScrolled = window\.scrollY >= threshold/);
+  assert.match(interactions, /pageScrolled \|\| conversationScrolled/);
   assert.match(css, /\.account-dashboard > \.dash-header\.is-compact/);
   assert.match(searchCss, /\.market-header-marketplace\.is-compact/);
 });
