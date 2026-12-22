@@ -40,7 +40,8 @@ test("dashboard profile editor supports image preview, persistent upload, and co
   assert.match(dashboard, /URL\.createObjectURL\(file\)/);
   assert.match(dashboard, /platform\.uploadProfileAvatar\(user\.id, selectedAvatarFile\)/);
   assert.match(dashboard, /Profile and photo saved successfully\./);
-  assert.match(dashboard, /Profile image upload failed/);
+  assert.match(dashboard, /if \(upload\.error\) throw upload\.error/);
+  assert.match(adapter, /Profile image upload failed/);
   assert.match(dashboard, /authContext\.profile = \{/);
   assert.match(dashboard, /profileAvatarInput\?\.addEventListener\("change"/);
   assert.match(css, /\.big-avatar-wrap/);
