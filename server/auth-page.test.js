@@ -47,7 +47,7 @@ test("all credential fields use the refined input control", () => {
 test("signup wizard validates matching twelve-character passwords and mandatory policy consent", () => {
   assert.match(script, /setCustomValidity\(/);
   assert.match(script, /Passwords do not match/);
-  assert.match(signupHtml, /id="signupPassword" autocomplete="new-password" minlength="12"/);
+  assert.match(signupHtml, /id="signupPassword"[^>]*autocomplete="new-password"[^>]*minlength="12"/);
   assert.match(script, /if \(signupStep === 2\) refreshAuthFieldStates\(\)/);
   assert.match(script, /if \(!validateSignupStep\(\)\) return/);
   assert.match(signupHtml, /id="acceptTerms" type="checkbox" required/);
@@ -64,7 +64,7 @@ test("form controls expose interactive valid and invalid states", () => {
 
 test("signup wizard exposes distinct steps while sign-in and recovery controls remain separate", () => {
   assert.match(css, /body\.auth\s+\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
-  assert.match(signupHtml, /id="signupForm" class="signup-chat" novalidate/);
+  assert.match(signupHtml, /id="signupForm" class="signup-chat" autocomplete="on" novalidate/);
   assert.match(signupHtml, /data-signup-panel="0"/);
   assert.match(signupHtml, /data-signup-panel="4" hidden/);
   assert.match(signupHtml, /data-signup-panel="5" hidden/);
@@ -275,8 +275,8 @@ test("marketplace header compaction is stable and toast notifications use the bo
 
 test("final auth layer keeps the active tab readable and input icons out of placeholders", async () => {
   const fixes = await readFile(new URL("../css/auth-final-overrides.css", import.meta.url), "utf8");
-  assert.match(html, /css\/auth-final-overrides\.css\?v=1/);
-  assert.match(signupHtml, /css\/auth-final-overrides\.css\?v=1/);
+  assert.match(html, /css\/auth-final-overrides\.css\?v=2/);
+  assert.match(signupHtml, /css\/auth-final-overrides\.css\?v=2/);
   assert.match(fixes, /auth-input-control \.auth-input-icon\s*\{[^}]*position:\s*static !important/s);
   assert.match(fixes, /auth-mode-switch button\[aria-selected="true"\][\s\S]*?color:\s*#6249ca !important/);
   assert.match(fixes, /auth-mode-switch button\[aria-selected="true"\][\s\S]*?background:\s*#fff !important/);
