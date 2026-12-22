@@ -6,6 +6,7 @@ const html = await readFile(new URL("../login.html", import.meta.url), "utf8");
 const signupHtml = await readFile(new URL("../signup.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../css/auth-refinement.css", import.meta.url), "utf8");
 const script = await readFile(new URL("../js/pages/auth.js", import.meta.url), "utf8");
+const finalCss = await readFile(new URL("../css/auth-final-overrides.css", import.meta.url), "utf8");
 
 test("sign-in and signup live on separate pages with unique form controls", () => {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
@@ -290,4 +291,43 @@ test("signup header uses the shared compact-on-scroll state and respects reduced
   assert.match(interactions, /signup-workspace-header/);
   assert.match(fixes, /signup-workspace-header\.is-compact/);
   assert.match(fixes, /prefers-reduced-motion:\s*reduce/);
+});
+
+
+test("signup separates public username autofill from private email autofill", () => {
+  const username = signupHtml.match(/<input id="username"[^>]*>/)?.[0] || "";
+  const email = signupHtml.match(/<input id="signupEmail"[^>]*>/)?.[0] || "";
+  assert.match(signupHtml, /name="username"/);
+  assert.match(username, /type="text"/);
+  assert.match(username, /autocomplete="section-gicomm-profile nickname"/);
+  assert.match(username, /autocapitalize="none"/);
+  assert.match(username, /inputmode="text"/);
+  assert.match(username, /aria-describedby="usernameHint"/);
+  assert.doesNotMatch(username, /type="email"|autocomplete="username"/);
+  assert.match(email, /name="email"/);
+  assert.match(email, /type="email"/);
+  assert.match(email, /autocomplete="section-gicomm-contact email"/);
+  assert.match(signupHtml, /Your unique public handle[\s\S]*not your email/);
+  assert.match(script, /usernameInput\?\.addEventListener\("blur"/);
+  assert.match(script, /usernameInput\.value = normalized/);
+  assert.match(script, /username: usernameInput\.value\.trim\(\)\.toLowerCase\(\)/);
+});
+
+test("signup conversation and form are separate responsive siblings", () => {
+  const layoutStart = signupHtml.indexOf('<div class="signup-chat-layout">');
+  const stepStart = signupHtml.indexOf('<div class="signup-step-card"', layoutStart);
+  const panelClose = signupHtml.indexOf('</section>', signupHtml.indexOf('id="signupChatTranscript"', layoutStart));
+  assert.ok(layoutStart >= 0 && stepStart > layoutStart && panelClose > layoutStart && panelClose < stepStart,
+    "The conversation panel must close before the form step card begins.");
+  assert.match(finalCss, /signup-chat-layout\s*\{[\s\S]*?grid-template-columns:\s*minmax\(225px,\s*\.72fr\)\s+minmax\(0,\s*1\.28fr\) !important/);
+  assert.match(finalCss, /@media \(max-width: 760px\)[\s\S]*?signup-step-card[\s\S]*?order: 1/);
+});
+
+test("login visual panel contains a clear discovery preview and fluid editorial layout", () => {
+  assert.match(html, /auth-art-card-main-header/);
+  assert.match(html, /auth-art-card-main-copy/);
+  assert.match(html, /auth-art-card-tags/);
+  assert.match(finalCss, /auth-discovery-float/);
+  assert.match(finalCss, /auth-art-card-main\s*\{[\s\S]*?width:\s*min\(370px,\s*67%\)/);
+  assert.match(finalCss, /prefers-reduced-motion:\s*reduce/);
 });
