@@ -318,7 +318,7 @@ test("Preview Buyer demo account is provisioned once, persists locally, and supp
     assert.equal(getDemoUser().user.id, userId);
 
     await platform.auth.signOut();
-    assert.equal((await platform.auth.getUser()).data.user, null);
+    assert.equal(getDemoUser().user, null);
     const nextLogin = await platform.auth.signInWithPassword({
       email: DEMO_BUYER_USERNAME,
       password: DEMO_BUYER_PASSWORD,
