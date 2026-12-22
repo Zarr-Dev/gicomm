@@ -34,11 +34,11 @@ test("Dashboard header shrinks subtly and stays aligned with a scrollable tab ba
     read("css/buyer-dashboard.css"),
     read("js/components/interactions.js"),
   ]);
-  assert.ok(html.includes("css/buyer-dashboard.css?v=4"));
-  assert.ok(css.includes("width: min(1320px, calc(100% - 40px));"));
-  assert.ok(css.includes("min-height: 62px;"));
-  assert.ok(css.includes("min-height: 58px;"));
-  assert.ok(css.includes("position: sticky;"));
+  assert.ok(html.includes("css/buyer-dashboard.css?v=5"));
+  const stableHeader = css.slice(css.lastIndexOf("/* Keep a stable layout slot"));
+  assert.ok(stableHeader.includes("width: 100%;"));
+  assert.ok(stableHeader.includes("height: 72px;"));
+  assert.ok(stableHeader.includes("transition:\\n    inset 620ms"));
   assert.ok(css.includes("overflow-x: auto;"));
   assert.ok(script.includes('header.classList.toggle("is-compact", pageScrolled || conversationScrolled);'));
 });
