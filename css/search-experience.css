@@ -6,11 +6,39 @@
   grid-template-areas: "brand search tools";
   align-items: center;
   gap: 16px clamp(14px, 2vw, 28px);
-  width: min(1320px, calc(100% - 48px));
-  min-height: 72px;
-  margin: 0 auto;
-  padding: 10px 0;
+  position: sticky;
+  top: 0;
+  z-index: 120;
+  width: 100%;
+  max-width: none;
+  min-height: 68px;
+  margin: 0;
+  padding: 10px clamp(16px, 3.2vw, 48px);
+  border-bottom: 1px solid color-mix(in srgb, var(--gicomm-line, #e5e1ee) 82%, transparent);
+  background: color-mix(in srgb, var(--surface-solid, #fff) 91%, transparent);
+  box-shadow: 0 4px 18px rgba(37, 26, 88, .035);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  backdrop-filter: blur(14px) saturate(135%);
   overflow: visible;
+  transition: background .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+
+.market-header-marketplace.is-compact {
+  background: color-mix(in srgb, var(--surface-solid, #fff) 73%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--gicomm-accent, #7554f6) 17%, transparent);
+  box-shadow: 0 9px 28px rgba(37, 26, 88, .09);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  backdrop-filter: blur(24px) saturate(165%);
+}
+
+body.dark .market-header-marketplace {
+  background: rgba(19, 15, 31, .91);
+  border-bottom-color: rgba(190, 174, 255, .13);
+}
+
+body.dark .market-header-marketplace.is-compact {
+  background: rgba(19, 15, 31, .72);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .26);
 }
 
 .market-header-marketplace .market-brand {
@@ -40,7 +68,7 @@
   z-index: 140;
   grid-area: search;
   justify-self: center;
-  width: clamp(280px, 33vw, 420px);
+  width: clamp(300px, 36vw, 470px);
   min-width: 0;
   max-width: min(520px, calc(100vw - 360px));
   transition: width 260ms cubic-bezier(.2, .72, .25, 1);
@@ -48,15 +76,15 @@
 
 .market-search-wrap.is-open,
 .market-search-wrap:focus-within {
-  width: clamp(340px, 42vw, 520px);
+  width: clamp(360px, 42vw, 520px);
 }
 
 .market-header-marketplace .market-search {
   display: flex;
   width: 100%;
   min-width: 0;
-  height: 46px;
-  min-height: 46px;
+  height: 48px;
+  min-height: 48px;
   align-items: center;
   gap: 9px;
   margin: 0;
@@ -107,6 +135,28 @@
   box-shadow: none;
 }
 
+.market-header-marketplace .market-search input::-webkit-search-cancel-button,
+.market-header-marketplace .market-search input::-webkit-search-decoration,
+.market-header-marketplace .market-search input::-webkit-search-results-button,
+.market-header-marketplace .market-search input::-webkit-search-results-decoration {
+  display: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.market-header-marketplace .market-search input[type="search"] {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.market-header-marketplace .market-search input::-ms-clear,
+.market-header-marketplace .market-search input::-ms-reveal {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+
 .market-header-marketplace .market-search input::placeholder {
   overflow: hidden;
   color: var(--gicomm-muted, var(--market-muted, #77718b));
@@ -117,17 +167,18 @@
 
 .market-header-marketplace .market-search .market-search-clear {
   display: grid;
-  width: 32px;
-  min-width: 32px;
-  height: 32px;
-  min-height: 32px;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 9px;
-  background: transparent;
+  border-radius: 8px;
+  background: transparent !important;
+  box-shadow: none !important;
   color: var(--gicomm-muted, var(--market-muted, #77718b));
-  font-size: 21px;
+  font-size: 19px;
   line-height: 1;
   cursor: pointer;
 }
@@ -466,8 +517,11 @@ body.search-results-active .market-empty.market-search-empty {
   }
 
   .market-header-marketplace .market-search {
-    height: 45px;
-    min-height: 45px;
+    width: 100%;
+    height: 46px;
+    min-height: 46px;
+    gap: 8px;
+    padding-inline: 12px 5px;
     border-radius: 12px;
   }
 
@@ -562,6 +616,7 @@ body.search-results-active .market-empty.market-search-empty {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .market-header-marketplace,
   .market-search-wrap,
   .market-header-marketplace .market-search,
   .search-term-chip,
