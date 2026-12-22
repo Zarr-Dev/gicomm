@@ -27,26 +27,57 @@ if (guestWishlistMigration.error) {
   console.warn("Some guest wishlist items could not be moved to the account:", guestWishlistMigration.error);
 }
 const role = user.app_metadata?.role || "buyer";
+const $ = (selector) => document.querySelector(selector);
 const displayName =
   authContext.profile?.display_name ||
   user.user_metadata?.display_name ||
   user.email?.split("@")[0] || "Gicomm user";
-const initials = displayName.split(/\s+/).filter(Boolean).slice(0,2)
-  .map((part) => part[0].toUpperCase()).join("") || "G";
-
-document.querySelector("#accountWelcome").textContent = ", " + displayName + ".";
-document.querySelector("#dashboardAvatar").textContent = initials;
-document.querySelector("#profileAvatar").textContent = initials;
-document.querySelector("#profileDisplayName").textContent = displayName;
-document.querySelector("#profileEmail").textContent = user.email || "";
-
-const $ = (selector) => document.querySelector(selector);
 const profileNameInput = $("#profileName");
 const profileBioInput = $("#profileBio");
 const profileWebsiteInput = $("#profileWebsite");
 const profileUsernameInput = $("#profileUsername");
 const profileSaveButton = $("#saveProfile");
 const profileMessage = $("#profileMessage");
+const profileAvatarInput = $("#profileAvatarInput");
+const profileAvatarImage = $("#profileAvatarImage");
+const profileAvatarInitials = $("#profileAvatarInitials");
+const dashboardHeaderAvatarImage = $("#dashboardHeaderAvatarImage");
+const dashboardAvatarInitials = $("#dashboardAvatarInitials");
+let selectedAvatarFile = null;
+let avatarPreviewUrl = "";
+
+function initialsFor(value) {
+  return String(value || "G").trim().split(/\s+/).filter(Boolean).slice(0,2)
+    .map((part) => part[0].toUpperCase()).join("") || "G";
+}
+
+function applyProfileAvatar(source = "") {
+  const hasImage = Boolean(source);
+  for (const image of [profileAvatarImage, dashboardHeaderAvatarImage]) {
+    if (!image) continue;
+    if (hasImage) {
+      image.src = source;
+      image.hidden = false;
+    } else {
+      image.removeAttribute("src");
+      image.hidden = true;
+    }
+  }
+  if (profileAvatarInitials) profileAvatarInitials.hidden = hasImage;
+  if (dashboardAvatarInitials) dashboardAvatarInitials.hidden = hasImage;
+}
+
+function setProfileInitials(value) {
+  const initials = initialsFor(value);
+  if (profileAvatarInitials) profileAvatarInitials.textContent = initials;
+  if (dashboardAvatarInitials) dashboardAvatarInitials.textContent = initials;
+}
+
+$("#accountWelcome").textContent = ", " + displayName + ".";
+$("#profileDisplayName").textContent = displayName;
+$("#profileEmail").textContent = user.email || "";
+setProfileInitials(displayName);
+applyProfileAvatar(authContext.profile?.avatar_path || "");
 
 profileNameInput.value = displayName;
 profileBioInput.value = authContext.profile?.bio || "";
@@ -54,30 +85,87 @@ profileWebsiteInput.value = authContext.profile?.website_url || "";
 profileUsernameInput.value = authContext.profile?.username || "";
 
 function updateProfileCompletion() {
-  const fields=[profileNameInput.value.trim(),profileUsernameInput.value.trim(),profileBioInput.value.trim(),profileWebsiteInput.value.trim()];
-  const percent=Math.round(fields.filter(Boolean).length/fields.length*100);
-  $("#profileCompletionPercent").textContent=percent+"%";
-  $("#profileCompletionBar").style.width=percent+"%";
+  const fields = [
+    profileNameInput.value.trim(),
+    profileUsernameInput.value.trim(),
+    profileBioInput.value.trim(),
+    profileWebsiteInput.value.trim(),
+    authContext.profile?.avatar_path || selectedAvatarFile,
+  ];
+  const percent = Math.round(fields.filter(Boolean).length / fields.length * 100);
+  $("#profileCompletionPercent").textContent = percent + "%";
+  $("#profileCompletionBar").style.width = percent + "%";
 }
 updateProfileCompletion();
-[profileNameInput,profileBioInput,profileWebsiteInput].forEach((input)=>input.addEventListener("input",updateProfileCompletion));
+[profileNameInput,profileBioInput,profileWebsiteInput].forEach((input) => input.addEventListener("input",updateProfileCompletion));
+
+profileAvatarInput?.addEventListener("change", (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const allowedTypes = new Set(["image/jpeg","image/png","image/webp"]);
+  if (!allowedTypes.has(file.type)) {
+    profileMessage.textContent = "Choose a PNG, JPEG, or WebP image.";
+    profileMessage.dataset.kind = "error";
+    profileAvatarInput.value = "";
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    profileMessage.textContent = "Profile images must be 5 MB or smaller.";
+    profileMessage.dataset.kind = "error";
+    profileAvatarInput.value = "";
+    return;
+  }
+  selectedAvatarFile = file;
+  if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
+  avatarPreviewUrl = URL.createObjectURL(file);
+  applyProfileAvatar(avatarPreviewUrl);
+  profileMessage.textContent = "Image preview ready. Save your profile to upload it.";
+  profileMessage.dataset.kind = "success";
+  updateProfileCompletion();
+});
 
 profileSaveButton.addEventListener("click", async () => {
   profileMessage.textContent = "";
   profileSaveButton.disabled = true;
   try {
+    let avatarPath = authContext.profile?.avatar_path || "";
+    let temporaryDemoAvatar = false;
+    if (selectedAvatarFile) {
+      if (isDemoUser(user)) {
+        temporaryDemoAvatar = true;
+      } else {
+        const upload = await platform.uploadProfileAvatar(user.id, selectedAvatarFile);
+        if (upload.error) throw upload.error;
+        avatarPath = upload.data?.avatar_path || upload.data?.avatar_url || avatarPath;
+        if (!avatarPath) throw new Error("The server did not return a profile image URL.");
+      }
+    }
+
     const profile = await platform.updateProfile(user.id, {
       display_name: profileNameInput.value.trim(),
       bio: profileBioInput.value.trim(),
       website_url: profileWebsiteInput.value.trim(),
     });
-    document.querySelector("#accountWelcome").textContent = ", " + profile.display_name + ".";
-    document.querySelector("#profileDisplayName").textContent = profile.display_name;
-    const updatedInitials = profile.display_name.split(/\s+/).slice(0,2).map((part) => part[0]).join("").toUpperCase();
-    document.querySelector("#dashboardAvatar").textContent = updatedInitials;
-    document.querySelector("#profileAvatar").textContent = updatedInitials;
+    authContext.profile = {
+      ...(authContext.profile || {}),
+      ...(profile || {}),
+      avatar_path: avatarPath || authContext.profile?.avatar_path || "",
+    };
+    $("#accountWelcome").textContent = ", " + (profile?.display_name || profileNameInput.value.trim()) + ".";
+    $("#profileDisplayName").textContent = profile?.display_name || profileNameInput.value.trim();
+    setProfileInitials(profile?.display_name || profileNameInput.value.trim());
+
+    if (selectedAvatarFile && !temporaryDemoAvatar) {
+      selectedAvatarFile = null;
+      if (avatarPreviewUrl) URL.revokeObjectURL(avatarPreviewUrl);
+      avatarPreviewUrl = "";
+      applyProfileAvatar(avatarPath);
+      profileAvatarInput.value = "";
+    }
     updateProfileCompletion();
-    profileMessage.textContent = "Profile saved successfully.";
+    profileMessage.textContent = temporaryDemoAvatar
+      ? "Profile saved. The image is a temporary demo preview; sign in with a real account to upload it."
+      : "Profile and photo saved successfully.";
     profileMessage.dataset.kind = "success";
   } catch (error) {
     profileMessage.textContent = error.message || "Profile could not be saved.";
@@ -86,6 +174,14 @@ profileSaveButton.addEventListener("click", async () => {
     profileSaveButton.disabled = false;
   }
 });
+
+for (const image of [profileAvatarImage,dashboardHeaderAvatarImage]) {
+  image?.addEventListener("error", () => {
+    image.hidden = true;
+    if (image === profileAvatarImage && profileAvatarInitials) profileAvatarInitials.hidden = false;
+    if (image === dashboardHeaderAvatarImage && dashboardAvatarInitials) dashboardAvatarInitials.hidden = false;
+  });
+}
 
 const activities = $(".activities");
 const tabTitle = $("#tabTitle");
