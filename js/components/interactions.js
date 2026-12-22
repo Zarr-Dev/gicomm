@@ -27,7 +27,7 @@ export function initMotion() {
 
 export function initMarketplaceHeaderScroll() {
   const headers = [...document.querySelectorAll(
-    ".market-header-marketplace, .dash-header, .admin-topbar, .wishlist-header, .signup-workspace-header, .policy-header"
+    ".market-header-marketplace, .dash-header, .admin-topbar, .wishlist-header, .messages-page-header, .signup-workspace-header, .policy-header"
   )];
   headers.forEach((header) => {
     if (header.dataset.scrollEffectReady === "true") return;
