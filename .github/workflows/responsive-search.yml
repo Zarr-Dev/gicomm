@@ -7,6 +7,12 @@ on:
       - "wishlist.html"
       - "messages.html"
       - "js/pages/marketplace.js"
+      - "js/pages/dashboard.js"
+      - "js/components/interactions.js"
+      - "js/adapters/api.js"
+      - "server/index.js"
+      - "dashboard.html"
+      - "css/buyer-dashboard.css"
       - "js/core/search-moderation.js"
       - "js/components/i18n.js"
       - "js/pages/messages.js"
@@ -19,6 +25,7 @@ on:
       - "server/dedicated-search.test.js"
       - "server/search-moderation.test.js"
       - "server/i18n.test.js"
+      - "server/profile-avatar.test.js"
       - "server/responsive-navigation.test.js"
       - "package.json"
       - ".github/workflows/responsive-search.yml"
@@ -39,4 +46,4 @@ jobs:
       - name: Check JavaScript syntax
         run: npm run check
       - name: Run responsive navigation and search tests
-        run: node --test server/responsive-navigation.test.js server/dedicated-search.test.js server/search-moderation.test.js server/i18n.test.js server/marketplace-ranking.test.js server/messages.test.js server/wishlist.test.js
+        run: node --test server/responsive-navigation.test.js server/dedicated-search.test.js server/search-moderation.test.js server/i18n.test.js server/profile-avatar.test.js server/dashboard-settings.test.js server/marketplace-ranking.test.js server/messages.test.js server/wishlist.test.js
