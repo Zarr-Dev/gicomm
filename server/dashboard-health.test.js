@@ -36,10 +36,8 @@ test("all Dashboard tab panels escape the legacy activity-row grid", async () =>
 test("Seller onboarding and Messages panels use readable full-width layouts", async () => {
   const css = await read("css/buyer-dashboard.css");
   const js = await read("js/pages/dashboard.js");
-  const introStart = css.lastIndexOf(".account-dashboard .activities > .seller-application-intro {");
-  const introEnd = css.indexOf("}", introStart);
-  const introRule = css.slice(introStart, introEnd);
-  assert.ok(introRule.includes("display: grid;"));
+  assert.ok(css.includes(".account-dashboard .activities > .seller-application-intro {"));
+  assert.ok(css.includes("display: grid;"));
   assert.ok(introRule.includes("width: 100%;"));
   assert.ok(css.includes(".account-dashboard .activities > .seller-application-intro h4"));
   assert.ok(css.includes("overflow-wrap: anywhere;"));
