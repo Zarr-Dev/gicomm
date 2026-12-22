@@ -922,9 +922,9 @@ const dashboardPanel=$("#dashboardPanel");
 const tabList=document.querySelector(".dash-tab-list");
 function revealSelectedTab(button) {
   if(!tabList||tabList.scrollWidth<=tabList.clientWidth)return;
-  const relativeLeft=button.getBoundingClientRect().left-tabList.getBoundingClientRect().left+tabList.scrollLeft;
-  const target=Math.max(0,relativeLeft-(tabList.clientWidth-button.clientWidth)/2);
-  tabList.scrollTo({left:target,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+  const behavior=window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth";
+  // scrollIntoView respects the browser's RTL scroll model (including negative scrollLeft).
+  button.scrollIntoView({behavior,block:"nearest",inline:"nearest"});
 }
 
 document.querySelector(".dash-tab-list").addEventListener("keydown",(event)=>{
