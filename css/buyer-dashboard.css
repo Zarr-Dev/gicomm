@@ -1988,3 +1988,57 @@ body.dark.account-dashboard > .dash-header.is-compact::before {
     transition: none !important;
   }
 }
+
+
+/* Arabic/RTL dashboard: preserve logical alignment and horizontal tab navigation. */
+html[dir="rtl"] .account-dashboard .dash-header-links {
+  margin-inline-start: 0;
+  margin-inline-end: auto;
+}
+
+html[dir="rtl"] .account-dashboard .dash-header .actions {
+  margin-inline-start: 0;
+  margin-inline-end: 0;
+}
+
+html[dir="rtl"] .account-dashboard .dash-tab-list {
+  direction: rtl;
+  text-align: right;
+}
+
+html[dir="rtl"] .account-dashboard .dash-tab-list [role="tab"],
+html[dir="rtl"] .account-dashboard .dash-nav #logout {
+  text-align: right;
+}
+
+html[dir="rtl"] .account-dashboard .panel-head,
+html[dir="rtl"] .account-dashboard .buyer-seller-teaser {
+  direction: rtl;
+}
+
+html[dir="rtl"] .account-dashboard .buyer-message-panel,
+html[dir="rtl"] .account-dashboard .seller-application-intro {
+  justify-items: start;
+  text-align: right;
+}
+
+html[dir="rtl"] .account-dashboard .profile-settings label,
+html[dir="rtl"] .account-dashboard .seller-workspace-form label,
+html[dir="rtl"] .account-dashboard .seller-category-group legend {
+  text-align: right;
+}
+
+html[dir="rtl"] .account-dashboard .seller-category-choice {
+  direction: rtl;
+  text-align: right;
+}
+
+html[dir="rtl"] .account-dashboard .activities > .account-status-card {
+  direction: rtl;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-dashboard .dash-tab-list {
+    scroll-behavior: auto;
+  }
+}
