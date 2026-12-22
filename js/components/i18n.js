@@ -3222,6 +3222,21 @@ const dashboardUiAdditionalTranslations = {
     "Digital product category":"डिजिटल उत्पाद श्रेणी"
   }
 };
+const dashboardUiApplicationStatusTranslations = {
+  id: {"was received. Admin will review your store profile, categories, experience, and payout preference.":"telah diterima. Admin akan meninjau profil toko, kategori, pengalaman, dan preferensi pencairanmu."},
+  es: {"was received. Admin will review your store profile, categories, experience, and payout preference.":"se recibió. El administrador revisará el perfil de tu tienda, las categorías, tu experiencia y tu preferencia de pago."},
+  fr: {"was received. Admin will review your store profile, categories, experience, and payout preference.":"a bien été reçue. L’administration examinera le profil de votre boutique, les catégories, votre expérience et votre préférence de versement."},
+  de: {"was received. Admin will review your store profile, categories, experience, and payout preference.":"wurde empfangen. Der Admin prüft dein Shop-Profil, die Kategorien, deine Erfahrung und deine Auszahlungseinstellung."},
+  pt: {"was received. Admin will review your store profile, categories, experience, and payout preference.":"foi recebida. O Admin analisará o perfil da sua loja, as categorias, sua experiência e sua preferência de recebimento."},
+  ja: {"was received. Admin will review your store profile, categories, experience, and payout preference.":"を受け付けました。管理者がストアプロフィール、カテゴリー、経験、受取方法の希望を確認します。"},
+  zh: {"was received. Admin will review your store profile, categories, experience, and payout preference.":"已收到。管理员将审核你的店铺资料、分类、经验和收款偏好。"},
+  ar: {"was received. Admin will review your store profile, categories, experience, and payout preference.":"تم استلامها. سيراجع المسؤول ملف متجرك والفئات وخبرتك وتفضيل الدفع."},
+  hi: {"was received. Admin will review your store profile, categories, experience, and payout preference.":"प्राप्त हो गया है। Admin आपकी स्टोर प्रोफ़ाइल, श्रेणियों, अनुभव और भुगतान प्राथमिकता की समीक्षा करेगा।"}
+};
+Object.entries(dashboardUiApplicationStatusTranslations).forEach(([locale, additions]) => {
+  Object.assign(dashboardUiTranslations[locale], additions);
+});
+
 Object.entries(dashboardUiAdditionalTranslations).forEach(([locale, additions]) => {
   Object.assign(dashboardUiTranslations[locale], additions);
 });
