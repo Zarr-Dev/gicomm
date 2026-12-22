@@ -980,3 +980,462 @@ body.dark.account-dashboard > .dash-header.is-compact {
     border-radius: 18px;
   }
 }
+
+
+/* ============================================================
+   Buyer dashboard layout repair — the activity-row grid must
+   never leak its 8px / content / auto columns into Buyer Hub.
+   ============================================================ */
+.account-dashboard .activities {
+  width: 100%;
+  min-width: 0;
+}
+
+.account-dashboard .activities > .buyer-hub {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-flow: row;
+  align-items: stretch;
+  gap: 16px;
+  padding: 0;
+  border: 0;
+  border-bottom: 0;
+  background: transparent;
+}
+
+.account-dashboard .activities > .buyer-hub > * {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.account-dashboard .buyer-hub-welcome {
+  padding: clamp(18px, 2.8vw, 28px);
+  border-radius: 17px;
+  background:
+    radial-gradient(ellipse at 92% 0%, rgba(128, 100, 245, .13), transparent 48%),
+    linear-gradient(135deg, color-mix(in srgb, var(--band) 78%, var(--surface-solid)), var(--surface-solid));
+}
+
+.account-dashboard .buyer-hub-welcome .eyebrow {
+  display: inline-flex;
+  margin: 0 0 4px;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .14em;
+}
+
+.account-dashboard .buyer-hub-welcome h4 {
+  max-width: 680px;
+  margin: 8px 0 7px;
+  font-size: clamp(20px, 2.4vw, 26px);
+  line-height: 1.25;
+  letter-spacing: -.035em;
+  overflow-wrap: normal;
+}
+
+.account-dashboard .buyer-hub-welcome p {
+  max-width: 680px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.account-dashboard .buyer-hub-actions {
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 11px;
+}
+
+.account-dashboard .buyer-hub-actions > a,
+.account-dashboard .buyer-hub-actions > button {
+  width: 100%;
+  min-width: 0;
+  min-height: 84px;
+  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  column-gap: 12px;
+  row-gap: 4px;
+  padding: 14px 15px;
+  text-align: left;
+  transition: transform .16s ease, border-color .16s ease, background .16s ease, box-shadow .16s ease;
+}
+
+.account-dashboard .buyer-hub-actions > a:hover,
+.account-dashboard .buyer-hub-actions > button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(62, 45, 125, .07);
+}
+
+.account-dashboard .buyer-action-icon {
+  width: 44px;
+  height: 44px;
+  grid-row: 1 / span 2;
+}
+
+.account-dashboard .buyer-hub-actions strong {
+  display: block;
+  overflow-wrap: normal;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.account-dashboard .buyer-hub-actions small {
+  display: block;
+  overflow-wrap: normal;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.account-dashboard .buyer-feature-status {
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.account-dashboard .buyer-feature-status article {
+  min-width: 0;
+  padding: 15px 16px;
+  gap: 6px;
+}
+
+.account-dashboard .buyer-feature-status b {
+  font-size: 12px;
+}
+
+.account-dashboard .buyer-feature-status span {
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.account-dashboard .buyer-seller-teaser {
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 18px;
+  padding: 17px 18px;
+}
+
+.account-dashboard .buyer-seller-teaser > div {
+  min-width: 0;
+}
+
+.account-dashboard .buyer-seller-teaser strong {
+  display: block;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.account-dashboard .buyer-seller-teaser p {
+  max-width: 680px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.account-dashboard .buyer-seller-teaser button {
+  min-height: 42px;
+  white-space: nowrap;
+  padding-inline: 15px;
+}
+
+/* The header changes size gently; the tab bar remains its visual anchor. */
+.account-dashboard > .dash-header {
+  min-height: 72px;
+  transform: translateZ(0);
+  transform-origin: top center;
+  transition:
+    width .22s cubic-bezier(.2,.7,.2,1),
+    min-height .22s cubic-bezier(.2,.7,.2,1),
+    margin .22s cubic-bezier(.2,.7,.2,1),
+    padding .22s cubic-bezier(.2,.7,.2,1),
+    border-radius .22s cubic-bezier(.2,.7,.2,1),
+    border-color .18s ease,
+    background .18s ease,
+    box-shadow .18s ease,
+    transform .22s cubic-bezier(.2,.7,.2,1);
+}
+
+.account-dashboard > .dash-header.is-compact {
+  position: sticky;
+  top: 8px;
+  width: min(1320px, calc(100% - 40px));
+  max-width: 1320px;
+  min-height: 62px;
+  margin: 8px auto 0;
+  padding: 7px clamp(16px, 2.6vw, 34px);
+  border: 1px solid color-mix(in srgb, var(--accent, #7554e8) 23%, var(--line, #e5e1ee));
+  border-radius: 22px;
+  transform: translateY(0) scale(.995);
+  box-shadow: 0 9px 27px rgba(40, 28, 92, .085);
+}
+
+.account-dashboard .dash-header .brand,
+.account-dashboard .dash-header-links,
+.account-dashboard .dash-header .actions,
+.account-dashboard .dash-header .round,
+.account-dashboard .dash-header .avatar,
+.account-dashboard .dash-drawer-toggle {
+  transition: gap .2s ease, width .2s ease, height .2s ease, font-size .2s ease, background .18s ease;
+}
+
+.account-dashboard .dash-header-links a {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 3px;
+  border-radius: 7px;
+}
+
+.account-dashboard .dash-header-links a:focus-visible,
+.account-dashboard .dash-header .round:focus-visible,
+.account-dashboard .dash-drawer-toggle:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent, #7054e8) 38%, transparent);
+  outline-offset: 3px;
+}
+
+.account-dashboard .dash-header .round,
+.account-dashboard .dash-header .avatar,
+.account-dashboard .dash-drawer-toggle {
+  flex: 0 0 40px;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+}
+
+.account-dashboard .dash-nav {
+  min-width: 0;
+}
+
+.account-dashboard .dash-tab-list {
+  min-width: 0;
+}
+
+.account-dashboard .dash-tab-list [role="tab"] {
+  min-height: 44px;
+  padding-inline: 13px;
+  font-size: 12px;
+  touch-action: manipulation;
+}
+
+.account-dashboard .dash-tab-list [role="tab"] span {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .account-dashboard .dash-nav {
+    position: sticky;
+    top: 74px;
+    z-index: 110;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    max-height: none;
+    padding: 8px;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--accent, #7054e8) 14%, var(--line, #e5e1ee));
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--surface-solid, #fff) 92%, transparent);
+    box-shadow: 0 7px 22px rgba(40, 28, 92, .055);
+    -webkit-backdrop-filter: blur(16px) saturate(145%);
+    backdrop-filter: blur(16px) saturate(145%);
+  }
+
+  body.dark.account-dashboard .dash-nav {
+    background: rgba(26, 22, 39, .94);
+  }
+
+  .account-dashboard .dash-tab-list {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    width: auto;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 5px;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+  }
+
+  .account-dashboard .dash-tab-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .account-dashboard .dash-tab-list [role="tab"] {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 43px;
+    padding-inline: 12px;
+    white-space: nowrap;
+  }
+
+  .account-dashboard .dash-nav #logout {
+    display: inline-flex;
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 43px;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 9px 11px;
+    white-space: nowrap;
+  }
+
+  .account-dashboard .dash-nav #logout span {
+    display: inline;
+  }
+
+  .account-dashboard .dash-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account-dashboard .buyer-hub-actions,
+  .account-dashboard .buyer-feature-status {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .account-dashboard .buyer-seller-teaser {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .account-dashboard > .dash-header {
+    min-height: 68px;
+  }
+
+  .account-dashboard > .dash-header.is-compact {
+    top: 8px;
+    width: calc(100% - 24px);
+    min-height: 60px;
+    margin: 8px auto 0;
+    padding-inline: 13px;
+    border-radius: 20px;
+  }
+}
+
+@media (max-width: 560px) {
+  .account-dashboard .dash-page {
+    padding: 18px 12px calc(94px + env(safe-area-inset-bottom));
+  }
+
+  .account-dashboard .dash-title {
+    padding: 17px;
+    border-radius: 17px;
+  }
+
+  .account-dashboard .dash-title h1 {
+    font-size: clamp(25px, 7vw, 30px);
+  }
+
+  .account-dashboard .dash-nav {
+    top: 70px;
+    gap: 5px;
+    padding: 6px;
+    border-radius: 14px;
+  }
+
+  .account-dashboard .dash-tab-list [role="tab"] {
+    min-height: 42px;
+    padding-inline: 11px;
+    font-size: 11px;
+  }
+
+  .account-dashboard .dash-nav #logout {
+    min-height: 42px;
+    padding-inline: 9px;
+    font-size: 10px;
+  }
+
+  .account-dashboard .buyer-hub {
+    gap: 13px;
+  }
+
+  .account-dashboard .buyer-hub-actions,
+  .account-dashboard .buyer-feature-status {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .account-dashboard .buyer-hub-actions > a,
+  .account-dashboard .buyer-hub-actions > button {
+    min-height: 76px;
+    padding: 12px;
+  }
+
+  .account-dashboard .buyer-feature-status article {
+    padding: 13px;
+  }
+
+  .account-dashboard .buyer-seller-teaser {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 11px;
+    padding: 14px;
+  }
+
+  .account-dashboard .buyer-seller-teaser button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .account-dashboard > .dash-header.is-compact {
+    top: 7px;
+    width: calc(100% - 20px);
+    min-height: 58px;
+    margin-top: 7px;
+    padding-inline: 10px;
+    border-radius: 18px;
+  }
+
+  .account-dashboard .dash-header .round,
+  .account-dashboard .dash-header .avatar,
+  .account-dashboard .dash-drawer-toggle {
+    flex-basis: 38px;
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+    min-height: 38px;
+  }
+}
+
+@media (max-width: 360px) {
+  .account-dashboard .dash-nav #logout span {
+    display: none;
+  }
+
+  .account-dashboard .dash-nav #logout {
+    width: 42px;
+    min-width: 42px;
+    padding: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-dashboard > .dash-header,
+  .account-dashboard .dash-header *,
+  .account-dashboard .dash-tab-list [role="tab"],
+  .account-dashboard .buyer-hub-actions > a,
+  .account-dashboard .buyer-hub-actions > button {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .account-dashboard .buyer-hub-actions > a:hover,
+  .account-dashboard .buyer-hub-actions > button:hover {
+    transform: none;
+  }
+}
