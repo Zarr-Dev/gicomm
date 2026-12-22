@@ -3,7 +3,7 @@ import { inspectMarketplaceContent } from "../core/content-safety.js";
 import { querySupabasePublicCatalog } from "../adapters/supabase-public.js";
 import { migrateGuestWishlist } from "../components/wishlist.js";
 import { requireUser, signOut } from "../lib/auth.js";
-import { initMotion } from "../components/interactions.js";
+import { initMotion, initMarketplaceHeaderScroll } from "../components/interactions.js";
 import {
   initSitePreferences,
   SUPPORTED_LANGUAGES,
@@ -16,6 +16,7 @@ import { isDemoUser, demoModeDescription } from "../components/demo-mode.js";
 import { formatPrice, bindCurrencyControl } from "../components/currency.js";
 initSitePreferences();
 initMotion();
+initMarketplaceHeaderScroll();
 
 const authContext = await requireUser();
 if (!authContext) throw new Error("Redirecting to sign in.");
