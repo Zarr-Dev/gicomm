@@ -140,7 +140,9 @@ class ApiQuery {
       count: this.options.count || null,
     };
     const demoUser = getDemoUser().user;
-    if (isDemoUser(demoUser) && demoUser.app_metadata?.role === "admin") {
+    if (isDemoUser(demoUser) && (
+      demoUser.app_metadata?.role === "admin" || this.table === "saved_products"
+    )) {
       return queryDemoData({ table: this.table, ...queryBody });
     }
     if (this.table === "saved_products") {
@@ -581,6 +583,11 @@ export const platform = {
     }
   },
   async getProfile(userId) {
+    if (isDemoUser(getDemoUser().user)) {
+      const profile = getDemoProfile(userId);
+      if (!profile) throw new Error("Demo profile was not found.");
+      return profile;
+    }
     const { payload, error } = await request("/profile/" + encodeURIComponent(userId));
     if (error && isBackendUnavailable(error)) {
       const profile = getDemoProfile(userId);
@@ -590,6 +597,7 @@ export const platform = {
     return payload?.data || null;
   },
   async updateProfile(userId, profile) {
+    if (isDemoUser(getDemoUser().user)) return updateDemoProfile(userId, profile);
     const { payload, error } = await request("/profile/" + encodeURIComponent(userId), {
       method: "PATCH",
       body: JSON.stringify(profile),
