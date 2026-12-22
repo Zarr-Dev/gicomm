@@ -108,18 +108,21 @@ test("signup workspace scrolls naturally and adapts to narrow screens", () => {
   assert.match(signupHtml, /class="signup-workspace-footer"/);
 });
 
-test("storefront provides a safe-area-aware bottom navigation on narrow screens", async () => {
+test("storefront generates five-destination mobile navigation with safe-area support", async () => {
   const storefront = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  const storefrontCss = await readFile(new URL("../css/storefront-refinement.css", import.meta.url), "utf8");
-  assert.match(storefront, /<nav class="market-mobile-nav" aria-label="Mobile navigation">/);
-  assert.match(storefront, /href="#catalog"/);
-  assert.match(storefront, /data-open-wishlist/);
-  assert.match(storefrontCss, /\.market-mobile-nav\s*\{[^}]*position:\s*fixed/s);
-  assert.match(storefrontCss, /env\(safe-area-inset-bottom\)/);
-  assert.match(storefrontCss, /@media\s*\(max-width:\s*760px\)/);
-  const marketplaceScript = await readFile(new URL("../js/pages/marketplace.js", import.meta.url), "utf8");
-  assert.match(marketplaceScript, /syncMobileNavigation/);
-  assert.match(marketplaceScript, /addEventListener\("hashchange"/);
+  const navigation = await readFile(new URL("../js/components/responsive-navigation.js", import.meta.url), "utf8");
+  const platformCss = await readFile(new URL("../css/responsive-platform.css", import.meta.url), "utf8");
+  assert.match(storefront, /js\/components\/responsive-navigation\.js/);
+  assert.match(navigation, /id = "gicommBottomNav"/);
+  assert.match(navigation, /nav\.className = "gicomm-bottom-nav"/);
+  assert.match(navigation, /const destinations = \[/);
+  for (const destination of ['index.html#home', 'index.html#catalog', 'wishlist.html', 'messages.html', 'dashboard.html']) {
+    assert.ok(navigation.includes(destination), "Missing mobile navigation destination: " + destination);
+  }
+  assert.match(platformCss, /@media screen and \(orientation: portrait\) and \(max-width: 900px\)[\s\S]*?\.gicomm-bottom-nav\s*\{[^}]*position:\s*fixed/s);
+  assert.match(platformCss, /env\(safe-area-inset-bottom\)/);
+  assert.match(navigation, /window\.addEventListener\("hashchange"/);
+  assert.match(navigation, /window\.addEventListener\("popstate"/);
 });
 
 test("Google sign-in integration requests a server nonce and posts a credential", () => {
@@ -212,8 +215,13 @@ test("all Gicomm pages load the shared experience layer", async () => {
     assert.match(page, /css\/gicomm-experience\.css\?v=\d+/);
     assert.match(page, /name="theme-color" content="#f7f6ff"/);
   }
-  const legacyWishlist = await readFile(new URL("../wishlist.html", import.meta.url), "utf8");
-  assert.match(legacyWishlist, /index\.html\?panel=wishlist/);
+  const wishlistPage = await readFile(new URL("../wishlist.html", import.meta.url), "utf8");
+  const wishlistScript = await readFile(new URL("../js/pages/wishlist.js", import.meta.url), "utf8");
+  assert.match(wishlistPage, /<title>Wishlist — Gicomm<\/title>/);
+  assert.match(wishlistPage, /class="storefront wishlist-page"/);
+  assert.match(wishlistPage, /js\/pages\/wishlist\.js/);
+  assert.match(wishlistScript, /readGuestWishlist/);
+  assert.match(wishlistScript, /migrateGuestWishlist/);
   const experience = await readFile(new URL("../css/gicomm-experience.css", import.meta.url), "utf8");
   assert.match(experience, /--gicomm-accent:\s*#7554f6/);
   assert.match(experience, /prefers-reduced-motion:\s*reduce/);
