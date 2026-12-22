@@ -554,6 +554,29 @@ export const platform = {
   marketplace,
   messages,
   campaignBanners,
+  async uploadProfileAvatar(userId, file) {
+    if (!file || typeof file.arrayBuffer !== "function") {
+      return { data: null, error: new Error("Choose a valid profile image file.") };
+    }
+    try {
+      const response = await fetch(API_ROOT + "/profile/" + encodeURIComponent(userId) + "/avatar", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": file.type || "application/octet-stream",
+        },
+        body: file,
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) {
+        return { data: null, error: toError(payload, "Profile image upload failed.") };
+      }
+      return { data: payload?.data || null, error: null };
+    } catch (cause) {
+      return { data: null, error: new Error(cause?.message || "Profile image service is unavailable.") };
+    }
+  },
   async getProfile(userId) {
     const { payload, error } = await request("/profile/" + encodeURIComponent(userId));
     if (error && isBackendUnavailable(error)) {
