@@ -65,7 +65,7 @@ test("Wishlist is a real page using existing guest and account persistence", () 
   for (const id of ["wishlistStatus", "wishlistGrid", "wishlistCountAll", "wishlistCountProducts", "wishlistCountServices", "clearWishlistButton", "wishlistRetention", "wishlistAccountLink", "wishlistToast"]) {
     assert.ok(html.includes('id="' + id + '"'), "Wishlist page must include " + id);
   }
-  assert.match(html, /js\/pages\/wishlist\.js\?v=2/);
+  assert.match(html, /js\\/pages\\/wishlist\\.js\\?v=3/);
   assert.match(page, /readGuestWishlist\(\)/);
   assert.match(page, /platform\.from\("saved_products"\)/);
   assert.match(page, /removeGuestProduct\(/);
@@ -84,7 +84,7 @@ test("Messages is a dedicated non-modal workspace that reuses the existing chat 
   for (const id of ["marketplaceDialogTitle", "marketplaceDialogSubtitle", "marketplaceDialogStatus", "marketplaceDialogBody"]) {
     assert.ok(html.includes('id="' + id + '"'), "Messages page must include " + id);
   }
-  assert.match(html, /js\/pages\/messages\.js\?v=1/);
+  assert.match(html, /js\\/pages\\/messages\\.js\\?v=2/);
   assert.match(page, /marketplace-dialogs\.js\?v=6/);
   assert.match(component, /standaloneMessages/);
   assert.match(component, /dialog\.setAttribute\("open", ""\)/);
