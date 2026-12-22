@@ -105,7 +105,7 @@ export function completeCategoryTaxonomy(liveCategories) {
       (nameKey && byNameKey.get(group + ":" + nameKey));
 
     if (!existing) {
-      const item = { ...category, slug: canonicalSlug || normalizeCategorySlug(category.slug) };
+      const item = { ...category };
       categories.push(item);
       if (canonicalKey) byCanonicalKey.set(canonicalKey, item);
       if (nameKey) byNameKey.set(group + ":" + nameKey, item);
@@ -116,7 +116,7 @@ export function completeCategoryTaxonomy(liveCategories) {
     // Prefer a live canonical row over an alias or a discovery-only fallback.
     if (score(category) > score(existing)) {
       const index = categories.findIndex((item) => item.id === existing.id);
-      const replacement = { ...category, slug: canonicalSlug };
+      const replacement = { ...category };
       if (index >= 0) categories[index] = replacement;
       for (const [sourceId, targetId] of idAliases) {
         if (targetId === existing.id) idAliases.set(sourceId, replacement.id);
