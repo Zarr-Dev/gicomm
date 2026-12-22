@@ -36,13 +36,23 @@ export function initMarketplaceHeaderScroll() {
     let threshold = Math.max(8, header.getBoundingClientRect().top + window.scrollY + 10);
     let frame = 0;
     const apply = () => {
-      header.classList.toggle("is-compact", window.scrollY >= threshold);
+      const pageScrolled = window.scrollY >= threshold;
+      const conversationScrolled = header.classList.contains("messages-page-header") &&
+        [...document.querySelectorAll(".message-feed, .message-conversation-list")]
+          .some((node) => node.scrollTop > 16);
+      header.classList.toggle("is-compact", pageScrolled || conversationScrolled);
       frame = 0;
     };
     const schedule = () => {
       if (frame) return;
       frame = window.requestAnimationFrame(apply);
     };
+    const onNestedScroll = (event) => {
+      if (!header.classList.contains("messages-page-header")) return;
+      const target = event.target;
+      if (target?.matches?.(".message-feed, .message-conversation-list")) schedule();
+    };
+    document.addEventListener("scroll", onNestedScroll, true);
     const onResize = () => {
       if (window.scrollY < threshold) {
         threshold = Math.max(8, header.getBoundingClientRect().top + window.scrollY + 10);
