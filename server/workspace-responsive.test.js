@@ -34,11 +34,12 @@ test("Wishlist and Chat pages use the responsive standalone workspace stylesheet
 });
 
 test("Marketplace, Dashboard, Chat, and Wishlist headers enter the dynamic-island state on scroll", async () => {
-  const [interactions, marketCss, dashboardCss, workspaceCss, marketPage, dashPage, wishPage, messagePage] = await Promise.all([
+  const [interactions, marketCss, dashboardCss, workspaceCss, responsiveCss, marketPage, dashPage, wishPage, messagePage] = await Promise.all([
     read("js/components/interactions.js"),
     read("css/search-experience.css"),
     read("css/buyer-dashboard.css"),
     read("css/mobile-workspace.css"),
+    read("css/workspace-responsive.css"),
     read("js/pages/marketplace.js"),
     read("js/pages/dashboard.js"),
     read("js/pages/wishlist.js"),
