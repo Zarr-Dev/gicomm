@@ -65,7 +65,12 @@ test("Wishlist is a real page using existing guest and account persistence", () 
   for (const id of ["wishlistStatus", "wishlistGrid", "wishlistCountAll", "wishlistCountProducts", "wishlistCountServices", "clearWishlistButton", "wishlistRetention", "wishlistAccountLink", "wishlistToast"]) {
     assert.ok(html.includes('id="' + id + '"'), "Wishlist page must include " + id);
   }
-  assert.ok(html.includes("js/pages/wishlist.js?v=3"));
+  assert.ok(html.includes("js/pages/wishlist.js?v=4"));
+  assert.ok(html.includes("css/workspace-responsive.css?v=1"));
+  assert.ok(html.includes('id="wishlistSearchInput"'));
+  assert.ok(html.includes('id="wishlistSortSelect"'));
+  assert.match(page, /state\.coverUrls/);
+  assert.match(page, /data-clear-wishlist-filters/);
   assert.match(page, /readGuestWishlist\(\)/);
   assert.match(page, /platform\.from\("saved_products"\)/);
   assert.match(page, /removeGuestProduct\(/);
@@ -84,7 +89,8 @@ test("Messages is a dedicated non-modal workspace that reuses the existing chat 
   for (const id of ["marketplaceDialogTitle", "marketplaceDialogSubtitle", "marketplaceDialogStatus", "marketplaceDialogBody"]) {
     assert.ok(html.includes('id="' + id + '"'), "Messages page must include " + id);
   }
-  assert.ok(html.includes("js/pages/messages.js?v=2"));
+  assert.ok(html.includes("js/pages/messages.js?v=3"));
+  assert.ok(html.includes("css/workspace-responsive.css?v=1"));
   assert.match(page, /marketplace-dialogs\.js\?v=6/);
   assert.match(component, /standaloneMessages/);
   assert.match(component, /dialog\.setAttribute\("open", ""\)/);
@@ -95,7 +101,7 @@ test("Messages is a dedicated non-modal workspace that reuses the existing chat 
   assert.match(styles, /padding-bottom:\s*calc\(76px \+ env\(safe-area-inset-bottom\)\)/);
 });
 
-test("storefront no longer loads chat or wishlist popover dialogs", () => {
+test("storefront uses a tabbed workspace horizontally and dedicated pages in portrait", () => {
   const html = readFileSync(resolve(root, "index.html"), "utf8");
   const page = readFileSync(resolve(root, "js/pages/marketplace.js"), "utf8");
   assert.doesNotMatch(html, /id="marketplaceDialog"|id="headerPopover"|id="accountMenu"/);
