@@ -9,7 +9,7 @@ test("shared UI consistency layer loads last on all requested frontend surfaces"
   const pages = ["index.html", "wishlist.html", "messages.html", "login.html", "signup.html", "dashboard.html"];
   for (const page of pages) {
     const html = await read(page);
-    const sharedIndex = html.lastIndexOf('href="css/ui-consistency.css?v=1"');
+    const sharedIndex = html.lastIndexOf('href="css/ui-consistency.css?v=2"');
     assert.ok(sharedIndex >= 0, page + " must load the shared UI consistency stylesheet");
     assert.ok(sharedIndex < html.indexOf("</head>"), page + " must load it in the document head");
   }
@@ -68,7 +68,7 @@ test("Dashboard panels, seller forms and mobile tab navigation receive the share
   assert.ok(css.includes(".account-dashboard .stats strong"));
   assert.ok(css.includes(".account-dashboard .seller-application-form > label > input"));
   assert.ok(css.includes("@media (max-width: 760px)"));
-  assert.ok(html.includes("css/ui-consistency.css?v=1"));
+  assert.ok(html.includes("css/ui-consistency.css?v=2"));
   assert.ok(dashboard.includes("buyer-hub"));
 });
 
@@ -77,4 +77,29 @@ test("shared UI stylesheet has balanced rule blocks and no empty media fallbacks
   assert.equal((css.match(/{/g) || []).length, (css.match(/}/g) || []).length);
   assert.ok(css.includes("@media (max-width: 380px)"));
   assert.ok(css.includes("@media (prefers-reduced-motion"));
+});
+
+
+test("Feed categories use a compact wrapped quick-link grid with individual category buttons", async () => {
+  const [script, css] = await Promise.all([
+    read("js/pages/marketplace.js"),
+    read("css/ui-consistency.css"),
+  ]);
+  assert.ok(script.includes('class="market-category-quick-grid"'));
+  assert.ok(script.includes('data-category="all"'));
+  assert.ok(script.includes("shortLabels"));
+  assert.ok(!script.includes("market-category-group-grid"));
+  assert.ok(css.includes(".market-category-quick-grid"));
+  assert.ok(css.includes("grid-template-columns: repeat(auto-fit"));
+  assert.ok(css.includes("overflow: visible"));
+});
+
+test("Shared typography keeps readable minimums across all primary responsive pages", async () => {
+  const css = await read("css/ui-consistency.css");
+  assert.ok(css.includes("--gicomm-ui-body: 15px"));
+  assert.ok(css.includes("--gicomm-ui-meta: 12px"));
+  assert.ok(css.includes("body.wishlist-page small"));
+  assert.ok(css.includes("body.messages-page small"));
+  assert.ok(css.includes("body.auth small"));
+  assert.ok(css.includes("body.account-dashboard small"));
 });
