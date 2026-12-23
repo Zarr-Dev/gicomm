@@ -154,17 +154,24 @@ test("Buyer dashboard supports saved products and messaging alongside Seller onb
   assert.match(dashboardMarketplaceCss,/prefers-reduced-motion:reduce/);
 });
 
-test("wishlist is a manageable marketplace dialog, not a separate destination", () => {
+test("Wishlist uses a shared horizontal dialog and a dedicated portrait catalog page", () => {
   assert.match(html,/id="headerWishlistToggle"/);
   assert.match(html,/id="marketplaceDialog"/);
-  assert.match(html,/data-open-wishlist/);
+  assert.match(html,/data-dialog-mode="wishlist"/);
+  assert.match(html,/data-dialog-mode="messages"/);
   assert.doesNotMatch(html,/href="wishlist\.html"/);
-  assert.match(wishlistHtml,/index\.html\?panel=wishlist/);
+  assert.match(marketplacePage,/marketplace-dialogs\.js\?v=7/);
+  assert.match(wishlistHtml,/css\/workspace-responsive\.css\?v=1/);
+  assert.match(wishlistHtml,/id="wishlistSearchInput"/);
+  assert.match(wishlistHtml,/id="wishlistSortSelect"/);
+  assert.match(wishlistPage,/querySupabasePublicCatalog\([\s\S]*?product_assets/);
+  assert.match(wishlistPage,/data-clear-wishlist-filters/);
   assert.match(marketplaceDialogsScript,/data-wishlist-filter/);
   assert.match(marketplaceDialogsScript,/data-wishlist-remove/);
   assert.match(marketplaceDialogsScript,/clearGuestWishlist/);
   assert.match(marketplaceDialogsScript,/platform\.from\("saved_products"\)/);
   assert.match(marketplaceDialogsScript,/serviceSlugs/);
+  assert.match(storefrontResponsiveCss,/orientation: portrait/);
 });
 
 test("Admin provides application review and editable digital marketplace policy settings", () => {
