@@ -262,7 +262,15 @@ function commitSearch(value, { replaceUrl = false } = {}) {
   window.dispatchEvent(new Event("gicomm:navigationchange"));
 
   if (query) {
-    catalogSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Release the mobile virtual keyboard before moving the page to results.
+    if (document.activeElement === input) input?.blur();
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    window.requestAnimationFrame(() => {
+      catalogSection.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    });
   }
   return true;
 }
