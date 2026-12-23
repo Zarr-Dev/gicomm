@@ -36,6 +36,7 @@ test("Wishlist and Chat use a consistent readable scale without changing the cha
   assert.ok(css.includes(".wishlist-page .wishlist-card-description"));
   assert.ok(css.includes(".message-contact-name"));
   assert.ok(css.includes(".message-bubble p"));
+  assert.ok(css.includes(".message-composer textarea"));
   assert.ok(css.includes(".messages-page .message-composer-wrap"));
   assert.ok(page.includes("js/pages/messages.js"));
   assert.ok(component.includes("function saveCurrentDraft()"));
