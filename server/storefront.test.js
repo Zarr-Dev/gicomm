@@ -17,6 +17,7 @@ const dashboardMarketplaceCss = await readFile(new URL("../css/dashboard-marketp
 const wishlistHtml = await readFile(new URL("../wishlist.html", import.meta.url), "utf8");
 const wishlistScript = await readFile(new URL("../js/pages/wishlist.js", import.meta.url), "utf8");
 const wishlistCss = await readFile(new URL("../css/wishlist.css", import.meta.url), "utf8");
+const responsiveWorkspaceCss = await readFile(new URL("../css/workspace-responsive.css", import.meta.url), "utf8");
 const marketplaceDialogsScript = await readFile(new URL("../js/components/marketplace-dialogs.js", import.meta.url), "utf8");
 const messagingAdapter = await readFile(new URL("../js/adapters/api.js", import.meta.url), "utf8");
 const messagingBackend = await readFile(new URL("./index.js", import.meta.url), "utf8");
@@ -160,18 +161,18 @@ test("Wishlist uses a shared horizontal dialog and a dedicated portrait catalog 
   assert.match(html,/data-dialog-mode="wishlist"/);
   assert.match(html,/data-dialog-mode="messages"/);
   assert.doesNotMatch(html,/href="wishlist\.html"/);
-  assert.match(marketplacePage,/marketplace-dialogs\.js\?v=7/);
+  assert.match(script,/marketplace-dialogs\.js\?v=7/);
   assert.match(wishlistHtml,/css\/workspace-responsive\.css\?v=1/);
   assert.match(wishlistHtml,/id="wishlistSearchInput"/);
   assert.match(wishlistHtml,/id="wishlistSortSelect"/);
   assert.match(wishlistScript,/querySupabasePublicCatalog\([\s\S]*?product_assets/);
-  assert.match(wishlistPage,/data-clear-wishlist-filters/);
+  assert.match(wishlistScript,/data-clear-wishlist-filters/);
   assert.match(marketplaceDialogsScript,/data-wishlist-filter/);
   assert.match(marketplaceDialogsScript,/data-wishlist-remove/);
   assert.match(marketplaceDialogsScript,/clearGuestWishlist/);
   assert.match(marketplaceDialogsScript,/platform\.from\("saved_products"\)/);
   assert.match(marketplaceDialogsScript,/serviceSlugs/);
-  assert.match(storefrontResponsiveCss,/orientation: portrait/);
+  assert.match(responsiveWorkspaceCss,/orientation: portrait/);
 });
 
 test("Admin provides application review and editable digital marketplace policy settings", () => {
