@@ -63,9 +63,44 @@
   width: 34px;
   height: 34px;
 }
-.market-search-wrap.is-open,
-.market-search-wrap:focus-within {
-  max-width: min(560px, calc(100vw - 340px));
+/* The open-state width cap is desktop-only: applying viewport-minus-tools
+   math on phones can collapse a 390px search field to about 50px. */
+@media screen and (min-width: 901px) {
+  .market-search-wrap.is-open,
+  .market-search-wrap:focus-within {
+    max-width: min(560px, calc(100vw - 340px));
+  }
+}
+
+/* Mobile/tablet search spans the full second header row in every state:
+   idle, focused, suggestion-open, and compact-header. */
+@media screen and (max-width: 900px) {
+  .market-header-marketplace .market-search-wrap,
+  .market-header-marketplace .market-search-wrap.is-open,
+  .market-header-marketplace .market-search-wrap:focus-within {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    justify-self: stretch;
+  }
+
+  .market-header-marketplace .market-search {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .market-header-marketplace .market-search input {
+    min-width: 0;
+    flex: 1 1 0%;
+  }
+
+  .market-header-marketplace .market-search-wrap.is-open .market-search-suggestions:not([hidden]) {
+    left: 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: min(390px, calc(100dvh - 180px));
+    transform: none;
+  }
 }
 .market-search-wrap.is-open .market-search-suggestions:not([hidden]) {
   z-index: 180;
