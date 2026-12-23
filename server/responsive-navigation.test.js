@@ -91,7 +91,7 @@ test("Messages is a dedicated non-modal workspace that reuses the existing chat 
   }
   assert.ok(html.includes("js/pages/messages.js?v=3"));
   assert.ok(html.includes("css/workspace-responsive.css?v=1"));
-  assert.match(page, /marketplace-dialogs\.js\?v=6/);
+  assert.ok(page.includes("marketplace-dialogs.js?v=7"));
   assert.match(component, /standaloneMessages/);
   assert.match(component, /dialog\.setAttribute\("open", ""\)/);
   assert.match(component, /message-thread-active/);
