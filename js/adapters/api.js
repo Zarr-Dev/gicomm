@@ -11,6 +11,8 @@ import {
   signOutDemo,
   DEMO_ADMIN_EMAIL,
   DEMO_ADMIN_USERNAME,
+  DEMO_BUYER_EMAIL,
+  DEMO_BUYER_USERNAME,
   signUpDemoAccount,
   updateDemoPassword,
   updateDemoProfile,
@@ -138,7 +140,9 @@ class ApiQuery {
       count: this.options.count || null,
     };
     const demoUser = getDemoUser().user;
-    if (isDemoUser(demoUser) && demoUser.app_metadata?.role === "admin") {
+    if (isDemoUser(demoUser) && (
+      demoUser.app_metadata?.role === "admin" || this.table === "saved_products"
+    )) {
       return queryDemoData({ table: this.table, ...queryBody });
     }
     if (this.table === "saved_products") {
@@ -238,7 +242,8 @@ const auth = {
 
   async signInWithPassword({ email, password }) {
     const identifier = String(email || "").trim().toLowerCase();
-    if (identifier === DEMO_ADMIN_EMAIL || identifier === DEMO_ADMIN_USERNAME) {
+    if (identifier === DEMO_ADMIN_EMAIL || identifier === DEMO_ADMIN_USERNAME ||
+        identifier === DEMO_BUYER_EMAIL || identifier === DEMO_BUYER_USERNAME) {
       try {
         return { data: await signInDemoAccount({ email: identifier, password }), error: null };
       } catch (demoError) {
@@ -554,7 +559,35 @@ export const platform = {
   marketplace,
   messages,
   campaignBanners,
+  async uploadProfileAvatar(userId, file) {
+    if (!file || typeof file.arrayBuffer !== "function") {
+      return { data: null, error: new Error("Choose a valid profile image file.") };
+    }
+    try {
+      const response = await fetch(API_ROOT + "/profile/" + encodeURIComponent(userId) + "/avatar", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": file.type || "application/octet-stream",
+        },
+        body: file,
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) {
+        return { data: null, error: toError(payload, "Profile image upload failed.") };
+      }
+      return { data: payload?.data || null, error: null };
+    } catch (cause) {
+      return { data: null, error: new Error(cause?.message || "Profile image service is unavailable.") };
+    }
+  },
   async getProfile(userId) {
+    if (isDemoUser(getDemoUser().user)) {
+      const profile = getDemoProfile(userId);
+      if (!profile) throw new Error("Demo profile was not found.");
+      return profile;
+    }
     const { payload, error } = await request("/profile/" + encodeURIComponent(userId));
     if (error && isBackendUnavailable(error)) {
       const profile = getDemoProfile(userId);
@@ -564,6 +597,7 @@ export const platform = {
     return payload?.data || null;
   },
   async updateProfile(userId, profile) {
+    if (isDemoUser(getDemoUser().user)) return updateDemoProfile(userId, profile);
     const { payload, error } = await request("/profile/" + encodeURIComponent(userId), {
       method: "PATCH",
       body: JSON.stringify(profile),

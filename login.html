@@ -15,10 +15,11 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
     rel="stylesheet">
   <link href="css/style.css" rel="stylesheet">
-  <link href="css/auth-refinement.css" rel="stylesheet">
+  <link href="css/auth-refinement.css?v=2" rel="stylesheet">
   <link href="css/brand-system.css" rel="stylesheet">
   <link href="css/gicomm-experience.css?v=6" rel="stylesheet">
-  <link href="css/responsive-platform.css?v=2" rel="stylesheet">
+  <link href="css/responsive-platform.css?v=3" rel="stylesheet">
+  <link href="css/auth-final-overrides.css?v=2" rel="stylesheet">
 </head>
 
 <body class="auth">
@@ -30,7 +31,7 @@
       <div class="auth-visual-copy" data-reveal>
         <span class="auth-visual-kicker"><i></i> DIGITAL GOODS MARKETPLACE</span>
         <h2>Discover work.<br><em>Support creators.</em></h2>
-        <p>One place to explore apps, ebooks, games, films, and high-quality digital assets.</p>
+        <p>Explore useful apps, thoughtful learning, and creative assets from independent creators. Save what inspires you and come back whenever you are ready.</p>
       </div>
       <div class="auth-visual-art" data-auth-art aria-hidden="true">
         <div class="auth-art-orbit auth-art-orbit-a"></div>
@@ -40,12 +41,27 @@
         <span class="auth-art-spark auth-art-spark-two">✧</span>
         <span class="auth-art-spark auth-art-spark-three">✳</span>
         <div class="auth-art-card auth-art-card-main">
-          <img class="auth-art-card-mark" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true">
-          <b>Digital<br>discovery</b>
-          <small>CREATE · EXPLORE · COLLECT</small>
+          <div class="auth-art-card-main-header">
+            <span class="auth-art-card-mark">✦</span>
+            <small>GICOMM DISCOVERY</small>
+            <span class="auth-art-card-index">01 / 03</span>
+          </div>
+          <div class="auth-art-card-main-copy">
+            <strong>Find work worth keeping.</strong>
+            <span>Digital ideas, made by people.</span>
+          </div>
+          <div class="auth-art-card-tags">
+            <span>Apps & tools</span>
+            <span>Creative assets</span>
+            <span>Learning</span>
+          </div>
         </div>
-        <div class="auth-art-card auth-art-card-float auth-art-card-one">✦<small>CREATORS</small></div>
-        <div class="auth-art-card auth-art-card-float auth-art-card-two">↗<small>NEW IDEAS</small></div>
+        <div class="auth-art-card auth-art-card-float auth-art-card-one">
+          <span>✧</span><small>CREATOR FINDS</small>
+        </div>
+        <div class="auth-art-card auth-art-card-float auth-art-card-two">
+          <span>♡</span><small>SAVE FOR LATER</small>
+        </div>
       </div>
       <div class="auth-visual-foot"><span>Discover something meaningful.</span><span>GICOMM / 2026</span></div>
     </section>
@@ -73,7 +89,7 @@
             <span id="identifierLabel">Email or username</span>
             <div class="auth-input-control">
               <span class="auth-input-icon" aria-hidden="true">◎</span>
-              <input id="email" autocomplete="username" autocapitalize="none" spellcheck="false"
+              <input id="email" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"
                 placeholder="name@example.com or username" required type="text">
             </div>
           </label>
@@ -82,7 +98,7 @@
             <span id="passwordLabel">Password</span>
             <div class="auth-input-control auth-password-control">
               <span class="auth-input-icon" aria-hidden="true">⌑</span>
-              <input id="password" autocomplete="current-password" minlength="12" placeholder="At least 12 characters"
+              <input id="password" name="password" autocomplete="current-password" minlength="12" placeholder="At least 12 characters"
                 required type="password">
               <button id="togglePassword" class="auth-password-toggle" type="button" aria-label="Show password"
                 aria-pressed="false">Show</button>
@@ -129,7 +145,7 @@
     </section>
   </main>
   <script type="module" src="js/pages/auth.js?v=3"></script>
-  <script src="js/components/responsive-navigation.js?v=1"></script>
+  <script src="js/components/responsive-navigation.js?v=3"></script>
 </body>
 
 </html>

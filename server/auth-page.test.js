@@ -6,6 +6,7 @@ const html = await readFile(new URL("../login.html", import.meta.url), "utf8");
 const signupHtml = await readFile(new URL("../signup.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../css/auth-refinement.css", import.meta.url), "utf8");
 const script = await readFile(new URL("../js/pages/auth.js", import.meta.url), "utf8");
+const finalCss = await readFile(new URL("../css/auth-final-overrides.css", import.meta.url), "utf8");
 
 test("sign-in and signup live on separate pages with unique form controls", () => {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
@@ -46,7 +47,7 @@ test("all credential fields use the refined input control", () => {
 test("signup wizard validates matching twelve-character passwords and mandatory policy consent", () => {
   assert.match(script, /setCustomValidity\(/);
   assert.match(script, /Passwords do not match/);
-  assert.match(signupHtml, /id="signupPassword" autocomplete="new-password" minlength="12"/);
+  assert.match(signupHtml, /id="signupPassword"[^>]*autocomplete="new-password"[^>]*minlength="12"/);
   assert.match(script, /if \(signupStep === 2\) refreshAuthFieldStates\(\)/);
   assert.match(script, /if \(!validateSignupStep\(\)\) return/);
   assert.match(signupHtml, /id="acceptTerms" type="checkbox" required/);
@@ -63,7 +64,7 @@ test("form controls expose interactive valid and invalid states", () => {
 
 test("signup wizard exposes distinct steps while sign-in and recovery controls remain separate", () => {
   assert.match(css, /body\.auth\s+\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
-  assert.match(signupHtml, /id="signupForm" class="signup-chat" novalidate/);
+  assert.match(signupHtml, /id="signupForm" class="signup-chat" autocomplete="on" novalidate/);
   assert.match(signupHtml, /data-signup-panel="0"/);
   assert.match(signupHtml, /data-signup-panel="4" hidden/);
   assert.match(signupHtml, /data-signup-panel="5" hidden/);
@@ -108,18 +109,21 @@ test("signup workspace scrolls naturally and adapts to narrow screens", () => {
   assert.match(signupHtml, /class="signup-workspace-footer"/);
 });
 
-test("storefront provides a safe-area-aware bottom navigation on narrow screens", async () => {
+test("storefront generates five-destination mobile navigation with safe-area support", async () => {
   const storefront = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  const storefrontCss = await readFile(new URL("../css/storefront-refinement.css", import.meta.url), "utf8");
-  assert.match(storefront, /<nav class="market-mobile-nav" aria-label="Mobile navigation">/);
-  assert.match(storefront, /href="#catalog"/);
-  assert.match(storefront, /data-open-wishlist/);
-  assert.match(storefrontCss, /\.market-mobile-nav\s*\{[^}]*position:\s*fixed/s);
-  assert.match(storefrontCss, /env\(safe-area-inset-bottom\)/);
-  assert.match(storefrontCss, /@media\s*\(max-width:\s*760px\)/);
-  const marketplaceScript = await readFile(new URL("../js/pages/marketplace.js", import.meta.url), "utf8");
-  assert.match(marketplaceScript, /syncMobileNavigation/);
-  assert.match(marketplaceScript, /addEventListener\("hashchange"/);
+  const navigation = await readFile(new URL("../js/components/responsive-navigation.js", import.meta.url), "utf8");
+  const platformCss = await readFile(new URL("../css/responsive-platform.css", import.meta.url), "utf8");
+  assert.match(storefront, /js\/components\/responsive-navigation\.js/);
+  assert.match(navigation, /id = "gicommBottomNav"/);
+  assert.match(navigation, /nav\.className = "gicomm-bottom-nav"/);
+  assert.match(navigation, /const destinations = \[/);
+  for (const destination of ['index.html#home', 'index.html#catalog', 'wishlist.html', 'messages.html', 'dashboard.html']) {
+    assert.ok(navigation.includes(destination), "Missing mobile navigation destination: " + destination);
+  }
+  assert.match(platformCss, /@media screen and \(orientation: portrait\) and \(max-width: 900px\)[\s\S]*?\.gicomm-bottom-nav\s*\{[^}]*position:\s*fixed/s);
+  assert.match(platformCss, /env\(safe-area-inset-bottom\)/);
+  assert.match(navigation, /window\.addEventListener\("hashchange"/);
+  assert.match(navigation, /window\.addEventListener\("popstate"/);
 });
 
 test("Google sign-in integration requests a server nonce and posts a credential", () => {
@@ -212,8 +216,13 @@ test("all Gicomm pages load the shared experience layer", async () => {
     assert.match(page, /css\/gicomm-experience\.css\?v=\d+/);
     assert.match(page, /name="theme-color" content="#f7f6ff"/);
   }
-  const legacyWishlist = await readFile(new URL("../wishlist.html", import.meta.url), "utf8");
-  assert.match(legacyWishlist, /index\.html\?panel=wishlist/);
+  const wishlistPage = await readFile(new URL("../wishlist.html", import.meta.url), "utf8");
+  const wishlistScript = await readFile(new URL("../js/pages/wishlist.js", import.meta.url), "utf8");
+  assert.match(wishlistPage, /<title>Wishlist — Gicomm<\/title>/);
+  assert.match(wishlistPage, /class="storefront wishlist-page"/);
+  assert.match(wishlistPage, /js\/pages\/wishlist\.js/);
+  assert.match(wishlistScript, /readGuestWishlist/);
+  assert.match(wishlistScript, /migrateGuestWishlist/);
   const experience = await readFile(new URL("../css/gicomm-experience.css", import.meta.url), "utf8");
   assert.match(experience, /--gicomm-accent:\s*#7554f6/);
   assert.match(experience, /prefers-reduced-motion:\s*reduce/);
@@ -252,10 +261,73 @@ test("marketplace header compaction is stable and toast notifications use the bo
   assert.match(experience, /\.market-toast\.show,\s*\.admin-toast\.show/);
   assert.match(experience, /\.market-header-marketplace\.is-compact/);
   assert.doesNotMatch(marketplace, /initScrollHeader|window\.addEventListener\("scroll"/);
-  assert.match(experience, /\.market-header-marketplace\s*\{[^}]*backdrop-filter:\s*none !important/s);
+  assert.doesNotMatch(experience, /\.market-header-marketplace\s*\{[^}]*transition:\s*none !important/s);
+  assert.match(experience, /\.market-header-marketplace\.is-compact\s*\{[^}]*backdrop-filter:\s*blur\(16px\)/s);
+  const storefrontStyles = await readFile(new URL("../css/storefront-refinement.css", import.meta.url), "utf8");
+  assert.match(storefrontStyles, /\.market-header-marketplace\s*\{[^}]*transition:\s*min-height/s);
   assert.match(marketplace, /node\.setAttribute\("aria-hidden","false"\)/);
   assert.match(wishlist, /clearTimeout\(wishlistToastTimer\)/);
   assert.match(wishlist, /node\.setAttribute\("aria-hidden", "true"\)/);
   assert.match(admin, /node\.setAttribute\("aria-hidden", "false"\)/);
   assert.match(admin, /clearTimeout\(toastTimer\)/);
+});
+
+
+test("final auth layer keeps the active tab readable and input icons out of placeholders", async () => {
+  const fixes = await readFile(new URL("../css/auth-final-overrides.css", import.meta.url), "utf8");
+  assert.match(html, /css\/auth-final-overrides\.css\?v=2/);
+  assert.match(signupHtml, /css\/auth-final-overrides\.css\?v=2/);
+  assert.match(fixes, /auth-input-control \.auth-input-icon\s*\{[^}]*position:\s*static !important/s);
+  assert.match(fixes, /auth-mode-switch button\[aria-selected="true"\][\s\S]*?color:\s*#6249ca !important/);
+  assert.match(fixes, /auth-mode-switch button\[aria-selected="true"\][\s\S]*?background:\s*#fff !important/);
+  assert.match(script, /initMarketplaceHeaderScroll\(\)/);
+  assert.match(script, /BACKEND_UNAVAILABLE:/);
+  assert.match(script, /setGoogleHint\(authErrorMessage\(error,/);
+});
+
+test("signup header uses the shared compact-on-scroll state and respects reduced motion", async () => {
+  const fixes = await readFile(new URL("../css/auth-final-overrides.css", import.meta.url), "utf8");
+  const interactions = await readFile(new URL("../js/components/interactions.js", import.meta.url), "utf8");
+  assert.match(interactions, /signup-workspace-header/);
+  assert.match(fixes, /signup-workspace-header\.is-compact/);
+  assert.match(fixes, /prefers-reduced-motion:\s*reduce/);
+});
+
+
+test("signup separates public username autofill from private email autofill", () => {
+  const username = signupHtml.match(/<input id="username"[^>]*>/)?.[0] || "";
+  const email = signupHtml.match(/<input id="signupEmail"[^>]*>/)?.[0] || "";
+  assert.match(signupHtml, /name="username"/);
+  assert.match(username, /type="text"/);
+  assert.match(username, /autocomplete="section-gicomm-profile nickname"/);
+  assert.match(username, /autocapitalize="none"/);
+  assert.match(username, /inputmode="text"/);
+  assert.match(username, /aria-describedby="usernameHint"/);
+  assert.doesNotMatch(username, /type="email"|autocomplete="username"/);
+  assert.match(email, /name="email"/);
+  assert.match(email, /type="email"/);
+  assert.match(email, /autocomplete="section-gicomm-contact email"/);
+  assert.match(signupHtml, /Your unique public handle[\s\S]*not your email/);
+  assert.match(script, /usernameInput\?\.addEventListener\("blur"/);
+  assert.match(script, /usernameInput\.value = normalized/);
+  assert.match(script, /username: usernameInput\.value\.trim\(\)\.toLowerCase\(\)/);
+});
+
+test("signup conversation and form are separate responsive siblings", () => {
+  const layoutStart = signupHtml.indexOf('<div class="signup-chat-layout">');
+  const stepStart = signupHtml.indexOf('<div class="signup-step-card"', layoutStart);
+  const panelClose = signupHtml.indexOf('</section>', signupHtml.indexOf('id="signupChatTranscript"', layoutStart));
+  assert.ok(layoutStart >= 0 && stepStart > layoutStart && panelClose > layoutStart && panelClose < stepStart,
+    "The conversation panel must close before the form step card begins.");
+  assert.match(finalCss, /signup-chat-layout\s*\{[\s\S]*?grid-template-columns:\s*minmax\(225px,\s*\.72fr\)\s+minmax\(0,\s*1\.28fr\) !important/);
+  assert.match(finalCss, /@media \(max-width: 760px\)[\s\S]*?signup-step-card[\s\S]*?order: 1/);
+});
+
+test("login visual panel contains a clear discovery preview and fluid editorial layout", () => {
+  assert.match(html, /auth-art-card-main-header/);
+  assert.match(html, /auth-art-card-main-copy/);
+  assert.match(html, /auth-art-card-tags/);
+  assert.match(finalCss, /auth-discovery-float/);
+  assert.match(finalCss, /auth-art-card-main\s*\{[\s\S]*?width:\s*min\(370px,\s*67%\)/);
+  assert.match(finalCss, /prefers-reduced-motion:\s*reduce/);
 });

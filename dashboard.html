@@ -19,41 +19,41 @@
     <link href="css/style.css" rel="stylesheet" />
     <link href="css/brand-system.css" rel="stylesheet" />
     <link href="css/dashboard-marketplace.css?v=2" rel="stylesheet" />
-  <link href="css/gicomm-experience.css?v=7" rel="stylesheet">
-    <link href="css/buyer-dashboard.css?v=1" rel="stylesheet" />
+  <link href="css/gicomm-experience.css?v=8" rel="stylesheet">
+    <link href="css/buyer-dashboard.css?v=5" rel="stylesheet" />
     <link href="css/currency.css?v=1" rel="stylesheet" />
     <link href="css/secondary-surfaces.css?v=1" rel="stylesheet" />
-  <link href="css/responsive-platform.css?v=2" rel="stylesheet">
+  <link href="css/responsive-platform.css?v=3" rel="stylesheet">
 </head>
 
 <body class="account-dashboard">
     <header class="dash-header">
-        <a class="brand" href="index.html">
+        <a class="brand" href="index.html" aria-label="Gicomm home">
             <img class="brand-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true">
-            Gicomm
+            <span>Gicomm</span>
         </a>
+        <nav class="dash-header-links" aria-label="Dashboard shortcuts">
+            <a href="index.html">Marketplace</a>
+            <a href="wishlist.html">Wishlist</a>
+            <a href="messages.html">Messages</a>
+        </nav>
         <div class="actions">
-            <a href="index.html">
-                Marketplace
-            </a>
-            <a href="wishlist.html">
-                Wishlist
-            </a>
             <button class="round theme-toggle" id="theme" data-theme-toggle="true" type="button"
-                aria-label="Switch to dark mode">
-                ☾
-            </button>
-            <span class="avatar" id="dashboardAvatar">
-                ZA
+                aria-label="Switch to dark mode" title="Change appearance">◐</button>
+            <span class="avatar" id="dashboardAvatar" aria-label="Your profile image">
+                <img id="dashboardHeaderAvatarImage" alt="" hidden>
+                <span id="dashboardAvatarInitials">ZA</span>
             </span>
+            <button class="gicomm-drawer-toggle dash-drawer-toggle" id="mobileDrawerToggle" type="button"
+                aria-label="Open navigation menu" aria-controls="gicommNavigationDrawer" aria-expanded="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            </button>
         </div>
     </header>
     <main class="dash-page">
         <div class="dash-title" data-reveal>
             <div>
-                <p class="eyebrow">
-                    YOUR ACCOUNT
-                </p>
+                <p class="eyebrow">YOUR GICOMM WORKSPACE</p>
                 <h1>
                     Welcome back<span id="accountWelcome"></span>
                 </h1>
@@ -139,13 +139,13 @@
                             </div>
                         </div>
                         <div class="activities">
-                            <div>
+                            <div class="dashboard-activity-row">
                                 <i></i>
                                 <b>Gicomm identity</b>
                                 <span>Your account session is managed by the Gicomm backend.</span>
                                 <time>Now</time>
                             </div>
-                            <div>
+                            <div class="dashboard-activity-row">
                                 <i></i>
                                 <b>Digital marketplace</b>
                                 <span>Explore the catalog and access tools based on your account role.</span>
@@ -158,8 +158,15 @@
                             PROFILE
                         </p>
                         <div class="profile">
-                            <div class="big-avatar" id="profileAvatar">
-                                ZA
+                            <div class="big-avatar-wrap">
+                                <div class="big-avatar" id="profileAvatar">
+                                    <img id="profileAvatarImage" alt="Your profile photo" hidden>
+                                    <span id="profileAvatarInitials">ZA</span>
+                                </div>
+                                <label class="profile-avatar-upload" for="profileAvatarInput" title="Change profile photo" aria-label="Choose a profile photo">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+                                </label>
+                                <input id="profileAvatarInput" class="sr-only" type="file" accept="image/png,image/jpeg,image/webp">
                             </div>
                             <div>
                                 <b>
@@ -196,9 +203,9 @@
             </section>
         </div>
     </main>
-    <script src="js/pages/dashboard.js?v=4" type="module">
+    <script src="js/pages/dashboard.js?v=7" type="module">
     </script>
-  <script src="js/components/responsive-navigation.js?v=1"></script>
+  <script src="js/components/responsive-navigation.js?v=3"></script>
 </body>
 
 </html>

@@ -16,6 +16,7 @@ const kicker = document.getElementById("marketplaceDialogKicker");
 const status = document.getElementById("marketplaceDialogStatus");
 const expandButton = document.getElementById("marketplaceDialogExpand");
 const closeButton = document.getElementById("marketplaceDialogClose");
+const standaloneMessages = document.body.classList.contains("messages-workspace");
 
 if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButton) {
   console.warn("Gicomm marketplace dialog markup is incomplete.");
@@ -151,7 +152,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       ? "Percakapan dengan pembeli dan kreator."
       : "Item digital yang kamu simpan.";
     if (expandButton) {
-      expandButton.hidden = false;
+      expandButton.hidden = standaloneMessages;
       expandButton.setAttribute("aria-pressed", String(inbox.expanded));
       expandButton.setAttribute("aria-label", inbox.expanded ? "Collapse dialog" : "Expand dialog");
       expandButton.title = inbox.expanded ? "Kecilkan dialog" : "Perluas dialog";
@@ -174,6 +175,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   }
 
   function openDialog(mode) {
+    if (standaloneMessages) mode = "messages";
     if (dialog.open && dialog.dataset.mode === mode) {
       setDialogExpanded(true);
       return;
@@ -186,7 +188,10 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     inbox.expanded = false;
     inbox.current = null;
     setDialogMode(mode);
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      if (standaloneMessages) dialog.setAttribute("open", "");
+      else dialog.showModal();
+    }
     if (mode === "messages") void loadInbox(requestSequence);
     else void loadWishlist(requestSequence);
     syncHeaderButtons(mode, true);
@@ -200,6 +205,12 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   }
 
   function closeDialog() {
+    if (standaloneMessages) {
+      if (dialog.dataset.mode === "messages") saveCurrentDraft();
+      stopInboxPolling();
+      window.location.assign("index.html#home");
+      return;
+    }
     if (dialog.dataset.mode === "messages") saveCurrentDraft();
     dialogRequestSequence += 1;
     stopInboxPolling();
@@ -535,6 +546,46 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     return false;
   }
 
+
+  function syncDrawerAccount(user) {
+    const nameNode = document.getElementById("gicommDrawerAccountName");
+    const roleNode = document.getElementById("gicommDrawerAccountRole");
+    const signIn = document.getElementById("gicommDrawerSignIn");
+    const signOut = document.getElementById("gicommDrawerSignOut");
+    const seller = document.getElementById("gicommDrawerSellerStudio");
+    const admin = document.getElementById("gicommDrawerAdmin");
+    if (!nameNode || !roleNode) return;
+
+    const displayName = user
+      ? (user.user_metadata?.display_name || user.email?.split("@")[0] || "Account")
+      : "Welcome to Gicomm";
+    const role = user?.app_metadata?.role || "buyer";
+    nameNode.textContent = displayName;
+    roleNode.textContent = user
+      ? (role === "admin" ? "Administrator" : role === "seller" ? "Seller" : "Buyer")
+      : "Explore digital work";
+    if (signIn) signIn.hidden = Boolean(user);
+    if (signOut) signOut.hidden = !user;
+    if (seller) seller.hidden = role !== "seller";
+    if (admin) admin.hidden = role !== "admin";
+
+    if (signOut && !signOut.dataset.bound) {
+      signOut.dataset.bound = "true";
+      signOut.addEventListener("click", async () => {
+        signOut.disabled = true;
+        try {
+          const result = await platform.auth.signOut();
+          if (result.error) throw result.error;
+          window.location.assign("index.html");
+        } catch (error) {
+          setStatus(error.message || "Could not sign out.", "error");
+        } finally {
+          signOut.disabled = false;
+        }
+      });
+    }
+  }
+
   async function loadInbox(requestSequence = dialogRequestSequence) {
     const loadToken = ++inbox.loadToken;
     const isCurrent = () => requestSequence === dialogRequestSequence &&
@@ -546,6 +597,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     inbox.threadQuery = "";
     inbox.contactResults = [];
     inbox.current = null;
+    document.body.classList.remove("message-thread-active");
     inbox.messages = [];
     inbox.query = "";
     inbox.contactQuery = "";
@@ -554,6 +606,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       const identity = await platform.auth.getUser();
       if (!isCurrent()) return;
       if (!identity.error) inbox.user = identity.data?.user || null;
+      syncDrawerAccount(inbox.user);
       inbox.pinnedStorageKey = "gicomm.pinned-messages.v1:" + (inbox.user?.id || "guest");
       try {
         const savedPins = JSON.parse(localStorage.getItem(inbox.pinnedStorageKey) || "[]");
@@ -569,6 +622,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       }
     } catch (error) {
       if (!isCurrent()) return;
+      syncDrawerAccount(null);
       setStatus(error.message || "Daftar pesan belum dapat dimuat.", "error");
     }
     if (!isCurrent()) return;
@@ -623,6 +677,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   }
 
   function renderMessageWorkspace() {
+    document.body.classList.remove("message-thread-active");
     body.innerHTML =
       '<div class="message-workspace">' +
         '<aside class="message-sidebar" aria-label="Conversation list">' +
@@ -962,6 +1017,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     for (const url of inbox.imageUrls.values()) URL.revokeObjectURL(url);
     inbox.imageUrls.clear();
     inbox.current = selection;
+    document.body.classList.add("message-thread-active");
     inbox.messages = [];
     inbox.threadQuery = "";
     const threadSearch = document.getElementById("messageThreadSearch");
@@ -1340,6 +1396,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   }
 
   function returnToConversationList() {
+    document.body.classList.remove("message-thread-active");
     saveCurrentDraft();
     stopInboxPolling();
     inbox.selectionSequence += 1;
@@ -1371,6 +1428,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     try { await refreshConversations(); } catch { refreshFailed=true; }
     if(selectionToken===inbox.selectionSequence&&inbox.current?.id===current.id) {
       inbox.current = null;
+      document.body.classList.remove("message-thread-active");
       stopInboxPolling();
       document.getElementById("messageThread").hidden = true;
       document.getElementById("messageChatEmpty").hidden = false;
@@ -1392,6 +1450,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     try { await refreshConversations(); } catch { refreshFailed=true; }
     if(selectionToken===inbox.selectionSequence&&inbox.current?.id===current.id) {
       inbox.current = null;
+      document.body.classList.remove("message-thread-active");
       stopInboxPolling();
       document.getElementById("messageThread").hidden = true;
       document.getElementById("messageChatEmpty").hidden = false;
@@ -1600,7 +1659,9 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   });
 
   const requestedPanel = new URLSearchParams(window.location.search).get("panel");
-  if (requestedPanel === "wishlist" || requestedPanel === "messages") {
+  if (standaloneMessages) {
+    openDialog("messages");
+  } else if (requestedPanel === "wishlist" || requestedPanel === "messages") {
     openDialog(requestedPanel);
   }
 }

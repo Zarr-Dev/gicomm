@@ -98,7 +98,7 @@ export function sortMarketplaceProducts(products, {
 
   const currentTime = Number.isFinite(Number(now)) ? Number(now) : Date.now();
   const maxPopularity = maximumPopularity(popularity);
-  const mode = ["recommended", "newest", "title", "price-low", "price-high"].includes(sort)
+  const mode = ["recommended", "newest", "oldest", "title", "price-low", "price-high"].includes(sort)
     ? sort
     : "recommended";
   const collator = new Intl.Collator(locale || "en", {
@@ -132,6 +132,11 @@ export function sortMarketplaceProducts(products, {
       }
     } else if (mode === "newest") {
       comparison = right.createdAt - left.createdAt;
+    } else if (mode === "oldest") {
+      const leftHasDate = left.createdAt > 0;
+      const rightHasDate = right.createdAt > 0;
+      if (leftHasDate !== rightHasDate) return leftHasDate ? -1 : 1;
+      if (leftHasDate) comparison = left.createdAt - right.createdAt;
     } else {
       comparison = right.score - left.score;
       if (comparison === 0) comparison = right.createdAt - left.createdAt;
