@@ -130,3 +130,21 @@ test("storefront loads the corrected search and responsive styles without stale 
   assert.ok(html.includes("css/workspace-responsive.css?v=3"));
   assert.ok(html.includes("js/pages/marketplace.js?v=12"));
 });
+
+
+test("search wrapper expands smoothly while the other header controls remain static", () => {
+  const workspace = readFileSync(resolve(root, "css/workspace-responsive.css"), "utf8");
+  const staticRuleIndex = workspace.lastIndexOf(".market-header-marketplace > *,");
+  const wrapperMotionIndex = workspace.lastIndexOf(".market-header-marketplace .market-search-wrap {");
+  assert.ok(staticRuleIndex >= 0);
+  assert.ok(wrapperMotionIndex > staticRuleIndex);
+  const wrapperMotion = workspace.slice(wrapperMotionIndex);
+  assert.match(wrapperMotion, /transition:[\\s\\S]*?width 280ms cubic-bezier\\(\.2, \.72, \.25, 1\\)[\\s\\S]*?!important/);
+  assert.match(wrapperMotion, /\.market-search-wrap:not\\(\.is-open\\):not\\(:focus-within\\)[\\s\\S]*?width: calc\\(100% - 12px\\)/);
+  assert.match(wrapperMotion, /\.market-search-wrap\\.is-open,[\\s\\S]*?\.market-search-wrap:focus-within[\\s\\S]*?width: 100%/);
+  assert.match(wrapperMotion, /prefers-reduced-motion: reduce[\\s\\S]*?transition: none !important/);
+});
+
+test("search wrapper cache key updates after restoring its expand and collapse motion", () => {
+  assert.ok(html.includes("css/workspace-responsive.css?v=4"));
+});
