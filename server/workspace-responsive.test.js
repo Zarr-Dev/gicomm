@@ -78,7 +78,7 @@ test("portrait Messages uses a vertical contact inbox and a separate full-screen
   assert.ok(responsive.includes("max-height: min(62dvh, 580px) !important"));
   assert.ok(experience.includes("@media (max-width: 760px)"));
   assert.ok(experience.includes("overflow-x: auto"));
-  assert.ok(messages.includes("workspace-responsive.css?v=2"));
+  assert.ok(messages.includes("workspace-responsive.css?v=3"));
   assert.ok(component.includes('data-message-back'));
   assert.ok(mobile.includes(".messages-page.message-thread-active .message-chat-panel"));
 });
