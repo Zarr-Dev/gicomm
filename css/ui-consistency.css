@@ -846,3 +846,23 @@ body.auth-signup-workspace .signup-chat-footnote {
     min-height: 56px;
   }
 }
+
+/* Keep the reduced-motion preference authoritative across all refreshed surfaces. */
+@media (prefers-reduced-motion: reduce) {
+  body.storefront .market-product-card,
+  .wishlist-page .wishlist-card,
+  .wishlist-page .wishlist-tabs button,
+  .message-contact-row,
+  .message-thread-actions > button,
+  body.auth .auth-mode-switch button,
+  .account-dashboard .dash-tab-list [role="tab"],
+  .account-dashboard .buyer-hub-actions > a,
+  .account-dashboard .buyer-hub-actions > button {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.messages-page .message-composer-wrap {
+  border-top: 1px solid var(--gicomm-line, rgba(91,72,151,.15));
+  background: color-mix(in srgb, var(--surface-solid, #fff) 94%, transparent);
+}
