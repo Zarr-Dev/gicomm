@@ -752,9 +752,9 @@ body.dark.storefront .market-product-cover {
   max-width: 1320px;
 }
 .market-footer-main {
-  padding: 40px 0 34px;
-  grid-template-columns: 1.55fr repeat(3, minmax(0, 1fr));
-  gap: 50px;
+  padding: 32px 0 26px;
+  grid-template-columns: 1.55fr repeat(2, minmax(0, 1fr));
+  gap: 40px;
 }
 .market-footer-brand p {
   font-size: 11px;
