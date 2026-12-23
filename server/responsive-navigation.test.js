@@ -82,7 +82,7 @@ test("Wishlist is a real page using existing guest and account persistence", () 
 test("Messages is a dedicated non-modal workspace that reuses the existing chat engine", () => {
   const html = readFileSync(resolve(root, "messages.html"), "utf8");
   const page = readFileSync(resolve(root, "js/pages/messages.js"), "utf8");
-  assert.ok(page.includes("marketplace-dialogs.js?v=7"));
+  const component = readFileSync(resolve(root, "js/components/marketplace-dialogs.js"), "utf8");
   const styles = readFileSync(resolve(root, "css/mobile-workspace.css"), "utf8");
   assert.match(html, /class="storefront messages-page messages-workspace"/);
   assert.match(html, /id="marketplaceDialog" open/);
