@@ -104,3 +104,13 @@ test("Shared typography keeps readable minimums across all primary responsive pa
   assert.ok(css.includes("body.auth small"));
   assert.ok(css.includes("body.account-dashboard small"));
 });
+
+
+test("Feed quick links use the full category section width, not the legacy two-column wrapper", async () => {
+  const css = await read("css/ui-consistency.css");
+  assert.ok(css.includes("body.storefront #categoryList {\n  display: block !important;"));
+  assert.ok(css.includes("grid-template-columns: none !important;"));
+  assert.ok(css.includes("grid-template-columns: repeat(auto-fit"));
+  assert.ok(css.includes("min-height: 92px;"));
+  assert.ok(css.includes("width: 100%;"));
+});
