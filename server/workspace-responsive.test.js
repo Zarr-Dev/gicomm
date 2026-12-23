@@ -48,6 +48,11 @@ test("Marketplace, Dashboard, Chat, and Wishlist headers enter the dynamic-islan
   assert.match(interactions, /\.messages-page-header/);
   assert.match(interactions, /const pageScrolled = window\.scrollY >= threshold/);
   assert.match(interactions, /pageScrolled \|\| conversationScrolled/);
+  assert.match(interactions, /const directionThreshold = 7/);
+  assert.match(interactions, /direction < 0[\\s\\S]*?remove\\("is-compact"\\)/);
+  assert.match(responsiveCss, /transition:[\\s\\S]*?cubic-bezier\\(\\.16,1,\\.3,1\\)/);
+  assert.match(responsiveCss, /max-width: 900px\\) and \\(orientation: landscape\\)/);
+  assert.match(responsiveCss, /max-width: 900px\\) and \\(orientation: portrait\\)/);
   assert.match(marketCss, /\.market-header-marketplace\.is-compact[\s\S]*?border-radius: 999px/);
   assert.match(dashboardCss, /\.account-dashboard > \.dash-header\.is-compact[\s\S]*?border-radius: 999px/);
   assert.match(workspaceCss, /\.wishlist-header\.is-compact[\s\S]*?border-radius: 999px/);
