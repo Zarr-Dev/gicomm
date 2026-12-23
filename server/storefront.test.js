@@ -164,7 +164,7 @@ test("Wishlist uses a shared horizontal dialog and a dedicated portrait catalog 
   assert.match(wishlistHtml,/css\/workspace-responsive\.css\?v=1/);
   assert.match(wishlistHtml,/id="wishlistSearchInput"/);
   assert.match(wishlistHtml,/id="wishlistSortSelect"/);
-  assert.match(wishlistPage,/querySupabasePublicCatalog\([\s\S]*?product_assets/);
+  assert.match(wishlistScript,/querySupabasePublicCatalog\([\s\S]*?product_assets/);
   assert.match(wishlistPage,/data-clear-wishlist-filters/);
   assert.match(marketplaceDialogsScript,/data-wishlist-filter/);
   assert.match(marketplaceDialogsScript,/data-wishlist-remove/);
