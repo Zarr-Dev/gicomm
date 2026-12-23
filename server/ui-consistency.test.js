@@ -86,7 +86,8 @@ test("Feed categories use a compact wrapped quick-link grid with individual cate
     read("css/ui-consistency.css"),
   ]);
   assert.ok(script.includes('class="market-category-quick-grid"'));
-  assert.ok(script.includes('data-category="all"'));
+  assert.ok(script.includes('const allButton = renderButton(null, { all: true });'));
+  assert.ok(script.includes('const id = all ? "all" : category.id;'));
   assert.ok(script.includes("shortLabels"));
   assert.ok(!script.includes("market-category-group-grid"));
   assert.ok(css.includes(".market-category-quick-grid"));
