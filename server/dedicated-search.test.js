@@ -102,7 +102,7 @@ test("search results retain catalog filters and browser back/forward restoration
 test("mobile search remains full width in idle, focused, open, and compact states", () => {
   const workspace = readFileSync(resolve(root, "css/workspace-responsive.css"), "utf8");
   const desktopStart = workspace.lastIndexOf("@media screen and (min-width: 901px)");
-  const mobileStart = workspace.lastIndexOf("@media screen and (max-width: 900px)");
+  const mobileStart = workspace.indexOf("@media screen and (max-width: 900px)", desktopStart);
   assert.ok(desktopStart >= 0);
   assert.ok(mobileStart > desktopStart);
   const desktopRules = workspace.slice(desktopStart, mobileStart);
