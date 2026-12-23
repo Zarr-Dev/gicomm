@@ -1,4 +1,5 @@
 import { platform } from "../core/platform.js";
+import "../components/marketplace-dialogs.js?v=7";
 import { querySupabasePublicCatalog } from "../adapters/supabase-public.js";
 import { initMarketplaceHeaderScroll, initMotion } from "../components/interactions.js";
 import { sortMarketplaceProducts } from "../core/marketplace-ranking.js";
