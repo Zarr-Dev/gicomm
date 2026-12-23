@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
+import Database from "better-sqlite3";
 import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -118,6 +119,64 @@ test("accounts and active sessions survive an API process restart on the persist
   assert.equal(profileBeforeRestart.response.status, 200);
   assert.equal(profileBeforeRestart.payload.data.username, username);
 
+  // A case-only variant must collide at the SQLite layer (NOCASE), not just in the UI.
+  const directDb = new Database(databasePath);
+  try {
+    const collisionId = randomUUID();
+    assert.throws(() => directDb.transaction(() => {
+      directDb.prepare(
+        "INSERT INTO users (id,email,password_hash,display_name,role,is_active,created_at) VALUES (?,?,?,?,?,1,?)"
+      ).run(collisionId, "case-collision@example.test", "test-hash", "Case Collision", "buyer", new Date().toISOString());
+      directDb.prepare(
+        "INSERT INTO profiles (id,username,display_name,bio,website_url,created_at,updated_at) VALUES (?,?,?,'','',?,?)"
+      ).run(collisionId, username.toUpperCase(), "Case Collision", new Date().toISOString(), new Date().toISOString());
+    })(), /UNIQUE constraint failed: profiles\.username/i);
+    assert.equal(directDb.prepare("SELECT COUNT(*) AS count FROM users WHERE id=?").get(collisionId).count, 0,
+      "A duplicate username must roll back the paired users row.");
+  } finally {
+    directDb.close();
+  }
+
+  const duplicateUsername = await request("/api/auth/register", {
+    method: "POST",
+    body: {
+      email: "retry-after-username-conflict@example.test",
+      password,
+      display_name: "Retry Buyer",
+      username: username.toUpperCase(),
+      ...consent,
+    },
+  });
+  assert.equal(duplicateUsername.response.status, 409);
+  assert.equal(duplicateUsername.payload.error.code, "USERNAME_EXISTS");
+
+  // The failed profile insert must not leave its preceding users row behind.
+  const retryRegistration = await request("/api/auth/register", {
+    method: "POST",
+    body: {
+      email: "retry-after-username-conflict@example.test",
+      password,
+      display_name: "Retry Buyer",
+      username: "persistent_buyer_2",
+      ...consent,
+    },
+  });
+  assert.equal(retryRegistration.response.status, 201);
+  assert.equal(retryRegistration.payload.data.user.email, "retry-after-username-conflict@example.test");
+
+  const duplicateEmail = await request("/api/auth/register", {
+    method: "POST",
+    body: {
+      email: email.toUpperCase(),
+      password,
+      display_name: "Duplicate Email",
+      username: "different_profile_handle",
+      ...consent,
+    },
+  });
+  assert.equal(duplicateEmail.response.status, 409);
+  assert.equal(duplicateEmail.payload.error.code, "EMAIL_EXISTS");
+
   await stopApi();
   startApi();
   await waitUntilReady();
@@ -134,6 +193,14 @@ test("accounts and active sessions survive an API process restart on the persist
   assert.equal(secondLogin.response.status, 200);
   assert.equal(secondLogin.payload.data.user.id, userId);
   assert.ok(secondLogin.cookie);
+
+  const usernameLogin = await request("/api/auth/login", {
+    method: "POST",
+    body: { email: username.toUpperCase(), password },
+  });
+  assert.equal(usernameLogin.response.status, 200);
+  assert.equal(usernameLogin.payload.data.user.id, userId);
+  assert.ok(usernameLogin.cookie);
 
   const profileAfterLogin = await request("/api/profile/" + userId, { cookie: secondLogin.cookie });
   assert.equal(profileAfterLogin.response.status, 200);

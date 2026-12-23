@@ -1,7 +1,8 @@
 import { platform } from "../core/platform.js";
-import { initMotion } from "../components/interactions.js";
+import { initMotion, initMarketplaceHeaderScroll } from "../components/interactions.js";
 import { initSitePreferences, getCurrentLanguage, translate } from "../components/i18n.js";
 initSitePreferences();
+initMarketplaceHeaderScroll();
 const dedicatedSignupPage = document.body.dataset.authPage === "signup";
 if (!dedicatedSignupPage) initMotion();
 
@@ -69,7 +70,8 @@ const AUTH_ERROR_MESSAGES = {
   REGISTRATION_CLOSED: "New account registration is temporarily closed.",
   EMAIL_SERVICE_NOT_CONFIGURED: "Password recovery is not available yet because Gicomm’s email delivery service has not been configured.",
   GOOGLE_NOT_CONFIGURED: "Google Sign-In has not been configured by the administrator yet.",
-  UNTRUSTED_PROXY: "This preview is not connected to the trusted Gicomm backend. Please try again on the configured site.",
+  UNTRUSTED_PROXY: "This deployment is not connected to the trusted Gicomm backend. Account access requires the configured gateway.",
+  BACKEND_UNAVAILABLE: "The Gicomm account service cannot be reached from this deployment. Real accounts and Google Sign-In need a connected backend; local demo accounts may still work in this browser.",
 };
 
 function authErrorMessage(error, fallback) {
@@ -180,7 +182,7 @@ async function initializeGoogleSignIn() {
   } catch(error) {
     fallback.hidden=false;
     fallback.disabled=true;
-    setGoogleHint(error?.message||"Google Sign-In is unavailable. You can still use email.");
+    setGoogleHint(authErrorMessage(error, "Google Sign-In is unavailable. You can still use email."));
   }
 }
 
@@ -612,6 +614,23 @@ authInputs.forEach((input) => {
       syncAuthFieldState(input);
     }
   });
+});
+
+usernameInput?.addEventListener("input", () => {
+  // The handle is a profile alias, not an email/login autofill field.
+  usernameInput.setCustomValidity("");
+  syncAuthFieldState(usernameInput);
+});
+
+usernameInput?.addEventListener("blur", () => {
+  const normalized = usernameInput.value.trim().toLowerCase();
+  usernameInput.value = normalized;
+  usernameInput.setCustomValidity(
+    !normalized || /^[a-z0-9_]{3,30}$/.test(normalized)
+      ? ""
+      : "Use 3–30 lowercase letters, numbers, or underscores for your username."
+  );
+  syncAuthFieldState(usernameInput);
 });
 
 form?.addEventListener("submit", submit);

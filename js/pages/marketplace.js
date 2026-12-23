@@ -2,10 +2,11 @@ import { platform } from "../core/platform.js";
 import { querySupabasePublicCatalog } from "../adapters/supabase-public.js";
 import { initMarketplaceHeaderScroll, initMotion } from "../components/interactions.js";
 import { sortMarketplaceProducts } from "../core/marketplace-ranking.js";
+import { FALLBACK_CATEGORIES, canonicalCategorySlug, completeCategoryTaxonomy, isServiceCategory, normalizeCategorySlug } from "../core/category-taxonomy.js";
 import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
-import { initSitePreferences } from "../components/i18n.js";
+import { initSitePreferences, translate } from "../components/i18n.js";
+import { isSensitiveSearchQuery, normalizeMarketplaceSearchQuery } from "../core/search-moderation.js";
 import { formatPrice } from "../components/currency.js";
-import "../components/marketplace-dialogs.js?v=5";
 import { initCommercePreview } from "../components/commerce-preview.js";
 import { DEMO_PRODUCTS } from "../components/demo-products.js";
 
@@ -15,20 +16,6 @@ initSitePreferences();
 initMotion();
 initMarketplaceHeaderScroll();
 
-const FALLBACK_CATEGORIES = [
-  { id:"fallback-applications", slug:"applications", name:"Apps & Software", description:"Desktop, mobile, and web apps." },
-  { id:"fallback-ebooks", slug:"ebooks", name:"Books & Learning", description:"E-books, courses, and digital learning materials." },
-  { id:"fallback-design-assets", slug:"design-assets", name:"Design Assets", description:"Illustrations, graphics, and creative resources." },
-  { id:"fallback-games", slug:"games", name:"Games & Game Assets", description:"Digital games, game assets, and interactive experiences." },
-  { id:"fallback-music-audio", slug:"music-audio", name:"Audio", description:"Music, sound effects, and digital audio." },
-  { id:"fallback-films-media", slug:"films-media", name:"Video & Motion", description:"Films, animation, and motion graphics." },
-  { id:"fallback-design-branding", slug:"design-branding", name:"Design & Branding", description:"Digital design, identity, and brand services." },
-  { id:"fallback-web-development", slug:"web-development", name:"Web & App Development", description:"Website, app, and software development services." },
-  { id:"fallback-writing-translation", slug:"writing-translation", name:"Writing & Translation", description:"Writing, editing, localization, and translation." },
-  { id:"fallback-marketing-social", slug:"marketing-social", name:"Marketing & Social Media", description:"Digital marketing, content, and social media services." },
-  { id:"fallback-consulting-coaching", slug:"consulting-coaching", name:"Consulting & Coaching", description:"Online consulting, mentoring, and coaching." },
-  { id:"fallback-other-digital-services", slug:"other-digital-services", name:"Other Digital Services", description:"Other services delivered entirely online." }
-];
 
 const CATEGORY_VISUALS = {
   applications:{icon:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>'},
@@ -44,44 +31,12 @@ const CATEGORY_VISUALS = {
   "consulting-coaching":{icon:'<svg viewBox="0 0 24 24"><path d="M4 5.5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 3v-3.3a2 2 0 0 1-2-2v-8.7a2 2 0 0 1 2-2Z"/><path d="M7 10h10M7 14h6"/></svg>'},
   "other-digital-services":{icon:'<svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>'}
 };
-const SERVICE_CATEGORY_SLUGS = new Set([
-  "design-branding","web-development","writing-translation","marketing-social",
-  "consulting-coaching","other-digital-services"
-]);
-const SERVICE_CATEGORY_SLUG_ALIASES = {
-  "design-and-branding":"design-branding",
-  "graphic-design":"design-branding",
-  "branding":"design-branding",
-  "web-app-development":"web-development",
-  "website-development":"web-development",
-  "writing-editing-translation":"writing-translation",
-  "translation-localization":"writing-translation",
-  "digital-marketing":"marketing-social",
-  "social-media-marketing":"marketing-social",
-  "consulting":"consulting-coaching",
-  "coaching":"consulting-coaching",
-  "other-services":"other-digital-services"
-};
+
 const DEFAULT_CAMPAIGN_BANNERS = [
   {id:"general-template",type:"general",image_url:"/campaign-templates/general.svg",alt_text:"Gicomm digital discovery banner",sort_order:10},
   {id:"commercial-template",type:"commercial",image_url:"/campaign-templates/commercial.svg",alt_text:"Gicomm creator marketplace banner",sort_order:20}
 ];
-const normalizeCategorySlug = (value="") => String(value).trim().toLowerCase()
-  .normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"")
-  .replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-function isServiceCategory(category) {
-  const slug=normalizeCategorySlug(category?.slug||"");
-  return SERVICE_CATEGORY_SLUGS.has(slug)||SERVICE_CATEGORY_SLUGS.has(SERVICE_CATEGORY_SLUG_ALIASES[slug]);
-}
-function completeCategoryTaxonomy(liveCategories) {
-  const categories=Array.isArray(liveCategories)?[...liveCategories]:[];
-  if(!categories.length) return FALLBACK_CATEGORIES;
-  const known=new Set(categories.map((category)=>normalizeCategorySlug(category.slug)).filter(Boolean));
-  FALLBACK_CATEGORIES.forEach((fallback)=>{
-    if(!known.has(fallback.slug)) categories.push({...fallback,discoveryOnly:true});
-  });
-  return categories;
-}
+
 
 let PRODUCT_PAGE_SIZE = 24;
 const DEFAULT_STOREFRONT_CONFIG = {
@@ -92,6 +47,9 @@ const DEFAULT_STOREFRONT_CONFIG = {
   ranking:{mode:"balanced",recencyWeight:60,popularityWeight:40,freshnessDays:30},
   catalog:{productsPerPage:24,showDemoWhenEmpty:true,defaultSort:"recommended"}
 };
+
+const initialSearchQuery = readLocationSearchQuery();
+const initialSearchBlocked = isSensitiveSearchQuery(initialSearchQuery);
 
 const state = {
   user:null,
@@ -104,8 +62,9 @@ const state = {
   category:"all",
   feedMode:"all",
   visibleLimit:PRODUCT_PAGE_SIZE,
-  query:readLocationSearchQuery(),
-  searchQuery:readLocationSearchQuery(),
+  query:initialSearchBlocked ? "" : initialSearchQuery,
+  searchQuery:initialSearchBlocked ? "" : initialSearchQuery,
+  searchBlocked:initialSearchBlocked,
   sort:"recommended",
   view:"grid",
   storefrontConfig:DEFAULT_STOREFRONT_CONFIG,
@@ -136,7 +95,7 @@ function syncMobileNavigation() {
 window.addEventListener("hashchange", syncMobileNavigation);
 syncMobileNavigation();
 
-const normalizeSearch=(value="")=>String(value).normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("id-ID").replace(/\s+/g," ").trim();
+const normalizeSearch = normalizeMarketplaceSearchQuery;
 const escapeHTML = (value="") => String(value).replace(/[&<>"']/g,(c)=>({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
@@ -178,34 +137,35 @@ function updateSearchUrl(query, { replace = false } = {}) {
 }
 
 const SEARCH_RECOMMENDATIONS = [
-  "AI tools", "Website templates", "E-books & courses",
-  "Design assets", "Productivity apps", "Game assets"
+  "AI tools",
+  "Website templates",
+  "E-books & courses",
 ];
 const SEARCH_TRENDING = [
-  "Minecraft assets", "Notion templates", "UI kits",
-  "Presentation templates", "Video presets", "Code snippets"
+  "Minecraft assets",
+  "Notion templates",
+  "UI kits",
 ];
 
 function renderSearchSuggestions() {
-  const isIndonesian = (document.documentElement.lang || "").toLowerCase().startsWith("id");
   const input = el("search");
-  if (input) input.placeholder = isIndonesian
-    ? "Cari produk, kreator, dan aset digital..."
-    : "Search products, creators, and digital assets...";
+  if (input) input.placeholder = translate("Search products...");
 
-  const kicker = el("searchSuggestionKicker");
-  const title = el("searchSuggestionTitle");
-  const recommendedTitle = el("searchRecommendedTitle");
-  const trendingTitle = el("searchTrendingTitle");
-  if (kicker) kicker.textContent = isIndonesian ? "PENEMUAN CEPAT" : "QUICK DISCOVERY";
-  if (title) title.textContent = isIndonesian ? "Temukan sesuatu untuk dijelajahi" : "Find something worth exploring";
-  if (recommendedTitle) recommendedTitle.textContent = isIndonesian ? "Rekomendasi" : "Recommended";
-  if (trendingTitle) trendingTitle.textContent = isIndonesian ? "Sedang populer" : "Trending now";
+  const labels = [
+    ["searchSuggestionKicker", "QUICK DISCOVERY"],
+    ["searchSuggestionTitle", "Find something worth exploring"],
+    ["searchRecommendedTitle", "Recommended"],
+    ["searchTrendingTitle", "Trending now"],
+  ];
+  labels.forEach(([id, source]) => {
+    const node = el(id);
+    if (node) node.textContent = translate(source);
+  });
 
-  const renderTerms = (items) => items.map((term, index) =>
+  const renderTerms = (items) => items.map((term) =>
     '<button class="search-term-chip" type="button" data-search-term="' + escapeHTML(term) + '">' +
-      (index === 0 ? '<span class="search-term-spark" aria-hidden="true">✦</span>' : '') +
-      '<span>' + escapeHTML(term) + '</span><span class="search-term-arrow" aria-hidden="true">↗</span>' +
+      '<span class="search-term-label">' + escapeHTML(translate(term)) + '</span>' +
+      '<span class="search-term-arrow" aria-hidden="true">↗</span>' +
     '</button>'
   ).join("");
 
@@ -234,7 +194,7 @@ function syncSearchControls() {
 
 function setSearchResultsView() {
   if (!mainContent || !catalogSection) return;
-  const active = Boolean(state.searchQuery);
+  const active = Boolean(state.searchQuery || state.searchBlocked);
   const configuredSections = state.storefrontConfig?.layout?.sections || [];
 
   [...mainContent.children].forEach((child) => {
@@ -245,23 +205,45 @@ function setSearchResultsView() {
   catalogSection.hidden = false;
 
   document.body.classList.toggle("search-results-active", active);
-  const isIndonesian = (document.documentElement.lang || "").toLowerCase().startsWith("id");
   const heading = catalogSection.querySelector(".catalog-heading h2");
   const kicker = catalogSection.querySelector(".catalog-heading .market-kicker");
-  if (heading) heading.textContent = active
-    ? (isIndonesian ? "Hasil pencarian" : "Search results")
-    : (isIndonesian ? "Jelajahi karya digital" : "Discover digital work");
-  if (kicker) kicker.textContent = active
-    ? (isIndonesian ? "HASIL MARKETPLACE" : "MARKETPLACE RESULTS")
-    : (isIndonesian ? "MARKETPLACE GICOMM" : "THE GICOMM MARKETPLACE");
+  if (heading) heading.textContent = translate(state.searchBlocked ? "Search blocked" : active ? "Search results" : "Discover digital work");
+  if (kicker) kicker.textContent = translate(active ? "MARKETPLACE RESULTS" : "THE GICOMM MARKETPLACE");
 }
 
-function commitSearch(value) {
-  const query = normalizeSearch(value);
+function rejectSensitiveSearch() {
+  state.searchBlocked = true;
+  state.searchQuery = "";
+  state.query = "";
+  state.category = "all";
+  state.feedMode = "all";
+  state.sort = "recommended";
+  state.visibleLimit = PRODUCT_PAGE_SIZE;
+  updateSearchUrl("", { replace: true });
+  if (el("search")) el("search").value = "";
+  if (el("sort")) el("sort").value = state.sort;
+  if (el("catalogCategoryFilter")) el("catalogCategoryFilter").value = "all";
+  setSearchSuggestionsOpen(false);
+  syncSearchControls();
+  setSearchResultsView();
+  renderProducts();
+}
+
+function commitSearch(value, { replaceUrl = false } = {}) {
+  const rawQuery = String(value ?? "").trim();
+  if (isSensitiveSearchQuery(rawQuery)) {
+    rejectSensitiveSearch();
+    return false;
+  }
+
+  const query = normalizeSearch(rawQuery);
+  state.searchBlocked = false;
+  const notice = el("searchPolicyNotice");
+  if (notice) notice.hidden = true;
   const input = el("search");
   if (input) input.value = query;
 
-  updateSearchUrl(query);
+  updateSearchUrl(query, { replace: replaceUrl });
   state.searchQuery = query;
   state.query = query;
   state.category = "all";
@@ -281,6 +263,7 @@ function commitSearch(value) {
   if (query) {
     catalogSection.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+  return true;
 }
 
 let campaignScrollFrame=0;
@@ -436,15 +419,21 @@ async function loadIdentity() {
     el("signInLink").hidden=true;
     el("accountWrap").hidden=false;
     el("accountLink").textContent=displayName;
-    el("headerAccountName").textContent=displayName;
-    el("headerAccountEmail").textContent=user.email||"";
     el("headerAccountAvatar").textContent=initials;
     el("headerAccountRole").textContent=role==="admin"?"Administrator":role==="seller"?"Seller":"Buyer";
-    const sellerAccessLink=el("headerSellerStudio");
-    sellerAccessLink.hidden=role!=="seller";
-    sellerAccessLink.textContent="Seller Studio";
-    sellerAccessLink.href="dashboard.html?tab=Selling";
-    if(role==="admin") el("adminLink").hidden=false;
+
+    const drawerName=document.getElementById("gicommDrawerAccountName");
+    const drawerRole=document.getElementById("gicommDrawerAccountRole");
+    const drawerSignIn=document.getElementById("gicommDrawerSignIn");
+    const drawerSignOut=document.getElementById("gicommDrawerSignOut");
+    const sellerAccessLink=document.getElementById("gicommDrawerSellerStudio");
+    const adminAccessLink=document.getElementById("gicommDrawerAdmin");
+    if(drawerName) drawerName.textContent=displayName;
+    if(drawerRole) drawerRole.textContent=role==="admin"?"Administrator":role==="seller"?"Seller":"Buyer";
+    if(drawerSignIn) drawerSignIn.hidden=true;
+    if(drawerSignOut) drawerSignOut.hidden=false;
+    if(sellerAccessLink) sellerAccessLink.hidden=role!=="seller";
+    if(adminAccessLink) adminAccessLink.hidden=role!=="admin";
     const creatorActionLink=el("creatorActionLink");
     const creatorActionNote=el("creatorActionNote");
     if(role==="buyer") {
@@ -483,7 +472,7 @@ async function loadIdentity() {
 
 function categoryVisual(category) {
   const slug=normalizeCategorySlug(category.slug||"");
-  const canonicalSlug=SERVICE_CATEGORY_SLUG_ALIASES[slug]||slug;
+  const canonicalSlug=canonicalCategorySlug(slug);
   return CATEGORY_VISUALS[canonicalSlug]||CATEGORY_VISUALS["other-digital-services"];
 }
 
@@ -613,27 +602,37 @@ async function loadStorefrontConfiguration() {
 }
 
 function renderProducts() {
+  const grid=el("productGrid");
+  const policyNotice=el("searchPolicyNotice");
+  if (state.searchBlocked) {
+    if (policyNotice) policyNotice.hidden=false;
+    grid.innerHTML="";
+    grid.setAttribute("aria-busy","false");
+    el("resultText").textContent=translate("Search blocked");
+    el("searchEmpty").hidden=true;
+    el("emptyState").hidden=true;
+    el("loadMoreWrap").hidden=true;
+    el("catalogStatus").hidden=true;
+    updateViewControls();
+    updateFeedTabs();
+    return;
+  }
+  if (policyNotice) policyNotice.hidden=true;
   const items=visibleProducts();
   const visibleItems=items.slice(0,state.visibleLimit);
   const hasFilters=Boolean(state.query)||state.category!=="all"||state.feedMode!=="all";
-  const grid=el("productGrid");
-
   grid.setAttribute("aria-busy","false");
   grid.dataset.view=state.view;
-  el("resultText").textContent=state.products.length
-    ?"Menampilkan "+visibleItems.length+" dari "+items.length+" karya digital"
-    :state.catalogError?"Catalog service unavailable":"Gicomm marketplace";
-  if (state.searchQuery) {
-    const isIndonesian = (document.documentElement.lang || "").toLowerCase().startsWith("id");
-    el("resultText").textContent = isIndonesian
-      ? visibleItems.length + " dari " + items.length + " hasil untuk “" + state.searchQuery + "”"
-      : visibleItems.length + " of " + items.length + " results for “" + state.searchQuery + "”";
-  }
+  el("resultText").textContent=state.catalogError
+    ?translate("Catalog service unavailable")
+    :state.searchQuery
+      ?items.length+" "+translate("results")
+      :visibleItems.length+" / "+items.length+" "+translate("digital listings");
 
   grid.innerHTML=visibleItems.map((product)=>{
     const category=state.categories.find((item)=>item.id===product.category_id)?.name||"Digital";
     const cover=product.cover_url
-      ?'<img src="'+escapeHTML(product.cover_url)+'" alt="'+escapeHTML(product.title)+'" loading="lazy" decoding="async">'
+      ?'<img src="'+escapeHTML(product.cover_url)+'" alt="'+escapeHTML(product.title)+'" data-user-content loading="lazy" decoding="async">'
       :'<span class="market-product-cover-fallback" aria-hidden="true">G</span>';
     const saved=state.saved.has(product.id);
     const saving=state.saving.has(product.id);
@@ -642,13 +641,16 @@ function renderProducts() {
     const rating=Number.isFinite(Number(product.rating))
       ?'<span class="market-product-rating" aria-label="'+escapeHTML(String(product.rating))+' out of 5 stars">★ '+escapeHTML(String(product.rating))+' <small>('+escapeHTML(String(product.review_count||0))+')</small></span>'
       :"";
-    return '<article class="market-product-card" data-product-overview="'+escapeHTML(product.id)+'" tabindex="0" role="group" aria-label="Open product overview: '+escapeHTML(product.title)+'">'+
-      '<a class="market-product-cover" data-cover-product="'+escapeHTML(product.id)+'" href="'+href+'" aria-label="Open overview for '+escapeHTML(product.title)+'">'+cover+demoBadge+'</a>'+
+    const description=product.description
+      ? '<p data-user-content>'+escapeHTML(product.description)+'</p>'
+      : '<p>Digital work from a Gicomm creator.</p>';
+    return '<article class="market-product-card" data-product-overview="'+escapeHTML(product.id)+'" tabindex="0" role="group" aria-label="Open product overview">'+
+      '<a class="market-product-cover" data-cover-product="'+escapeHTML(product.id)+'" href="'+href+'" aria-label="Open product cover">'+cover+demoBadge+'</a>'+
       '<div class="market-product-info">'+
         '<div class="market-product-tags"><span>'+escapeHTML(product.type_name||"Digital product")+'</span><span>'+escapeHTML(category)+'</span></div>'+
-        '<h3><a href="'+href+'">'+escapeHTML(product.title)+'</a></h3>'+
-        '<p>'+escapeHTML(product.description||"Digital work from a Gicomm creator.")+'</p>'+
-        '<div class="market-product-review-row">'+rating+'<span class="market-product-seller">By '+escapeHTML(product.seller_name||"Gicomm creator")+'</span></div>'+
+        '<h3><a href="'+href+'"><span data-user-content>'+escapeHTML(product.title)+'</span></a></h3>'+
+        description+
+        '<div class="market-product-review-row">'+rating+'<span class="market-product-seller">By <span data-user-content>'+escapeHTML(product.seller_name||"Gicomm creator")+'</span></span></div>'+
         '<div class="market-product-bottom"><span class="market-product-price">'+formatPrice(product.price,product.currency)+'</span>'+
           '<div class="market-product-actions">'+
           '<button class="market-product-save" type="button" data-save="'+escapeHTML(product.id)+'" aria-label="'+(saved?"Remove from wishlist":"Save to wishlist")+
@@ -765,8 +767,12 @@ async function loadCatalog() {
   if(productResult.error) throw productResult.error;
 
   const liveCategories=categoryResult.data||[];
-  state.categories=completeCategoryTaxonomy(liveCategories);
-  const publishedProducts=productResult.data||[];
+  const taxonomy=completeCategoryTaxonomy(liveCategories);
+  state.categories=taxonomy.categories;
+  const publishedProducts=(productResult.data||[]).map((product)=>({
+    ...product,
+    category_id:taxonomy.idAliases.get(product.category_id)||product.category_id
+  }));
   state.products=publishedProducts.length?publishedProducts:
     state.storefrontConfig?.catalog?.showDemoWhenEmpty!==false?buildDemoCatalogProducts():[];
 
@@ -901,61 +907,20 @@ async function toggleSaved(productId,button) {
   }
 }
 
-function closeHeaderPopovers() {
-  const popover=el("headerPopover");
-  if(popover) popover.hidden=true;
-  const button=el("headerNotificationsToggle");
-  if(button) button.setAttribute("aria-expanded","false");
-}
-function openHeaderPopover() {
-  const button=el("headerNotificationsToggle");
-  const popover=el("headerPopover");
-  const wasOpen=!popover.hidden&&button.getAttribute("aria-expanded")==="true";
-  closeHeaderPopovers();
-  el("accountMenu").hidden=true;
-  el("accountMenuToggle").setAttribute("aria-expanded","false");
-  if(!wasOpen) {
-    el("headerPopoverTitle").textContent="Notifications";
-    el("headerPopoverContent").innerHTML=
-      '<strong>No notifications yet</strong><p>Account updates, listing status, and marketplace information will appear here when notifications are enabled.</p>';
-    popover.hidden=false;
-    button.setAttribute("aria-expanded","true");
-  }
-}
-el("headerNotificationsToggle").addEventListener("click",openHeaderPopover);
-el("headerPopoverClose").addEventListener("click",closeHeaderPopovers);
-el("accountMenuToggle").addEventListener("click",()=>{
-  const menu=el("accountMenu");
-  const open=menu.hidden;
-  menu.hidden=!open;
-  el("accountMenuToggle").setAttribute("aria-expanded",String(open));
-  closeHeaderPopovers();
-});
-document.addEventListener("click",(event)=>{
-  if(!event.target.closest(".market-header-tools")&&!event.target.closest(".market-header-popover")) {
-    el("accountMenu").hidden=true;
-    el("accountMenuToggle").setAttribute("aria-expanded","false");
-    closeHeaderPopovers();
-  }
-});
-document.addEventListener("keydown",(event)=>{
-  if(event.key!=="Escape") return;
-  el("accountMenu").hidden=true;
-  el("accountMenuToggle").setAttribute("aria-expanded","false");
-  closeHeaderPopovers();
-});
-el("headerSignOut").addEventListener("click",async()=>{
-  const button=el("headerSignOut");
+document.getElementById("gicommDrawerSignOut")?.addEventListener("click",async()=>{
+  const button=document.getElementById("gicommDrawerSignOut");
+  if(!button) return;
   button.disabled=true;
   try {
     const result=await platform.auth.signOut();
     if(result.error) throw result.error;
     window.location.assign("index.html");
   } catch(error) {
-    notifyHeaderError(error.message||"Could not sign out.");
-  } finally {button.disabled=false;}
+    toast(error.message||"Could not sign out.");
+  } finally {
+    button.disabled=false;
+  }
 });
-function notifyHeaderError(message) { toast(message); }
 
 const searchWrap = el("marketSearchWrap");
 const searchForm = el("searchForm");
@@ -970,6 +935,9 @@ searchForm?.addEventListener("submit", (event) => {
   commitSearch(searchInput?.value || "");
 });
 searchInput?.addEventListener("input", () => {
+  state.searchBlocked = false;
+  const notice = el("searchPolicyNotice");
+  if (notice) notice.hidden = true;
   syncSearchControls();
   setSearchSuggestionsOpen(true);
 });
@@ -1001,7 +969,13 @@ document.addEventListener("click", (event) => {
 });
 
 window.addEventListener("popstate", () => {
-  state.searchQuery = readLocationSearchQuery();
+  const restoredQuery = readLocationSearchQuery();
+  if (isSensitiveSearchQuery(restoredQuery)) {
+    rejectSensitiveSearch();
+    return;
+  }
+  state.searchBlocked = false;
+  state.searchQuery = restoredQuery;
   state.query = state.searchQuery;
   state.category = "all";
   state.feedMode = "all";
@@ -1183,12 +1157,14 @@ function initSectionNavigation() {
 }
 
 renderSearchSuggestions();
+if (state.searchBlocked) updateSearchUrl("", { replace: true });
 if (el("search")) el("search").value=state.searchQuery;
 setSearchResultsView();
 syncSearchControls();
 window.addEventListener("gicomm:languagechange",()=>{
   renderSearchSuggestions();
   setSearchResultsView();
+  renderProducts();
 });
 initCampaignCarousel();
 void loadCampaignBanners();

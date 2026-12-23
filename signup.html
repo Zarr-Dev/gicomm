@@ -18,7 +18,8 @@
   <link href="css/auth-refinement.css" rel="stylesheet">
   <link href="css/brand-system.css" rel="stylesheet">
   <link href="css/gicomm-experience.css?v=6" rel="stylesheet">
-  <link href="css/responsive-platform.css?v=2" rel="stylesheet">
+  <link href="css/responsive-platform.css?v=3" rel="stylesheet">
+  <link href="css/auth-final-overrides.css?v=2" rel="stylesheet">
 </head>
 
 <body class="auth auth-signup-workspace" data-auth-page="signup">
@@ -42,7 +43,7 @@
       </section>
 
       <section class="signup-workspace-grid" aria-label="Create your Gicomm account">
-        <form id="signupForm" class="signup-chat" novalidate>
+        <form id="signupForm" class="signup-chat" autocomplete="on" novalidate>
           <div class="signup-progress">
             <div class="signup-progress-steps" id="signupProgress" aria-label="Signup steps">
               <button type="button" data-signup-step="0" aria-label="Step 1: Profile">1</button>
@@ -64,16 +65,18 @@
               <div class="signup-chat-transcript" id="signupChatTranscript" aria-live="polite" aria-relevant="additions">
                 <p class="signup-chat-message is-bot">Hey, welcome to Gicomm! 🎉 This is quick, fun, and password-safe.</p>
               </div>
+              <small class="signup-chat-footnote">Your public profile stays separate from your private contact details.</small>
+            </section>
 
             <div class="signup-step-card" role="group" aria-label="Your signup response">
               <section class="signup-step-panel" data-signup-panel="0">
-                <h2>First up, what should we call you?</h2>
-                <p>Pick a name and a username that feels like you.</p>
+                <h2>Let’s set up your profile.</h2>
+                <p>Choose a display name and a unique public username. Your email comes in the next step.</p>
                 <label class="auth-field">
                   <span>Your name</span>
                   <div class="auth-input-control">
                     <span class="auth-input-icon" aria-hidden="true">✧</span>
-                    <input id="displayName" autocomplete="name" maxlength="80" minlength="2"
+                    <input id="displayName" name="display_name" autocomplete="section-gicomm-profile name" maxlength="80" minlength="2"
                       placeholder="What friends call you" required type="text">
                   </div>
                 </label>
@@ -81,10 +84,11 @@
                   <span>Username</span>
                   <div class="auth-input-control">
                     <span class="auth-input-icon" aria-hidden="true">@</span>
-                    <input id="username" autocomplete="username" minlength="3" maxlength="30"
-                      pattern="[A-Za-z0-9_]+" placeholder="your_username" required type="text">
+                    <input id="username" name="username" autocomplete="section-gicomm-profile nickname" autocapitalize="none"
+                      autocorrect="off" spellcheck="false" inputmode="text" enterkeyhint="next"
+                      minlength="3" maxlength="30" pattern="[A-Za-z0-9_]+" placeholder="e.g. zhar_dev" required type="text" aria-describedby="usernameHint">
                   </div>
-                  <small class="auth-field-hint">3–30 letters, numbers, or underscores.</small>
+                  <small class="auth-field-hint" id="usernameHint">Your unique public handle. You can also use it to sign in; it is not your email.</small>
                 </label>
               </section>
 
@@ -95,7 +99,7 @@
                   <span>Email address</span>
                   <div class="auth-input-control">
                     <span class="auth-input-icon" aria-hidden="true">◎</span>
-                    <input id="signupEmail" autocomplete="email" autocapitalize="none" spellcheck="false"
+                    <input id="signupEmail" name="email" autocomplete="section-gicomm-contact email" autocapitalize="none" autocorrect="off" spellcheck="false"
                       placeholder="name@example.com" required type="email">
                   </div>
                 </label>
@@ -108,7 +112,7 @@
                   <span>Password</span>
                   <div class="auth-input-control auth-password-control">
                     <span class="auth-input-icon" aria-hidden="true">⌑</span>
-                    <input id="signupPassword" autocomplete="new-password" minlength="12"
+                    <input id="signupPassword" name="new_password" autocomplete="new-password" minlength="12"
                       placeholder="At least 12 characters" required type="password">
                     <button id="toggleSignupPassword" class="auth-password-toggle" type="button"
                       aria-label="Show password" aria-pressed="false">Show</button>
@@ -118,7 +122,7 @@
                   <span>One more time</span>
                   <div class="auth-input-control">
                     <span class="auth-input-icon" aria-hidden="true">✓</span>
-                    <input id="confirmPassword" autocomplete="new-password" minlength="12"
+                    <input id="confirmPassword" name="confirm_password" autocomplete="new-password" minlength="12"
                       placeholder="Type it again" required type="password">
                   </div>
                 </label>
@@ -178,7 +182,6 @@
                 <small class="auth-google-hint" id="googleAuthHint" role="status">Checking Google Sign-In availability…</small>
               </section>
             </div>
-            </section>
           </div>
         </form>
       </section>
@@ -190,7 +193,7 @@
     </footer>
   </div>
   <script type="module" src="js/pages/auth.js?v=4"></script>
-  <script src="js/components/responsive-navigation.js?v=2"></script>
+  <script src="js/components/responsive-navigation.js?v=3"></script>
 </body>
 
 </html>

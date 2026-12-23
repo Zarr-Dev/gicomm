@@ -4,13 +4,50 @@ on:
   pull_request:
     paths:
       - "index.html"
+      - "wishlist.html"
+      - "messages.html"
       - "js/pages/marketplace.js"
+      - "js/core/category-taxonomy.js"
+      - "js/pages/wishlist.js"
+      - "js/pages/messages.js"
+      - "js/components/demo-mode.js"
+      - "js/components/interactions.js"
+      - "js/pages/dashboard.js"
+      - "js/components/interactions.js"
+      - "js/adapters/api.js"
+      - "server/index.js"
+      - "dashboard.html"
+      - "css/buyer-dashboard.css"
+      - "css/auth-refinement.css"
+      - "server/dashboard-layout.test.js"
+      - "server/dashboard-health.test.js"
+      - "js/core/search-moderation.js"
+      - "js/components/i18n.js"
+      - "js/pages/messages.js"
+      - "js/pages/wishlist.js"
+      - "js/pages/auth.js"
+      - "login.html"
+      - "signup.html"
+      - "css/gicomm-experience.css"
+      - "css/auth-final-overrides.css"
+      - "server/auth-page.test.js"
+      - "server/account-persistence.test.js"
+      - "js/components/marketplace-dialogs.js"
       - "js/components/responsive-navigation.js"
       - "css/search-experience.css"
+      - "css/mobile-workspace.css"
+      - "css/wishlist.css"
       - "css/responsive-platform.css"
       - "server/dedicated-search.test.js"
+      - "server/search-moderation.test.js"
+      - "server/i18n.test.js"
+      - "server/profile-avatar.test.js"
+      - "server/category-taxonomy.test.js"
+      - "server/demo-mode.test.js"
+      - "server/workspace-responsive.test.js"
       - "server/responsive-navigation.test.js"
       - "package.json"
+      - "package-lock.json"
       - ".github/workflows/responsive-search.yml"
   push:
     branches:
@@ -26,7 +63,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Install dependencies
+        run: npm ci
       - name: Check JavaScript syntax
         run: npm run check
       - name: Run responsive navigation and search tests
-        run: node --test server/responsive-navigation.test.js server/dedicated-search.test.js server/marketplace-ranking.test.js
+        run: node --test server/auth-page.test.js server/account-persistence.test.js server/responsive-navigation.test.js server/dedicated-search.test.js server/search-moderation.test.js server/i18n.test.js server/profile-avatar.test.js server/dashboard-settings.test.js server/demo-mode.test.js server/category-taxonomy.test.js server/workspace-responsive.test.js server/dashboard-layout.test.js server/dashboard-health.test.js server/marketplace-ranking.test.js server/messages.test.js server/wishlist.test.js
