@@ -1189,3 +1189,85 @@ body.account-dashboard .panel h4 {
     transition: none !important;
   }
 }
+
+
+/* Final Feed correction: release the category grid from the legacy two-column wrapper. */
+body.storefront #categoryList {
+  display: block !important;
+  grid-template-columns: none !important;
+  gap: 0 !important;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  overflow: visible;
+}
+
+body.storefront .market-category-quick-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 78px), 1fr));
+  gap: 8px 7px;
+  justify-content: start;
+}
+
+body.storefront .market-category-quick-grid .market-category-card {
+  min-height: 92px;
+  gap: 7px;
+  padding: 7px 4px 8px;
+  border-radius: 12px;
+}
+
+body.storefront .market-category-quick-grid .market-category-icon {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  flex-basis: 40px;
+  border-radius: 12px;
+  box-shadow: 0 2px 7px rgba(38, 31, 76, .045);
+}
+
+body.storefront .market-category-quick-grid .market-category-icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+body.storefront .market-category-quick-grid .market-category-copy strong {
+  font-size: 12px;
+  line-height: 1.3;
+  min-height: 2.6em;
+}
+
+@media (max-width: 760px) {
+  body.storefront .market-category-section .market-section-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+  body.storefront .market-heading-link {
+    margin-top: 2px;
+  }
+  body.storefront .market-category-quick-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 76px), 1fr));
+    gap: 8px 6px;
+  }
+  body.storefront .market-category-quick-grid .market-category-card {
+    min-height: 90px;
+  }
+  body.storefront .market-category-quick-grid .market-category-icon {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    flex-basis: 40px;
+  }
+}
+
+@media (max-width: 380px) {
+  body.storefront .market-category-quick-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 72px), 1fr));
+    gap: 7px 5px;
+  }
+  body.storefront .market-category-quick-grid .market-category-card {
+    min-height: 88px;
+    padding-inline: 3px;
+  }
+}
+
+/* The feed category wrapper itself must remain a full-width block at every breakpoint. */
