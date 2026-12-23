@@ -23,6 +23,7 @@
   <link href="css/responsive-platform.css?v=3" rel="stylesheet">
   <link href="css/search-experience.css?v=7" rel="stylesheet">
   <link href="css/mobile-workspace.css?v=2" rel="stylesheet">
+  <link href="css/workspace-responsive.css?v=1" rel="stylesheet">
 </head>
 
 <body class="storefront">
@@ -69,8 +70,8 @@
     </div>
 
     <div class="market-header-tools">
-      <a class="market-header-icon market-header-route" href="wishlist.html" aria-label="Wishlist" title="Wishlist"><span aria-hidden="true">♡</span></a>
-      <a class="market-header-icon market-header-route" href="messages.html" aria-label="Chat and messages" title="Chat and messages"><span aria-hidden="true">✉</span></a>
+      <button class="market-header-icon market-header-route" id="headerWishlistToggle" type="button" aria-label="Open wishlist" aria-expanded="false" aria-controls="marketplaceDialog" title="Wishlist"><span aria-hidden="true">♡</span></button>
+      <button class="market-header-icon market-header-route" id="headerMessagesToggle" type="button" aria-label="Open chat and messages" aria-expanded="false" aria-controls="marketplaceDialog" title="Chat and messages"><span aria-hidden="true">✉</span></button>
       <button class="market-icon-button theme-toggle" data-theme-toggle="true" type="button" aria-label="Change theme" title="Change theme">◐</button>
       <div class="market-account-area">
         <a class="market-login" id="signInLink" href="login.html">Sign in / Sign up</a>
@@ -263,6 +264,28 @@
       <a href="#home">Back to top ↑</a>
     </div>
   </footer>
+
+  <dialog class="marketplace-dialog gicomm-workspace-dialog" id="marketplaceDialog" aria-labelledby="marketplaceDialogTitle">
+    <div class="marketplace-dialog-shell">
+      <header class="marketplace-dialog-header">
+        <div class="marketplace-dialog-heading">
+          <span class="market-kicker" id="marketplaceDialogKicker">GICOMM WORKSPACE</span>
+          <h2 id="marketplaceDialogTitle">Wishlist</h2>
+          <p id="marketplaceDialogSubtitle">Your saved digital products and services.</p>
+        </div>
+        <div class="marketplace-dialog-header-actions">
+          <button type="button" class="marketplace-dialog-expand" id="marketplaceDialogExpand" aria-label="Expand workspace" aria-pressed="false" title="Expand workspace">⛶</button>
+          <button type="button" class="marketplace-dialog-close" id="marketplaceDialogClose" aria-label="Close workspace" title="Close">×</button>
+        </div>
+      </header>
+      <nav class="marketplace-dialog-tabs" role="tablist" aria-label="Choose workspace">
+        <button type="button" role="tab" data-dialog-mode="wishlist" aria-selected="true" tabindex="0"><span aria-hidden="true">♡</span> Wishlist</button>
+        <button type="button" role="tab" data-dialog-mode="messages" aria-selected="false" tabindex="-1"><span aria-hidden="true">✉</span> Chat</button>
+      </nav>
+      <div class="marketplace-dialog-status" id="marketplaceDialogStatus" role="status" aria-live="polite" hidden></div>
+      <div class="marketplace-dialog-body" id="marketplaceDialogBody"></div>
+    </div>
+  </dialog>
 
   <div class="market-toast" id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="js/pages/marketplace.js?v=10"></script>
