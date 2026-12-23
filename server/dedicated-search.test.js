@@ -98,3 +98,24 @@ test("search results retain catalog filters and browser back/forward restoration
   assert.match(page, /state\.feedMode===\"latest\"\?\"newest\":state\.sort/);
   assert.match(page, /window\.addEventListener\("popstate"/);
 });
+
+test("mobile search remains full width in idle, focused, open, and compact states", () => {
+  const workspace = readFileSync(resolve(root, "css/workspace-responsive.css"), "utf8");
+  assert.match(workspace, /@media screen and \\(min-width: 901px\\)[\\s\\S]*?max-width: min\\(560px, calc\\(100vw - 340px\\)\\)/);
+  assert.match(workspace, /@media screen and \\(max-width: 900px\\)[\\s\\S]*?\.market-header-marketplace \\.market-search-wrap\.is-open[\\s\\S]*?max-width: none/);
+  assert.match(workspace, /\.market-header-marketplace \\.market-search-wrap:focus-within[\\s\\S]*?width: 100%/);
+  assert.match(workspace, /\.market-header-marketplace \\.market-search-wrap\.is-open \\.market-search-suggestions:not\\(\\[hidden\\]\\)[\\s\\S]*?width: 100%[\\s\\S]*?max-width: 100%/);
+  assert.match(workspace, /max-height: min\\(390px, calc\\(100dvh - 180px\\)\\)/);
+});
+
+test("submitting a mobile search releases the virtual keyboard before scrolling to results", () => {
+  assert.match(page, /if \\(document\\.activeElement === input\\) input\\?\\.blur\\(\\)/);
+  assert.match(page, /window\\.requestAnimationFrame\\(\\(\\) => \\{[\\s\\S]*?catalogSection\\.scrollIntoView/);
+  assert.match(page, /reduceMotion \\? "auto" : "smooth"/);
+});
+
+test("storefront loads the corrected search and responsive styles without stale cache keys", () => {
+  assert.ok(html.includes("css/search-experience.css?v=8"));
+  assert.ok(html.includes("css/workspace-responsive.css?v=3"));
+  assert.ok(html.includes("js/pages/marketplace.js?v=12"));
+});
