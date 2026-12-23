@@ -486,44 +486,44 @@ function categoryVisual(category) {
 }
 
 function renderCategories() {
-  const renderButton=(category)=>{
-    const visual=categoryVisual(category);
-    const count=state.products.filter((product)=>product.category_id===category.id).length;
-    const detail=count===1?"1 listing":count+" listings";
-    const selected=state.category===category.id;
+  const allVisual = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>';
+  const shortLabels = {
+    applications:"Apps & Software",
+    ebooks:"Books & Learning",
+    "design-assets":"Design Assets",
+    games:"Games & Assets",
+    "music-audio":"Audio",
+    "films-media":"Video & Motion",
+    "design-branding":"Design & Branding",
+    "web-development":"Web & App Dev.",
+    "writing-translation":"Writing & Translation",
+    "marketing-social":"Marketing & Social",
+    "consulting-coaching":"Consulting",
+    "other-digital-services":"Other Services"
+  };
 
-    return '<button type="button" class="market-category-card '+(selected?"active":"")+
-      '" data-category="'+escapeHTML(category.id)+'" aria-pressed="'+String(selected)+'" title="'+escapeHTML(category.description||category.name)+'">'+
-      '<span class="market-category-icon">'+visual.icon+'</span>'+
-      '<span class="market-category-copy"><strong>'+escapeHTML(category.name)+
-      '</strong><small>'+escapeHTML(detail)+'</small></span>'+
+  const renderButton = (category, { all = false } = {}) => {
+    const canonicalSlug = all ? "all" : canonicalCategorySlug(category.slug || category.name);
+    const visual = all ? { icon: allVisual } : categoryVisual(category);
+    const label = all ? "All categories" : (shortLabels[canonicalSlug] || category.name);
+    const selected = all ? state.category === "all" : state.category === category.id;
+    const id = all ? "all" : category.id;
+    const fullName = all ? "All categories" : category.name;
+
+    return '<button type="button" class="market-category-card' + (selected ? " active" : "") +
+      '" data-category="' + escapeHTML(id) + '" aria-label="Show ' + escapeHTML(fullName) +
+      '" aria-pressed="' + String(selected) + '" title="' + escapeHTML(fullName) + '">' +
+      '<span class="market-category-icon">' + visual.icon + '</span>' +
+      '<span class="market-category-copy"><strong>' + escapeHTML(label) + '</strong></span>' +
       '</button>';
   };
 
-  const groups=[
-    {
-      key:"products",
-      title:"Digital products",
-      description:"Ready-to-use digital goods",
-      categories:state.categories.filter((category)=>!isServiceCategory(category))
-    },
-    {
-      key:"services",
-      title:"Digital services",
-      description:"Work and expertise delivered online",
-      categories:state.categories.filter((category)=>isServiceCategory(category))
-    }
-  ];
-
-  el("categoryList").innerHTML=groups.filter((group)=>group.categories.length).map((group)=>
-    '<section class="market-category-group market-category-group--'+group.key+'" aria-label="'+group.title+'">'+
-      '<div class="market-category-group-head">'+
-        '<div><h3>'+group.title+'</h3><p>'+group.description+'</p></div>'+
-        '<span class="market-category-group-count">'+group.categories.length+' categories</span>'+
-      '</div>'+
-      '<div class="market-category-group-grid">'+group.categories.map((category)=>renderButton(category)).join("")+'</div>'+
-    '</section>'
-  ).join("");
+  const allButton = renderButton(null, { all: true });
+  const categoryButtons = state.categories.map((category) => renderButton(category)).join("");
+  el("categoryList").innerHTML =
+    '<nav class="market-category-quick-grid" aria-label="Browse marketplace categories">' +
+      allButton + categoryButtons +
+    '</nav>';
 
   const categoryFilter = el("catalogCategoryFilter");
   if (categoryFilter) {
