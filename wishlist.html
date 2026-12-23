@@ -15,6 +15,7 @@
   <link href="css/wishlist.css?v=2" rel="stylesheet">
   <link href="css/responsive-platform.css?v=3" rel="stylesheet">
   <link href="css/mobile-workspace.css?v=3" rel="stylesheet">
+  <link href="css/workspace-responsive.css?v=1" rel="stylesheet">
 </head>
 <body class="storefront wishlist-page">
   <header class="wishlist-header">
@@ -49,6 +50,22 @@
 
     <div class="wishlist-retention" id="wishlistRetention">
       Guest saves stay on this device. Sign in to sync your collection across devices.
+    </div>
+
+    <div class="wishlist-toolbar" aria-label="Search and sort saved work">
+      <label class="wishlist-search" for="wishlistSearchInput">
+        <span aria-hidden="true">⌕</span>
+        <input id="wishlistSearchInput" type="search" placeholder="Search your saved products and services..." autocomplete="off">
+      </label>
+      <label class="wishlist-sort" for="wishlistSortSelect">
+        <span>Sort</span>
+        <select id="wishlistSortSelect">
+          <option value="newest">Recently saved</option>
+          <option value="price-asc">Price: low to high</option>
+          <option value="price-desc">Price: high to low</option>
+          <option value="name">Name A–Z</option>
+        </select>
+      </label>
     </div>
 
     <div class="wishlist-tabs" role="tablist" aria-label="Filter saved items">
