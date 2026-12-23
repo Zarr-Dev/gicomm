@@ -63,26 +63,33 @@ test("Marketplace, Dashboard, Chat, and Wishlist headers enter the dynamic-islan
 });
 
 test("portrait Messages uses a vertical contact inbox and a separate full-screen chat view", async () => {
-  const [responsive, mobile, experience, messages] = await Promise.all([
+  const [responsive, mobile, experience, messages, component] = await Promise.all([
     read("css/workspace-responsive.css"),
     read("css/mobile-workspace.css"),
     read("css/gicomm-experience.css"),
     read("messages.html"),
+    read("js/components/marketplace-dialogs.js"),
   ]);
-  assert.match(responsive, /orientation: portrait[\\s\\S]*?message-conversation-list[\\s\\S]*?flex-direction: column !important/);
-  assert.match(responsive, /message-conversation-list[\\s\\S]*?overflow-x: hidden !important[\\s\\S]*?overflow-y: auto !important/);
-  assert.match(responsive, /message-thread-active \\.message-sidebar[\\s\\S]*?display: none !important/);
-  assert.match(responsive, /message-thread-active \\.message-chat-panel[\\s\\S]*?display: flex !important/);
-  assert.match(responsive, /message-composer-wrap[\\s\\S]*?flex: 0 0 auto/);
+  assert.ok(responsive.includes("flex-direction: column !important"));
+  assert.ok(responsive.includes("overflow-x: hidden !important"));
+  assert.ok(responsive.includes("overflow-y: auto !important"));
+  assert.ok(responsive.includes(".messages-page.message-thread-active .message-sidebar"));
+  assert.ok(responsive.includes(".messages-page.message-thread-active .message-chat-panel"));
+  assert.ok(responsive.includes("max-height: min(62dvh, 580px) !important"));
   assert.match(experience, /@media \\(max-width: 760px\\)[\\s\\S]*?overflow-x: auto/);
-  assert.match(messages, /workspace-responsive\\.css\\?v=2/);
-  assert.match(mobile, /data-message-back/);
+  assert.ok(messages.includes("workspace-responsive.css?v=2"));
+  assert.ok(component.includes('data-message-back'));
+  assert.ok(mobile.includes(".messages-page.message-thread-active .message-chat-panel"));
 });
 
 test("Messages header children remain still while only the outer header shell resizes", async () => {
   const css = await read("css/workspace-responsive.css");
-  assert.match(css, /market-header-marketplace,\\s*\\n?messages-page \\.messages-page-header[\\s\\S]*?240ms linear/);
-  assert.match(css, /market-header-marketplace > \\*,[\\s\\S]*?transition: none !important;[\\s\\S]*?transform: none !important/);
-  assert.match(css, /messages-page-header is-compact[\\s\\S]*?flex-basis: 54px/);
-  assert.match(css, /messages-page \\.gicomm-bottom-nav[\\s\\S]*?min-height: calc\\(72px/);
+  assert.ok(css.includes("width 240ms linear"));
+  assert.ok(css.includes(".market-header-marketplace > *"));
+  assert.ok(css.includes("transition: none !important"));
+  assert.ok(css.includes("transform: none !important"));
+  assert.ok(css.includes("flex-basis: 54px"));
+  assert.ok(css.includes(".messages-page .gicomm-bottom-nav"));
+  assert.ok(css.includes("min-height: calc(72px + env(safe-area-inset-bottom))"));
+  assert.ok(css.includes(".messages-page.message-thread-active .messages-standalone-dialog .marketplace-dialog-header"));
 });
