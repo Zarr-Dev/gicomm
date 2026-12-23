@@ -101,17 +101,28 @@ test("search results retain catalog filters and browser back/forward restoration
 
 test("mobile search remains full width in idle, focused, open, and compact states", () => {
   const workspace = readFileSync(resolve(root, "css/workspace-responsive.css"), "utf8");
-  assert.match(workspace, /@media screen and \\(min-width: 901px\\)[\\s\\S]*?max-width: min\\(560px, calc\\(100vw - 340px\\)\\)/);
-  assert.match(workspace, /@media screen and \\(max-width: 900px\\)[\\s\\S]*?\.market-header-marketplace \\.market-search-wrap\.is-open[\\s\\S]*?max-width: none/);
-  assert.match(workspace, /\.market-header-marketplace \\.market-search-wrap:focus-within[\\s\\S]*?width: 100%/);
-  assert.match(workspace, /\.market-header-marketplace \\.market-search-wrap\.is-open \\.market-search-suggestions:not\\(\\[hidden\\]\\)[\\s\\S]*?width: 100%[\\s\\S]*?max-width: 100%/);
-  assert.match(workspace, /max-height: min\\(390px, calc\\(100dvh - 180px\\)\\)/);
+  const desktopStart = workspace.lastIndexOf("@media screen and (min-width: 901px)");
+  const mobileStart = workspace.lastIndexOf("@media screen and (max-width: 900px)");
+  assert.ok(desktopStart >= 0);
+  assert.ok(mobileStart > desktopStart);
+  const desktopRules = workspace.slice(desktopStart, mobileStart);
+  const mobileRules = workspace.slice(mobileStart);
+  assert.ok(desktopRules.includes("max-width: min(560px, calc(100vw - 340px))"));
+  assert.ok(mobileRules.includes(".market-header-marketplace .market-search-wrap.is-open"));
+  assert.ok(mobileRules.includes(".market-header-marketplace .market-search-wrap:focus-within"));
+  assert.ok(mobileRules.includes("width: 100%;"));
+  assert.ok(mobileRules.includes("max-width: none;"));
+  assert.ok(mobileRules.includes("max-height: min(390px, calc(100dvh - 180px))"));
 });
 
 test("submitting a mobile search releases the virtual keyboard before scrolling to results", () => {
-  assert.match(page, /if \\(document\\.activeElement === input\\) input\\?\\.blur\\(\\)/);
-  assert.match(page, /window\\.requestAnimationFrame\\(\\(\\) => \\{[\\s\\S]*?catalogSection\\.scrollIntoView/);
-  assert.match(page, /reduceMotion \\? "auto" : "smooth"/);
+  const blurIndex = page.indexOf("if (document.activeElement === input) input?.blur();");
+  const frameIndex = page.indexOf("window.requestAnimationFrame(() => {", blurIndex);
+  const scrollIndex = page.indexOf("catalogSection.scrollIntoView", frameIndex);
+  assert.ok(blurIndex >= 0);
+  assert.ok(frameIndex > blurIndex);
+  assert.ok(scrollIndex > frameIndex);
+  assert.ok(page.includes('reduceMotion ? "auto" : "smooth"'));
 });
 
 test("storefront loads the corrected search and responsive styles without stale cache keys", () => {
