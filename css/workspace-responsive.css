@@ -25,6 +25,8 @@
   justify-content: flex-end;
 }
 .market-header-marketplace .market-header-route {
+  appearance: none;
+  padding: 0;
   cursor: pointer;
   font: inherit;
   -webkit-tap-highlight-color: transparent;
@@ -435,6 +437,7 @@ body.messages-page.messages-workspace { width: 100%; min-width: 0; }
 @media screen and (max-width: 900px) and (orientation: landscape) {
   body, body.storefront, body.wishlist-page, body.messages-page { padding-bottom: 0 !important; }
   .gicomm-bottom-nav { display: none !important; }
+  .messages-page .messages-main { padding-bottom: 0 !important; }
   .market-header-marketplace {
     display: grid;
     grid-template-columns: minmax(100px, auto) minmax(130px, 1fr) auto;
