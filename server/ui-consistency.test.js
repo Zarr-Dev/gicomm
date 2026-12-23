@@ -9,7 +9,7 @@ test("shared UI consistency layer loads last on all requested frontend surfaces"
   const pages = ["index.html", "wishlist.html", "messages.html", "login.html", "signup.html", "dashboard.html"];
   for (const page of pages) {
     const html = await read(page);
-    const sharedIndex = html.lastIndexOf('href="css/ui-consistency.css?v=2"');
+    const sharedIndex = html.lastIndexOf('href="css/ui-consistency.css?v=3"');
     assert.ok(sharedIndex >= 0, page + " must load the shared UI consistency stylesheet");
     assert.ok(sharedIndex < html.indexOf("</head>"), page + " must load it in the document head");
   }
@@ -68,7 +68,7 @@ test("Dashboard panels, seller forms and mobile tab navigation receive the share
   assert.ok(css.includes(".account-dashboard .stats strong"));
   assert.ok(css.includes(".account-dashboard .seller-application-form > label > input"));
   assert.ok(css.includes("@media (max-width: 760px)"));
-  assert.ok(html.includes("css/ui-consistency.css?v=2"));
+  assert.ok(html.includes("css/ui-consistency.css?v=3"));
   assert.ok(dashboard.includes("buyer-hub"));
 });
 
