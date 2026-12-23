@@ -29,6 +29,7 @@ on:
       - "login.html"
       - "signup.html"
       - "css/gicomm-experience.css"
+      - "css/ui-consistency.css"
       - "css/auth-final-overrides.css"
       - "server/auth-page.test.js"
       - "server/account-persistence.test.js"
@@ -46,6 +47,7 @@ on:
       - "server/demo-mode.test.js"
       - "server/workspace-responsive.test.js"
       - "server/responsive-navigation.test.js"
+      - "server/ui-consistency.test.js"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/responsive-search.yml"
@@ -68,4 +70,4 @@ jobs:
       - name: Check JavaScript syntax
         run: npm run check
       - name: Run responsive navigation and search tests
-        run: node --test server/auth-page.test.js server/account-persistence.test.js server/responsive-navigation.test.js server/dedicated-search.test.js server/search-moderation.test.js server/i18n.test.js server/profile-avatar.test.js server/dashboard-settings.test.js server/demo-mode.test.js server/category-taxonomy.test.js server/workspace-responsive.test.js server/dashboard-layout.test.js server/dashboard-health.test.js server/marketplace-ranking.test.js server/messages.test.js server/wishlist.test.js
+        run: node --test server/auth-page.test.js server/account-persistence.test.js server/responsive-navigation.test.js server/dedicated-search.test.js server/search-moderation.test.js server/i18n.test.js server/profile-avatar.test.js server/dashboard-settings.test.js server/demo-mode.test.js server/category-taxonomy.test.js server/workspace-responsive.test.js server/dashboard-layout.test.js server/dashboard-health.test.js server/marketplace-ranking.test.js server/messages.test.js server/wishlist.test.js server/ui-consistency.test.js
