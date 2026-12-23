@@ -104,8 +104,21 @@ test("Messages is a dedicated non-modal workspace that reuses the existing chat 
 test("storefront uses a tabbed workspace horizontally and dedicated pages in portrait", () => {
   const html = readFileSync(resolve(root, "index.html"), "utf8");
   const page = readFileSync(resolve(root, "js/pages/marketplace.js"), "utf8");
-  assert.doesNotMatch(html, /id="marketplaceDialog"|id="headerPopover"|id="accountMenu"/);
-  assert.doesNotMatch(html, /id="headerWishlistToggle"|id="headerMessagesToggle"/);
-  assert.doesNotMatch(page, /marketplace-dialogs\.js/);
+  const responsive = readFileSync(resolve(root, "css/workspace-responsive.css"), "utf8");
+  const navigation = readFileSync(resolve(root, "js/components/responsive-navigation.js"), "utf8");
+  assert.match(html, /id="marketplaceDialog"/);
+  assert.match(html, /id="headerWishlistToggle"/);
+  assert.match(html, /id="headerMessagesToggle"/);
+  assert.match(html, /data-dialog-mode="wishlist"/);
+  assert.match(html, /data-dialog-mode="messages"/);
+  assert.match(html, /role="tablist"/);
+  assert.match(html, /css\/workspace-responsive\.css\?v=1/);
+  assert.match(page, /marketplace-dialogs\.js\?v=7/);
+  assert.doesNotMatch(html, /id="headerPopover"|id="accountMenu"/);
   assert.doesNotMatch(page, /headerPopover|headerNotificationsToggle|accountMenu/);
+  assert.match(responsive, /max-width: 900px\) and \(orientation: landscape\)/);
+  assert.match(responsive, /max-width: 900px\) and \(orientation: portrait\)/);
+  assert.match(responsive, /\.gicomm-bottom-nav \{ display: none !important; \}/);
+  assert.match(navigation, /href: "wishlist\.html"/);
+  assert.match(navigation, /href: "messages\.html"/);
 });
