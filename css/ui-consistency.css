@@ -866,3 +866,12 @@ body.auth-signup-workspace .signup-chat-footnote {
   border-top: 1px solid var(--gicomm-line, rgba(91,72,151,.15));
   background: color-mix(in srgb, var(--surface-solid, #fff) 94%, transparent);
 }
+
+@media (max-width: 900px) {
+  body.messages-page .gicomm-bottom-nav-item span,
+  body.wishlist-page .gicomm-bottom-nav-item span,
+  body.account-dashboard .gicomm-bottom-nav-item span {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+}
