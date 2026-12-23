@@ -112,7 +112,7 @@ test("storefront uses a tabbed workspace horizontally and dedicated pages in por
   assert.match(html, /data-dialog-mode="wishlist"/);
   assert.match(html, /data-dialog-mode="messages"/);
   assert.match(html, /role="tablist"/);
-  assert.ok(html.includes("css/workspace-responsive.css?v=3"));
+  assert.ok(html.includes("css/workspace-responsive.css?v=4"));
   assert.match(page, /marketplace-dialogs\.js\?v=7/);
   assert.doesNotMatch(html, /id="headerPopover"|id="accountMenu"/);
   assert.doesNotMatch(page, /headerPopover|headerNotificationsToggle|accountMenu/);
