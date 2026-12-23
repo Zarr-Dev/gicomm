@@ -29,17 +29,64 @@ export function initMarketplaceHeaderScroll() {
   const headers = [...document.querySelectorAll(
     ".market-header-marketplace, .dash-header, .admin-topbar, .wishlist-header, .messages-page-header, .signup-workspace-header, .policy-header"
   )];
+
   headers.forEach((header) => {
     if (header.dataset.scrollEffectReady === "true") return;
     header.dataset.scrollEffectReady = "true";
+    let frame = 0;
+
+    if (header.classList.contains("market-header-marketplace")) {
+      let lastY = Math.max(0, window.scrollY || 0);
+      let direction = 0;
+      let distance = 0;
+      const directionThreshold = 7;
+      const compactAfter = 72;
+      header.classList.toggle("is-compact", lastY > compactAfter);
+
+      const apply = () => {
+        frame = 0;
+        const currentY = Math.max(0, window.scrollY || 0);
+        const delta = currentY - lastY;
+        lastY = currentY;
+        if (currentY <= 20) {
+          direction = 0;
+          distance = 0;
+          header.classList.remove("is-compact");
+          return;
+        }
+        if (Math.abs(delta) < 1) return;
+        const nextDirection = delta > 0 ? 1 : -1;
+        if (nextDirection !== direction) {
+          direction = nextDirection;
+          distance = 0;
+        }
+        distance += Math.abs(delta);
+        if (distance >= directionThreshold) {
+          if (direction > 0 && currentY > compactAfter) header.classList.add("is-compact");
+          else if (direction < 0) header.classList.remove("is-compact");
+          distance = 0;
+        }
+      };
+      const schedule = () => {
+        if (frame) return;
+        frame = window.requestAnimationFrame(apply);
+      };
+      window.addEventListener("scroll", schedule, { passive: true });
+      window.addEventListener("resize", () => {
+        lastY = Math.max(0, window.scrollY || 0);
+        direction = 0;
+        distance = 0;
+        schedule();
+      }, { passive: true });
+      window.addEventListener("pageshow", schedule);
+      return;
+    }
 
     let threshold = Math.max(8, header.getBoundingClientRect().top + window.scrollY + 10);
-    let frame = 0;
     const apply = () => {
       const pageScrolled = window.scrollY >= threshold;
       const conversationScrolled = header.classList.contains("messages-page-header") &&
-        [...document.querySelectorAll(".message-feed, .message-conversation-list")]
-          .some((node) => node.scrollTop > 16);
+        [...document.querySelectorAll(".message-feed, .message-conversation-list")].some((node) => node.scrollTop > 16);
       header.classList.toggle("is-compact", pageScrolled || conversationScrolled);
       frame = 0;
     };
@@ -54,12 +101,9 @@ export function initMarketplaceHeaderScroll() {
     };
     document.addEventListener("scroll", onNestedScroll, true);
     const onResize = () => {
-      if (window.scrollY < threshold) {
-        threshold = Math.max(8, header.getBoundingClientRect().top + window.scrollY + 10);
-      }
+      if (window.scrollY < threshold) threshold = Math.max(8, header.getBoundingClientRect().top + window.scrollY + 10);
       schedule();
     };
-
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
     window.addEventListener("pageshow", schedule);

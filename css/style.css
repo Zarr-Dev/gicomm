@@ -3044,8 +3044,8 @@ body.dark .creator-action small { color:var(--market-muted); }
   margin:0 auto;
   padding:38px 0 32px;
   display:grid;
-  grid-template-columns:1.5fr repeat(3,minmax(0,1fr));
-  gap:45px;
+  grid-template-columns:1.55fr repeat(2,minmax(0,1fr));
+  gap:36px;
 }
 .market-footer-brand .market-brand { font-size:20px; }
 .market-footer-brand .market-brand-mark { width:34px;height:34px;font-size:18px;border-radius:11px; }

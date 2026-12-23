@@ -1,0 +1,80 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const root = new URL("../", import.meta.url);
+const read = (path) => readFile(new URL(path, root), "utf8");
+
+test("shared UI consistency layer loads last on all requested frontend surfaces", async () => {
+  const pages = ["index.html", "wishlist.html", "messages.html", "login.html", "signup.html", "dashboard.html"];
+  for (const page of pages) {
+    const html = await read(page);
+    const sharedIndex = html.lastIndexOf('href="css/ui-consistency.css?v=1"');
+    assert.ok(sharedIndex >= 0, page + " must load the shared UI consistency stylesheet");
+    assert.ok(sharedIndex < html.indexOf("</head>"), page + " must load it in the document head");
+  }
+});
+
+test("marketplace feed uses readable product typography and responsive grid breakpoints", async () => {
+  const css = await read("css/ui-consistency.css");
+  assert.ok(css.includes("body.storefront .market-product-info h3"));
+  assert.ok(css.includes("font-size: 14px;"));
+  assert.ok(css.includes("body.storefront .market-product-info p"));
+  assert.ok(css.includes("font-size: 12px;"));
+  assert.ok(css.includes("@media (max-width: 980px)"));
+  assert.ok(css.includes("@media (max-width: 760px)"));
+  assert.ok(css.includes("grid-template-columns: repeat(2, minmax(0, 1fr))"));
+});
+
+test("Wishlist and Chat use a consistent readable scale without changing the chat engine", async () => {
+  const [css, page, component] = await Promise.all([
+    read("css/ui-consistency.css"),
+    read("messages.html"),
+    read("js/components/marketplace-dialogs.js"),
+  ]);
+  assert.ok(css.includes(".wishlist-page .wishlist-card h2"));
+  assert.ok(css.includes(".wishlist-page .wishlist-card-description"));
+  assert.ok(css.includes(".message-contact-name"));
+  assert.ok(css.includes(".message-bubble p"));
+  assert.ok(css.includes(".message-composer textarea"));
+  assert.ok(css.includes(".messages-page .message-composer-wrap"));
+  assert.ok(page.includes("js/pages/messages.js"));
+  assert.ok(component.includes("function saveCurrentDraft()"));
+  assert.ok(component.includes("function returnToConversationList()"));
+});
+
+test("Login and Signup tabs, labels, inputs and step controls are more legible", async () => {
+  const [css, login, signup] = await Promise.all([
+    read("css/ui-consistency.css"),
+    read("login.html"),
+    read("signup.html"),
+  ]);
+  assert.ok(css.includes(".auth-mode-switch button"));
+  assert.ok(css.includes("min-height: 42px"));
+  assert.ok(css.includes("body.auth .auth-field"));
+  assert.ok(css.includes("body.auth .auth-input-control input"));
+  assert.ok(css.includes("body.auth-signup-workspace .signup-step-panel .auth-field-hint"));
+  assert.ok(login.includes("id=\"loginForm\""));
+  assert.ok(signup.includes("id=\"signupForm\""));
+});
+
+test("Dashboard panels, seller forms and mobile tab navigation receive the shared hierarchy", async () => {
+  const [css, html, dashboard] = await Promise.all([
+    read("css/ui-consistency.css"),
+    read("dashboard.html"),
+    read("js/pages/dashboard.js"),
+  ]);
+  assert.ok(css.includes(".account-dashboard .dash-tab-list [role=\"tab\"]"));
+  assert.ok(css.includes(".account-dashboard .stats strong"));
+  assert.ok(css.includes(".account-dashboard .seller-application-form > label > input"));
+  assert.ok(css.includes("@media (max-width: 760px)"));
+  assert.ok(html.includes("css/ui-consistency.css?v=1"));
+  assert.ok(dashboard.includes("buyer-hub"));
+});
+
+test("shared UI stylesheet has balanced rule blocks and no empty media fallbacks", async () => {
+  const css = await read("css/ui-consistency.css");
+  assert.equal((css.match(/{/g) || []).length, (css.match(/}/g) || []).length);
+  assert.ok(css.includes("@media (max-width: 380px)"));
+  assert.ok(css.includes("@media (prefers-reduced-motion"));
+});

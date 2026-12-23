@@ -98,3 +98,58 @@ test("search results retain catalog filters and browser back/forward restoration
   assert.match(page, /state\.feedMode===\"latest\"\?\"newest\":state\.sort/);
   assert.match(page, /window\.addEventListener\("popstate"/);
 });
+
+test("mobile search remains full width in idle, focused, open, and compact states", () => {
+  const workspace = readFileSync(resolve(root, "css/workspace-responsive.css"), "utf8");
+  const desktopStart = workspace.lastIndexOf("@media screen and (min-width: 901px)");
+  const mobileStart = workspace.indexOf("@media screen and (max-width: 900px)", desktopStart);
+  assert.ok(desktopStart >= 0);
+  assert.ok(mobileStart > desktopStart);
+  const desktopRules = workspace.slice(desktopStart, mobileStart);
+  const mobileRules = workspace.slice(mobileStart);
+  assert.ok(desktopRules.includes("max-width: min(560px, calc(100vw - 340px))"));
+  assert.ok(mobileRules.includes(".market-header-marketplace .market-search-wrap.is-open"));
+  assert.ok(mobileRules.includes(".market-header-marketplace .market-search-wrap:focus-within"));
+  assert.ok(mobileRules.includes("width: 100%;"));
+  assert.ok(mobileRules.includes("max-width: none;"));
+  assert.ok(mobileRules.includes("max-height: min(390px, calc(100dvh - 180px))"));
+});
+
+test("submitting a mobile search releases the virtual keyboard before scrolling to results", () => {
+  const blurIndex = page.indexOf("if (document.activeElement === input) input?.blur();");
+  const frameIndex = page.indexOf("window.requestAnimationFrame(() => {", blurIndex);
+  const scrollIndex = page.indexOf("catalogSection.scrollIntoView", frameIndex);
+  assert.ok(blurIndex >= 0);
+  assert.ok(frameIndex > blurIndex);
+  assert.ok(scrollIndex > frameIndex);
+  assert.ok(page.includes('reduceMotion ? "auto" : "smooth"'));
+});
+
+test("storefront loads the corrected search and responsive styles without stale cache keys", () => {
+  assert.ok(html.includes("css/search-experience.css?v=8"));
+  assert.ok(html.includes("css/workspace-responsive.css?v=4"));
+  assert.ok(html.includes("js/pages/marketplace.js?v=12"));
+});
+
+
+test("search wrapper expands smoothly while the other header controls remain static", () => {
+  const workspace = readFileSync(resolve(root, "css/workspace-responsive.css"), "utf8");
+  const staticRuleIndex = workspace.lastIndexOf(".market-header-marketplace > *,");
+  const wrapperMotionIndex = workspace.indexOf(".market-header-marketplace .market-search-wrap {", staticRuleIndex);
+  assert.ok(staticRuleIndex >= 0);
+  assert.ok(wrapperMotionIndex > staticRuleIndex);
+  const wrapperMotion = workspace.slice(wrapperMotionIndex);
+  assert.ok(wrapperMotion.includes("width 280ms cubic-bezier(.2, .72, .25, 1)"));
+  assert.ok(wrapperMotion.includes("max-width 280ms cubic-bezier(.2, .72, .25, 1)"));
+  assert.ok(wrapperMotion.includes(".market-search-wrap:not(.is-open):not(:focus-within)"));
+  assert.ok(wrapperMotion.includes("width: calc(100% - 12px)"));
+  assert.ok(wrapperMotion.includes(".market-search-wrap.is-open"));
+  assert.ok(wrapperMotion.includes(".market-search-wrap:focus-within"));
+  assert.ok(wrapperMotion.includes("width: 100%"));
+  assert.ok(wrapperMotion.includes("@media (prefers-reduced-motion: reduce)"));
+  assert.ok(wrapperMotion.includes("transition: none !important"));
+});
+
+test("search wrapper cache key updates after restoring its expand and collapse motion", () => {
+  assert.ok(html.includes("css/workspace-responsive.css?v=4"));
+});

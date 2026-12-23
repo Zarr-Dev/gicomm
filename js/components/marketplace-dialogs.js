@@ -151,6 +151,11 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     subtitle.textContent = isMessages
       ? "Percakapan dengan pembeli dan kreator."
       : "Item digital yang kamu simpan.";
+    dialog.querySelectorAll("[data-dialog-mode]").forEach((tab) => {
+      const active = tab.dataset.dialogMode === mode;
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+    });
     if (expandButton) {
       expandButton.hidden = standaloneMessages;
       expandButton.setAttribute("aria-pressed", String(inbox.expanded));
@@ -176,6 +181,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
 
   function openDialog(mode) {
     if (standaloneMessages) mode = "messages";
+    if (mode !== "wishlist" && mode !== "messages") return;
     if (dialog.open && dialog.dataset.mode === mode) {
       setDialogExpanded(true);
       return;
@@ -1616,6 +1622,9 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
 
   document.getElementById("headerWishlistToggle")?.addEventListener("click", () => openDialog("wishlist"));
   document.getElementById("headerMessagesToggle")?.addEventListener("click", () => openDialog("messages"));
+  dialog.querySelectorAll("[data-dialog-mode]").forEach((tab) => {
+    tab.addEventListener("click", () => openDialog(tab.dataset.dialogMode));
+  });
   document.querySelectorAll("[data-open-wishlist]").forEach((button) => {
     button.addEventListener("click", () => {
       document.getElementById("accountMenu").hidden = true;

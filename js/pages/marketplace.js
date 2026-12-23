@@ -1,4 +1,5 @@
 import { platform } from "../core/platform.js";
+import "../components/marketplace-dialogs.js?v=7";
 import { querySupabasePublicCatalog } from "../adapters/supabase-public.js";
 import { initMarketplaceHeaderScroll, initMotion } from "../components/interactions.js";
 import { sortMarketplaceProducts } from "../core/marketplace-ranking.js";
@@ -261,7 +262,15 @@ function commitSearch(value, { replaceUrl = false } = {}) {
   window.dispatchEvent(new Event("gicomm:navigationchange"));
 
   if (query) {
-    catalogSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Release the mobile virtual keyboard before moving the page to results.
+    if (document.activeElement === input) input?.blur();
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    window.requestAnimationFrame(() => {
+      catalogSection.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    });
   }
   return true;
 }

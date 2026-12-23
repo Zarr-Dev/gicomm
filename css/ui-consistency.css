@@ -1,0 +1,877 @@
+/* Gicomm UI consistency layer.
+   Loaded after page-specific styles so typography, controls and responsive
+   spacing stay aligned without replacing page behavior or data logic. */
+:root {
+  --gicomm-ui-font: "Inter", system-ui, sans-serif;
+  --gicomm-ui-display: "Plus Jakarta Sans", "Inter", sans-serif;
+  --gicomm-ui-body: 14px;
+  --gicomm-ui-secondary: 12px;
+  --gicomm-ui-meta: 11px;
+  --gicomm-ui-control: 14px;
+  --gicomm-ui-line: 1.55;
+  --gicomm-ui-radius: 14px;
+}
+
+body.storefront,
+body.wishlist-page,
+body.messages-page,
+body.auth,
+body.account-dashboard {
+  font-family: var(--gicomm-ui-font);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ------------------------------------------------------------
+   Marketplace feed: clearer editorial hierarchy and card rhythm
+   ------------------------------------------------------------ */
+body.storefront .market-hero .market-kicker {
+  font-size: 11px;
+  line-height: 1.35;
+}
+body.storefront .market-hero p {
+  max-width: 560px;
+  font-size: clamp(14px, 1.1vw, 16px);
+  line-height: 1.7;
+}
+body.storefront .market-section-heading h2,
+body.storefront .market-faq-heading h2 {
+  font-size: clamp(22px, 2vw, 27px);
+  line-height: 1.22;
+}
+body.storefront .market-section-heading p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+body.storefront .market-kicker {
+  font-size: 10.5px;
+  line-height: 1.35;
+  letter-spacing: .12em;
+}
+body.storefront .market-heading-link,
+body.storefront .catalog-sort-label {
+  font-size: 12px;
+}
+body.storefront .catalog-toolbar {
+  gap: 9px;
+}
+body.storefront .catalog-toolbar select {
+  min-width: 145px;
+  min-height: 42px;
+  height: 42px;
+  font: 600 13px/1.3 var(--gicomm-ui-font);
+}
+body.storefront .catalog-view-switch {
+  min-height: 42px;
+  height: 42px;
+}
+body.storefront .catalog-view-switch button {
+  width: 36px;
+  height: 34px;
+}
+body.storefront .market-category-card {
+  min-height: 94px;
+  gap: 11px;
+  padding: 13px;
+}
+body.storefront .market-category-copy strong {
+  font-size: 13px;
+  line-height: 1.35;
+}
+body.storefront .market-category-copy small {
+  font-size: 11px;
+  line-height: 1.5;
+}
+body.storefront .market-category-arrow {
+  font-size: 17px;
+}
+body.storefront .market-product-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: clamp(12px, 1.35vw, 18px);
+}
+body.storefront .market-product-card {
+  min-width: 0;
+  border-radius: 16px;
+}
+body.storefront .market-product-info {
+  gap: 9px;
+  padding: 14px;
+}
+body.storefront .market-product-tags {
+  min-height: 22px;
+  gap: 6px;
+}
+body.storefront .market-product-tags span {
+  padding: 5px 8px;
+  font-size: 10px;
+  line-height: 1.25;
+}
+body.storefront .market-product-info h3 {
+  min-height: 2.8em;
+  font-size: 14px;
+  line-height: 1.4;
+}
+body.storefront .market-product-info p {
+  min-height: 3em;
+  font-size: 12px;
+  line-height: 1.5;
+}
+body.storefront .market-product-price {
+  font-size: 14px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+body.storefront .market-product-actions a {
+  min-height: 34px;
+  padding-inline: 10px;
+  font-size: 11px;
+  line-height: 1.3;
+}
+body.storefront .market-product-actions button.market-product-save {
+  width: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  font-size: 16px;
+}
+body.storefront .market-product-seller {
+  font-size: 11px;
+  line-height: 1.4;
+}
+body.storefront .market-feed-more {
+  gap: 9px;
+  font-size: 13px;
+}
+body.storefront .market-footer-brand p,
+body.storefront .market-footer-column a {
+  font-size: 12px;
+  line-height: 1.65;
+}
+body.storefront .market-footer-bottom {
+  min-height: 58px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+@media (min-width: 1480px) {
+  body.storefront .market-product-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1180px) {
+  body.storefront .market-product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 980px) {
+  body.storefront .market-product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 13px;
+  }
+}
+@media (max-width: 760px) {
+  body.storefront .market-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  body.storefront .market-section-heading p {
+    font-size: 12.5px;
+  }
+  body.storefront .market-product-info {
+    gap: 8px;
+    padding: 12px;
+  }
+  body.storefront .market-product-info h3 {
+    font-size: 13px;
+  }
+  body.storefront .market-product-info p {
+    font-size: 11.5px;
+  }
+  body.storefront .catalog-toolbar select {
+    min-width: 0;
+    max-width: 100%;
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  body.storefront .market-product-grid {
+    gap: 9px;
+  }
+  body.storefront .market-product-info {
+    padding: 10px;
+  }
+  body.storefront .market-product-info h3 {
+    font-size: 12.5px;
+  }
+  body.storefront .market-product-info p {
+    font-size: 11px;
+  }
+}
+
+/* ------------------------------------------------------------
+   Wishlist: matching feed cards, larger labels and stable filters
+   ------------------------------------------------------------ */
+.wishlist-page .wishlist-intro h1 {
+  font-size: clamp(30px, 4.6vw, 46px);
+  line-height: 1.12;
+}
+.wishlist-page .wishlist-intro p:last-child {
+  max-width: 650px;
+  font-size: 15px;
+  line-height: 1.65;
+}
+.wishlist-page .wishlist-retention,
+.wishlist-page .wishlist-status {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.wishlist-page .wishlist-toolbar {
+  gap: 10px;
+}
+.wishlist-page .wishlist-search,
+.wishlist-page .wishlist-sort select {
+  min-height: 44px;
+  font-size: 13px;
+}
+.wishlist-page .wishlist-search input,
+.wishlist-page .wishlist-toolbar input {
+  font-size: 14px;
+}
+.wishlist-page .wishlist-sort > span {
+  font-size: 12px;
+}
+.wishlist-page .wishlist-tabs {
+  gap: 8px;
+}
+.wishlist-page .wishlist-tabs button {
+  min-height: 42px;
+  padding-inline: 15px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.wishlist-page .wishlist-tabs button span {
+  min-width: 22px;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.wishlist-page .wishlist-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.wishlist-page .wishlist-card-meta {
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+.wishlist-page .wishlist-card-kind {
+  font-size: 10px;
+}
+.wishlist-page .wishlist-card h2 {
+  font-size: 14px;
+  line-height: 1.42;
+}
+.wishlist-page .wishlist-card-description {
+  font-size: 12px;
+  line-height: 1.55;
+}
+.wishlist-page .wishlist-card-bottom > strong,
+.wishlist-page .wishlist-card-bottom strong {
+  font-size: 14px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.wishlist-page .wishlist-card-actions > a {
+  font-size: 11px;
+}
+.wishlist-page .wishlist-card-offline {
+  font-size: 11px;
+}
+.wishlist-page .wishlist-clear-filters,
+.wishlist-page .wishlist-clear {
+  min-height: 40px;
+  font-size: 12px;
+}
+.wishlist-page .wishlist-empty {
+  font-size: 13px;
+}
+.wishlist-page .wishlist-empty strong {
+  font-size: 17px;
+}
+@media (max-width: 980px) {
+  .wishlist-page .wishlist-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .wishlist-page .wishlist-main {
+    width: calc(100% - 24px);
+  }
+  .wishlist-page .wishlist-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 11px;
+  }
+  .wishlist-page .wishlist-card-content {
+    min-height: 0;
+    padding: 11px;
+  }
+  .wishlist-page .wishlist-card h2 {
+    font-size: 13px;
+  }
+  .wishlist-page .wishlist-card-description {
+    display: -webkit-box;
+    font-size: 11px;
+  }
+  .wishlist-page .wishlist-card-bottom {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .wishlist-page .wishlist-card-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .wishlist-page .wishlist-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wishlist-page .wishlist-tabs button {
+    min-height: 40px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .wishlist-page .wishlist-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ------------------------------------------------------------
+   Chat: legible contacts, message content and controls
+   ------------------------------------------------------------ */
+.message-list-caption {
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+.message-contact-name {
+  font-size: 12.5px !important;
+  line-height: 1.35;
+}
+.message-contact-name em,
+.message-demo-pill {
+  padding: 3px 6px;
+  font-size: 9px;
+  line-height: 1.2;
+}
+.message-contact-copy > small {
+  font-size: 11px !important;
+  line-height: 1.45;
+}
+.message-contact-meta {
+  font-size: 10.5px !important;
+  line-height: 1.35;
+}
+.message-contact-meta b {
+  min-width: 19px;
+  font-size: 10px;
+  line-height: 1.35;
+}
+.message-list-empty {
+  padding: 20px 15px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.message-find-people strong {
+  font-size: 12.5px !important;
+  line-height: 1.4;
+}
+.message-find-people small,
+.message-find-people > a {
+  font-size: 11.5px !important;
+  line-height: 1.5;
+}
+.message-find-form input {
+  min-height: 40px;
+  height: 40px;
+  font-size: 13px;
+}
+.message-find-form button {
+  width: 40px;
+  height: 40px;
+  font-size: 16px;
+}
+.message-contact-results strong {
+  font-size: 12px;
+}
+.message-contact-results small {
+  font-size: 11px;
+}
+.message-chat-empty strong {
+  font-size: 17px;
+}
+.message-chat-empty p {
+  font-size: 12px;
+  line-height: 1.65;
+}
+.message-thread-head {
+  min-height: 64px;
+}
+.message-thread-person strong {
+  font-size: 14px !important;
+  line-height: 1.35;
+}
+.message-thread-person small {
+  font-size: 11px !important;
+  line-height: 1.4;
+}
+.message-thread-actions > button {
+  min-width: 34px;
+  min-height: 34px;
+  font-size: 11px;
+}
+.message-thread-search .dialog-search input {
+  min-height: 40px;
+  font-size: 13px;
+}
+.message-thread-search > small {
+  font-size: 11px;
+}
+.message-feed {
+  gap: 10px;
+}
+.message-bubble p {
+  font-size: 13px !important;
+  line-height: 1.55;
+}
+.message-bubble time,
+.message-bubble small {
+  font-size: 10px;
+}
+.message-feed-empty {
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.message-composer textarea {
+  font-size: 16px;
+  line-height: 1.4;
+}
+.message-character-hint {
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+@media (max-width: 900px) {
+  .messages-page .message-contact-row {
+    min-height: 76px;
+  }
+  .messages-page .message-contact-row .message-contact-avatar {
+    width: 46px;
+    height: 46px;
+    flex-basis: 46px;
+  }
+  .messages-page .message-thread-head {
+    min-height: 64px;
+  }
+  .messages-page .message-feed {
+    padding: 14px 12px;
+  }
+  .messages-page .message-composer-wrap {
+    padding-top: 10px;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 420px) {
+  .messages-page .message-contact-row {
+    grid-template-columns: 44px minmax(0, 1fr) auto !important;
+    gap: 9px;
+    padding-inline: 12px;
+  }
+  .messages-page .message-contact-name {
+    font-size: 12px !important;
+  }
+  .messages-page .message-contact-copy > small {
+    font-size: 10.5px !important;
+  }
+}
+
+/* ------------------------------------------------------------
+   Login / Signup: readable tabs, labels and step controls
+   ------------------------------------------------------------ */
+body.auth .auth-heading h1 {
+  line-height: 1.12;
+}
+body.auth .auth-heading > .muted {
+  font-size: 14px;
+  line-height: 1.6;
+}
+body.auth .auth-secure,
+body.auth .auth-heading .eyebrow,
+body.auth .auth-card-top > a {
+  font-size: 12px;
+}
+body.auth .auth-field,
+body.auth .auth-input-control input {
+  font-size: 14px;
+}
+body.auth .auth-field {
+  gap: 8px;
+  line-height: 1.4;
+}
+body.auth .auth-input-control input {
+  min-height: 48px;
+  height: 48px;
+  font-size: 15px;
+}
+body.auth .auth-field-hint,
+body.auth .auth-row a,
+body.auth .auth-session-note,
+body.auth .auth-note {
+  font-size: 12px;
+  line-height: 1.55;
+}
+body.auth .auth-password-toggle {
+  min-height: 36px;
+  font-size: 11px;
+}
+body.auth .auth-submit {
+  min-height: 48px;
+  height: auto;
+  font-size: 14px;
+}
+body.auth .auth-divider small {
+  font-size: 10.5px;
+  line-height: 1.35;
+}
+body.auth .auth-bottom {
+  font-size: 13px;
+  line-height: 1.55;
+}
+body.auth .auth-footer,
+body.auth .auth-visual-foot {
+  font-size: 11px;
+  line-height: 1.5;
+}
+body.auth:not(.auth-signup-workspace) .auth-mode-switch {
+  gap: 5px;
+  padding: 4px;
+  border-radius: 14px;
+}
+body.auth:not(.auth-signup-workspace) .auth-mode-switch button {
+  min-height: 42px;
+  padding: 9px 14px;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 700;
+}
+body.auth-signup-workspace .signup-workspace-intro h1 {
+  font-size: clamp(28px, 3.6vw, 43px);
+  line-height: 1.15;
+}
+body.auth-signup-workspace .signup-workspace-intro p,
+body.auth-signup-workspace .signup-step-panel > p {
+  font-size: 13px;
+  line-height: 1.65;
+}
+body.auth-signup-workspace .signup-step-panel h2 {
+  font-size: clamp(19px, 1.8vw, 24px);
+}
+body.auth-signup-workspace .signup-step-panel .auth-field {
+  font-size: 12.5px;
+}
+body.auth-signup-workspace .signup-step-panel .auth-field-hint {
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+body.auth-signup-workspace .signup-step-panel .auth-input-control input {
+  min-height: 48px;
+  height: 48px;
+  font-size: 15px;
+}
+body.auth-signup-workspace .signup-step-actions button {
+  min-height: 46px;
+  font-size: 13px;
+}
+body.auth-signup-workspace .signup-chat-footnote {
+  font-size: 11px;
+}
+@media (max-width: 520px) {
+  body.auth .auth-field {
+    font-size: 13px;
+  }
+  body.auth .auth-input-control input {
+    min-height: 47px;
+    height: 47px;
+    font-size: 16px;
+  }
+  body.auth .auth-field-hint,
+  body.auth .auth-row a,
+  body.auth .auth-session-note {
+    font-size: 11.5px;
+  }
+  body.auth .auth-submit {
+    min-height: 48px;
+    font-size: 14px;
+  }
+  body.auth:not(.auth-signup-workspace) .auth-mode-switch button {
+    min-height: 42px;
+    font-size: 12.5px;
+  }
+}
+
+/* ------------------------------------------------------------
+   Dashboard: stronger information hierarchy and usable workspace
+   ------------------------------------------------------------ */
+.account-dashboard .dash-title .eyebrow {
+  font-size: 11px;
+  line-height: 1.4;
+}
+.account-dashboard .dash-title h1 {
+  font-size: clamp(27px, 3.2vw, 40px);
+}
+.account-dashboard .dash-title .muted {
+  font-size: 13px;
+  line-height: 1.65;
+}
+.account-dashboard .dash-title > a.primary {
+  min-height: 44px;
+  font-size: 12px;
+}
+.account-dashboard .dash-tab-list [role="tab"] {
+  min-height: 46px;
+  padding: 11px 13px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.account-dashboard .dash-nav #logout {
+  min-height: 44px;
+  font-size: 13px;
+}
+.account-dashboard .dash-seller-access small {
+  font-size: 10.5px;
+}
+.account-dashboard .dash-seller-access p {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.account-dashboard .stats strong {
+  font-size: 25px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.account-dashboard .stats span,
+.account-dashboard .stats small {
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.account-dashboard .panel {
+  border-radius: 16px;
+}
+.account-dashboard .panel h3,
+.account-dashboard .panel h4 {
+  font-size: 16px;
+  line-height: 1.35;
+}
+.account-dashboard .panel p,
+.account-dashboard .panel li {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.account-dashboard .buyer-hub-welcome h4 {
+  font-size: clamp(20px, 2vw, 25px);
+}
+.account-dashboard .buyer-hub-welcome p {
+  font-size: 14px;
+}
+.account-dashboard .buyer-hub-actions strong {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.account-dashboard .buyer-hub-actions small {
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.account-dashboard .buyer-feature-status b {
+  font-size: 13px;
+}
+.account-dashboard .buyer-feature-status span {
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+.account-dashboard .buyer-seller-teaser strong {
+  font-size: 14px;
+}
+.account-dashboard .buyer-seller-teaser p {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.account-dashboard .buyer-message-panel h4 {
+  font-size: 19px;
+}
+.account-dashboard .buyer-message-panel p {
+  font-size: 13px;
+}
+.account-dashboard .account-status-card b {
+  font-size: 13px;
+}
+.account-dashboard .account-status-card p,
+.account-dashboard .account-preferences-form > p:last-child {
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+.account-dashboard .account-preferences-form select {
+  min-height: 44px;
+  font-size: 13px;
+}
+.account-dashboard .seller-category-group legend,
+.account-dashboard .seller-policy-details summary {
+  font-size: 12px;
+}
+.account-dashboard .seller-workspace-form .seller-category-choice,
+.account-dashboard .seller-workspace-form .seller-policy-consent {
+  min-height: 44px;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.account-dashboard .seller-application-form > label > input,
+.account-dashboard .seller-application-form > label > textarea,
+.account-dashboard .seller-application-form > label > select {
+  min-height: 46px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.account-dashboard .seller-application-form > label > small,
+.account-dashboard .seller-application-hint,
+.account-dashboard .seller-policy-details small,
+.account-dashboard .seller-application-form .seller-category-choice small {
+  font-size: 11px;
+  line-height: 1.55;
+}
+.account-dashboard .seller-application-form .seller-category-choice strong,
+.account-dashboard .seller-application-security strong,
+.account-dashboard .seller-application-review b {
+  font-size: 12px;
+}
+.account-dashboard .seller-application-form .seller-category-choice small,
+.account-dashboard .seller-application-review p,
+.account-dashboard .seller-policy-details p,
+.account-dashboard .seller-application-security p {
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+.account-dashboard .seller-application-state h4 {
+  font-size: 19px;
+}
+.account-dashboard .seller-application-state p {
+  font-size: 12px;
+  line-height: 1.65;
+}
+@media (max-width: 1040px) {
+  .account-dashboard .dash-nav {
+    position: relative;
+    top: auto;
+    max-height: none;
+  }
+}
+@media (max-width: 760px) {
+  .account-dashboard .dash-page {
+    padding: 24px 14px calc(90px + env(safe-area-inset-bottom));
+  }
+  .account-dashboard .dash-title {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 15px;
+    padding: 20px;
+    border-radius: 18px;
+  }
+  .account-dashboard .dash-title h1 {
+    font-size: clamp(27px, 7vw, 34px);
+  }
+  .account-dashboard .dash-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .account-dashboard .dash-nav {
+    position: sticky;
+    top: 66px;
+    z-index: 70;
+    padding: 9px;
+    border-radius: 14px;
+  }
+  .account-dashboard .dash-tab-list {
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 2px 2px 5px;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+  .account-dashboard .dash-tab-list [role="tab"] {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 42px;
+    white-space: nowrap;
+    padding-inline: 13px;
+  }
+  .account-dashboard .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .account-dashboard .panel {
+    padding: 16px;
+  }
+}
+@media (max-width: 380px) {
+  .account-dashboard .dash-title {
+    padding: 16px;
+  }
+  .account-dashboard .panel {
+    padding: 13px;
+  }
+  .account-dashboard .dash-tab-list [role="tab"] {
+    min-height: 40px;
+    padding-inline: 11px;
+    font-size: 12px;
+  }
+}
+
+/* Shared mobile navigation typography: keep labels readable without growing the bar. */
+@media (max-width: 900px) {
+  .gicomm-bottom-nav-item span {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .gicomm-bottom-nav-item svg {
+    width: 22px;
+    height: 22px;
+  }
+  .gicomm-bottom-nav-item {
+    min-height: 56px;
+  }
+}
+
+/* Keep the reduced-motion preference authoritative across all refreshed surfaces. */
+@media (prefers-reduced-motion: reduce) {
+  body.storefront .market-product-card,
+  .wishlist-page .wishlist-card,
+  .wishlist-page .wishlist-tabs button,
+  .message-contact-row,
+  .message-thread-actions > button,
+  body.auth .auth-mode-switch button,
+  .account-dashboard .dash-tab-list [role="tab"],
+  .account-dashboard .buyer-hub-actions > a,
+  .account-dashboard .buyer-hub-actions > button {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.messages-page .message-composer-wrap {
+  border-top: 1px solid var(--gicomm-line, rgba(91,72,151,.15));
+  background: color-mix(in srgb, var(--surface-solid, #fff) 94%, transparent);
+}
+
+@media (max-width: 900px) {
+  body.messages-page .gicomm-bottom-nav-item span,
+  body.wishlist-page .gicomm-bottom-nav-item span,
+  body.account-dashboard .gicomm-bottom-nav-item span {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+}
