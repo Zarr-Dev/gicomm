@@ -1037,3 +1037,33 @@ body.messages-page.messages-workspace { width: 100%; min-width: 0; }
     background: rgba(169, 148, 255, .14);
   }
 }
+
+
+/* Search wrapper is the deliberate exception to the static header children:
+   keep logo, icons and labels still, while the search field itself expands. */
+.market-header-marketplace .market-search-wrap {
+  transition:
+    width 280ms cubic-bezier(.2, .72, .25, 1),
+    max-width 280ms cubic-bezier(.2, .72, .25, 1) !important;
+}
+
+/* Mobile/tablet: a small, visible 12px inset at rest expands to the full
+   available row when focused/open, then contracts again when dismissed. */
+@media screen and (max-width: 900px) {
+  .market-header-marketplace .market-search-wrap:not(.is-open):not(:focus-within) {
+    width: calc(100% - 12px);
+  }
+
+  .market-header-marketplace .market-search-wrap.is-open,
+  .market-header-marketplace .market-search-wrap:focus-within {
+    width: 100%;
+  }
+}
+
+/* Respect the system preference even though the search wrapper is an
+   intentional exception to the static-header descendant rule. */
+@media (prefers-reduced-motion: reduce) {
+  .market-header-marketplace .market-search-wrap {
+    transition: none !important;
+  }
+}
