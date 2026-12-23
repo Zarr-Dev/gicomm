@@ -1,0 +1,523 @@
+/* Gicomm responsive header + reusable wishlist/chat workspace guardrails. */
+.market-header-marketplace {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  box-sizing: border-box;
+  will-change: width, margin, border-radius;
+  transition:
+    width 300ms cubic-bezier(.16,1,.3,1),
+    min-height 260ms cubic-bezier(.16,1,.3,1),
+    margin 300ms cubic-bezier(.16,1,.3,1),
+    padding 260ms cubic-bezier(.16,1,.3,1),
+    border-radius 260ms cubic-bezier(.16,1,.3,1),
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 220ms ease;
+}
+.market-header-marketplace > *,
+.market-header-marketplace .market-search-wrap,
+.market-header-marketplace .market-header-tools {
+  min-width: 0;
+}
+.market-header-marketplace .market-header-tools {
+  flex: 0 0 auto;
+  justify-content: flex-end;
+}
+.market-header-marketplace .market-header-route {
+  cursor: pointer;
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.market-header-marketplace .market-header-route:focus-visible,
+.marketplace-dialog-tabs button:focus-visible,
+.wishlist-toolbar input:focus-visible,
+.wishlist-toolbar select:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--gicomm-accent, #7554f6) 60%, transparent);
+  outline-offset: 2px;
+}
+.market-header-marketplace.is-compact {
+  top: 8px;
+  width: min(1080px, calc(100% - 40px));
+  max-width: 1080px;
+  min-height: 58px;
+  margin: 8px auto 0;
+  padding: 6px clamp(14px, 2.2vw, 24px);
+  border: 1px solid color-mix(in srgb, var(--gicomm-accent, #7554f6) 23%, var(--gicomm-line, #e5e1ee));
+  border-radius: 21px;
+  box-shadow: 0 10px 30px rgba(35, 24, 79, .10);
+  background: color-mix(in srgb, var(--surface-solid, #fff) 84%, transparent);
+}
+.market-header-marketplace.is-compact .market-brand-icon {
+  width: 29px;
+  height: 29px;
+}
+.market-header-marketplace.is-compact .market-search {
+  height: 40px;
+  min-height: 40px;
+}
+.market-header-marketplace.is-compact .market-header-icon,
+.market-header-marketplace.is-compact .market-icon-button {
+  width: 34px;
+  height: 34px;
+}
+.market-search-wrap.is-open,
+.market-search-wrap:focus-within {
+  max-width: min(560px, calc(100vw - 340px));
+}
+.market-search-wrap.is-open .market-search-suggestions:not([hidden]) {
+  z-index: 180;
+  max-height: min(440px, calc(100dvh - 116px));
+  overscroll-behavior: contain;
+  overflow-y: auto;
+}
+body.dark .market-header-marketplace.is-compact {
+  background: rgba(19, 15, 31, .82);
+  border-color: rgba(190, 174, 255, .19);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .27);
+}
+.market-header-marketplace.is-compact .market-account-copy strong {
+  max-width: 92px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Landscape / horizontal: shared, tabbed Wishlist and Chat dialog. */
+.gicomm-workspace-dialog {
+  width: min(980px, calc(100vw - 40px));
+  max-width: min(980px, calc(100vw - 40px));
+  height: min(760px, calc(100dvh - 40px));
+  max-height: calc(100dvh - 40px);
+  border-radius: 22px;
+}
+.gicomm-workspace-dialog .marketplace-dialog-shell {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.gicomm-workspace-dialog .marketplace-dialog-header {
+  align-items: center;
+  padding: 16px 20px 14px;
+}
+.gicomm-workspace-dialog .marketplace-dialog-heading h2 {
+  font-size: clamp(19px, 2vw, 23px);
+}
+.gicomm-workspace-dialog .marketplace-dialog-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 18px;
+  border-bottom: 1px solid var(--market-line);
+  background: var(--market-card);
+}
+.gicomm-workspace-dialog .marketplace-dialog-tabs button {
+  min-width: 104px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--market-muted);
+  background: transparent;
+  font: 700 10px/1 Inter, sans-serif;
+  cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+.gicomm-workspace-dialog .marketplace-dialog-tabs button[aria-selected="true"] {
+  border-color: color-mix(in srgb, var(--gicomm-accent) 22%, var(--market-line));
+  color: var(--gicomm-accent-strong);
+  background: var(--gicomm-accent-soft);
+}
+.gicomm-workspace-dialog .marketplace-dialog-body {
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+}
+.gicomm-workspace-dialog .marketplace-dialog-status {
+  flex: 0 0 auto;
+}
+.gicomm-workspace-dialog .message-workspace {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  grid-template-columns: minmax(245px, 310px) minmax(0, 1fr);
+}
+.gicomm-workspace-dialog .message-sidebar,
+.gicomm-workspace-dialog .message-chat-panel,
+.gicomm-workspace-dialog .message-thread {
+  min-width: 0;
+  min-height: 0;
+}
+.gicomm-workspace-dialog .message-conversation-list,
+.gicomm-workspace-dialog .message-feed {
+  overscroll-behavior: contain;
+}
+.gicomm-workspace-dialog .wishlist-dialog-list {
+  grid-template-columns: minmax(0, 1fr);
+  max-height: min(460px, 58dvh);
+  overflow: auto;
+}
+.gicomm-workspace-dialog .wishlist-dialog-tools {
+  grid-template-columns: minmax(180px, 1fr) auto;
+}
+.gicomm-workspace-dialog .wishlist-dialog-toolbar-row {
+  grid-column: 1 / -1;
+}
+.gicomm-workspace-dialog .marketplace-dialog-close,
+.gicomm-workspace-dialog .marketplace-dialog-expand {
+  flex: 0 0 36px;
+}
+
+/* Wishlist portrait page: catalog-style cards, search and sort with fixed gutters. */
+.wishlist-page .wishlist-main {
+  width: min(1160px, calc(100% - 40px));
+  max-width: 1160px;
+}
+.wishlist-page .wishlist-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 220px);
+  gap: 10px;
+  align-items: center;
+  margin-top: 22px;
+}
+.wishlist-page .wishlist-search,
+.wishlist-page .wishlist-sort {
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px;
+  border: 1px solid var(--market-line);
+  border-radius: 12px;
+  background: var(--market-card);
+  color: var(--market-muted);
+}
+.wishlist-page .wishlist-search > span {
+  flex: 0 0 auto;
+  font-size: 19px;
+}
+.wishlist-page .wishlist-search input,
+.wishlist-page .wishlist-sort select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--market-text);
+  font: 500 11px/1.3 Inter, sans-serif;
+}
+.wishlist-page .wishlist-sort > span {
+  flex: 0 0 auto;
+  font-size: 10px;
+  font-weight: 700;
+}
+.wishlist-page .wishlist-tabs {
+  margin-top: 16px;
+  gap: 6px;
+  scroll-snap-type: x proximity;
+}
+.wishlist-page .wishlist-tabs button { scroll-snap-align: start; }
+.wishlist-page .wishlist-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+.wishlist-page .wishlist-card {
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--market-card);
+}
+.wishlist-page .wishlist-card-media {
+  position: relative;
+  display: grid;
+  width: 100%;
+  aspect-ratio: 1.55 / 1;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(135deg, #f1edff, #e7e1fb 56%, #ded7f3);
+}
+.wishlist-page .wishlist-card-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.wishlist-page .wishlist-card-media-fallback {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  color: #6650c9;
+  background:
+    radial-gradient(circle at 72% 24%, rgba(255,255,255,.72), transparent 31%),
+    linear-gradient(140deg, #eee9ff, #dcd4f9 58%, #cfc3f1);
+}
+.wishlist-page .wishlist-card-media-fallback > span {
+  font: 800 36px/1 "Plus Jakarta Sans", sans-serif;
+}
+.wishlist-page .wishlist-card-media-fallback > small {
+  font: 800 8px/1 Inter, sans-serif;
+  letter-spacing: .14em;
+}
+.wishlist-page .wishlist-card-kind {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  max-width: calc(100% - 20px);
+  padding: 5px 8px;
+  border-radius: 7px;
+  color: #fff;
+  background: rgba(31, 24, 56, .72);
+  font: 800 8px/1 Inter, sans-serif;
+  letter-spacing: .08em;
+}
+.wishlist-page .wishlist-card-content {
+  display: flex;
+  min-width: 0;
+  min-height: 174px;
+  flex-direction: column;
+  padding: 12px 13px 13px;
+}
+.wishlist-page .wishlist-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  color: var(--market-muted);
+  font: 650 8px/1.35 Inter, sans-serif;
+}
+.wishlist-page .wishlist-card-meta span:last-child { color: var(--gicomm-accent-strong); }
+.wishlist-page .wishlist-card h2 {
+  display: -webkit-box;
+  min-height: 2.7em;
+  margin: 8px 0 5px;
+  overflow: hidden;
+  color: var(--market-text);
+  font: 800 12px/1.35 "Plus Jakarta Sans", sans-serif;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.wishlist-page .wishlist-card-description {
+  display: -webkit-box;
+  min-height: 2.8em;
+  margin: 2px 0 10px;
+  overflow: hidden;
+  color: var(--market-muted);
+  font: 450 9px/1.45 Inter, sans-serif;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.wishlist-page .wishlist-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--market-line);
+}
+.wishlist-page .wishlist-card-bottom > strong {
+  min-width: 0;
+  color: var(--market-text);
+  font: 800 11px/1.2 "Plus Jakarta Sans", sans-serif;
+  overflow-wrap: anywhere;
+}
+.wishlist-page .wishlist-card-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+}
+.wishlist-page .wishlist-card-actions > a {
+  color: var(--gicomm-accent-strong);
+  font: 800 9px/1 Inter, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.wishlist-page .wishlist-card-actions .wishlist-remove {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+}
+.wishlist-page .wishlist-clear-filters {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  margin: 14px 5px 0;
+  padding: 0 12px;
+  border: 1px solid var(--market-line);
+  border-radius: 9px;
+  color: var(--gicomm-accent-strong);
+  background: var(--market-card);
+  font: 700 10px Inter, sans-serif;
+}
+
+/* Messages portrait page: app-like inbox and familiar conversation bubbles. */
+body.messages-page.messages-workspace { width: 100%; min-width: 0; }
+.messages-page .messages-page-header {
+  flex: 0 0 64px;
+  min-height: 64px;
+  padding-inline: clamp(14px, 3vw, 24px);
+}
+.messages-page .messages-main { min-width: 0; min-height: 0; }
+.messages-page .message-sidebar { background: var(--market-card); }
+.messages-page .message-contact-row {
+  min-height: 68px;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--market-line) 72%, transparent);
+}
+.messages-page .message-contact-avatar {
+  width: 42px;
+  height: 42px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.messages-page .message-contact-copy { min-width: 0; }
+.messages-page .message-contact-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 11px;
+}
+.messages-page .message-contact-copy > small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 9px;
+}
+.messages-page .message-thread-head {
+  min-height: 60px;
+  background: color-mix(in srgb, var(--market-card) 94%, var(--gicomm-accent-wash));
+}
+.messages-page .message-thread-person strong { font-size: 12px; }
+.messages-page .message-feed {
+  background:
+    radial-gradient(circle at 18px 18px, color-mix(in srgb, var(--gicomm-accent) 5%, transparent) 1px, transparent 1.5px) 0 0 / 26px 26px,
+    var(--market-bg);
+}
+.messages-page .message-bubble {
+  max-width: min(84%, 520px);
+  padding: 10px 12px 7px;
+  border-radius: 15px 15px 15px 5px;
+}
+.messages-page .message-row.is-mine .message-bubble { border-radius: 15px 15px 5px 15px; }
+.messages-page .message-bubble p { font-size: 11px; line-height: 1.55; }
+.messages-page .message-composer-wrap { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+.messages-page .message-composer textarea { min-height: 42px; border-radius: 14px; }
+.messages-page .message-composer button { min-width: 40px; min-height: 40px; border-radius: 13px; }
+.messages-page .message-thread-search {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--market-line);
+  background: var(--market-card);
+}
+
+/* Landscape retains website/dialog navigation; portrait uses dedicated app pages. */
+@media screen and (max-width: 900px) and (orientation: landscape) {
+  body, body.storefront, body.wishlist-page, body.messages-page { padding-bottom: 0 !important; }
+  .gicomm-bottom-nav { display: none !important; }
+  .market-header-marketplace {
+    display: grid;
+    grid-template-columns: minmax(100px, auto) minmax(130px, 1fr) auto;
+    grid-template-areas: "brand search tools";
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 56px;
+    padding: 6px 12px;
+  }
+  .market-header-marketplace .market-brand { grid-area: brand; font-size: 17px; }
+  .market-header-marketplace .market-brand-icon { width: 29px; height: 29px; }
+  .market-header-marketplace .market-search-wrap {
+    grid-area: search;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+  .market-header-marketplace .market-search { height: 40px; min-height: 40px; padding-inline: 10px 5px; }
+  .market-header-marketplace .market-search input { font-size: 14px; }
+  .market-header-marketplace .market-header-tools { grid-area: tools; gap: 4px; }
+  .market-header-marketplace .market-header-route,
+  .market-header-marketplace .theme-toggle { display: grid !important; }
+  .market-header-marketplace .market-account-area,
+  .market-header-marketplace .gicomm-drawer-toggle { display: none !important; }
+  .market-header-marketplace .market-header-icon,
+  .market-header-marketplace .market-icon-button { width: 33px; height: 33px; min-height: 33px; }
+  .market-header-marketplace.is-compact {
+    top: 5px;
+    width: calc(100% - 20px);
+    min-height: 50px;
+    margin: 5px auto 0;
+    padding: 5px 9px;
+    border-radius: 16px;
+  }
+  .market-header-marketplace.is-compact .market-search { height: 36px; min-height: 36px; }
+}
+
+/* Portrait pages: responsive catalog grid and a reserved app-navigation gutter. */
+@media screen and (max-width: 900px) and (orientation: portrait) {
+  .wishlist-page .wishlist-toolbar {
+    grid-template-columns: minmax(0, 1fr) minmax(125px, 160px);
+    gap: 8px;
+  }
+  .wishlist-page .wishlist-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .wishlist-page .wishlist-card-content { min-height: 152px; padding: 10px; }
+  .wishlist-page .wishlist-card-media { aspect-ratio: 1.2 / 1; }
+  .wishlist-page .wishlist-card h2 { font-size: 11px; }
+  .wishlist-page .wishlist-card-description { display: none; }
+  .wishlist-page .wishlist-card-bottom { align-items: flex-start; flex-direction: column; gap: 8px; }
+}
+@media screen and (max-width: 520px) and (orientation: portrait) {
+  .wishlist-page .wishlist-main {
+    width: calc(100% - 24px);
+    padding-top: 25px;
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+  .wishlist-page .wishlist-toolbar { grid-template-columns: minmax(0, 1fr); }
+  .wishlist-page .wishlist-search,
+  .wishlist-page .wishlist-sort { min-height: 42px; }
+  .wishlist-page .wishlist-sort { width: max-content; max-width: 100%; }
+  .wishlist-page .wishlist-sort select { width: auto; min-width: 135px; }
+  .wishlist-page .wishlist-card-actions { width: 100%; justify-content: space-between; }
+  .wishlist-page .wishlist-card-media { aspect-ratio: 1.1 / 1; }
+  .wishlist-page .wishlist-card-kind { left: 6px; bottom: 6px; padding: 4px 6px; font-size: 7px; }
+}
+
+/* Stable stacking contexts: header suggestions above page cards, dialog above navigation. */
+.market-header-marketplace .market-search-wrap { z-index: 2; }
+.market-header-marketplace .market-search-suggestions:not([hidden]) { z-index: 3; }
+.marketplace-dialog::backdrop { background: rgba(19, 15, 34, .54); }
+.marketplace-dialog[open] { z-index: 1500; }
+.marketplace-dialog, .marketplace-dialog * { box-sizing: border-box; }
+.marketplace-dialog [hidden] { display: none !important; }
+.marketplace-dialog:focus { outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .market-header-marketplace,
+  .market-header-marketplace *,
+  .marketplace-dialog-tabs button,
+  .wishlist-page .wishlist-card,
+  .messages-page .message-contact-row {
+    animation: none !important;
+    transition: none !important;
+  }
+}
