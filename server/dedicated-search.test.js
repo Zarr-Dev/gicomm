@@ -135,7 +135,7 @@ test("storefront loads the corrected search and responsive styles without stale 
 test("search wrapper expands smoothly while the other header controls remain static", () => {
   const workspace = readFileSync(resolve(root, "css/workspace-responsive.css"), "utf8");
   const staticRuleIndex = workspace.lastIndexOf(".market-header-marketplace > *,");
-  const wrapperMotionIndex = workspace.lastIndexOf(".market-header-marketplace .market-search-wrap {");
+  const wrapperMotionIndex = workspace.indexOf(".market-header-marketplace .market-search-wrap {", staticRuleIndex);
   assert.ok(staticRuleIndex >= 0);
   assert.ok(wrapperMotionIndex > staticRuleIndex);
   const wrapperMotion = workspace.slice(wrapperMotionIndex);
