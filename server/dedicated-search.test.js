@@ -127,7 +127,7 @@ test("submitting a mobile search releases the virtual keyboard before scrolling 
 
 test("storefront loads the corrected search and responsive styles without stale cache keys", () => {
   assert.ok(html.includes("css/search-experience.css?v=8"));
-  assert.ok(html.includes("css/workspace-responsive.css?v=3"));
+  assert.ok(html.includes("css/workspace-responsive.css?v=4"));
   assert.ok(html.includes("js/pages/marketplace.js?v=12"));
 });
 
@@ -139,10 +139,15 @@ test("search wrapper expands smoothly while the other header controls remain sta
   assert.ok(staticRuleIndex >= 0);
   assert.ok(wrapperMotionIndex > staticRuleIndex);
   const wrapperMotion = workspace.slice(wrapperMotionIndex);
-  assert.match(wrapperMotion, /transition:[\\s\\S]*?width 280ms cubic-bezier\\(\.2, \.72, \.25, 1\\)[\\s\\S]*?!important/);
-  assert.match(wrapperMotion, /\.market-search-wrap:not\\(\.is-open\\):not\\(:focus-within\\)[\\s\\S]*?width: calc\\(100% - 12px\\)/);
-  assert.match(wrapperMotion, /\.market-search-wrap\\.is-open,[\\s\\S]*?\.market-search-wrap:focus-within[\\s\\S]*?width: 100%/);
-  assert.match(wrapperMotion, /prefers-reduced-motion: reduce[\\s\\S]*?transition: none !important/);
+  assert.ok(wrapperMotion.includes("width 280ms cubic-bezier(.2, .72, .25, 1)"));
+  assert.ok(wrapperMotion.includes("max-width 280ms cubic-bezier(.2, .72, .25, 1)"));
+  assert.ok(wrapperMotion.includes(".market-search-wrap:not(.is-open):not(:focus-within)"));
+  assert.ok(wrapperMotion.includes("width: calc(100% - 12px)"));
+  assert.ok(wrapperMotion.includes(".market-search-wrap.is-open"));
+  assert.ok(wrapperMotion.includes(".market-search-wrap:focus-within"));
+  assert.ok(wrapperMotion.includes("width: 100%"));
+  assert.ok(wrapperMotion.includes("@media (prefers-reduced-motion: reduce)"));
+  assert.ok(wrapperMotion.includes("transition: none !important"));
 });
 
 test("search wrapper cache key updates after restoring its expand and collapse motion", () => {
