@@ -875,3 +875,317 @@ body.auth-signup-workspace .signup-chat-footnote {
     line-height: 1.2;
   }
 }
+
+
+/* ------------------------------------------------------------
+   Final cross-site type scale + compact Feed category quick links
+   ------------------------------------------------------------ */
+:root {
+  --gicomm-ui-body: 15px;
+  --gicomm-ui-secondary: 13px;
+  --gicomm-ui-meta: 12px;
+  --gicomm-ui-control: 14px;
+  --gicomm-ui-smallest: 12px;
+  --gicomm-ui-heading-sm: 17px;
+  --gicomm-ui-heading-md: 22px;
+}
+
+body.storefront,
+body.wishlist-page,
+body.messages-page,
+body.auth,
+body.account-dashboard {
+  font-size: var(--gicomm-ui-body);
+  line-height: var(--gicomm-ui-line);
+}
+
+body.storefront :where(.market-kicker, .market-heading-link, .catalog-sort-label,
+  .market-section-heading p, .market-product-tags span, .market-product-seller,
+  .market-footer-brand p, .market-footer-column a, .market-footer-bottom,
+  .market-feed-more, .market-product-actions a, .market-product-actions button) {
+  font-size: max(12px, .86em) !important;
+  line-height: 1.45;
+}
+
+body.storefront .market-section-heading h2,
+body.storefront .market-faq-heading h2 {
+  font-size: clamp(22px, 2.1vw, 28px);
+  line-height: 1.22;
+}
+
+body.storefront .market-product-info h3 {
+  font-size: 15px !important;
+  line-height: 1.42;
+}
+body.storefront .market-product-info p {
+  font-size: 13px !important;
+  line-height: 1.55;
+}
+body.storefront .market-product-price {
+  font-size: 15px !important;
+  line-height: 1.35;
+}
+body.storefront .market-product-actions a,
+body.storefront .market-product-actions button {
+  min-height: 38px;
+}
+body.storefront .catalog-toolbar select,
+body.storefront .market-feed-tabs button {
+  font-size: 13px;
+}
+
+/* The category catalogue behaves as a wrapped grid of independent targets.
+   It never becomes a horizontal carousel or a single-line overflow strip. */
+body.storefront .market-category-section {
+  padding-top: 26px;
+  padding-bottom: 18px;
+}
+body.storefront .market-category-section .market-section-heading {
+  margin-bottom: 13px;
+  gap: 14px;
+}
+body.storefront #categoryList {
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+}
+body.storefront .market-category-quick-grid {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 84px), 1fr));
+  align-items: stretch;
+  gap: 9px 8px;
+  overflow: visible;
+}
+body.storefront .market-category-quick-grid .market-category-card {
+  appearance: none;
+  display: flex !important;
+  width: 100%;
+  min-width: 0;
+  min-height: 100px;
+  height: auto;
+  flex: initial;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 8px 5px 9px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--market-text, #262332);
+  text-align: center;
+  white-space: normal;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+body.storefront .market-category-quick-grid .market-category-card:hover,
+body.storefront .market-category-quick-grid .market-category-card.active {
+  border-color: color-mix(in srgb, var(--market-purple, #7657dd) 22%, transparent);
+  background: color-mix(in srgb, var(--market-soft, #f0edff) 48%, transparent);
+  box-shadow: none;
+  transform: translateY(-1px);
+}
+body.storefront .market-category-quick-grid .market-category-card:focus-visible {
+  outline: 2px solid var(--market-purple, #7657dd);
+  outline-offset: 2px;
+}
+body.storefront .market-category-quick-grid .market-category-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  flex: 0 0 44px;
+  place-items: center;
+  border: 1px solid var(--market-line, rgba(44, 39, 66, .12));
+  border-radius: 13px;
+  background: var(--market-card, #fff);
+  color: var(--market-purple, #7657dd);
+  box-shadow: 0 3px 10px rgba(38, 31, 76, .055);
+  font-size: 20px;
+}
+body.storefront .market-category-quick-grid .market-category-icon svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+body.storefront .market-category-quick-grid .market-category-copy {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+body.storefront .market-category-quick-grid .market-category-copy strong {
+  display: -webkit-box;
+  min-height: 2.55em;
+  overflow: hidden;
+  color: var(--market-text, #262332);
+  font: 650 12px/1.28 var(--gicomm-ui-font);
+  text-align: center;
+  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+body.dark.storefront .market-category-quick-grid .market-category-icon {
+  background: color-mix(in srgb, var(--market-card, #191724) 92%, #fff 8%);
+  border-color: rgba(255, 255, 255, .12);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .18);
+}
+
+/* Wishlist and Chat metadata now share a readable floor with Feed. */
+body.wishlist-page small,
+body.wishlist-page .wishlist-card-meta,
+body.wishlist-page .wishlist-card-kind,
+body.wishlist-page .wishlist-card-description,
+body.wishlist-page .wishlist-clear-filters,
+body.wishlist-page .wishlist-empty {
+  font-size: max(12px, .88em) !important;
+  line-height: 1.5;
+}
+body.wishlist-page .wishlist-card h2 {
+  font-size: 15px !important;
+  line-height: 1.42;
+}
+body.wishlist-page .wishlist-card-bottom > strong,
+body.wishlist-page .wishlist-card-bottom strong {
+  font-size: 15px !important;
+}
+body.wishlist-page .wishlist-card-actions > a,
+body.wishlist-page .wishlist-tabs button {
+  font-size: 13px !important;
+}
+body.messages-page small,
+body.messages-page .message-list-caption,
+body.messages-page .message-contact-name,
+body.messages-page .message-contact-copy > small,
+body.messages-page .message-contact-meta,
+body.messages-page .message-contact-meta b,
+body.messages-page .message-list-empty,
+body.messages-page .message-find-people,
+body.messages-page .message-contact-results,
+body.messages-page .message-chat-empty p,
+body.messages-page .message-thread-person small,
+body.messages-page .message-thread-search > small,
+body.messages-page .message-bubble time,
+body.messages-page .message-character-hint {
+  font-size: max(12px, .88em) !important;
+  line-height: 1.48;
+}
+body.messages-page .message-bubble p {
+  font-size: 14px !important;
+  line-height: 1.58;
+}
+body.messages-page .message-thread-person strong {
+  font-size: 15px !important;
+}
+body.messages-page .message-composer textarea {
+  font-size: 16px !important;
+}
+
+/* Auth and Dashboard retain their layout while using the same text hierarchy. */
+body.auth small,
+body.auth .auth-field-hint,
+body.auth .auth-row a,
+body.auth .auth-session-note,
+body.auth .auth-note,
+body.auth .auth-footer,
+body.auth .auth-visual-foot,
+body.auth .auth-divider small,
+body.auth .signup-chat-footnote {
+  font-size: max(12px, .88em) !important;
+  line-height: 1.5;
+}
+body.auth .auth-field,
+body.auth .auth-mode-switch button,
+body.auth .signup-step-actions button {
+  font-size: 14px !important;
+}
+body.auth .auth-input-control input {
+  font-size: 16px !important;
+}
+body.account-dashboard small,
+body.account-dashboard .dash-title .eyebrow,
+body.account-dashboard .dash-title .muted,
+body.account-dashboard .dash-seller-access small,
+body.account-dashboard .stats span,
+body.account-dashboard .stats small,
+body.account-dashboard .buyer-hub-actions small,
+body.account-dashboard .buyer-feature-status span,
+body.account-dashboard .buyer-seller-teaser p,
+body.account-dashboard .account-status-card p,
+body.account-dashboard .seller-application-form > label > small,
+body.account-dashboard .seller-application-hint,
+body.account-dashboard .seller-policy-details small,
+body.account-dashboard .seller-application-form .seller-category-choice small {
+  font-size: max(12px, .88em) !important;
+  line-height: 1.5;
+}
+body.account-dashboard .dash-tab-list [role="tab"],
+body.account-dashboard .dash-nav #logout {
+  font-size: 14px !important;
+}
+body.account-dashboard .panel p,
+body.account-dashboard .panel li {
+  font-size: 14px !important;
+  line-height: 1.6;
+}
+body.account-dashboard .panel h3,
+body.account-dashboard .panel h4 {
+  font-size: 17px !important;
+}
+
+@media (max-width: 760px) {
+  body.storefront .market-category-section {
+    padding-top: 20px;
+    padding-bottom: 14px;
+  }
+  body.storefront .market-category-quick-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 78px), 1fr));
+    gap: 8px 6px;
+  }
+  body.storefront .market-category-quick-grid .market-category-card {
+    min-height: 96px;
+    padding: 7px 3px 8px;
+  }
+  body.storefront .market-category-quick-grid .market-category-icon {
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    flex-basis: 42px;
+  }
+  body.storefront .market-category-quick-grid .market-category-copy strong {
+    font-size: 12px;
+  }
+  body.account-dashboard .dash-tab-list [role="tab"] {
+    font-size: 13px !important;
+  }
+  .gicomm-bottom-nav-item span {
+    font-size: 12px !important;
+    line-height: 1.2;
+  }
+}
+
+@media (max-width: 380px) {
+  body.storefront .market-category-quick-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 74px), 1fr));
+    gap: 7px 4px;
+  }
+  body.storefront .market-category-quick-grid .market-category-copy strong {
+    font-size: 11.5px;
+  }
+}
+
+/* Respect accessibility preferences for the category interaction as well. */
+@media (prefers-reduced-motion: reduce) {
+  body.storefront .market-category-quick-grid .market-category-card {
+    transition: none !important;
+  }
+}
