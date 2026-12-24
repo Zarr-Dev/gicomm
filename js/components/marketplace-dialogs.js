@@ -7,6 +7,7 @@ import {
 } from "./wishlist.js";
 import { getCurrentLanguage, translate } from "./i18n.js";
 import { browserTranslationAvailable, translateIncomingMessage } from "./chat-translation.js";
+import { renderDocxDocument } from "./docx-reader.js";
 
 const dialog = document.getElementById("marketplaceDialog");
 const body = document.getElementById("marketplaceDialogBody");
@@ -496,6 +497,23 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     });
   }
 
+  async function loadDocxPreview(viewer) {
+    const target = body.querySelector("[data-library-docx-content]");
+    if (!target) return;
+    target.textContent = "Opening this Word document in Gicomm…";
+    try {
+      const markup = await renderDocxDocument(viewer.signedUrl, { fileSize: viewer.file.size_bytes });
+      if (library.viewer !== viewer || !body.contains(target)) return;
+      target.innerHTML = markup;
+    } catch (error) {
+      if (library.viewer !== viewer || !body.contains(target)) return;
+      const url = escapeHTML(viewer.signedUrl);
+      target.innerHTML = '<div class="library-download-stage"><span aria-hidden="true">W</span><strong>Word preview unavailable</strong><p>' +
+        escapeHTML(error?.message || "This document cannot be previewed in this browser.") +
+        '</p><a class="library-download-button" href="' + url + '" target="_blank" rel="noopener noreferrer">Open / download with Word ↗</a></div>';
+    }
+  }
+
   function renderLibraryViewer() {
     const viewer = library.viewer;
     if (!viewer) return renderLibrary();
@@ -503,6 +521,8 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     const url = escapeHTML(viewer.signedUrl);
     const titleText = escapeHTML(file.file_name || "Digital file");
     const kind = libraryFileKind(file);
+    const extension = String(file.file_name || "").split(".").pop().toLowerCase();
+    const isDocx = kind === "document" && extension === "docx";
     let content;
     if (kind === "pdf") {
       content = '<iframe class="library-native-frame" src="' + url + '" title="' + titleText + '" loading="lazy"></iframe>';
@@ -513,9 +533,11 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       content = '<video class="library-native-video" controls playsinline preload="metadata" src="' + url + '">Video playback is not supported in this browser.</video>';
     } else if (kind === "image") {
       content = '<div class="library-image-stage"><img src="' + url + '" alt="' + titleText + '" loading="lazy"></div>';
+    } else if (isDocx) {
+      content = '<div class="library-docx-loading" data-library-docx-content role="status">Preparing Word preview…</div>';
     } else {
       const description = kind === "document"
-        ? "Browser preview for Word files is not available yet. Open the private file directly with a document app on your device."
+        ? "Legacy .doc files are not rendered by the browser's native document engine. Open the private file with a document app on your device."
         : kind === "ebook"
           ? "This EPUB file can be opened with a compatible reading app. Download access remains protected by Gicomm."
           : "This format is available as a private download.";
@@ -527,6 +549,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       '<div class="library-viewer-toolbar"><button type="button" class="library-back-button" data-library-back>← Your Product</button>' +
       '<div><strong>' + titleText + '</strong><small>' + escapeHTML(formatLibrarySize(file.size_bytes)) + ' · Private Gicomm file</small></div></div>' +
       '<div class="library-viewer-stage">' + content + '</div></section>';
+    if (isDocx) void loadDocxPreview(viewer);
   }
 
   async function openLibraryFile(orderId, fileId) {
