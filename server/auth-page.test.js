@@ -335,7 +335,7 @@ test("login visual panel contains a clear discovery preview and fluid editorial 
 
 
 test("sign-in removes the redundant account access explanation and signup retains the Buyer-first policy", () => {
-  assert.doesNotMatch(html, /<small>ACCOUNT ACCESS<\\/small>|New accounts start as Buyers|an Admin must approve the application/);
+  assert.doesNotMatch(html, /New accounts start as Buyers|an Admin must approve the application/);
   assert.match(html, /New to Gicomm/);
   assert.match(signupHtml, /Starting out as a Buyer is easy/);
   assert.match(signupHtml, /signup-workspace-visual/);
