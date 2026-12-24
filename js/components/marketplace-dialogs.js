@@ -8,6 +8,7 @@ import {
 import { getCurrentLanguage, translate } from "./i18n.js";
 import { browserTranslationAvailable, translateIncomingMessage } from "./chat-translation.js";
 import { renderDocxDocument } from "./docx-reader.js?v=1";
+import { renderEpubDocument, renderTextDocument } from "./epub-reader.js?v=1";
 
 const dialog = document.getElementById("marketplaceDialog");
 const body = document.getElementById("marketplaceDialogBody");
@@ -361,6 +362,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     if (mime.startsWith("image/") || ["png","jpg","jpeg","webp","gif"].includes(extension)) return "image";
     if (["doc","docx","rtf","odt"].includes(extension) || mime.includes("word") || mime.includes("officedocument.word")) return "document";
     if (extension === "epub" || mime === "application/epub+zip") return "ebook";
+    if (["txt", "md", "csv", "log"].includes(extension) || ["text/plain", "text/markdown", "text/csv"].includes(mime)) return "text";
     return "download";
   }
 
@@ -514,6 +516,43 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     }
   }
 
+  async function loadEpubPreview(viewer) {
+    const target = body.querySelector("[data-library-epub-content]");
+    if (!target) return;
+    target.textContent = "Preparing this e-book in Gicomm…";
+    try {
+      const markup = await renderEpubDocument(viewer.signedUrl);
+      if (library.viewer !== viewer || !body.contains(target)) return;
+      target.innerHTML = markup;
+    } catch (error) {
+      if (library.viewer !== viewer || !body.contains(target)) return;
+      const url = escapeHTML(viewer.signedUrl);
+      target.innerHTML = '<div class="library-download-stage"><span aria-hidden="true">EPUB</span><strong>In-app e-book preview unavailable</strong><p>' +
+        escapeHTML(error?.message || "This EPUB cannot be previewed in this browser.") +
+        '</p><a class="library-download-button" href="' + url + '" target="_blank" rel="noopener noreferrer">Open / download EPUB ↗</a></div>';
+    }
+  }
+
+  async function loadTextPreview(viewer) {
+    const target = body.querySelector("[data-library-text-content]");
+    if (!target) return;
+    target.textContent = "Opening this file in Gicomm…";
+    try {
+      const markup = await renderTextDocument(viewer.signedUrl, {
+        fileSize: viewer.file.size_bytes,
+        fileName: viewer.file.file_name,
+      });
+      if (library.viewer !== viewer || !body.contains(target)) return;
+      target.innerHTML = markup;
+    } catch (error) {
+      if (library.viewer !== viewer || !body.contains(target)) return;
+      const url = escapeHTML(viewer.signedUrl);
+      target.innerHTML = '<div class="library-download-stage"><strong>Text preview unavailable</strong><p>' +
+        escapeHTML(error?.message || "This file cannot be previewed in the browser.") +
+        '</p><a class="library-download-button" href="' + url + '" target="_blank" rel="noopener noreferrer">Download file ↗</a></div>';
+    }
+  }
+
   function renderLibraryViewer() {
     const viewer = library.viewer;
     if (!viewer) return renderLibrary();
@@ -535,12 +574,14 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       content = '<div class="library-image-stage"><img src="' + url + '" alt="' + titleText + '" loading="lazy"></div>';
     } else if (isDocx) {
       content = '<div class="library-docx-loading" data-library-docx-content role="status">Preparing Word preview…</div>';
+    } else if (kind === "ebook") {
+      content = '<div class="library-docx-loading" data-library-epub-content role="status">Preparing EPUB reader…</div>';
+    } else if (kind === "text") {
+      content = '<div class="library-docx-loading" data-library-text-content role="status">Preparing text reader…</div>';
     } else {
       const description = kind === "document"
         ? "Legacy .doc files are not rendered by the browser's native document engine. Open the private file with a document app on your device."
-        : kind === "ebook"
-          ? "This EPUB file can be opened with a compatible reading app. Download access remains protected by Gicomm."
-          : "This format is available as a private download.";
+        : "This format is available as a private download.";
       content = '<div class="library-download-stage"><span aria-hidden="true">⇩</span><strong>' + titleText +
         '</strong><p>' + escapeHTML(description) + '</p><a class="library-download-button" href="' + url +
         '" target="_blank" rel="noopener noreferrer">Open / download file ↗</a></div>';
@@ -550,6 +591,8 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       '<div><strong>' + titleText + '</strong><small>' + escapeHTML(formatLibrarySize(file.size_bytes)) + ' · Private Gicomm file</small></div></div>' +
       '<div class="library-viewer-stage">' + content + '</div></section>';
     if (isDocx) void loadDocxPreview(viewer);
+    if (kind === "ebook") void loadEpubPreview(viewer);
+    if (kind === "text") void loadTextPreview(viewer);
   }
 
   async function openLibraryFile(orderId, fileId) {
