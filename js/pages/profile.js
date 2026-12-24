@@ -149,7 +149,7 @@ async function getCount(table,column,value){
 async function loadProfile(){
   const auth=await platform.auth.getUser();
   state.user=auth.data?.user||null;state.isDemoUser=isDemoUser(state.user);
-  if(!requestedId&&!state.user){window.location.replace("login.html?next=profile.html");return;}
+  if(!requestedId&&!state.user){window.location.replace("login.html?next=%2Fprofile.html");return;}
   const profileId=requestedId||String(state.user.id);
   if(profileId==="demo-creator"){
     state.demo=true;

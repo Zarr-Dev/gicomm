@@ -40,7 +40,7 @@ test("Explore feed and Profile page use the account-scoped social tables",async(
 
 test("Account profile route redirects signed-out visitors to sign-in while public creator links remain available", async () => {
   const js = await read("js/pages/profile.js");
-  assert.match(js, /if\(!requestedId&&!state\.user\)\{window\.location\.replace\("login\.html\?next=profile\.html"\);return;\}/);
+  assert.match(js, /if\(!requestedId&&!state\.user\)\{window\.location\.replace\("login\.html\?next=%2Fprofile\.html"\);return;\}/);
   assert.match(js, /const profileId=requestedId\|\|String\(state\.user\.id\)/);
   assert.match(js, /platform\.getProfile\(profileId\)/);
 });
