@@ -433,14 +433,6 @@ body.dark.mobile-search-page .search-story-core { border-color: #191529; backgro
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.search-story-count {
-  display: block;
-  min-height: 11px;
-  color: var(--muted, #9690a5);
-  font-size: 8px;
-  font-weight: 600;
-  line-height: 1;
-}
 .search-story[aria-pressed="true"] .search-story-label,
 .search-story[aria-pressed="true"] .search-story-count {
   color: var(--story-accent);
@@ -551,4 +543,19 @@ body.dark.mobile-search-page .search-product-skeleton {
   .search-feed-tab,
   .search-product-skeleton i,
   .search-product-skeleton > span:first-child { transition: none !important; animation: none !important; }
+}
+
+.search-story > span.search-story-label {
+  display: block;
+  max-width: 76px;
+  overflow: hidden;
+  color: var(--text, #5d566f);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.search-story[aria-pressed="true"] > span.search-story-label {
+  color: var(--story-accent);
 }
