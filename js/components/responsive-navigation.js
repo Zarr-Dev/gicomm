@@ -12,7 +12,7 @@
 
   const destinations = [
     { id: "home", label: "Home", href: "index.html#home" },
-    { id: "explore", label: "Explore", href: "index.html#catalog" },
+    { id: "search", label: "Search", href: "search.html" },
     { id: "wishlist", label: "Wishlist", href: "wishlist.html" },
     { id: "messages", label: "Chat", href: "messages.html" },
     { id: "account", label: "Account", href: "dashboard.html" }
@@ -35,7 +35,7 @@
     const params = new URLSearchParams(window.location.search);
     if (path.endsWith("/wishlist.html")) return "wishlist";
     if (path.endsWith("/messages.html")) return "messages";
-    if (params.has("q") || window.location.hash === "#catalog" || path.endsWith("/product.html")) return "explore";
+    if (path.endsWith("/search.html") || params.has("q") || window.location.hash === "#catalog" || path.endsWith("/product.html")) return "search";
     if (path.endsWith("/dashboard.html") || path.endsWith("/admin.html") ||
         path.endsWith("/login.html") || path.endsWith("/signup.html")) return "account";
     return "home";
@@ -154,7 +154,7 @@
     nav.setAttribute("aria-label", isIndonesian() ? "Navigasi utama" : "Main navigation");
     const active = currentDestination();
     const labels = isIndonesian()
-      ? { home: "Beranda", explore: "Jelajahi", wishlist: "Wishlist", messages: "Chat", account: "Akun" }
+      ? { home: "Beranda", search: "Cari", wishlist: "Wishlist", messages: "Chat", account: "Akun" }
       : null;
 
     nav.innerHTML = destinations.map((item) => {
