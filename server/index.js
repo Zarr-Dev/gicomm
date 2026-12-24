@@ -665,9 +665,12 @@ const COLUMNS={
   product_assets:new Set(["id","product_id","asset_path","asset_kind","alt_text","sort_order","created_at"]),
   product_files:new Set(["id","product_id","object_path","file_name","mime_type","size_bytes","version","is_primary","created_at"]),
   product_revisions:new Set(["id","product_id","seller_id","proposed_title","proposed_slug","proposed_description","proposed_price","proposed_currency","seller_note","status","review_note","created_at","reviewed_at"]),
-  campaign_banners:new Set(["id","type","image_url","alt_text","target_href","is_active","sort_order","created_at","updated_at"])
+  campaign_banners:new Set(["id","type","image_url","alt_text","target_href","is_active","sort_order","created_at","updated_at"]),
+  profile_follows:new Set(["follower_id","followed_id","created_at"]),
+  product_likes:new Set(["user_id","product_id","created_at"]),
+  product_comments:new Set(["id","product_id","user_id","body","status","created_at","updated_at"])
 };
-const PUBLIC_TABLES=new Set(["products","product_details","product_reviews","categories","product_types","product_type_categories","profiles","product_assets","campaign_banners"]);
+const PUBLIC_TABLES=new Set(["products","product_details","product_reviews","categories","product_types","product_type_categories","profiles","product_assets","campaign_banners","profile_follows","product_likes","product_comments"]);
 const ADMIN_TABLES=new Set(["products","categories","product_types","product_type_categories","product_revisions","campaign_banners"]);
 function columnsFor(table,columns,user) {
   const allowed=COLUMNS[table];
@@ -728,6 +731,15 @@ function whereFor(table,filters,user) {
     }
   }else if(table==="campaign_banners"){
     if(user?.role!=="admin") clauses.push("is_active=1");
+  }else if(table==="product_comments"){
+    if(user?.role!=="admin"){
+      if(user?.id){
+        clauses.push("(status='published' OR (user_id=? AND status='pending'))");
+        params.push(user.id);
+      }else{
+        clauses.push("status='published'");
+      }
+    }
   }
   return {sql:clauses.length?" WHERE "+clauses.join(" AND "):"",params};
 }
@@ -747,6 +759,18 @@ function enforcePermission(table,action,user) {
   if(table==="saved_products"){
     requireUser(user);
     if(action==="insert"||action==="delete") return;
+  }
+  if(table==="profile_follows"){
+    requireUser(user);
+    if(action==="insert"||action==="delete") return;
+  }
+  if(table==="product_likes"){
+    requireUser(user);
+    if(action==="insert"||action==="delete") return;
+  }
+  if(table==="product_comments"){
+    if(action==="insert"||action==="delete") { requireUser(user); return; }
+    if(action==="update") { requireRole(user,["admin"]); return; }
   }
   if(table==="products"){
     requireRole(user,["seller","admin"]);
@@ -859,10 +883,16 @@ function queryData(res,table,body,user) {
     }).join(", "):"";
     const authorColumn=table==="product_reviews"
       ? ", (SELECT display_name FROM users AS review_author WHERE review_author.id=product_reviews.reviewer_id) AS author"
-      : "";
+      : table==="product_comments"
+        ? ", (SELECT display_name FROM users AS comment_author WHERE comment_author.id=product_comments.user_id) AS author"
+        : "";
+    if(body.head){
+      const countSql="SELECT COUNT(*) AS total FROM "+sqlTable+safeWhere.sql;
+      const total=Number(db.prepare(countSql).get(...safeWhere.params)?.total||0);
+      return send(res,200,{data:null,count:total});
+    }
     const sql="SELECT "+columns.map(c=>'"'+c+'"').join(", ")+authorColumn+" FROM "+sqlTable+safeWhere.sql+(orders?" ORDER BY "+orders:"")+" LIMIT 500";
     const data=db.prepare(sql).all(...safeWhere.params);
-    if(body.head) return send(res,200,{data:null,count:data.length});
     let result=data;
     if(body.single==="single"){
       if(result.length!==1) throw new HttpError(406,result.length?"Hasil tidak tunggal.":"Data tidak ditemukan.","NOT_SINGLE");
@@ -909,6 +939,49 @@ function queryData(res,table,body,user) {
       const created=now();
       const result=db.prepare("INSERT OR IGNORE INTO saved_products (user_id,product_id,created_at) VALUES (?,?,?)").run(owner.id,record.product_id,created);
       return send(res,200,{data:body.returning?{user_id:owner.id,product_id:record.product_id,created_at:created}:null,count:Number(result.changes)});
+    }
+
+    if(table==="profile_follows"){
+      const actor=requireUser(user);
+      if(Object.keys(record).some((key)=>key!=="followed_id")) throw new HttpError(400,"Only a target profile can be supplied.");
+      const followedId=String(record.followed_id||"").trim();
+      if(!followedId||followedId.length>80) throw new HttpError(400,"Target profile is invalid.");
+      if(followedId===actor.id) throw new HttpError(409,"You cannot follow your own profile.");
+      const targetProfile=db.prepare("SELECT id FROM profiles WHERE id=? LIMIT 1").get(followedId);
+      if(!targetProfile) throw new HttpError(404,"Creator profile was not found.","PROFILE_NOT_FOUND");
+      const created=now();
+      const result=db.prepare("INSERT OR IGNORE INTO profile_follows (follower_id,followed_id,created_at) VALUES (?,?,?)")
+        .run(actor.id,followedId,created);
+      return send(res,201,{data:body.returning?{follower_id:actor.id,followed_id:followedId,created_at:created}:null,count:Number(result.changes)});
+    }
+    if(table==="product_likes"){
+      const actor=requireUser(user);
+      if(Object.keys(record).some((key)=>key!=="product_id")) throw new HttpError(400,"Only a product ID can be supplied.");
+      const productId=String(record.product_id||"").trim();
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId)) {
+        throw new HttpError(400,"Only published catalog products can receive account likes.");
+      }
+      const created=now();
+      const result=db.prepare("INSERT OR IGNORE INTO product_likes (user_id,product_id,created_at) VALUES (?,?,?)")
+        .run(actor.id,productId,created);
+      return send(res,201,{data:body.returning?{user_id:actor.id,product_id:productId,created_at:created}:null,count:Number(result.changes)});
+    }
+    if(table==="product_comments"){
+      const actor=requireUser(user);
+      if(Object.keys(record).some((key)=>!["product_id","body"].includes(key))) throw new HttpError(400,"Unsupported product comment field.");
+      const productId=String(record.product_id||"").trim();
+      const commentBody=String(record.body||"").trim();
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId)) {
+        throw new HttpError(400,"Only published catalog products can receive account comments.");
+      }
+      if(commentBody.length<2||commentBody.length>1500) throw new HttpError(400,"Comments must contain 2–1,500 characters.");
+      const safety=inspectMarketplaceContent({title:"Product comment",body:commentBody});
+      if(!safety.safe) throw new HttpError(422,safety.findings[0].message,"CONTENT_REVIEW_REQUIRED");
+      const id=randomUUID(),created=now();
+      db.prepare("INSERT INTO product_comments (id,product_id,user_id,body,status,created_at,updated_at) VALUES (?,?,?,?,'pending',?,?)")
+        .run(id,productId,actor.id,commentBody,created,created);
+      const saved=db.prepare("SELECT id,product_id,user_id,body,status,created_at,updated_at,(SELECT display_name FROM users WHERE id=user_id) AS author FROM product_comments WHERE id=?").get(id);
+      return send(res,201,{data:body.returning?saved:null,count:1});
     }
     if(table==="product_details"){
       const actor=requireRole(user,["seller","admin"]);
@@ -994,6 +1067,17 @@ function queryData(res,table,body,user) {
     const payload=body.payload;
     if(!payload||typeof payload!=="object"||Array.isArray(payload)) throw new HttpError(400,"Perubahan data tidak valid.");
     if(Object.keys(payload).some(k=>!COLUMNS[table].has(k))) throw new HttpError(400,"Payload berisi kolom yang tidak dikenal.");
+    if(table==="product_comments"){
+      requireRole(user,["admin"]);
+      if(Object.keys(payload).some((key)=>key!=="status")) throw new HttpError(400,"Only comment moderation status can be changed.");
+      if(!["published","hidden"].includes(payload.status)) throw new HttpError(400,"Comment moderation status is invalid.");
+      const existing=db.prepare("SELECT id,status FROM product_comments"+where.sql+" LIMIT 1").get(...where.params);
+      if(!existing) return send(res,200,{data:null,count:0});
+      const result=db.prepare("UPDATE product_comments SET status=?,updated_at=? WHERE id=?")
+        .run(payload.status,now(),existing.id);
+      audit(user,"product_comment.moderated","product_comment",existing.id,{status:payload.status});
+      return send(res,200,{data:null,count:Number(result.changes)});
+    }
     if(table==="products"){
       if(user.role==="admin"){
         const allowed=new Set(["title","slug","description","price","product_type_id","category_id","status"]);
@@ -1097,6 +1181,31 @@ function queryData(res,table,body,user) {
     if(table==="saved_products"){
       const result=db.prepare("DELETE FROM saved_products"+where.sql).run(...where.params);
       return send(res,200,{data:null,count:result.changes});
+    }
+
+    if(table==="profile_follows"){
+      const actor=requireUser(user);
+      const targetFilter=filters.find((filter)=>filter.column==="followed_id"&&filter.op==="eq");
+      if(!targetFilter) throw new HttpError(400,"A target profile is required to unfollow.");
+      const result=db.prepare("DELETE FROM profile_follows WHERE follower_id=? AND followed_id=?")
+        .run(actor.id,String(targetFilter.value));
+      return send(res,200,{data:null,count:Number(result.changes)});
+    }
+    if(table==="product_likes"){
+      const actor=requireUser(user);
+      const targetFilter=filters.find((filter)=>filter.column==="product_id"&&filter.op==="eq");
+      if(!targetFilter) throw new HttpError(400,"A product ID is required to remove a like.");
+      const result=db.prepare("DELETE FROM product_likes WHERE user_id=? AND product_id=?")
+        .run(actor.id,String(targetFilter.value));
+      return send(res,200,{data:null,count:Number(result.changes)});
+    }
+    if(table==="product_comments"){
+      const actor=requireUser(user);
+      const idFilter=filters.find((filter)=>filter.column==="id"&&filter.op==="eq");
+      if(!idFilter) throw new HttpError(400,"A comment ID is required.");
+      const result=db.prepare("DELETE FROM product_comments WHERE id=? AND user_id=? AND status='pending'")
+        .run(String(idFilter.value),actor.id);
+      return send(res,200,{data:null,count:Number(result.changes)});
     }
     if(table==="product_assets"){
       const actor=requireRole(user,["seller","admin"]);
@@ -1646,6 +1755,8 @@ function assertMessagePeerAllowed(userId,peerId) {
 
 const SUPABASE_CATALOG_URL = String(process.env.SUPABASE_URL || "https://ozuvawktzvfhofsmqrkg.supabase.co").replace(/\/+$/,"");
 const SUPABASE_PUBLISHABLE_KEY = String(process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_r8msrWWXimKjnGAEoCmyiA_OnvPwsHT");
+// Secret/service-role credentials stay on the server and are never returned to the browser.
+const SUPABASE_SERVER_SECRET_KEY = String(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "");
 const MIDTRANS_SUPPORTED_METHODS = [
   { code:"gopay", name:"GoPay", category:"E-wallet" },
   { code:"shopeepay", name:"ShopeePay", category:"E-wallet" },
@@ -1778,6 +1889,139 @@ async function handleMidtransWebhook(req,res) {
   return send(res,200,{status:"ok"});
 }
 
+
+function supabaseServerHeaders() {
+  if(!SUPABASE_SERVER_SECRET_KEY) {
+    throw new HttpError(503,"Private product storage is not configured on the Gicomm server.","PRODUCT_STORAGE_NOT_CONFIGURED");
+  }
+  return {
+    apikey:SUPABASE_SERVER_SECRET_KEY,
+    Authorization:"Bearer "+SUPABASE_SERVER_SECRET_KEY,
+    Accept:"application/json",
+  };
+}
+const UUID_PATTERN=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+async function fetchSupabaseProductFiles(productIds) {
+  const ids=[...new Set((productIds||[]).map(String))].filter((id)=>UUID_PATTERN.test(id));
+  if(!ids.length) return [];
+  const url=new URL(SUPABASE_CATALOG_URL+"/rest/v1/product_files");
+  url.searchParams.set("select","id,product_id,object_path,file_name,mime_type,size_bytes,version,is_primary,created_at");
+  url.searchParams.set("product_id","in.("+ids.join(",")+")");
+  url.searchParams.set("order","is_primary.desc,version.desc,created_at.desc");
+  url.searchParams.set("limit","500");
+  let response;
+  try {
+    response=await fetch(url,{
+      headers:supabaseServerHeaders(),
+      signal:AbortSignal.timeout(8000),
+      cache:"no-store",
+    });
+  } catch {
+    throw new HttpError(503,"Private product file metadata is temporarily unavailable.","PRODUCT_FILE_METADATA_UNAVAILABLE");
+  }
+  const payload=await response.json().catch(()=>null);
+  if(!response.ok||!Array.isArray(payload)) {
+    console.error("[Gicomm] Private product file metadata query failed:",response.status,payload?.message||payload?.error||"Invalid response");
+    throw new HttpError(503,"Private product file metadata is temporarily unavailable.","PRODUCT_FILE_METADATA_UNAVAILABLE");
+  }
+  return payload;
+}
+
+async function fetchSupabaseProductFile(productId,fileId) {
+  const url=new URL(SUPABASE_CATALOG_URL+"/rest/v1/product_files");
+  url.searchParams.set("select","id,product_id,object_path,file_name,mime_type,size_bytes,version,is_primary,created_at");
+  url.searchParams.set("id","eq."+fileId);
+  url.searchParams.set("product_id","eq."+productId);
+  url.searchParams.set("limit","1");
+  let response;
+  try {
+    response=await fetch(url,{
+      headers:supabaseServerHeaders(),
+      signal:AbortSignal.timeout(8000),
+      cache:"no-store",
+    });
+  } catch {
+    throw new HttpError(503,"Private product file metadata is temporarily unavailable.","PRODUCT_FILE_METADATA_UNAVAILABLE");
+  }
+  const payload=await response.json().catch(()=>null);
+  if(!response.ok) throw new HttpError(503,"Private product file metadata is temporarily unavailable.","PRODUCT_FILE_METADATA_UNAVAILABLE");
+  return Array.isArray(payload)?payload[0]||null:null;
+}
+
+async function fetchSupabaseProductOwner(productId) {
+  const url=new URL(SUPABASE_CATALOG_URL+"/rest/v1/products");
+  url.searchParams.set("select","id,seller_id");
+  url.searchParams.set("id","eq."+productId);
+  url.searchParams.set("limit","1");
+  let response;
+  try {
+    response=await fetch(url,{
+      headers:supabaseServerHeaders(),
+      signal:AbortSignal.timeout(8000),
+      cache:"no-store",
+    });
+  } catch {
+    throw new HttpError(503,"Product ownership metadata is temporarily unavailable.","PRODUCT_OWNER_UNAVAILABLE");
+  }
+  const payload=await response.json().catch(()=>null);
+  if(!response.ok) throw new HttpError(503,"Product ownership metadata is temporarily unavailable.","PRODUCT_OWNER_UNAVAILABLE");
+  return Array.isArray(payload)?payload[0]||null:null;
+}
+
+function validatePurchasedObjectPath(file,product) {
+  const objectPath=String(file?.object_path||"");
+  const parts=objectPath.split("/");
+  if(parts.length!==3||!UUID_PATTERN.test(parts[0])||parts[0]!==String(product?.seller_id||"")||
+     parts[1]!==String(file?.product_id||"")||!parts[2]||parts[2]==="."||parts[2]===".."||
+     parts.some((part)=>part.includes("\\")||part.includes("\0"))) {
+    throw new HttpError(403,"Akses file produk tidak valid.","INVALID_PRODUCT_FILE_PATH");
+  }
+  return objectPath;
+}
+
+async function createPrivateProductFileSignedUrl(objectPath) {
+  const safePath=String(objectPath||"");
+  if(!safePath||safePath.split("/").length!==3) {
+    throw new HttpError(400,"Lokasi file produk tidak valid.","INVALID_PRODUCT_FILE_PATH");
+  }
+  const encodedPath=safePath.split("/").map(encodeURIComponent).join("/");
+  const endpoint=SUPABASE_CATALOG_URL+"/storage/v1/object/sign/product-files/"+encodedPath;
+  let response;
+  try {
+    response=await fetch(endpoint,{
+      method:"POST",
+      headers:{
+        ...supabaseServerHeaders(),
+        "Content-Type":"application/json",
+      },
+      body:JSON.stringify({expiresIn:600}),
+      signal:AbortSignal.timeout(8000),
+      cache:"no-store",
+    });
+  } catch {
+    throw new HttpError(503,"Private product file could not be opened right now.","PRODUCT_FILE_SIGNING_UNAVAILABLE");
+  }
+  const payload=await response.json().catch(()=>null);
+  const returned=String(payload?.signedURL||payload?.signedUrl||"");
+  if(!response.ok||!returned) {
+    console.error("[Gicomm] Private product file signing failed:",response.status,payload?.message||payload?.error||"Invalid response");
+    throw new HttpError(503,"Private product file could not be opened right now.","PRODUCT_FILE_SIGNING_UNAVAILABLE");
+  }
+  let signedUrl;
+  try {
+    if(/^https:\/\//i.test(returned)) signedUrl= new URL(returned);
+    else if(returned.startsWith("/storage/v1/")) signedUrl=new URL(returned,SUPABASE_CATALOG_URL);
+    else signedUrl=new URL("/storage/v1"+(returned.startsWith("/")?returned:"/"+returned),SUPABASE_CATALOG_URL);
+  } catch {
+    throw new HttpError(502,"Storage returned an invalid private file URL.","INVALID_SIGNED_FILE_URL");
+  }
+  if(signedUrl.protocol!=="https:"||signedUrl.host!==new URL(SUPABASE_CATALOG_URL).host) {
+    throw new HttpError(502,"Storage returned an unexpected private file host.","INVALID_SIGNED_FILE_URL");
+  }
+  return signedUrl.toString();
+}
+
 async function api(req,res,url){
   requireTrustedVercelProxy(req);
   const user=currentUser(req);
@@ -1872,6 +2116,80 @@ async function api(req,res,url){
       provider:"Midtrans Snap Sandbox",
     }});
   }
+
+  if(req.method==="GET"&&url.pathname==="/api/commerce/library") {
+    const actor=requireUser(user);
+    rateLimit(req,"commerce_library",60,60_000);
+    const orders=db.prepare("SELECT id,product_id,product_title,amount,currency,paid_at,created_at,updated_at FROM commerce_orders WHERE user_id=? AND status='paid' ORDER BY COALESCE(paid_at,updated_at) DESC LIMIT 100")
+      .all(actor.id);
+    const productIds=[...new Set(orders.map((order)=>String(order.product_id||"")).filter((id)=>UUID_PATTERN.test(id)))];
+    let files=[];
+    if(productIds.length&&SUPABASE_SERVER_SECRET_KEY) {
+      files=await fetchSupabaseProductFiles(productIds);
+    } else if(productIds.length) {
+      const findLocalFiles=db.prepare("SELECT id,product_id,file_name,mime_type,size_bytes,version,is_primary,created_at FROM product_files WHERE product_id=? ORDER BY is_primary DESC,version DESC,created_at DESC");
+      files=productIds.flatMap((productId)=>findLocalFiles.all(productId));
+    }
+    const byProduct=new Map();
+    for(const file of files) {
+      const key=String(file.product_id||"");
+      if(!byProduct.has(key)) byProduct.set(key,[]);
+      byProduct.get(key).push({
+        id:String(file.id),
+        file_name:String(file.file_name||"Digital file"),
+        mime_type:String(file.mime_type||"application/octet-stream"),
+        size_bytes:Number(file.size_bytes||0),
+        version:Number(file.version||1),
+        is_primary:Boolean(file.is_primary),
+        created_at:file.created_at||null,
+        open_enabled:Boolean(SUPABASE_SERVER_SECRET_KEY),
+      });
+    }
+    return send(res,200,{data:{
+      items:orders.map((order)=>({
+        id:order.id,
+        product_id:order.product_id,
+        product_title:order.product_title,
+        amount:Number(order.amount),
+        currency:order.currency,
+        paid_at:order.paid_at,
+        created_at:order.created_at,
+        files:byProduct.get(String(order.product_id))||[],
+      })),
+      storage_ready:Boolean(SUPABASE_SERVER_SECRET_KEY),
+    }});
+  }
+
+  const libraryFileOpenMatch=url.pathname.match(/^\/api\/commerce\/library\/([0-9a-f-]{36})\/files\/([0-9a-f-]{36})\/open$/i);
+  if(req.method==="POST"&&libraryFileOpenMatch) {
+    const actor=requireUser(user);
+    sameOrigin(req);
+    rateLimit(req,"commerce_library_file_open",30,60_000);
+    if(!SUPABASE_SERVER_SECRET_KEY) {
+      throw new HttpError(503,"Private product storage is not configured on the Gicomm server.","PRODUCT_STORAGE_NOT_CONFIGURED");
+    }
+    const order=db.prepare("SELECT id,product_id,status FROM commerce_orders WHERE id=? AND user_id=? AND status='paid'")
+      .get(libraryFileOpenMatch[1],actor.id);
+    if(!order) throw new HttpError(404,"Pembelian terverifikasi tidak ditemukan.","PAID_ORDER_NOT_FOUND");
+    const file=await fetchSupabaseProductFile(order.product_id,libraryFileOpenMatch[2]);
+    if(!file) throw new HttpError(404,"File produk tidak ditemukan.","PRODUCT_FILE_NOT_FOUND");
+    const product=await fetchSupabaseProductOwner(order.product_id);
+    if(!product) throw new HttpError(404,"Produk pembelian tidak ditemukan.","PRODUCT_NOT_FOUND");
+    const objectPath=validatePurchasedObjectPath(file,product);
+    const signedUrl=await createPrivateProductFileSignedUrl(objectPath);
+    return send(res,200,{data:{
+      signed_url:signedUrl,
+      expires_in:600,
+      file:{
+        id:String(file.id),
+        file_name:String(file.file_name||"Digital file"),
+        mime_type:String(file.mime_type||"application/octet-stream"),
+        size_bytes:Number(file.size_bytes||0),
+        version:Number(file.version||1),
+      },
+    }});
+  }
+
   const commerceOrderMatch=url.pathname.match(/^\/api\/commerce\/orders\/([0-9a-f-]{36})$/i);
   if(req.method==="GET"&&commerceOrderMatch) {
     const actor=requireUser(user);
@@ -2118,17 +2436,19 @@ async function api(req,res,url){
   const match=url.pathname.match(/^\/api\/data\/([a-z_]+)$/);
   if(req.method==="POST"&&match){sameOrigin(req);return queryData(res,match[1],await readBody(req),user);}
   if(req.method==="GET"&&url.pathname.startsWith("/api/profile/")){
-    requireUser(user);
     const id=url.pathname.slice("/api/profile/".length);
-    if(id!==user.id&&user.role!=="admin") throw new HttpError(403,"Profil pribadi hanya dapat dibaca pemiliknya.");
+    if(!/^[a-z0-9-]{1,80}$/i.test(id)) throw new HttpError(400,"Profile ID is invalid.");
     const profile=db.prepare("SELECT id,username,display_name,avatar_path,bio,website_url,created_at,updated_at FROM profiles WHERE id=?").get(id);
-    const onboarding=db.prepare("SELECT favorite_categories_json,discovery_source FROM user_onboarding WHERE user_id=?").get(id);
-    const data=profile?{
-      ...profile,
-      favorite_categories:onboarding?JSON.parse(onboarding.favorite_categories_json):[],
-      discovery_source:onboarding?.discovery_source||"",
-    }:null;
-    return send(res,200,{data:data||null});
+    if(!profile) return send(res,404,{data:null});
+    const isOwner=Boolean(user&&id===user.id);
+    const isAdmin=user?.role==="admin";
+    const data={...profile};
+    if(isOwner||isAdmin){
+      const onboarding=db.prepare("SELECT favorite_categories_json,discovery_source FROM user_onboarding WHERE user_id=?").get(id);
+      data.favorite_categories=onboarding?JSON.parse(onboarding.favorite_categories_json):[];
+      data.discovery_source=onboarding?.discovery_source||"";
+    }
+    return send(res,200,{data});
   }
   const profileUpdateMatch=url.pathname.match(/^\/api\/profile\/([a-z0-9-]{1,80})$/i);
   if(req.method==="PATCH"&&profileUpdateMatch){

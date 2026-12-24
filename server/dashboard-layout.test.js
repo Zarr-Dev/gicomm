@@ -34,7 +34,7 @@ test("Dashboard header shrinks subtly and stays aligned with a scrollable tab ba
     read("css/buyer-dashboard.css"),
     read("js/components/interactions.js"),
   ]);
-  assert.ok(html.includes("css/buyer-dashboard.css?v=5"));
+  assert.ok(html.includes("css/buyer-dashboard.css?v=7"));
   const stableHeader = css.slice(css.lastIndexOf("/* Keep a stable layout slot"));
   assert.ok(stableHeader.includes("width: 100%;"));
   assert.ok(stableHeader.includes("height: 72px;"));

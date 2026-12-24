@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f6ff">
+  <meta name="description" content="Search digital products, tools, learning resources, and creative work on Gicomm.">
+  <link rel="icon" type="image/png" href="/assets/gicomm-butterfly.png">
+  <title>Search — Gicomm</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+  <link href="css/brand-system.css" rel="stylesheet">
+  <link href="css/gicomm-experience.css?v=6" rel="stylesheet">
+  <link href="css/responsive-platform.css?v=6" rel="stylesheet">
+  <link href="css/ui-consistency.css?v=4" rel="stylesheet">
+  <link href="css/mobile-search.css?v=5" rel="stylesheet">
+</head>
+<body class="storefront mobile-search-page">
+  <header class="search-page-header">
+    <a class="market-brand" href="index.html#home" aria-label="Gicomm home">
+      <img class="market-brand-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true"><span>gicomm</span>
+    </a>
+    <a class="search-back-link" href="index.html#home">Back to marketplace <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main class="search-page-main">
+    <section class="search-page-hero" aria-labelledby="searchPageTitle">
+      <span class="search-page-kicker">GICOMM DISCOVERY</span>
+      <h1 id="searchPageTitle">Find your next good idea.</h1>
+      <p>Search tools, learning, and creative work from independent creators.</p>
+      <form class="search-page-form" id="searchPageForm" role="search" autocomplete="off">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+        <label class="sr-only" for="searchPageInput">Search digital products and services</label>
+        <input id="searchPageInput" name="q" type="search" placeholder="Search apps, design assets, learning..." autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        <button id="clearSearchPage" type="button" aria-label="Clear search" hidden>×</button>
+        <button class="search-page-submit" type="submit">Search</button>
+      </form>
+      <p class="search-page-status" id="searchPageStatus" role="status" aria-live="polite">Explore fresh finds and recommended digital work.</p>
+    </section>
+
+    <section class="search-feed-section" aria-labelledby="searchFeedTitle">
+      <div class="search-section-heading search-feed-heading">
+        <div><span class="search-section-kicker">CURATED FOR YOU</span><h2 id="searchFeedTitle">Picks you might like</h2><p id="searchFeedMeta">Fresh digital work from Gicomm creators.</p></div>
+        
+      </div>
+      <nav class="search-feed-tabs" id="searchFeedTabs" role="tablist" aria-label="Filter search results">
+        <button type="button" class="search-feed-tab" role="tab" data-feed-mode="all" aria-selected="true" tabindex="0">All results</button>
+        <button type="button" class="search-feed-tab" role="tab" data-feed-mode="products" aria-selected="false" tabindex="-1">Digital products</button>
+        <button type="button" class="search-feed-tab" role="tab" data-feed-mode="services" aria-selected="false" tabindex="-1">Digital services</button>
+        <button type="button" class="search-feed-tab" role="tab" data-feed-mode="latest" aria-selected="false" tabindex="-1">Latest releases</button>
+      </nav>
+      <div class="search-product-feed" id="searchProductFeed" aria-live="polite" aria-busy="true"></div>
+      <div class="search-feed-sentinel" id="searchFeedSentinel" aria-hidden="true"></div>
+      <button class="search-load-more" id="searchLoadMore" type="button" hidden>Show more recommendations</button>
+      <p class="search-feed-end" id="searchFeedEnd" hidden>You're all caught up. New finds will appear here as the catalog grows.</p>
+    </section>
+  </main>
+
+  <script type="module" src="js/pages/search.js?v=5"></script>
+  <script src="js/components/responsive-navigation.js?v=8"></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-import { platform } from "../core/platform.js";
+import { platform } from "../core/platform.js?v=2";
 import {
   clearGuestWishlist,
   migrateGuestWishlist,
@@ -7,6 +7,8 @@ import {
 } from "./wishlist.js";
 import { getCurrentLanguage, translate } from "./i18n.js";
 import { browserTranslationAvailable, translateIncomingMessage } from "./chat-translation.js";
+import { renderDocxDocument } from "./docx-reader.js?v=1";
+import { renderEpubDocument, renderTextDocument } from "./epub-reader.js?v=1";
 
 const dialog = document.getElementById("marketplaceDialog");
 const body = document.getElementById("marketplaceDialogBody");
@@ -77,6 +79,16 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     loading: false,
     loadToken: 0,
   };
+  const library = {
+    user: null,
+    items: [],
+    loading: false,
+    loadToken: 0,
+    query: "",
+    viewer: null,
+    storageReady: false,
+    demo: false,
+  };
   const inbox = {
     user: null,
     conversations: [],
@@ -144,13 +156,16 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
 
   function setDialogMode(mode) {
     const isMessages = mode === "messages";
+    const isLibrary = mode === "library";
     dialog.dataset.mode = mode;
     dialog.classList.toggle("is-expanded", inbox.expanded);
-    title.textContent = isMessages ? "Messages" : "Wishlist";
-    kicker.textContent = isMessages ? "GICOMM INBOX" : "YOUR SAVED COLLECTION";
+    title.textContent = isMessages ? "Messages" : isLibrary ? "Your Product" : "Wishlist";
+    kicker.textContent = isMessages ? "GICOMM INBOX" : isLibrary ? "YOUR DIGITAL LIBRARY" : "YOUR SAVED COLLECTION";
     subtitle.textContent = isMessages
       ? "Percakapan dengan pembeli dan kreator."
-      : "Item digital yang kamu simpan.";
+      : isLibrary
+        ? "Produk digital yang sudah kamu beli dan terverifikasi."
+        : "Item digital yang kamu simpan.";
     dialog.querySelectorAll("[data-dialog-mode]").forEach((tab) => {
       const active = tab.dataset.dialogMode === mode;
       tab.setAttribute("aria-selected", String(active));
@@ -175,13 +190,14 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       expandButton.textContent = inbox.expanded ? "↙" : "⛶";
     }
     if (dialog.dataset.mode === "wishlist") renderWishlist();
+    if (dialog.dataset.mode === "library") renderLibrary();
     if (dialog.dataset.mode === "messages") renderConversationList();
     animateDialogContent(body);
   }
 
   function openDialog(mode) {
     if (standaloneMessages) mode = "messages";
-    if (mode !== "wishlist" && mode !== "messages") return;
+    if (mode !== "wishlist" && mode !== "messages" && mode !== "library") return;
     if (dialog.open && dialog.dataset.mode === mode) {
       setDialogExpanded(true);
       return;
@@ -199,6 +215,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       else dialog.showModal();
     }
     if (mode === "messages") void loadInbox(requestSequence);
+    else if (mode === "library") void loadLibrary(requestSequence);
     else void loadWishlist(requestSequence);
     syncHeaderButtons(mode, true);
   }
@@ -206,8 +223,10 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   function syncHeaderButtons(mode, open) {
     const wishlistButton = document.getElementById("headerWishlistToggle");
     const messageButton = document.getElementById("headerMessagesToggle");
+    const libraryButton = document.getElementById("headerProductLibraryToggle");
     if (wishlistButton) wishlistButton.setAttribute("aria-expanded", String(open && mode === "wishlist"));
     if (messageButton) messageButton.setAttribute("aria-expanded", String(open && mode === "messages"));
+    if (libraryButton) libraryButton.setAttribute("aria-expanded", String(open && mode === "library"));
   }
 
   function closeDialog() {
@@ -222,6 +241,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     stopInboxPolling();
     inbox.selectionSequence += 1;
     inbox.expanded = false;
+    library.viewer = null;
     if (dialog.open) dialog.close();
     dialog.classList.remove("is-expanded");
     syncHeaderButtons("", false);
@@ -329,6 +349,270 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       setStatus(error.message || "Wishlist tidak tersedia.", "error");
     } finally {
       if (loadToken === wishlist.loadToken) wishlist.loading = false;
+    }
+  }
+
+
+  function libraryFileKind(file) {
+    const mime = String(file.mime_type || "").toLowerCase();
+    const extension = String(file.file_name || "").split(".").pop().toLowerCase();
+    if (mime === "application/pdf" || extension === "pdf") return "pdf";
+    if (mime.startsWith("audio/") || ["mp3","wav","ogg","m4a","aac"].includes(extension)) return "audio";
+    if (mime.startsWith("video/") || ["mp4","webm","mov"].includes(extension)) return "video";
+    if (mime.startsWith("image/") || ["png","jpg","jpeg","webp","gif"].includes(extension)) return "image";
+    if (["doc","docx","rtf","odt"].includes(extension) || mime.includes("word") || mime.includes("officedocument.word")) return "document";
+    if (extension === "epub" || mime === "application/epub+zip") return "ebook";
+    if (["txt", "md", "csv", "log"].includes(extension) || ["text/plain", "text/markdown", "text/csv"].includes(mime)) return "text";
+    return "download";
+  }
+
+  function formatLibrarySize(value) {
+    const bytes = Math.max(0, Number(value) || 0);
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    return (bytes / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+  }
+
+  function formatLibraryDate(value) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    try {
+      return new Intl.DateTimeFormat(document.documentElement.lang || "id-ID", {
+        day: "numeric", month: "short", year: "numeric",
+      }).format(date);
+    } catch {
+      return date.toLocaleDateString();
+    }
+  }
+
+  async function loadLibrary(requestSequence = dialogRequestSequence) {
+    const loadToken = ++library.loadToken;
+    const isCurrent = () => requestSequence === dialogRequestSequence &&
+      loadToken === library.loadToken && dialog.open && dialog.dataset.mode === "library";
+    library.loading = true;
+    library.viewer = null;
+    setStatus("Memuat koleksi pembelian…");
+    body.innerHTML = '<div class="dialog-loading"><span class="dialog-spinner" aria-hidden="true"></span><strong>Menyiapkan Your Product</strong><small>Memeriksa pesanan yang sudah terverifikasi.</small></div>';
+    try {
+      const identity = await platform.auth.getUser();
+      if (!isCurrent()) return;
+      if (identity.error) throw identity.error;
+      const user = identity.data?.user || null;
+      library.user = user;
+      library.demo = Boolean(identity.data?.demo || user?.app_metadata?.demo_mode);
+      if (!user) {
+        library.items = [];
+        library.storageReady = false;
+        renderLibrary();
+        setStatus("Masuk ke akun Gicomm untuk melihat produk yang sudah kamu beli.", "warning");
+        return;
+      }
+      if (library.demo) {
+        library.items = [];
+        library.storageReady = false;
+        renderLibrary();
+        setStatus("Akun demo tidak memiliki riwayat pembelian nyata. Your Product hanya menampilkan pesanan terverifikasi.", "warning");
+        return;
+      }
+      const result = await platform.commerce.getLibrary();
+      if (!isCurrent()) return;
+      if (result.error) throw result.error;
+      library.items = Array.isArray(result.data?.items) ? result.data.items : [];
+      library.storageReady = result.data?.storage_ready === true;
+      renderLibrary();
+      if (!library.items.length) {
+        setStatus("Belum ada pembelian terverifikasi. Produk akan muncul di sini setelah pembayaran dikonfirmasi.", "info");
+      } else {
+        setStatus(library.items.length + " produk dalam koleksi pembelian kamu.");
+      }
+    } catch (error) {
+      if (!isCurrent()) return;
+      body.innerHTML = '<div class="dialog-empty"><strong>Your Product belum dapat dimuat</strong><p>' +
+        escapeHTML(error?.message || "Periksa koneksi akun lalu coba kembali.") +
+        '</p><button type="button" class="dialog-primary" data-library-retry>Try again</button></div>';
+      setStatus(error?.message || "Library tidak tersedia.", "error");
+    } finally {
+      if (loadToken === library.loadToken) library.loading = false;
+    }
+  }
+
+  function renderLibrary() {
+    if (dialog.dataset.mode !== "library" || library.viewer) return;
+    const query = library.query.trim().toLocaleLowerCase(getCurrentLanguage() === "id" ? "id-ID" : "en");
+    const filtered = library.items.filter((item) => {
+      const files = Array.isArray(item.files) ? item.files : [];
+      return [item.product_title, ...files.map((file) => file.file_name)].join(" ")
+        .toLocaleLowerCase(getCurrentLanguage() === "id" ? "id-ID" : "en").includes(query);
+    });
+    const storageNotice = library.items.length && !library.storageReady
+      ? '<div class="library-notice" role="status"><strong>Akses file privat belum aktif</strong><p>Daftar pembelian tetap aman. Admin perlu mengatur secret key Supabase khusus server sebelum file dapat dibuka di Gicomm.</p></div>'
+      : "";
+    const cards = filtered.map((item) => {
+      const files = Array.isArray(item.files) ? item.files : [];
+      const fileMarkup = files.length
+        ? files.map((file) => {
+            const kind = libraryFileKind(file);
+            const canOpen = file.open_enabled === true && library.storageReady;
+            const label = kind === "pdf" ? "PDF reader" : kind === "audio" ? "Audio player" :
+              kind === "video" ? "Video player" : kind === "image" ? "Image viewer" :
+              kind === "document" ? "Word document" : kind === "ebook" ? "E-book file" : "Digital file";
+            return '<div class="library-file-row">' +
+              '<span class="library-file-type" aria-hidden="true">' + escapeHTML(kind.toUpperCase()) + '</span>' +
+              '<span class="library-file-copy"><strong>' + escapeHTML(file.file_name || "Digital file") + '</strong><small>' +
+                escapeHTML(label + " · " + formatLibrarySize(file.size_bytes)) + '</small></span>' +
+              '<button type="button" class="library-file-open" data-library-file-open="' + escapeHTML(file.id) +
+                '" data-library-order="' + escapeHTML(item.id) + '" ' + (canOpen ? "" : "disabled") + '>' +
+                (canOpen ? "Open" : "Unavailable") + '</button></div>';
+          }).join("")
+        : '<p class="library-no-files">File belum ditambahkan untuk produk ini. Hubungi kreator melalui Gicomm bila file seharusnya tersedia.</p>';
+      return '<article class="library-product-card">' +
+        '<div class="library-product-heading"><div><span class="library-product-kicker">PURCHASED DIGITAL PRODUCT</span>' +
+        '<h3>' + escapeHTML(item.product_title || "Digital product") + '</h3></div><span class="library-purchase-check" aria-label="Verified purchase">✓</span></div>' +
+        '<div class="library-product-meta"><span>' + escapeHTML(formatPrice(item.amount, item.currency)) + '</span>' +
+        '<span>Purchased ' + escapeHTML(formatLibraryDate(item.paid_at || item.created_at) || "—") + '</span></div>' +
+        '<div class="library-file-list">' + fileMarkup + '</div></article>';
+    }).join("");
+    body.innerHTML =
+      '<section class="library-workspace">' +
+        '<div class="library-toolbar"><div><strong>Your digital collection</strong><small>File pribadi dari pesanan yang sudah dibayar.</small></div>' +
+          '<label class="library-search"><span aria-hidden="true">⌕</span><input id="librarySearch" type="search" value="' + escapeHTML(library.query) + '" placeholder="Search your products" aria-label="Search your products"></label>' +
+          '<button type="button" class="library-refresh" data-library-retry aria-label="Refresh library" title="Refresh library">↻</button></div>' +
+        storageNotice +
+        (cards ? '<div class="library-product-grid">' + cards + '</div>' :
+          '<div class="library-empty"><span aria-hidden="true">▤</span><strong>' +
+            (library.items.length ? "No matching products" : "Your library is ready for its first purchase") +
+          '</strong><p>' + (library.items.length
+            ? "Try another product or file name."
+            : "Setiap produk digital yang sudah dibeli dan dikonfirmasi Gicomm akan tersimpan di sini.") +
+          '</p>' + (!library.user ? '<a href="login.html">Sign in to continue ↗</a>' : '<a href="#catalog" data-dialog-explore>Explore the marketplace ↗</a>') + '</div>') +
+      '</section>';
+    const search = document.getElementById("librarySearch");
+    search?.addEventListener("input", () => {
+      library.query = search.value;
+      const cursor = search.selectionStart;
+      renderLibrary();
+      const refreshed = document.getElementById("librarySearch");
+      refreshed?.focus();
+      refreshed?.setSelectionRange(cursor, cursor);
+    });
+  }
+
+  async function loadDocxPreview(viewer) {
+    const target = body.querySelector("[data-library-docx-content]");
+    if (!target) return;
+    target.textContent = "Opening this Word document in Gicomm…";
+    try {
+      const markup = await renderDocxDocument(viewer.signedUrl, { fileSize: viewer.file.size_bytes });
+      if (library.viewer !== viewer || !body.contains(target)) return;
+      target.innerHTML = markup;
+    } catch (error) {
+      if (library.viewer !== viewer || !body.contains(target)) return;
+      const url = escapeHTML(viewer.signedUrl);
+      target.innerHTML = '<div class="library-download-stage"><span aria-hidden="true">W</span><strong>Word preview unavailable</strong><p>' +
+        escapeHTML(error?.message || "This document cannot be previewed in this browser.") +
+        '</p><a class="library-download-button" href="' + url + '" target="_blank" rel="noopener noreferrer">Open / download with Word ↗</a></div>';
+    }
+  }
+
+  async function loadEpubPreview(viewer) {
+    const target = body.querySelector("[data-library-epub-content]");
+    if (!target) return;
+    target.textContent = "Preparing this e-book in Gicomm…";
+    try {
+      const markup = await renderEpubDocument(viewer.signedUrl);
+      if (library.viewer !== viewer || !body.contains(target)) return;
+      target.innerHTML = markup;
+    } catch (error) {
+      if (library.viewer !== viewer || !body.contains(target)) return;
+      const url = escapeHTML(viewer.signedUrl);
+      target.innerHTML = '<div class="library-download-stage"><span aria-hidden="true">EPUB</span><strong>In-app e-book preview unavailable</strong><p>' +
+        escapeHTML(error?.message || "This EPUB cannot be previewed in this browser.") +
+        '</p><a class="library-download-button" href="' + url + '" target="_blank" rel="noopener noreferrer">Open / download EPUB ↗</a></div>';
+    }
+  }
+
+  async function loadTextPreview(viewer) {
+    const target = body.querySelector("[data-library-text-content]");
+    if (!target) return;
+    target.textContent = "Opening this file in Gicomm…";
+    try {
+      const markup = await renderTextDocument(viewer.signedUrl, {
+        fileSize: viewer.file.size_bytes,
+        fileName: viewer.file.file_name,
+      });
+      if (library.viewer !== viewer || !body.contains(target)) return;
+      target.innerHTML = markup;
+    } catch (error) {
+      if (library.viewer !== viewer || !body.contains(target)) return;
+      const url = escapeHTML(viewer.signedUrl);
+      target.innerHTML = '<div class="library-download-stage"><strong>Text preview unavailable</strong><p>' +
+        escapeHTML(error?.message || "This file cannot be previewed in the browser.") +
+        '</p><a class="library-download-button" href="' + url + '" target="_blank" rel="noopener noreferrer">Download file ↗</a></div>';
+    }
+  }
+
+  function renderLibraryViewer() {
+    const viewer = library.viewer;
+    if (!viewer) return renderLibrary();
+    const file = viewer.file;
+    const url = escapeHTML(viewer.signedUrl);
+    const titleText = escapeHTML(file.file_name || "Digital file");
+    const kind = libraryFileKind(file);
+    const extension = String(file.file_name || "").split(".").pop().toLowerCase();
+    const isDocx = kind === "document" && extension === "docx";
+    let content;
+    if (kind === "pdf") {
+      content = '<iframe class="library-native-frame" src="' + url + '" title="' + titleText + '" loading="lazy"></iframe>';
+    } else if (kind === "audio") {
+      content = '<div class="library-media-stage"><span aria-hidden="true">♫</span><strong>' + titleText +
+        '</strong><audio controls preload="metadata" src="' + url + '">Audio playback is not supported in this browser.</audio></div>';
+    } else if (kind === "video") {
+      content = '<video class="library-native-video" controls playsinline preload="metadata" src="' + url + '">Video playback is not supported in this browser.</video>';
+    } else if (kind === "image") {
+      content = '<div class="library-image-stage"><img src="' + url + '" alt="' + titleText + '" loading="lazy"></div>';
+    } else if (isDocx) {
+      content = '<div class="library-docx-loading" data-library-docx-content role="status">Preparing Word preview…</div>';
+    } else if (kind === "ebook") {
+      content = '<div class="library-docx-loading" data-library-epub-content role="status">Preparing EPUB reader…</div>';
+    } else if (kind === "text") {
+      content = '<div class="library-docx-loading" data-library-text-content role="status">Preparing text reader…</div>';
+    } else {
+      const description = kind === "document"
+        ? "Legacy .doc files are not rendered by the browser's native document engine. Open the private file with a document app on your device."
+        : "This format is available as a private download.";
+      content = '<div class="library-download-stage"><span aria-hidden="true">⇩</span><strong>' + titleText +
+        '</strong><p>' + escapeHTML(description) + '</p><a class="library-download-button" href="' + url +
+        '" target="_blank" rel="noopener noreferrer">Open / download file ↗</a></div>';
+    }
+    body.innerHTML = '<section class="library-viewer">' +
+      '<div class="library-viewer-toolbar"><button type="button" class="library-back-button" data-library-back>← Your Product</button>' +
+      '<div><strong>' + titleText + '</strong><small>' + escapeHTML(formatLibrarySize(file.size_bytes)) + ' · Private Gicomm file</small></div></div>' +
+      '<div class="library-viewer-stage">' + content + '</div></section>';
+    if (isDocx) void loadDocxPreview(viewer);
+    if (kind === "ebook") void loadEpubPreview(viewer);
+    if (kind === "text") void loadTextPreview(viewer);
+  }
+
+  async function openLibraryFile(orderId, fileId) {
+    const button = body.querySelector('[data-library-file-open="' + CSS.escape(String(fileId)) + '"]');
+    if (button) button.disabled = true;
+    setStatus("Memverifikasi akses file…");
+    try {
+      const result = await platform.commerce.openLibraryFile(orderId, fileId);
+      if (result.error) throw result.error;
+      const signedUrl = String(result.data?.signed_url || "");
+      const parsed = new URL(signedUrl);
+      if (parsed.protocol !== "https:" || parsed.hostname !== "ozuvawktzvfhofsmqrkg.supabase.co") {
+        throw new Error("Alamat file privat tidak valid.");
+      }
+      library.viewer = { signedUrl, file: result.data.file };
+      renderLibraryViewer();
+      setStatus("File dibuka dengan akses privat sementara.");
+    } catch (error) {
+      setStatus(error?.message || "File tidak dapat dibuka.", "error");
+      if (button) button.disabled = false;
     }
   }
 
@@ -1553,6 +1837,19 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       void loadWishlist();
       return;
     }
+    if (target.hasAttribute("data-library-retry")) {
+      void loadLibrary();
+      return;
+    }
+    if (target.hasAttribute("data-library-back")) {
+      library.viewer = null;
+      renderLibrary();
+      return;
+    }
+    if (target.hasAttribute("data-library-file-open")) {
+      void openLibraryFile(target.dataset.libraryOrder, target.dataset.libraryFileOpen);
+      return;
+    }
     if (target.hasAttribute("data-messages-expand")) {
       setDialogExpanded(true);
       return;
@@ -1622,6 +1919,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
 
   document.getElementById("headerWishlistToggle")?.addEventListener("click", () => openDialog("wishlist"));
   document.getElementById("headerMessagesToggle")?.addEventListener("click", () => openDialog("messages"));
+  document.getElementById("headerProductLibraryToggle")?.addEventListener("click", () => openDialog("library"));
   dialog.querySelectorAll("[data-dialog-mode]").forEach((tab) => {
     tab.addEventListener("click", () => openDialog(tab.dataset.dialogMode));
   });
@@ -1660,7 +1958,12 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   });
 
   window.addEventListener("gicomm:languagechange", () => {
-    if (!dialog.open || dialog.dataset.mode !== "messages") return;
+    if (!dialog.open) return;
+    if (dialog.dataset.mode === "library") {
+      renderLibrary();
+      return;
+    }
+    if (dialog.dataset.mode !== "messages") return;
     const search = document.getElementById("messageThreadSearch");
     if (search) search.placeholder = translate("Search in conversation", getCurrentLanguage());
     renderConversationList();
@@ -1670,7 +1973,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   const requestedPanel = new URLSearchParams(window.location.search).get("panel");
   if (standaloneMessages) {
     openDialog("messages");
-  } else if (requestedPanel === "wishlist" || requestedPanel === "messages") {
+  } else if (requestedPanel === "wishlist" || requestedPanel === "messages" || requestedPanel === "library") {
     openDialog(requestedPanel);
   }
 }

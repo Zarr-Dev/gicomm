@@ -7,6 +7,7 @@ const script = await readFile(new URL("../js/pages/marketplace.js", import.meta.
 const css = await readFile(new URL("../css/style.css", import.meta.url), "utf8");
 const storefrontCss = await readFile(new URL("../css/storefront-refinement.css", import.meta.url), "utf8");
 const experienceCss = await readFile(new URL("../css/gicomm-experience.css", import.meta.url), "utf8");
+const uiConsistencyCss = await readFile(new URL("../css/ui-consistency.css", import.meta.url), "utf8");
 const loginHtml = await readFile(new URL("../login.html", import.meta.url), "utf8");
 const authCss = await readFile(new URL("../css/auth-refinement.css", import.meta.url), "utf8");
 const dashboardHtml = await readFile(new URL("../dashboard.html", import.meta.url), "utf8");
@@ -18,6 +19,13 @@ const wishlistHtml = await readFile(new URL("../wishlist.html", import.meta.url)
 const wishlistScript = await readFile(new URL("../js/pages/wishlist.js", import.meta.url), "utf8");
 const wishlistCss = await readFile(new URL("../css/wishlist.css", import.meta.url), "utf8");
 const responsiveWorkspaceCss = await readFile(new URL("../css/workspace-responsive.css", import.meta.url), "utf8");
+const homeCategoryCss = await readFile(new URL("../css/home-category-discovery.css", import.meta.url), "utf8");
+const exploreHtml = await readFile(new URL("../explore.html", import.meta.url), "utf8");
+const exploreScript = await readFile(new URL("../js/pages/explore.js", import.meta.url), "utf8");
+const exploreCss = await readFile(new URL("../css/explore.css", import.meta.url), "utf8");
+const publicProfileHtml = await readFile(new URL("../profile.html", import.meta.url), "utf8");
+const publicProfileScript = await readFile(new URL("../js/pages/profile.js", import.meta.url), "utf8");
+const publicProfileCss = await readFile(new URL("../css/profile.css", import.meta.url), "utf8");
 const marketplaceDialogsScript = await readFile(new URL("../js/components/marketplace-dialogs.js", import.meta.url), "utf8");
 const messagingAdapter = await readFile(new URL("../js/adapters/api.js", import.meta.url), "utf8");
 const messagingBackend = await readFile(new URL("./index.js", import.meta.url), "utf8");
@@ -201,10 +209,9 @@ test("storefront has responsive breakpoints and horizontal overflow protection",
 });
 
 test("category cards, grid/list catalog and footer layouts have explicit styling", () => {
-  assert.match(css, /\.market-category-grid\s*\{[^}]*grid-template-columns/s);
-  assert.match(storefrontCss, /\.market-category-group-grid\s*\{[^}]*grid-template-columns/s);
-  assert.match(storefrontCss, /@media \(max-width: 520px\)[\s\S]*?\.market-category-group-grid\s*\{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
-  assert.match(storefrontCss, /\.market-category-group \.market-category-card \{\s*min-height: 64px/s);
+  assert.match(uiConsistencyCss, /\.market-category-quick-grid\s*\{[^}]*grid-template-columns/s);
+  assert.match(uiConsistencyCss, /\.market-category-quick-grid \.market-category-card/);
+  assert.match(uiConsistencyCss, /@media \(max-width: 760px\)[\s\S]*?market-category-quick-grid/);
   assert.match(css, /\.market-product-grid\[data-view="list"\]/);
   assert.match(css, /\.market-footer-main\s*\{[^}]*display:\s*grid/s);
   assert.match(html, /class="market-footer-bottom"/);
@@ -217,7 +224,7 @@ test("storefront header keeps a lightweight divider and card surfaces", () => {
   assert.match(storefrontCss, /\.market-header-marketplace\s*\{[^}]*backdrop-filter:\s*none/s);
   assert.match(storefrontCss, /\.market-header-marketplace\s*\{[^}]*border-bottom:\s*1px solid var\(--market-line, #e8e4f1\) !important/s);
   assert.match(storefrontCss, /position:\s*sticky/);
-  assert.match(experienceCss, /\.market-header-marketplace\s*\{[^}]*backdrop-filter:\s*none !important/s);
+  assert.match(uiConsistencyCss, /body\.storefront \.market-header-marketplace[\s\S]*?backdrop-filter: blur\(7px\)/);
   assert.doesNotMatch(script, /initScrollHeader|window\.addEventListener\("scroll"/);
   assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*border:\s*0/s);
   assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*background:\s*var\(--market-card\)/s);
@@ -371,8 +378,12 @@ test("marketplace feed uses a responsive six-column catalog and progressive rend
 
 test("product cover URLs are signed only for visible feed cards", () => {
   assert.match(script, /function hydrateVisibleCovers\(products\)/);
-  assert.match(script, /Math\.min\(4,pending\.length\)/);
+  assert.match(script, /new IntersectionObserver/);
+  assert.match(script, /rootMargin: "280px 0px"/);
+  assert.match(script, /return document\.body\.classList\.contains\("low-performance-device"\) \? 2 : 3/);
   assert.match(script, /loading="lazy" decoding="async"/);
+  assert.match(script, /fetchpriority="low"/);
+  assert.match(script, /image\.fetchPriority="low"/);
   assert.ok(!script.includes("Promise.all((assetResult.data||[]).map(async(asset)=>"));
 });
 
@@ -398,25 +409,21 @@ test("creator marketplace banner maintains readable contrast in light and dark t
   assert.match(experienceCss, /market-creator \.creator-action > a\s*\{[^}]*color:\s*#fff !important/s);
 });
 
-test("category browser exposes separate product and service groups without horizontal scrolling", () => {
-  assert.match(script, /key:"products"[\s\S]*?title:"Digital products"/);
-  assert.match(script, /key:"services"[\s\S]*?title:"Digital services"/);
-  assert.match(script, /function isServiceCategory\(category\)/);
-  assert.match(script, /SERVICE_CATEGORY_SLUG_ALIASES/);
-  assert.match(script, /function completeCategoryTaxonomy\(liveCategories\)/);
-  assert.match(script, /group\.categories\.length\+' categories</);
-  assert.match(script, /categories:state\.categories\.filter\(\(category\)=>!isServiceCategory\(category\)\)/);
-  assert.match(script, /categories:state\.categories\.filter\(\(category\)=>isServiceCategory\(category\)\)/);
-  assert.match(experienceCss, /#categoryList\s*\{[^}]*overflow:\s*visible !important/s);
-  assert.match(experienceCss, /market-category-group-grid\s*\{[^}]*grid-template-columns:\s*repeat\(3,/s);
-  assert.match(experienceCss, /@media \(max-width: 560px\)[\s\S]*?market-category-group-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,/s);
+test("category browser exposes exactly twelve canonical quick links and an All filter in the select", () => {
+  assert.match(script, /const categoryButtons = Object\.keys\(CATEGORY_VISUALS\)\.map/);
+  assert.match(script, /categoriesBySlug\.get\(slug\)/);
+  assert.doesNotMatch(script, /allVisual|allButton/);
+  assert.match(script, /categoryFilter\.innerHTML = '<option value="all">All categories<\/option>'/);
+  assert.match(uiConsistencyCss, /\.market-category-quick-grid/);
+  assert.match(uiConsistencyCss, /#categoryList\s*\{[^}]*width:\s*100%/s);
 });
 
-test("category cards use consistent line icons and show listing counts", () => {
-  assert.equal((script.match(/\{icon:'<svg/g) || []).length, 12, "All 12 product and service categories should have an SVG icon");
-  assert.ok(script.includes('const detail=count===1?"1 listing":count+" listings"'));
+test("category cards use twelve unique line icons and distinct accent colors", () => {
+  const accents = [...script.matchAll(/accent:"#([0-9a-f]{6})",icon:'<svg/gi)].map((match) => match[1].toLowerCase());
+  assert.equal(accents.length, 12, "All 12 product and service categories should define an accent color");
+  assert.equal(new Set(accents).size, 12, "Each category should have a different accent color");
   assert.match(experienceCss, /market-category-icon svg\s*\{[^}]*stroke:\s*currentColor/s);
-  assert.match(experienceCss, /market-category-copy small\s*\{[^}]*display:\s*block !important/s);
+  assert.ok(script.includes("style=\"--category-accent: ' + visual.accent"));
 });
 
 
@@ -501,10 +508,11 @@ test("chat supports Enter-to-send, Shift+Enter new lines, and simple image attac
   assert.match(messagingDatabase,/CREATE TABLE IF NOT EXISTS message_attachment_views/);
 });
 
-test("marketplace scroll path does not mutate the header or trigger backdrop-filter repaint", () => {
-  assert.doesNotMatch(script,/initScrollHeader|window\.addEventListener\("scroll"/);
-  assert.match(experienceCss,/\.market-header-marketplace\s*\{[^}]*transition:\s*none !important/s);
-  assert.match(experienceCss,/\.market-header-marketplace\s*\{[^}]*backdrop-filter:\s*none !important/s);
+test("marketplace header avoids scroll-driven layout morphs and expensive filter transitions", () => {
+  assert.doesNotMatch(script,/initMarketplaceHeaderScroll|window\.addEventListener\("scroll"/);
+  assert.match(uiConsistencyCss,/body\.storefront \.market-header-marketplace[\s\S]*?backdrop-filter: blur\(7px\)/);
+  assert.match(uiConsistencyCss,/transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease/);
+  assert.match(uiConsistencyCss,/body\.low-performance-device \.market-header-marketplace[\s\S]*?backdrop-filter: none !important/);
   assert.match(experienceCss,/body\.storefront::before\s*\{[^}]*filter:\s*none/s);
   assert.match(experienceCss,/body\.storefront::after\s*\{[^}]*display:\s*none/s);
 });
@@ -562,4 +570,58 @@ test("administrator platform controls are persistent, validated and applied to t
   assert.match(rankingSource, /popularity\.get\(id\)/);
   assert.match(script, /showDemoWhenEmpty!==false/);
   assert.match(html, /value="recommended" selected/);
+});
+
+
+test("Home presents the twelve circular category shortcuts and Search remains category-free", () => {
+  assert.ok(html.includes('id="categoryList"'));
+  assert.ok(html.includes("home-category-discovery.css?v=1"));
+  assert.match(homeCategoryCss, /market-category-icon/);
+  assert.match(homeCategoryCss, /border-radius: 50%/);
+  assert.match(homeCategoryCss, /grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
+  assert.doesNotMatch(readFileSync(new URL("../search.html", import.meta.url), "utf8"), /searchStoryRail|search-story-section/);
+  assert.doesNotMatch(readFileSync(new URL("../js/pages/search.js", import.meta.url), "utf8"), /buildStoryRail|activateCategory/);
+});
+
+test("Explore discovery cards open product details and expose creator actions", () => {
+  assert.ok(exploreHtml.includes('id="exploreStoryRail"'));
+  assert.ok(exploreHtml.includes('id="exploreFeed"'));
+  assert.match(exploreScript, /product\.html\?id=/);
+  for (const action of ["like","comment","share","wishlist","follow"]) assert.ok(exploreScript.includes('data-explore-action="' + action + '"'));
+  assert.match(exploreCss, /\.explore-card-backdrop/);
+  assert.match(exploreCss, /filter:blur\(24px\)/);
+  assert.match(exploreCss, /@media \(max-width:680px\)/);
+});
+
+test("Public creator profile shows follower/following/product counts and Products/Services tabs", () => {
+  for (const id of ["profileFollowers","profileFollowing","profileProductCount","publicProfileTabs"]) assert.ok(publicProfileHtml.includes('id="' + id + '"'));
+  for (const tab of ["overview","products","services"]) assert.ok(publicProfileHtml.includes('data-profile-tab="' + tab + '"'));
+  assert.match(publicProfileScript, /profile_follows/);
+  assert.match(publicProfileScript, /function productsForTab\(\)/);
+  assert.match(publicProfileCss, /@media \(max-width:760px\)/);
+});
+
+
+test("Home category browser has exactly twelve unique canonical visual entries", async () => {
+  const [marketplace, home, categoryCss] = await Promise.all([
+    read("js/pages/marketplace.js"),
+    read("index.html"),
+    read("css/home-category-discovery.css"),
+  ]);
+  const visuals = marketplace.slice(marketplace.indexOf("const CATEGORY_VISUALS"), marketplace.indexOf("const DEFAULT_CAMPAIGN_BANNERS"));
+  const keys = [...visuals.matchAll(/^\s*(?:"([^"]+)"|([a-z-]+))\s*:\s*\{/gm)].map(match => match[1] || match[2]);
+  assert.equal(keys.length, 12);
+  assert.equal(new Set(keys).size, 12);
+  assert.ok(home.includes('id="categoryList"'));
+  assert.match(marketplace, /Object\.keys\(CATEGORY_VISUALS\)\.map/);
+  assert.match(categoryCss, /border-radius: 50%/);
+  assert.match(categoryCss, /grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
+});
+
+test("Search no longer renders a category browser", async () => {
+  const [html, script] = await Promise.all([read("search.html"), read("js/pages/search.js")]);
+  assert.doesNotMatch(html, /searchStoryRail|search-story-section|clearSearchCategory/);
+  assert.doesNotMatch(script, /buildStoryRail|activateCategory|data-search-category/);
+  assert.match(html, /mobile-search\.css\?v=5/);
+  assert.match(html, /pages\/search\.js\?v=5/);
 });

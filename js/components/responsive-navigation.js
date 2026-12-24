@@ -1,10 +1,10 @@
-/* Persistent five-destination navigation and accessible mobile drawer. */
+/* Persistent five-destination navigation with a session-aware Account route. */
 (() => {
   "use strict";
 
   const icons = {
     home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>',
-    explore: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.7 8.3-2.3 5.1-5.1 2.3 2.3-5.1z"/></svg>',
+    explore: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 14.3 9.7 21.2 12l-6.9 2.3L12 21.2l-2.3-6.9L2.8 12l6.9-2.3z"/></svg>',
     wishlist: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10.2-8.8 10.2S3.2 14 3.2 8.8A4.5 4.5 0 0 1 12 6.4a4.5 4.5 0 0 1 8.8 2.4Z"/></svg>',
     messages: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg>',
     account: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>'
@@ -12,9 +12,9 @@
 
   const destinations = [
     { id: "home", label: "Home", href: "index.html#home" },
-    { id: "explore", label: "Explore", href: "index.html#catalog" },
-    { id: "wishlist", label: "Wishlist", href: "wishlist.html" },
+    { id: "explore", label: "Explore", href: "explore.html" },
     { id: "messages", label: "Chat", href: "messages.html" },
+    { id: "wishlist", label: "Wishlist", href: "wishlist.html" },
     { id: "account", label: "Account", href: "dashboard.html" }
   ];
 
@@ -33,9 +33,11 @@
   function currentDestination() {
     const path = window.location.pathname.toLowerCase();
     const params = new URLSearchParams(window.location.search);
+    if (path.endsWith("/explore.html")) return "explore";
+    if (path.endsWith("/profile.html")) return "account";
     if (path.endsWith("/wishlist.html")) return "wishlist";
     if (path.endsWith("/messages.html")) return "messages";
-    if (params.has("q") || window.location.hash === "#catalog" || path.endsWith("/product.html")) return "explore";
+    if (path.endsWith("/search.html") || params.has("q") || path.endsWith("/product.html")) return "explore";
     if (path.endsWith("/dashboard.html") || path.endsWith("/admin.html") ||
         path.endsWith("/login.html") || path.endsWith("/signup.html")) return "account";
     return "home";
@@ -83,7 +85,7 @@
           <nav class="gicomm-drawer-links" aria-label="More destinations">
             <a href="wishlist.html" data-drawer-link><span aria-hidden="true">♡</span><span>Wishlist</span></a>
             <a href="messages.html" data-drawer-link><span aria-hidden="true">✉</span><span>Chat &amp; Messages</span></a>
-            <a href="dashboard.html" data-drawer-link><span aria-hidden="true">◉</span><span>My account</span></a>
+            <a href="dashboard.html" id="gicommDrawerAccount" data-drawer-link><span aria-hidden="true">◉</span><span>My account</span></a>
             <a href="dashboard.html?tab=Selling" id="gicommDrawerSellerStudio" data-drawer-link hidden><span aria-hidden="true">✦</span><span>Seller Studio</span></a>
             <a href="admin.html" id="gicommDrawerAdmin" data-drawer-link hidden><span aria-hidden="true">⚙</span><span>Admin workspace</span></a>
             <a href="policies.html" data-drawer-link><span aria-hidden="true">ⓘ</span><span>Help, terms &amp; privacy</span></a>
@@ -139,6 +141,46 @@
     }
   }
 
+
+  // Warm the auth lookup while the page is idle so Account navigation can decide
+  // between Dashboard and sign-in without a visible intermediate redirect.
+  let accountSessionPromise = null;
+  let accountNavigationPending = false;
+
+  function getAccountSession() {
+    if (!accountSessionPromise) {
+      accountSessionPromise = import("../core/platform.js")
+        .then(({ platform }) => platform.auth.getUser())
+        .then((result) => ({
+          user: result?.error ? null : (result?.data?.user || null),
+        }))
+        .catch(() => ({ user: null }));
+    }
+    return accountSessionPromise;
+  }
+
+  document.addEventListener("click", (event) => {
+    const accountLink = event.target.closest('[data-nav-destination="account"], #gicommDrawerAccount');
+    if (!accountLink) return;
+    event.preventDefault();
+    if (accountNavigationPending) return;
+
+    accountNavigationPending = true;
+    accountLink.setAttribute("aria-busy", "true");
+    accountLink.classList.add("is-checking-session");
+
+    void getAccountSession().then(({ user }) => {
+      const destination = user
+        ? "/dashboard.html"
+        : "/login.html?next=%2Fdashboard.html";
+      window.location.assign(destination);
+    }).catch(() => {
+      window.location.assign("/login.html?next=%2Fdashboard.html");
+    });
+  }, true);
+
+  void getAccountSession();
+
   function renderNavigation() {
     ensureDrawer();
     let nav = document.getElementById("gicommBottomNav");
@@ -154,7 +196,7 @@
     nav.setAttribute("aria-label", isIndonesian() ? "Navigasi utama" : "Main navigation");
     const active = currentDestination();
     const labels = isIndonesian()
-      ? { home: "Beranda", explore: "Jelajahi", wishlist: "Wishlist", messages: "Chat", account: "Akun" }
+      ? { home: "Beranda", explore: "Explore", messages: "Chat", wishlist: "Wishlist", account: "Akun" }
       : null;
 
     nav.innerHTML = destinations.map((item) => {

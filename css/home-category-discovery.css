@@ -1,0 +1,178 @@
+/* Compact Home category shortcuts: small rings, no oversized category tiles. */
+body.storefront .market-category-section {
+  width: min(100% - 36px, 1260px);
+  min-width: 0;
+  margin: 0 auto 24px;
+  padding: clamp(15px, 1.8vw, 22px) clamp(14px, 2vw, 24px);
+  border: 1px solid color-mix(in srgb, var(--gicomm-accent, #7554f6) 10%, var(--line, #e8e4f1));
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(130, 105, 235, .055), transparent 42%),
+    var(--surface-solid, #fff);
+}
+body.dark.storefront .market-category-section {
+  border-color: rgba(185,165,255,.14);
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(130,105,235,.10), transparent 42%),
+    rgba(26,22,41,.94);
+}
+body.storefront .market-category-section .market-section-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+body.storefront .market-category-section .market-section-heading h2 {
+  margin: 3px 0 4px;
+  font-size: clamp(18px, 1.7vw, 22px);
+  letter-spacing: -.045em;
+}
+body.storefront .market-category-section .market-section-heading p {
+  max-width: 520px;
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+body.storefront .market-category-section .market-section-heading .market-kicker {
+  font-size: 7px;
+  letter-spacing: .13em;
+}
+body.storefront .market-category-section .market-heading-link {
+  flex: 0 0 auto;
+  font-size: 9px;
+}
+body.storefront .market-category-section #categoryList {
+  width: 100%;
+  min-width: 0;
+}
+body.storefront .market-category-section .market-category-quick-grid {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 13px 10px;
+  justify-items: center;
+  align-items: start;
+  overflow: visible;
+}
+body.storefront .market-category-section .market-category-card {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  padding: 0 2px 2px;
+  border: 0;
+  border-radius: 0;
+  color: var(--text, #25213a);
+  background: transparent;
+  box-shadow: none !important;
+  transform: none !important;
+  cursor: pointer;
+}
+body.storefront .market-category-section .market-category-card:hover,
+body.storefront .market-category-section .market-category-card:focus-visible {
+  border: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body.storefront .market-category-section .market-category-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #fff !important;
+  background: var(--category-accent, #8064f1) !important;
+  box-shadow: 0 5px 13px color-mix(in srgb, var(--category-accent, #8064f1) 24%, transparent), inset 0 1px 0 rgb(255 255 255 / 22%);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+body.storefront .market-category-section .market-category-icon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+body.storefront .market-category-section .market-category-copy {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  text-align: center;
+}
+body.storefront .market-category-section .market-category-copy strong {
+  display: block;
+  overflow: hidden;
+  color: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.storefront .market-category-section .market-category-card:hover .market-category-icon,
+body.storefront .market-category-section .market-category-card:focus-visible .market-category-icon {
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--category-accent, #8064f1) 13%, transparent);
+}
+body.storefront .market-category-section .market-category-card.active .market-category-icon {
+  border-width: 2px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--category-accent, #8064f1) 16%, transparent);
+}
+body.dark.storefront .market-category-section .market-category-card { color: #f0ebff; }
+body.dark.storefront .market-category-section .market-category-icon {
+  color: #fff !important;
+  background: var(--category-accent, #8064f1) !important;
+  box-shadow: 0 5px 15px color-mix(in srgb, var(--category-accent, #8064f1) 30%, transparent), inset 0 1px 0 rgb(255 255 255 / 20%);
+}
+@media (max-width: 900px) {
+  body.storefront .market-category-section .market-category-quick-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px 8px;
+  }
+}
+@media (max-width: 520px) {
+  body.storefront .market-category-section {
+    width: calc(100% - 24px);
+    margin-bottom: 16px;
+    padding: 14px 11px;
+    border-radius: 15px;
+  }
+  body.storefront .market-category-section .market-section-heading {
+    align-items: flex-start;
+    margin-bottom: 12px;
+  }
+  body.storefront .market-category-section .market-section-heading h2 { font-size: 17px; }
+  body.storefront .market-category-section .market-section-heading p { font-size: 9.5px; }
+  body.storefront .market-category-section .market-heading-link { font-size: 8px; }
+  body.storefront .market-category-section .market-category-quick-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 11px 5px;
+  }
+  body.storefront .market-category-section .market-category-icon {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+  }
+  body.storefront .market-category-section .market-category-icon svg { width: 18px; height: 18px; }
+  body.storefront .market-category-section .market-category-copy strong { font-size: 8px; }
+}
+@media (max-width: 360px) {
+  body.storefront .market-category-section .market-category-quick-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.storefront .market-category-section .market-category-icon { transition: none !important; }
+}

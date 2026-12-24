@@ -545,6 +545,19 @@ export const commerce = {
     const { payload, error } = await request("/commerce/orders/" + encodeURIComponent(String(orderId || "")));
     return { data: payload?.data || null, error };
   },
+  async getLibrary() {
+    if (isDemoUser(getDemoUser().user)) return { data: { items: [], storage_ready: false, demo: true }, error: null };
+    const { payload, error } = await request("/commerce/library");
+    return { data: payload?.data || null, error };
+  },
+  async openLibraryFile(orderId, fileId) {
+    if (isDemoUser(getDemoUser().user)) return { data: null, error: new Error("Akun demo tidak memiliki akses file pembelian.") };
+    const { payload, error } = await request(
+      "/commerce/library/" + encodeURIComponent(String(orderId || "")) + "/files/" + encodeURIComponent(String(fileId || "")) + "/open",
+      { method: "POST", body: "{}" },
+    );
+    return { data: payload?.data || null, error };
+  },
 };
 
 export const platform = {

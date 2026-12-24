@@ -6,10 +6,11 @@ const root = new URL("../", import.meta.url);
 const read = (path) => readFile(new URL(path, root), "utf8");
 
 test("shared UI consistency layer loads last on all requested frontend surfaces", async () => {
-  const pages = ["index.html", "wishlist.html", "messages.html", "login.html", "signup.html", "dashboard.html"];
+  const pages = ["index.html", "wishlist.html", "messages.html", "login.html", "signup.html", "dashboard.html", "search.html", "explore.html", "profile.html"];
   for (const page of pages) {
     const html = await read(page);
-    const sharedIndex = html.lastIndexOf('href="css/ui-consistency.css?v=1"');
+    const stylesheetVersion = ["index.html", "explore.html", "profile.html"].includes(page) ? "v=6" : ["login.html", "signup.html", "search.html"].includes(page) ? "v=4" : "v=3";
+    const sharedIndex = html.lastIndexOf('href="css/ui-consistency.css?' + stylesheetVersion + '"');
     assert.ok(sharedIndex >= 0, page + " must load the shared UI consistency stylesheet");
     assert.ok(sharedIndex < html.indexOf("</head>"), page + " must load it in the document head");
   }
@@ -68,7 +69,7 @@ test("Dashboard panels, seller forms and mobile tab navigation receive the share
   assert.ok(css.includes(".account-dashboard .stats strong"));
   assert.ok(css.includes(".account-dashboard .seller-application-form > label > input"));
   assert.ok(css.includes("@media (max-width: 760px)"));
-  assert.ok(html.includes("css/ui-consistency.css?v=1"));
+  assert.ok(html.includes("css/ui-consistency.css?v=3"));
   assert.ok(dashboard.includes("buyer-hub"));
 });
 
@@ -77,4 +78,99 @@ test("shared UI stylesheet has balanced rule blocks and no empty media fallbacks
   assert.equal((css.match(/{/g) || []).length, (css.match(/}/g) || []).length);
   assert.ok(css.includes("@media (max-width: 380px)"));
   assert.ok(css.includes("@media (prefers-reduced-motion"));
+});
+
+
+test("Feed category quick links contain twelve canonical categories and no duplicate All button", async () => {
+  const [script, css, categoryCss] = await Promise.all([
+    read("js/pages/marketplace.js"),
+    read("css/ui-consistency.css"),
+    read("css/home-category-discovery.css"),
+  ]);
+  assert.ok(script.includes('class="market-category-quick-grid"'));
+  assert.ok(script.includes("const orderedCategories = [...state.categories]"));
+  assert.ok(script.includes("category.is_active !== false"));
+  assert.ok(script.includes("const categoryButtons = orderedCategories.map"));
+  assert.ok(script.includes("canonicalCategorySlug(category.slug || category.name)"));
+  assert.ok(!script.includes("allButton"));
+  assert.ok(script.includes("shortLabels"));
+  assert.ok(!script.includes("market-category-group-grid"));
+  assert.ok(css.includes(".market-category-quick-grid"));
+  assert.ok(css.includes("grid-template-columns: repeat(auto-fit"));
+  assert.ok(css.includes("overflow: visible"));
+  assert.ok(categoryCss.includes("background: var(--category-accent, #8064f1) !important"));
+  assert.ok(categoryCss.includes("color: #fff !important"));
+});
+
+test("Shared typography keeps readable minimums across all primary responsive pages", async () => {
+  const css = await read("css/ui-consistency.css");
+  assert.ok(css.includes("--gicomm-ui-body: 15px"));
+  assert.ok(css.includes("--gicomm-ui-meta: 12px"));
+  assert.ok(css.includes("body.wishlist-page small"));
+  assert.ok(css.includes("body.messages-page small"));
+  assert.ok(css.includes("body.auth small"));
+  assert.ok(css.includes("body.account-dashboard small"));
+});
+
+
+test("Feed quick links use the full category section width, not the legacy two-column wrapper", async () => {
+  const css = await read("css/ui-consistency.css");
+  assert.ok(css.includes("body.storefront #categoryList {\n  display: block !important;"));
+  assert.ok(css.includes("grid-template-columns: none !important;"));
+  assert.ok(css.includes("grid-template-columns: repeat(auto-fit"));
+  assert.ok(css.includes("min-height: 92px;"));
+  assert.ok(css.includes("width: 100%;"));
+});
+
+
+test("storefront catalogue stays six columns on desktop and two on mobile with minimal card content", async () => {
+  const [html, css, script] = await Promise.all([
+    read("index.html"),
+    read("css/ui-consistency.css"),
+    read("js/pages/marketplace.js"),
+  ]);
+  const renderer = script.slice(script.indexOf("function renderProducts"), script.indexOf("async function hydrateVisibleCovers"));
+  assert.ok(html.includes('href="css/ui-consistency.css?v=5"'));
+  assert.ok(css.includes("grid-template-columns: repeat(6, minmax(0, 1fr));"));
+  assert.ok(css.includes("@media (max-width: 760px)"));
+  assert.ok(css.includes("grid-template-columns: repeat(2, minmax(0, 1fr));"));
+  assert.ok(renderer.includes("market-product-info"));
+  assert.ok(renderer.includes("market-product-price"));
+  assert.ok(renderer.includes("market-product-seller"));
+  assert.ok(renderer.includes("market-product-rating"));
+  assert.ok(!renderer.includes("market-product-tags"));
+  assert.ok(!renderer.includes("description"));
+  assert.ok(!renderer.includes("DEMO LISTING"));
+});
+
+test("category icons have unique shapes, distinct filled accents, and contrast-safe symbols", async () => {
+  const [script, categoryCss] = await Promise.all([
+    read("js/pages/marketplace.js"),
+    read("css/home-category-discovery.css"),
+  ]);
+  const visuals = script.slice(script.indexOf("const CATEGORY_VISUALS"), script.indexOf("const DEFAULT_CAMPAIGN_BANNERS"));
+  const colors = [...visuals.matchAll(/accent:"#([0-9a-f]{6})"/gi)].map((match) => match[1].toLowerCase());
+  const icons = [...visuals.matchAll(new RegExp("icon:'(<svg.*?</svg>)'", "g"))].map((match) => match[1]);
+  assert.equal(colors.length, 12);
+  assert.equal(new Set(colors).size, colors.length);
+  assert.equal(new Set(icons).size, icons.length);
+  assert.ok(script.includes("--category-accent: ' + visual.accent"));
+  assert.match(categoryCss, /background: var\(--category-accent, #8064f1\) !important/);
+  assert.match(categoryCss, /color: #fff !important/);
+  assert.doesNotMatch(categoryCss, /border: 1\.5px solid color-mix/);
+});
+
+
+test("Search destination loads its own discovery styles and mobile recommendation feed", async () => {
+  const [html, css, script] = await Promise.all([
+    read("search.html"),
+    read("css/mobile-search.css"),
+    read("js/pages/search.js"),
+  ]);
+  assert.ok(html.includes('href="css/mobile-search.css?v=1"'));
+  assert.ok(html.includes('src="js/pages/search.js?v=1"'));
+  assert.ok(css.includes(".search-page-form"));
+  assert.ok(css.includes(".search-story-rail"));
+  assert.ok(script.includes("loadCatalog"));
+  assert.ok(script.includes("IntersectionObserver"));
 });

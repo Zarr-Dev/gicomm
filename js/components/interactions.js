@@ -1,9 +1,22 @@
 // Small, dependency-free interaction helpers shared by Gicomm pages.
+export function isLowPerformanceDevice(profile = {}) {
+  const cores = Number(profile.hardwareConcurrency || 0);
+  const memory = Number(profile.deviceMemory || 0);
+  const connection = profile.connection || {};
+  const slowConnection = /^(slow-2g|2g)$/.test(String(connection.effectiveType || ""));
+  return (cores > 0 && cores <= 4) ||
+    (memory > 0 && memory <= 4) ||
+    Boolean(connection.saveData) ||
+    slowConnection;
+}
+
 export function initMotion() {
   const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  const lowPower = isLowPerformanceDevice(window.navigator || {});
+  document.body.classList.toggle("low-performance-device", lowPower);
   const targets = [...document.querySelectorAll("[data-reveal]")];
 
-  if (reduceMotion || !targets.length) {
+  if (reduceMotion || lowPower || !targets.length) {
     targets.forEach((node) => node.classList.add("is-visible"));
     return;
   }

@@ -92,6 +92,37 @@ db.exec(`
     CHECK(length(product_id) BETWEEN 1 AND 80)
   );
   CREATE INDEX IF NOT EXISTS idx_saved_catalog_user ON saved_catalog_products(user_id, created_at DESC);
+  -- Follows and social actions use the Node account identity. Product IDs are opaque
+  -- catalog IDs because published catalog rows can live in Supabase rather than SQLite.
+  CREATE TABLE IF NOT EXISTS profile_follows (
+    follower_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    followed_id TEXT NOT NULL CHECK(length(followed_id) BETWEEN 1 AND 80),
+    created_at TEXT NOT NULL,
+    PRIMARY KEY(follower_id, followed_id),
+    CHECK(follower_id <> followed_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_profile_follows_followed ON profile_follows(followed_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_profile_follows_follower ON profile_follows(follower_id, created_at DESC);
+
+  CREATE TABLE IF NOT EXISTS product_likes (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    product_id TEXT NOT NULL CHECK(length(product_id) BETWEEN 1 AND 80),
+    created_at TEXT NOT NULL,
+    PRIMARY KEY(user_id, product_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_product_likes_product ON product_likes(product_id, created_at DESC);
+
+  CREATE TABLE IF NOT EXISTS product_comments (
+    id TEXT PRIMARY KEY,
+    product_id TEXT NOT NULL CHECK(length(product_id) BETWEEN 1 AND 80),
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    body TEXT NOT NULL CHECK(length(trim(body)) BETWEEN 2 AND 1500),
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','published','hidden')),
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_product_comments_feed ON product_comments(product_id, status, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_product_comments_user ON product_comments(user_id, created_at DESC);
   CREATE TABLE IF NOT EXISTS commerce_orders (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
