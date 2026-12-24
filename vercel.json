@@ -54,6 +54,14 @@
       "dest": "/index.html"
     },
     {
+      "src": "/explore",
+      "dest": "/explore.html"
+    },
+    {
+      "src": "/profile",
+      "dest": "/profile.html"
+    },
+    {
       "src": "/search",
       "dest": "/search.html"
     },
