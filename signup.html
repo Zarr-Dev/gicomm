@@ -20,7 +20,7 @@
   <link href="css/gicomm-experience.css?v=6" rel="stylesheet">
   <link href="css/responsive-platform.css?v=3" rel="stylesheet">
   <link href="css/auth-final-overrides.css?v=2" rel="stylesheet">
-  <link href="css/ui-consistency.css?v=3" rel="stylesheet">
+  <link href="css/ui-consistency.css?v=4" rel="stylesheet">
 </head>
 
 <body class="auth auth-signup-workspace" data-auth-page="signup">
@@ -36,14 +36,41 @@
       </nav>
     </header>
 
-    <main>
-      <section class="signup-workspace-intro">
-        <span class="signup-workspace-kicker">YOUR GICOMM ACCOUNT</span>
-        <h1>Let’s get your Gicomm corner ready.</h1>
-        <p>Just a few quick questions, then you’re free to explore. No stiff forms, promise. ✨</p>
-      </section>
-
+    <main class="signup-workspace-main">
       <section class="signup-workspace-grid" aria-label="Create your Gicomm account">
+        <aside class="signup-workspace-visual" aria-label="Gicomm digital marketplace">
+          <div class="signup-visual-top">
+            <a class="signup-visual-brand" href="index.html" aria-label="Gicomm home">
+              <img src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true"><span>gicomm</span>
+            </a>
+            <a class="signup-visual-back" href="index.html">Back to website <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="signup-visual-copy">
+            <span class="signup-visual-kicker"><i></i> DIGITAL GOODS MARKETPLACE</span>
+            <h2>Discover work.<br><em>Support creators.</em></h2>
+            <p>Find useful tools, thoughtful learning, and creative assets made by independent creators. Your next good idea starts here.</p>
+          </div>
+          <div class="signup-visual-art" aria-hidden="true">
+            <div class="signup-visual-orbit signup-visual-orbit-one"></div>
+            <div class="signup-visual-orbit signup-visual-orbit-two"></div>
+            <div class="signup-visual-orbit signup-visual-orbit-three"></div>
+            <div class="signup-visual-mini-card signup-visual-mini-main">
+              <span class="signup-visual-mini-kicker">GICOMM DISCOVERY</span>
+              <strong>Made for your next big idea.</strong>
+              <div><i>Apps & tools</i><i>Creative assets</i><i>Learning</i></div>
+            </div>
+            <span class="signup-visual-float signup-visual-float-one">✦ Creator finds</span>
+            <span class="signup-visual-float signup-visual-float-two">↗ New discoveries</span>
+          </div>
+          <div class="signup-visual-foot"><span>Discover something meaningful.</span><span>GICOMM / 2026</span></div>
+        </aside>
+
+        <section class="signup-workspace-form" aria-label="Create your account">
+          <div class="signup-auth-heading">
+            <span class="signup-auth-kicker">YOUR GICOMM ACCOUNT</span>
+            <h1>Create an account</h1>
+            <p>Already have an account? <a href="login.html">Sign in</a></p>
+          </div>
         <form id="signupForm" class="signup-chat" autocomplete="on" novalidate>
           <div class="signup-progress">
             <div class="signup-progress-steps" id="signupProgress" aria-label="Signup steps">
@@ -185,9 +212,9 @@
             </div>
           </div>
         </form>
+        </section>
       </section>
     </main>
-
     <footer class="signup-workspace-footer">
       <span>© 2026 Gicomm</span>
       <span>Made for curious people and creative finds.</span>
