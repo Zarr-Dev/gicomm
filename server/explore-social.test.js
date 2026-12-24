@@ -50,3 +50,20 @@ test("creator profile counts use the shared follow graph and canonical product s
   assert.match(profile, /state\.tab==="products"/);
   assert.match(profile, /state\.tab==="services"/);
 });
+
+
+test("Admin exposes a moderation queue for pending Explore product comments", async () => {
+  const [html, script] = await Promise.all([
+    read("admin.html"),
+    read("js/pages/admin.js"),
+  ]);
+  assert.ok(html.includes('data-panel="comments"'));
+  assert.ok(html.includes('id="panel-comments"'));
+  assert.ok(html.includes('id="productCommentRows"'));
+  assert.ok(html.includes('id="refreshProductComments"'));
+  assert.match(script, /async function loadProductComments\(\)/);
+  assert.match(script, /\.eq\("status","pending"\)/);
+  assert.match(script, /data-comment-moderation/);
+  assert.match(script, /update\(\{status\}\)/);
+  assert.match(script, /\["data-comment-moderation"\]/);
+});
