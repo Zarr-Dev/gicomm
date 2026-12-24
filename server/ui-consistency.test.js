@@ -9,7 +9,7 @@ test("shared UI consistency layer loads last on all requested frontend surfaces"
   const pages = ["index.html", "wishlist.html", "messages.html", "login.html", "signup.html", "dashboard.html"];
   for (const page of pages) {
     const html = await read(page);
-    const stylesheetVersion = page === "index.html" ? "v=5" : "v=3";
+    const stylesheetVersion = page === "index.html" ? "v=6" : "v=3";
     const sharedIndex = html.lastIndexOf('href="css/ui-consistency.css?' + stylesheetVersion + '"');
     assert.ok(sharedIndex >= 0, page + " must load the shared UI consistency stylesheet");
     assert.ok(sharedIndex < html.indexOf("</head>"), page + " must load it in the document head");
