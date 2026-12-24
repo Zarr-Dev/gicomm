@@ -103,3 +103,12 @@ test("follow writes require an existing public creator profile and reject self-f
   assert.match(server, /SELECT id FROM profiles WHERE id=\? LIMIT 1/);
   assert.match(server, /PROFILE_NOT_FOUND/);
 });
+
+
+test("Explore shows only the signed-in account's own like and saved states", async () => {
+  const explore = await read("js/pages/explore.js");
+  assert.match(explore, /product_likes"\)\.select\("product_id"\)\.eq\("user_id",state\.user\.id\)/);
+  assert.match(explore, /saved_products"\)\.select\("product_id"\)\.eq\("user_id",state\.user\.id\)/);
+  assert.match(explore, /product_likes"\)\.delete\(\)\.eq\("user_id",state\.user\.id\)/);
+  assert.match(explore, /saved_products"\)\.delete\(\)\.eq\("user_id",state\.user\.id\)/);
+});

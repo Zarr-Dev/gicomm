@@ -149,7 +149,8 @@ async function getCount(table,column,value){
 async function loadProfile(){
   const auth=await platform.auth.getUser();
   state.user=auth.data?.user||null;state.isDemoUser=isDemoUser(state.user);
-  const profileId=requestedId||String(state.user?.id||"demo-creator");
+  if(!requestedId&&!state.user){window.location.replace("login.html?next=profile.html");return;}
+  const profileId=requestedId||String(state.user.id);
   if(profileId==="demo-creator"){
     state.demo=true;
     state.profile={id:"demo-creator",username:"demo-studio",display_name:"Gicomm Demo Studio",bio:t("Sample creator profile used to demonstrate the Gicomm experience.","Profil kreator contoh untuk memperlihatkan pengalaman Gicomm."),is_demo:true};
@@ -201,7 +202,7 @@ async function toggleFollow(){
   if(String(state.user.id)===String(state.profile?.id))return;
   const following=state.following;
   const result=following
-    ?await platform.from("profile_follows").delete().eq("followed_id",state.profile.id)
+    ?await platform.from("profile_follows").delete().eq("follower_id",state.user.id).eq("followed_id",state.profile.id)
     :await platform.from("profile_follows").insert({followed_id:state.profile.id});
   if(result.error){notify(result.error.message||t("Follow could not be updated.","Follow belum dapat diperbarui."));return;}
   state.following=!following;state.followers=Math.max(0,state.followers+(following?-1:1));renderHeader();

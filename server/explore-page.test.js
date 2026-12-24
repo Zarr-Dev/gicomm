@@ -12,14 +12,16 @@ test("Explore is a dedicated creator discovery feed with swipeable creator stori
   for (const id of ["exploreStoryRail", "exploreFeedTabs", "exploreFeed", "exploreFeedSentinel", "exploreCommentsDialog", "exploreCommentForm"]) {
     assert.ok(html.includes('id="' + id + '"'), "Missing Explore feature mount: " + id);
   }
-  assert.match(html, /responsive-navigation\.js\?v=6/);
-  assert.match(html, /js\/pages\/explore\.js\?v=3/);
-  assert.match(html, /css\/explore\.css\?v=2/);
+  assert.match(html, /responsive-navigation\.js\?v=7/);
+  assert.match(html, /js\/pages\/explore\.js\?v=4/);
+  assert.match(html, /css\/explore\.css\?v=3/);
   assert.match(script, /data-explore-story/);
   assert.match(script, /function productCard\(product\)/);
   assert.match(css, /\.explore-card-backdrop/);
   assert.match(css, /filter:blur\(24px\)/);
   assert.match(css, /@media \(max-width:680px\)/);
+  assert.match(css, /filter:blur\(18px\)/);
+  assert.match(css, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
 
 test("Explore cards expose creator, price, rating, comments, likes, sharing and wishlist", async () => {

@@ -240,8 +240,8 @@ async function loadSocialState() {
   if(state.user&&!state.isDemoUser) {
     const [follows,likes,saved]=await Promise.all([
       platform.from("profile_follows").select("followed_id").eq("follower_id",state.user.id),
-      platform.from("product_likes").select("product_id").in("product_id",state.products.filter(p=>!p.is_demo).map(p=>p.id).slice(0,80)),
-      platform.from("saved_products").select("product_id"),
+      platform.from("product_likes").select("product_id").eq("user_id",state.user.id).in("product_id",state.products.filter(p=>!p.is_demo).map(p=>p.id).slice(0,80)),
+      platform.from("saved_products").select("product_id").eq("user_id",state.user.id),
     ]);
     if(!follows.error)state.following=new Set((follows.data||[]).map(row=>String(row.followed_id)));
     if(!likes.error)state.liked=new Set((likes.data||[]).map(row=>String(row.product_id)).filter(id=>rowProductExists(id)));
@@ -337,7 +337,7 @@ async function toggleLike(product) {
   if(!state.user||state.isDemoUser){notify(t("Sign in with your Gicomm account to like this work.","Masuk dengan akun Gicomm untuk menyukai karya ini."));return;}
   const id=String(product.id),wasLiked=state.liked.has(id);
   const result=wasLiked
-    ?await platform.from("product_likes").delete().eq("product_id",id)
+    ?await platform.from("product_likes").delete().eq("user_id",state.user.id).eq("product_id",id)
     :await platform.from("product_likes").insert({product_id:id});
   if(result.error){notify(result.error.message||t("Like could not be saved.","Like belum dapat disimpan."));return;}
   if(wasLiked){state.liked.delete(id);state.likeCounts.set(id,Math.max(0,(state.likeCounts.get(id)||0)-1));}
@@ -354,7 +354,7 @@ async function toggleWishlist(product) {
     renderFeed();return;
   }
   const result=wasSaved
-    ?await platform.from("saved_products").delete().eq("product_id",id)
+    ?await platform.from("saved_products").delete().eq("user_id",state.user.id).eq("product_id",id)
     :await platform.from("saved_products").insert({user_id:state.user.id,product_id:id});
   if(result.error){notify(result.error.message||t("Wishlist could not be updated.","Wishlist belum dapat diperbarui."));return;}
   if(wasSaved)state.saved.delete(id);else state.saved.add(id);
@@ -365,7 +365,7 @@ async function toggleFollow(sellerId) {
   if(!state.user||state.isDemoUser){notify(t("Sign in to follow creators.","Masuk untuk mengikuti kreator."));return;}
   const id=String(sellerId),following=state.following.has(id);
   const result=following
-    ?await platform.from("profile_follows").delete().eq("followed_id",id)
+    ?await platform.from("profile_follows").delete().eq("follower_id",state.user.id).eq("followed_id",id)
     :await platform.from("profile_follows").insert({followed_id:id});
   if(result.error){notify(result.error.message||t("Follow could not be updated.","Follow belum dapat diperbarui."));return;}
   if(following)state.following.delete(id);else state.following.add(id);

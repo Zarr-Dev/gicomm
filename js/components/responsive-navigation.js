@@ -17,7 +17,7 @@
     { id: "search", label: "Search", href: "search.html" },
     { id: "wishlist", label: "Wishlist", href: "wishlist.html" },
     { id: "messages", label: "Chat", href: "messages.html" },
-    { id: "account", label: "Account", href: "dashboard.html" }
+    { id: "account", label: "Account", href: "profile.html" }
   ];
 
   const isIndonesian = () => (document.documentElement.lang || "").toLowerCase().startsWith("id");
@@ -36,7 +36,7 @@
     const path = window.location.pathname.toLowerCase();
     const params = new URLSearchParams(window.location.search);
     if (path.endsWith("/explore.html")) return "explore";
-    if (path.endsWith("/profile.html")) return "explore";
+    if (path.endsWith("/profile.html")) return "account";
     if (path.endsWith("/wishlist.html")) return "wishlist";
     if (path.endsWith("/messages.html")) return "messages";
     if (path.endsWith("/search.html") || params.has("q") || window.location.hash === "#catalog" || path.endsWith("/product.html")) return "search";
@@ -87,7 +87,7 @@
           <nav class="gicomm-drawer-links" aria-label="More destinations">
             <a href="wishlist.html" data-drawer-link><span aria-hidden="true">♡</span><span>Wishlist</span></a>
             <a href="messages.html" data-drawer-link><span aria-hidden="true">✉</span><span>Chat &amp; Messages</span></a>
-            <a href="dashboard.html" data-drawer-link><span aria-hidden="true">◉</span><span>My account</span></a>
+            <a href="profile.html" data-drawer-link><span aria-hidden="true">◉</span><span>My profile</span></a>
             <a href="dashboard.html?tab=Selling" id="gicommDrawerSellerStudio" data-drawer-link hidden><span aria-hidden="true">✦</span><span>Seller Studio</span></a>
             <a href="admin.html" id="gicommDrawerAdmin" data-drawer-link hidden><span aria-hidden="true">⚙</span><span>Admin workspace</span></a>
             <a href="policies.html" data-drawer-link><span aria-hidden="true">ⓘ</span><span>Help, terms &amp; privacy</span></a>

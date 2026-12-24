@@ -15,7 +15,7 @@ test("all primary Gicomm surfaces load shared mobile navigation and safe-area la
     const html = readFileSync(resolve(root, page), "utf8");
     assert.match(html, /name="viewport"[^>]*viewport-fit=cover|content="[^"]*viewport-fit=cover"[^>]*name="viewport"/i, page + " must opt into device safe areas");
     assert.ok(html.includes("css/responsive-platform.css?v=5"), page + " must load current responsive styles");
-    assert.ok(html.includes("js/components/responsive-navigation.js?v=6"), page + " must load shared navigation");
+    assert.ok(html.includes("js/components/responsive-navigation.js?v=7"), page + " must load shared navigation");
   }
 });
 
@@ -30,6 +30,7 @@ test("bottom navigation has six stable destinations: Home, Explore, Search, Wish
   assert.match(source, /href: "wishlist\.html"/);
   assert.match(source, /href: "messages\.html"/);
   assert.match(source, /aria-current="page"/);
+  assert.match(source, /href: "profile\.html"/);
   assert.match(source, /dashboard\.html/);
 });
 
@@ -138,4 +139,12 @@ test("Explore and Search are separate navigation destinations with different job
   assert.doesNotMatch(searchPage, /searchStoryRail|search-story-section|clearSearchCategory/);
   assert.match(explorePage, /id="exploreStoryRail"/);
   assert.match(exploreScript, /function productCard\(product\)/);
+});
+
+
+test("Account navigation opens the user's profile and keeps profile selected on the profile route", () => {
+  const source = readFileSync(resolve(root, "js/components/responsive-navigation.js"), "utf8");
+  assert.match(source, /\{ id: "account", label: "Account", href: "profile\.html" \}/);
+  assert.match(source, /path\.endsWith\("\/profile\.html"\)\) return "account"/);
+  assert.match(source, /href="profile\.html" data-drawer-link[^>]*>[\s\S]*?My profile/);
 });
