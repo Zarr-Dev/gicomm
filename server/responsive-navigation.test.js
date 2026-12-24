@@ -7,7 +7,7 @@ const root = resolve(import.meta.dirname, "..");
 const pages = [
   "index.html", "login.html", "signup.html", "dashboard.html",
   "admin.html", "product.html", "payment-result.html", "policies.html",
-  "wishlist.html", "messages.html"
+  "wishlist.html", "messages.html", "search.html"
 ];
 
 test("all primary Gicomm surfaces load shared mobile navigation and safe-area layout", () => {
@@ -15,14 +15,14 @@ test("all primary Gicomm surfaces load shared mobile navigation and safe-area la
     const html = readFileSync(resolve(root, page), "utf8");
     assert.match(html, /name="viewport"[^>]*viewport-fit=cover|content="[^"]*viewport-fit=cover"[^>]*name="viewport"/i, page + " must opt into device safe areas");
     assert.ok(html.includes("css/responsive-platform.css?v=3"), page + " must load current responsive styles");
-    assert.ok(html.includes("js/components/responsive-navigation.js?v=3"), page + " must load shared navigation");
+    assert.ok(html.includes("js/components/responsive-navigation.js?v=4"), page + " must load shared navigation");
   }
 });
 
-test("bottom navigation has five stable destinations: Home, Explore, Wishlist, Chat, Account", () => {
+test("bottom navigation has five stable destinations: Home, Search, Wishlist, Chat, Account", () => {
   const source = readFileSync(resolve(root, "js/components/responsive-navigation.js"), "utf8");
-  const ids = [...source.matchAll(/\{ id: "(home|explore|wishlist|messages|account)", label:/g)].map((match) => match[1]);
-  assert.deepEqual(ids, ["home", "explore", "wishlist", "messages", "account"]);
+  const ids = [...source.matchAll(/\{ id: "(home|search|wishlist|messages|account)", label:/g)].map((match) => match[1]);
+  assert.deepEqual(ids, ["home", "search", "wishlist", "messages", "account"]);
   assert.doesNotMatch(source, /id: "saved"/);
   assert.doesNotMatch(source, /panel=wishlist|panel=messages/);
   assert.match(source, /href: "wishlist\.html"/);
@@ -121,4 +121,15 @@ test("storefront uses a tabbed workspace horizontally and dedicated pages in por
   assert.match(responsive, /\.gicomm-bottom-nav \{ display: none !important; \}/);
   assert.match(navigation, /href: "wishlist\.html"/);
   assert.match(navigation, /href: "messages\.html"/);
+});
+
+
+test("Search replaces Explore in the persistent mobile bar and is highlighted on its own page", () => {
+  const source = readFileSync(resolve(root, "js/components/responsive-navigation.js"), "utf8");
+  const searchPage = readFileSync(resolve(root, "search.html"), "utf8");
+  assert.match(source, /search: '<svg/);
+  assert.match(source, /\{ id: "search", label: "Search", href: "search\.html" \}/);
+  assert.match(source, /path\.endsWith\("\/search\.html"\)/);
+  assert.doesNotMatch(source, /id: "explore"/);
+  assert.ok(searchPage.includes("js/pages/search.js?v=1"));
 });
