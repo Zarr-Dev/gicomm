@@ -9,7 +9,7 @@ test("shared UI consistency layer loads last on all requested frontend surfaces"
   const pages = ["index.html", "wishlist.html", "messages.html", "login.html", "signup.html", "dashboard.html"];
   for (const page of pages) {
     const html = await read(page);
-    const stylesheetVersion = page === "index.html" ? "v=4" : "v=3";
+    const stylesheetVersion = page === "index.html" ? "v=5" : "v=3";
     const sharedIndex = html.lastIndexOf('href="css/ui-consistency.css?' + stylesheetVersion + '"');
     assert.ok(sharedIndex >= 0, page + " must load the shared UI consistency stylesheet");
     assert.ok(sharedIndex < html.indexOf("</head>"), page + " must load it in the document head");
@@ -141,13 +141,13 @@ test("category icons have unique shapes and distinct soft accent colors", async 
   const script = await read("js/pages/marketplace.js");
   const visuals = script.slice(script.indexOf("const CATEGORY_VISUALS"), script.indexOf("const DEFAULT_CAMPAIGN_BANNERS"));
   const colors = [...visuals.matchAll(/accent:"#([0-9a-f]{6})"/gi)].map((match) => match[1].toLowerCase());
-  const icons = [...visuals.matchAll(/icon:'(<svg.*?<\\/svg>)'/g)].map((match) => match[1]);
-  const allIcon = script.match(/const allVisual = '(<svg.*?<\\/svg>)';/);
+  const icons = [...visuals.matchAll(new RegExp("icon:'(<svg.*?</svg>)'", "g"))].map((match) => match[1]);
+  const allIcon = script.match(new RegExp("const allVisual = '(<svg.*?</svg>)';"));
   assert.equal(colors.length, 12);
   assert.equal(new Set(colors).size, colors.length);
   assert.ok(!colors.includes("5668b0"));
   assert.equal(new Set(icons).size, icons.length);
   assert.ok(allIcon);
   assert.ok(!icons.includes(allIcon[1]));
-  assert.ok(script.includes('style="--category-accent: \' + visual.accent + '"'));
+  assert.ok(script.includes("--category-accent: ' + visual.accent"));
 });
