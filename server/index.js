@@ -1755,6 +1755,8 @@ function assertMessagePeerAllowed(userId,peerId) {
 
 const SUPABASE_CATALOG_URL = String(process.env.SUPABASE_URL || "https://ozuvawktzvfhofsmqrkg.supabase.co").replace(/\/+$/,"");
 const SUPABASE_PUBLISHABLE_KEY = String(process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_r8msrWWXimKjnGAEoCmyiA_OnvPwsHT");
+// Secret/service-role credentials stay on the server and are never returned to the browser.
+const SUPABASE_SERVER_SECRET_KEY = String(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "");
 const MIDTRANS_SUPPORTED_METHODS = [
   { code:"gopay", name:"GoPay", category:"E-wallet" },
   { code:"shopeepay", name:"ShopeePay", category:"E-wallet" },
@@ -1887,6 +1889,139 @@ async function handleMidtransWebhook(req,res) {
   return send(res,200,{status:"ok"});
 }
 
+
+function supabaseServerHeaders() {
+  if(!SUPABASE_SERVER_SECRET_KEY) {
+    throw new HttpError(503,"Private product storage is not configured on the Gicomm server.","PRODUCT_STORAGE_NOT_CONFIGURED");
+  }
+  return {
+    apikey:SUPABASE_SERVER_SECRET_KEY,
+    Authorization:"Bearer "+SUPABASE_SERVER_SECRET_KEY,
+    Accept:"application/json",
+  };
+}
+const UUID_PATTERN=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+async function fetchSupabaseProductFiles(productIds) {
+  const ids=[...new Set((productIds||[]).map(String))].filter((id)=>UUID_PATTERN.test(id));
+  if(!ids.length) return [];
+  const url=new URL(SUPABASE_CATALOG_URL+"/rest/v1/product_files");
+  url.searchParams.set("select","id,product_id,object_path,file_name,mime_type,size_bytes,version,is_primary,created_at");
+  url.searchParams.set("product_id","in.("+ids.join(",")+")");
+  url.searchParams.set("order","is_primary.desc,version.desc,created_at.desc");
+  url.searchParams.set("limit","500");
+  let response;
+  try {
+    response=await fetch(url,{
+      headers:supabaseServerHeaders(),
+      signal:AbortSignal.timeout(8000),
+      cache:"no-store",
+    });
+  } catch {
+    throw new HttpError(503,"Private product file metadata is temporarily unavailable.","PRODUCT_FILE_METADATA_UNAVAILABLE");
+  }
+  const payload=await response.json().catch(()=>null);
+  if(!response.ok||!Array.isArray(payload)) {
+    console.error("[Gicomm] Private product file metadata query failed:",response.status,payload?.message||payload?.error||"Invalid response");
+    throw new HttpError(503,"Private product file metadata is temporarily unavailable.","PRODUCT_FILE_METADATA_UNAVAILABLE");
+  }
+  return payload;
+}
+
+async function fetchSupabaseProductFile(productId,fileId) {
+  const url=new URL(SUPABASE_CATALOG_URL+"/rest/v1/product_files");
+  url.searchParams.set("select","id,product_id,object_path,file_name,mime_type,size_bytes,version,is_primary,created_at");
+  url.searchParams.set("id","eq."+fileId);
+  url.searchParams.set("product_id","eq."+productId);
+  url.searchParams.set("limit","1");
+  let response;
+  try {
+    response=await fetch(url,{
+      headers:supabaseServerHeaders(),
+      signal:AbortSignal.timeout(8000),
+      cache:"no-store",
+    });
+  } catch {
+    throw new HttpError(503,"Private product file metadata is temporarily unavailable.","PRODUCT_FILE_METADATA_UNAVAILABLE");
+  }
+  const payload=await response.json().catch(()=>null);
+  if(!response.ok) throw new HttpError(503,"Private product file metadata is temporarily unavailable.","PRODUCT_FILE_METADATA_UNAVAILABLE");
+  return Array.isArray(payload)?payload[0]||null:null;
+}
+
+async function fetchSupabaseProductOwner(productId) {
+  const url=new URL(SUPABASE_CATALOG_URL+"/rest/v1/products");
+  url.searchParams.set("select","id,seller_id");
+  url.searchParams.set("id","eq."+productId);
+  url.searchParams.set("limit","1");
+  let response;
+  try {
+    response=await fetch(url,{
+      headers:supabaseServerHeaders(),
+      signal:AbortSignal.timeout(8000),
+      cache:"no-store",
+    });
+  } catch {
+    throw new HttpError(503,"Product ownership metadata is temporarily unavailable.","PRODUCT_OWNER_UNAVAILABLE");
+  }
+  const payload=await response.json().catch(()=>null);
+  if(!response.ok) throw new HttpError(503,"Product ownership metadata is temporarily unavailable.","PRODUCT_OWNER_UNAVAILABLE");
+  return Array.isArray(payload)?payload[0]||null:null;
+}
+
+function validatePurchasedObjectPath(file,product) {
+  const objectPath=String(file?.object_path||"");
+  const parts=objectPath.split("/");
+  if(parts.length!==3||!UUID_PATTERN.test(parts[0])||parts[0]!==String(product?.seller_id||"")||
+     parts[1]!==String(file?.product_id||"")||!parts[2]||parts[2]==="."||parts[2]===".."||
+     parts.some((part)=>part.includes("\\")||part.includes("\0"))) {
+    throw new HttpError(403,"Akses file produk tidak valid.","INVALID_PRODUCT_FILE_PATH");
+  }
+  return objectPath;
+}
+
+async function createPrivateProductFileSignedUrl(objectPath) {
+  const safePath=String(objectPath||"");
+  if(!safePath||safePath.split("/").length!==3) {
+    throw new HttpError(400,"Lokasi file produk tidak valid.","INVALID_PRODUCT_FILE_PATH");
+  }
+  const encodedPath=safePath.split("/").map(encodeURIComponent).join("/");
+  const endpoint=SUPABASE_CATALOG_URL+"/storage/v1/object/sign/product-files/"+encodedPath;
+  let response;
+  try {
+    response=await fetch(endpoint,{
+      method:"POST",
+      headers:{
+        ...supabaseServerHeaders(),
+        "Content-Type":"application/json",
+      },
+      body:JSON.stringify({expiresIn:600}),
+      signal:AbortSignal.timeout(8000),
+      cache:"no-store",
+    });
+  } catch {
+    throw new HttpError(503,"Private product file could not be opened right now.","PRODUCT_FILE_SIGNING_UNAVAILABLE");
+  }
+  const payload=await response.json().catch(()=>null);
+  const returned=String(payload?.signedURL||payload?.signedUrl||"");
+  if(!response.ok||!returned) {
+    console.error("[Gicomm] Private product file signing failed:",response.status,payload?.message||payload?.error||"Invalid response");
+    throw new HttpError(503,"Private product file could not be opened right now.","PRODUCT_FILE_SIGNING_UNAVAILABLE");
+  }
+  let signedUrl;
+  try {
+    if(/^https:\/\//i.test(returned)) signedUrl= new URL(returned);
+    else if(returned.startsWith("/storage/v1/")) signedUrl=new URL(returned,SUPABASE_CATALOG_URL);
+    else signedUrl=new URL("/storage/v1"+(returned.startsWith("/")?returned:"/"+returned),SUPABASE_CATALOG_URL);
+  } catch {
+    throw new HttpError(502,"Storage returned an invalid private file URL.","INVALID_SIGNED_FILE_URL");
+  }
+  if(signedUrl.protocol!=="https:"||signedUrl.host!==new URL(SUPABASE_CATALOG_URL).host) {
+    throw new HttpError(502,"Storage returned an unexpected private file host.","INVALID_SIGNED_FILE_URL");
+  }
+  return signedUrl.toString();
+}
+
 async function api(req,res,url){
   requireTrustedVercelProxy(req);
   const user=currentUser(req);
@@ -1981,6 +2116,80 @@ async function api(req,res,url){
       provider:"Midtrans Snap Sandbox",
     }});
   }
+
+  if(req.method==="GET"&&url.pathname==="/api/commerce/library") {
+    const actor=requireUser(user);
+    rateLimit(req,"commerce_library",60,60_000);
+    const orders=db.prepare("SELECT id,product_id,product_title,amount,currency,paid_at,created_at,updated_at FROM commerce_orders WHERE user_id=? AND status='paid' ORDER BY COALESCE(paid_at,updated_at) DESC LIMIT 100")
+      .all(actor.id);
+    const productIds=[...new Set(orders.map((order)=>String(order.product_id||"")).filter((id)=>UUID_PATTERN.test(id)))];
+    let files=[];
+    if(productIds.length&&SUPABASE_SERVER_SECRET_KEY) {
+      files=await fetchSupabaseProductFiles(productIds);
+    } else if(productIds.length) {
+      const findLocalFiles=db.prepare("SELECT id,product_id,file_name,mime_type,size_bytes,version,is_primary,created_at FROM product_files WHERE product_id=? ORDER BY is_primary DESC,version DESC,created_at DESC");
+      files=productIds.flatMap((productId)=>findLocalFiles.all(productId));
+    }
+    const byProduct=new Map();
+    for(const file of files) {
+      const key=String(file.product_id||"");
+      if(!byProduct.has(key)) byProduct.set(key,[]);
+      byProduct.get(key).push({
+        id:String(file.id),
+        file_name:String(file.file_name||"Digital file"),
+        mime_type:String(file.mime_type||"application/octet-stream"),
+        size_bytes:Number(file.size_bytes||0),
+        version:Number(file.version||1),
+        is_primary:Boolean(file.is_primary),
+        created_at:file.created_at||null,
+        open_enabled:Boolean(SUPABASE_SERVER_SECRET_KEY),
+      });
+    }
+    return send(res,200,{data:{
+      items:orders.map((order)=>({
+        id:order.id,
+        product_id:order.product_id,
+        product_title:order.product_title,
+        amount:Number(order.amount),
+        currency:order.currency,
+        paid_at:order.paid_at,
+        created_at:order.created_at,
+        files:byProduct.get(String(order.product_id))||[],
+      })),
+      storage_ready:Boolean(SUPABASE_SERVER_SECRET_KEY),
+    }});
+  }
+
+  const libraryFileOpenMatch=url.pathname.match(/^\/api\/commerce\/library\/([0-9a-f-]{36})\/files\/([0-9a-f-]{36})\/open$/i);
+  if(req.method==="POST"&&libraryFileOpenMatch) {
+    const actor=requireUser(user);
+    sameOrigin(req);
+    rateLimit(req,"commerce_library_file_open",30,60_000);
+    if(!SUPABASE_SERVER_SECRET_KEY) {
+      throw new HttpError(503,"Private product storage is not configured on the Gicomm server.","PRODUCT_STORAGE_NOT_CONFIGURED");
+    }
+    const order=db.prepare("SELECT id,product_id,status FROM commerce_orders WHERE id=? AND user_id=? AND status='paid'")
+      .get(libraryFileOpenMatch[1],actor.id);
+    if(!order) throw new HttpError(404,"Pembelian terverifikasi tidak ditemukan.","PAID_ORDER_NOT_FOUND");
+    const file=await fetchSupabaseProductFile(order.product_id,libraryFileOpenMatch[2]);
+    if(!file) throw new HttpError(404,"File produk tidak ditemukan.","PRODUCT_FILE_NOT_FOUND");
+    const product=await fetchSupabaseProductOwner(order.product_id);
+    if(!product) throw new HttpError(404,"Produk pembelian tidak ditemukan.","PRODUCT_NOT_FOUND");
+    const objectPath=validatePurchasedObjectPath(file,product);
+    const signedUrl=await createPrivateProductFileSignedUrl(objectPath);
+    return send(res,200,{data:{
+      signed_url:signedUrl,
+      expires_in:600,
+      file:{
+        id:String(file.id),
+        file_name:String(file.file_name||"Digital file"),
+        mime_type:String(file.mime_type||"application/octet-stream"),
+        size_bytes:Number(file.size_bytes||0),
+        version:Number(file.version||1),
+      },
+    }});
+  }
+
   const commerceOrderMatch=url.pathname.match(/^\/api\/commerce\/orders\/([0-9a-f-]{36})$/i);
   if(req.method==="GET"&&commerceOrderMatch) {
     const actor=requireUser(user);
