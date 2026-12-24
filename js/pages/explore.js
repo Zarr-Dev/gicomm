@@ -284,6 +284,14 @@ async function loadCatalog() {
       querySupabasePublicCatalog({table:"product_details",columns:"product_id,tagline",filters:[{column:"product_id",op:"in",value:ids}]}),
     ]);
     const profileMap=new Map((profiles.data||[]).map(profile=>[String(profile.id),profile]));
+    const creatorProfileIds=sellerIds.slice(0,12);
+    for(let creatorIndex=0;creatorIndex<creatorProfileIds.length;creatorIndex+=4){
+      const creatorBatch=creatorProfileIds.slice(creatorIndex,creatorIndex+4);
+      const resolvedProfiles=await Promise.all(creatorBatch.map(async id=>{
+        try{return await platform.getProfile(String(id));}catch{return null;}
+      }));
+      resolvedProfiles.filter(Boolean).forEach(profile=>profileMap.set(String(profile.id),profile));
+    }
     const assetMap=new Map();
     (assets.data||[]).forEach(asset=>{if(!assetMap.has(asset.product_id))assetMap.set(asset.product_id,asset.asset_path);});
     const detailMap=new Map((details.data||[]).map(detail=>[String(detail.product_id),detail]));
