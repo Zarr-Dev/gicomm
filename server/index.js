@@ -886,9 +886,13 @@ function queryData(res,table,body,user) {
       : table==="product_comments"
         ? ", (SELECT display_name FROM users AS comment_author WHERE comment_author.id=product_comments.user_id) AS author"
         : "";
+    if(body.head){
+      const countSql="SELECT COUNT(*) AS total FROM "+sqlTable+safeWhere.sql;
+      const total=Number(db.prepare(countSql).get(...safeWhere.params)?.total||0);
+      return send(res,200,{data:null,count:total});
+    }
     const sql="SELECT "+columns.map(c=>'"'+c+'"').join(", ")+authorColumn+" FROM "+sqlTable+safeWhere.sql+(orders?" ORDER BY "+orders:"")+" LIMIT 500";
     const data=db.prepare(sql).all(...safeWhere.params);
-    if(body.head) return send(res,200,{data:null,count:data.length});
     let result=data;
     if(body.single==="single"){
       if(result.length!==1) throw new HttpError(406,result.length?"Hasil tidak tunggal.":"Data tidak ditemukan.","NOT_SINGLE");
