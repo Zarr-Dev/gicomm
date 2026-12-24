@@ -269,6 +269,7 @@ async function loadCatalog() {
     state.products = fallbackDemoProducts();
     state.loading = false;
     status.textContent = t("Showing sample discoveries while the live catalog reconnects.", "Menampilkan rekomendasi contoh sementara katalog aktif tersambung kembali.");
+    buildStoryRail();
     renderFeed();
     return;
   }
@@ -322,6 +323,7 @@ async function loadCatalog() {
   state.error = Boolean(assetsResult.error || profilesResult.error);
   if (state.error) status.textContent = t("Some seller or cover details are still loading.", "Sebagian detail penjual atau gambar masih dimuat.");
   else status.textContent = t("Fresh finds from Gicomm creators and the demo studio.", "Temuan baru dari kreator Gicomm dan studio demo.");
+  buildStoryRail();
   renderFeed();
 }
 
