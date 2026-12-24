@@ -741,7 +741,7 @@ async function loadProductCover(product, coverLink) {
 }
 
 function enqueueProductCover(product, coverLink) {
-  if (product.coverLoading || product.cover_url || product.coverFailed) return;
+  if (product.coverLoading || product.coverQueued || product.cover_url || product.coverFailed) return;
   product.coverQueued = true;
   coverLoadQueue.push({ product, coverLink });
   pumpCoverLoadQueue();
