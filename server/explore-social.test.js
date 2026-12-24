@@ -67,3 +67,24 @@ test("Admin exposes a moderation queue for pending Explore product comments", as
   assert.match(script, /update\(\{status\}\)/);
   assert.match(script, /\["data-comment-moderation"\]/);
 });
+
+
+test("Public creator profile endpoint exposes only public identity fields", async () => {
+  const server = await read("server/index.js");
+  const routeStart = server.indexOf('if(req.method==="GET"&&url.pathname.startsWith("/api/profile/"))');
+  const routeEnd = server.indexOf('const profileUpdateMatch', routeStart);
+  const route = server.slice(routeStart, routeEnd);
+  assert.ok(routeStart >= 0 && routeEnd > routeStart);
+  assert.doesNotMatch(route, /requireUser\(user\)/);
+  assert.match(route, /SELECT id,username,display_name,avatar_path,bio,website_url,created_at,updated_at/);
+  assert.match(route, /if\(isOwner\|\|isAdmin\)/);
+  assert.match(route, /favorite_categories/);
+  assert.match(route, /discovery_source/);
+});
+
+test("Profile page uses the shared Gicomm account profile rather than the public Supabase profiles table", async () => {
+  const profile = await read("js/pages/profile.js");
+  assert.match(profile, /platform\.getProfile\(profileId\)/);
+  assert.doesNotMatch(profile, /querySupabasePublicCatalog\(\{table:"profiles"/);
+  assert.match(profile, /state\.isDemoUser\|\|profile\.is_demo===true/);
+});
