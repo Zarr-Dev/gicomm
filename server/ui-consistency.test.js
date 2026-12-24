@@ -6,10 +6,10 @@ const root = new URL("../", import.meta.url);
 const read = (path) => readFile(new URL(path, root), "utf8");
 
 test("shared UI consistency layer loads last on all requested frontend surfaces", async () => {
-  const pages = ["index.html", "wishlist.html", "messages.html", "login.html", "signup.html", "dashboard.html"];
+  const pages = ["index.html", "wishlist.html", "messages.html", "login.html", "signup.html", "dashboard.html", "search.html"];
   for (const page of pages) {
     const html = await read(page);
-    const stylesheetVersion = page === "index.html" ? "v=6" : "v=3";
+    const stylesheetVersion = page === "index.html" ? "v=6" : ["login.html", "signup.html", "search.html"].includes(page) ? "v=4" : "v=3";
     const sharedIndex = html.lastIndexOf('href="css/ui-consistency.css?' + stylesheetVersion + '"');
     assert.ok(sharedIndex >= 0, page + " must load the shared UI consistency stylesheet");
     assert.ok(sharedIndex < html.indexOf("</head>"), page + " must load it in the document head");
@@ -151,4 +151,19 @@ test("category icons have unique shapes and distinct soft accent colors", async 
   assert.ok(allIcon);
   assert.ok(!icons.includes(allIcon[1]));
   assert.ok(script.includes("--category-accent: ' + visual.accent"));
+});
+
+
+test("Search destination loads its own discovery styles and mobile recommendation feed", async () => {
+  const [html, css, script] = await Promise.all([
+    read("search.html"),
+    read("css/mobile-search.css"),
+    read("js/pages/search.js"),
+  ]);
+  assert.ok(html.includes('href="css/mobile-search.css?v=1"'));
+  assert.ok(html.includes('src="js/pages/search.js?v=1"'));
+  assert.ok(css.includes(".search-page-form"));
+  assert.ok(css.includes(".search-story-rail"));
+  assert.ok(script.includes("loadCatalog"));
+  assert.ok(script.includes("IntersectionObserver"));
 });
