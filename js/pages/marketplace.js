@@ -700,6 +700,7 @@ async function hydrateVisibleCovers(products) {
           image.alt=product.title;
           image.loading="lazy";
           image.decoding="async";
+          image.fetchPriority="low";
           coverLink.replaceChildren(image);
         } else if(coverLink) {
           const fallback=document.createElement("span");
