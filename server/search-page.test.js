@@ -14,8 +14,8 @@ test("Search is focused on keywords and feed results with no category story rail
   }
   assert.doesNotMatch(html, /searchStoryRail|search-story-section|clearSearchCategory/);
   assert.doesNotMatch(script, /buildStoryRail|activateCategory|data-search-category/);
-  assert.match(html, /css\/mobile-search\.css\?v=4/);
-  assert.match(html, /js\/pages\/search\.js\?v=4/);
+  assert.match(html, /css\/mobile-search\.css\?v=5/);
+  assert.match(html, /js\/pages\/search\.js\?v=5/);
   assert.match(html, /responsive-navigation\.js\?v=6/);
   assert.match(css, /\.search-page-form\s*\{/);
   assert.match(css, /\.search-feed-tabs\s*\{/);
