@@ -117,9 +117,12 @@ function buildStoryRail() {
     if (slug) counts.set(slug, (counts.get(slug) || 0) + 1);
   });
 
+  const orderedCategories = FALLBACK_CATEGORIES.map((fallback) =>
+    state.categories.find((category) => canonicalCategorySlug(category.slug) === fallback.slug) || fallback
+  );
   const stories = [
-    { slug: "", label: t("All", "Semua"), icon: "✦", color: "#7554F6", count: state.products.length },
-    ...state.categories.map((category) => {
+    { slug: "", label: t("All", "Semua"), icon: "✦", color: "#7554F6" },
+    ...orderedCategories.map((category) => {
       const slug = canonicalCategorySlug(category.slug);
       const visual = CATEGORY_VISUALS[slug] || { icon: "✧", color: "#8068C8", en: category.name, id: category.name };
       return {
@@ -127,7 +130,6 @@ function buildStoryRail() {
         label: isIndonesian() ? visual.id : visual.en,
         icon: visual.icon,
         color: visual.color,
-        count: counts.get(slug) || 0,
       };
     }),
   ];
@@ -136,11 +138,10 @@ function buildStoryRail() {
     const selected = state.category === story.slug;
     return '<button class="search-story" type="button" data-search-category="' + escapeHTML(story.slug) +
       '" aria-pressed="' + String(selected) + '" aria-label="' +
-      escapeHTML(t("Show category: ", "Tampilkan kategori: ") + story.label + " (" + story.count + ")") +
+      escapeHTML(t("Show category: ", "Tampilkan kategori: ") + story.label) +
       '" style="--story-accent:' + story.color + '">' +
       '<span class="search-story-ring"><span class="search-story-core">' + escapeHTML(story.icon) + '</span></span>' +
       '<span class="search-story-label">' + escapeHTML(story.label) + '</span>' +
-      '<small class="search-story-count">' + String(story.count) + '</small>' +
       '</button>';
   }).join("");
 }
@@ -148,9 +149,11 @@ function buildStoryRail() {
 function syncFeedTabs() {
   if (!feedTabs) return;
   feedTabs.querySelectorAll("[data-feed-mode]").forEach((button) => {
+    const mode = FEED_MODES[button.dataset.feedMode];
     const selected = button.dataset.feedMode === state.feedMode;
     button.setAttribute("aria-selected", String(selected));
     button.tabIndex = selected ? 0 : -1;
+    if (mode) button.textContent = mode[isIndonesian() ? "id" : "label"];
   });
 }
 
