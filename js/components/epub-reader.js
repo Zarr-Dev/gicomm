@@ -61,6 +61,7 @@ async function readZipEntries(buffer) {
   }
 
   const entries = new Map();
+  let totalExtractedBytes = 0;
   let offset = centralOffset;
   for (let index = 0; index < entryCount; index += 1) {
     if (offset + 46 > buffer.byteLength || view.getUint32(offset, true) !== 0x02014b50) {
@@ -79,6 +80,11 @@ async function readZipEntries(buffer) {
     offset = nameStart + nameLength + extraLength + commentLength;
 
     if (!name || name.endsWith("/")) continue;
+    const archivePath = normalizeArchivePath(name);
+    // EPUB text preview only needs its container, package and XHTML chapter entries.
+    // Skip images, fonts, audio and stylesheets so a large archive cannot inflate
+    // unnecessary media assets into memory.
+    if (!/^(?:META-INF\/container\.xml|.+\.(?:xml|opf|xhtml|html))$/i.test(archivePath)) continue;
     if ((flags & 1) !== 0) throw new Error("Password-protected EPUB files are not supported.");
     if (compressedSize === 0xffffffff || uncompressedSize === 0xffffffff || localOffset === 0xffffffff) {
       throw new Error("This EPUB uses an unsupported ZIP64 archive.");
@@ -99,7 +105,11 @@ async function readZipEntries(buffer) {
     else if (method === 8) bytes = await inflateRaw(compressed);
     else continue;
     if (bytes.byteLength > MAX_ENTRY_BYTES) throw new Error("A chapter expands beyond the safe preview limit.");
-    entries.set(normalizeArchivePath(name), decoder.decode(bytes));
+    totalExtractedBytes += bytes.byteLength;
+    if (totalExtractedBytes > 24 * 1024 * 1024) {
+      throw new Error("This e-book expands beyond the safe text preview limit.");
+    }
+    entries.set(archivePath, decoder.decode(bytes));
   }
   return entries;
 }
