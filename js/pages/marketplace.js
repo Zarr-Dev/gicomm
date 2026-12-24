@@ -513,7 +513,7 @@ function renderCategories() {
     return '<button type="button" class="market-category-card' + (selected ? " active" : "") +
       '" data-category="' + escapeHTML(id) + '" aria-label="Show ' + escapeHTML(fullName) +
       '" aria-pressed="' + String(selected) + '" title="' + escapeHTML(fullName) + '">' +
-      '<span class="market-category-icon" style="--category-accent: ' + visual.accent + '">' + visual.icon + '</span>'
+      '<span class="market-category-icon" style="--category-accent: ' + visual.accent + '">' + visual.icon + '</span>' +
       '<span class="market-category-copy"><strong>' + escapeHTML(label) + '</strong></span>' +
       '</button>';
   };
