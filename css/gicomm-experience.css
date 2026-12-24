@@ -6073,3 +6073,51 @@ body.dark.storefront .library-back-button { background: var(--market-card); }
   .library-viewer-toolbar { flex-wrap: wrap; }
   .library-native-frame { height: 62vh; min-height: 340px; }
 }
+
+/* Built-in Word reading surface */
+.marketplace-dialog-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.library-docx-loading {
+  display: grid;
+  min-height: 280px;
+  place-items: center;
+  padding: 24px;
+  color: var(--market-muted, #85808e);
+  font-size: 11px;
+  text-align: center;
+}
+.library-docx-page {
+  width: min(100% - 32px, 780px);
+  min-height: 300px;
+  margin: 18px auto;
+  padding: clamp(22px, 4vw, 48px);
+  border: 1px solid var(--market-line, #e8e5ef);
+  border-radius: 6px;
+  background: #fff;
+  color: #25232b;
+  box-shadow: 0 8px 24px rgb(21 18 35 / 6%);
+  font: 400 13px/1.75 Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+.library-docx-page h1,
+.library-docx-page h2,
+.library-docx-page h3,
+.library-docx-page h4,
+.library-docx-page h5,
+.library-docx-page h6 {
+  margin: 1.15em 0 .55em;
+  color: #24222b;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.library-docx-page h1 { font-size: 21px; }
+.library-docx-page h2 { font-size: 18px; }
+.library-docx-page h3 { font-size: 15px; }
+.library-docx-page p { margin: 0 0 .9em; white-space: pre-wrap; }
+.library-docx-table-wrap { width: 100%; overflow-x: auto; margin: 1em 0; }
+.library-docx-page table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.library-docx-page td { min-width: 80px; padding: 7px 9px; border: 1px solid #d7d5de; vertical-align: top; }
+.library-docx-page td p { margin: 0; }
+.library-docx-page td p + p { margin-top: 6px; }
