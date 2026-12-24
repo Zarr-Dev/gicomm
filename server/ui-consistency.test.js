@@ -81,14 +81,15 @@ test("shared UI stylesheet has balanced rule blocks and no empty media fallbacks
 });
 
 
-test("Feed categories use a compact wrapped quick-link grid with individual category buttons", async () => {
+test("Feed category quick links contain twelve canonical categories and no duplicate All button", async () => {
   const [script, css] = await Promise.all([
     read("js/pages/marketplace.js"),
     read("css/ui-consistency.css"),
   ]);
   assert.ok(script.includes('class="market-category-quick-grid"'));
-  assert.ok(script.includes('const allButton = renderButton(null, { all: true });'));
-  assert.ok(script.includes('const id = all ? "all" : category.id;'));
+  assert.ok(script.includes("const categoryButtons = Object.keys(CATEGORY_VISUALS).map"));
+  assert.ok(script.includes("categoriesBySlug.get(slug)"));
+  assert.ok(!script.includes("allButton"));
   assert.ok(script.includes("shortLabels"));
   assert.ok(!script.includes("market-category-group-grid"));
   assert.ok(css.includes(".market-category-quick-grid"));
