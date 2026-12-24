@@ -372,7 +372,7 @@ test("marketplace feed uses a responsive six-column catalog and progressive rend
 test("product cover URLs are signed only for visible feed cards", () => {
   assert.match(script, /function hydrateVisibleCovers\(products\)/);
   assert.match(script, /Math\.min\(4,pending\.length\)/);
-  assert.match(script, /loading="lazy" decoding="async"/);
+  assert.match(script, /loading="lazy" decoding="async"/);\n  assert.match(script, /fetchpriority="low"/);\n  assert.match(script, /image\.fetchPriority="low"/);
   assert.ok(!script.includes("Promise.all((assetResult.data||[]).map(async(asset)=>"));
 });
 
@@ -412,11 +412,12 @@ test("category browser exposes separate product and service groups without horiz
   assert.match(experienceCss, /@media \(max-width: 560px\)[\s\S]*?market-category-group-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,/s);
 });
 
-test("category cards use consistent line icons and show listing counts", () => {
-  assert.equal((script.match(/\{icon:'<svg/g) || []).length, 12, "All 12 product and service categories should have an SVG icon");
-  assert.ok(script.includes('const detail=count===1?"1 listing":count+" listings"'));
+test("category cards use twelve unique line icons and distinct accent colors", () => {
+  const accents = [...script.matchAll(/accent:"#([0-9a-f]{6})",icon:'<svg/gi)].map((match) => match[1].toLowerCase());
+  assert.equal(accents.length, 12, "All 12 product and service categories should define an accent color");
+  assert.equal(new Set(accents).size, 12, "Each category should have a different accent color");
   assert.match(experienceCss, /market-category-icon svg\s*\{[^}]*stroke:\s*currentColor/s);
-  assert.match(experienceCss, /market-category-copy small\s*\{[^}]*display:\s*block !important/s);
+  assert.ok(script.includes("style=\"--category-accent: ' + visual.accent"));
 });
 
 
