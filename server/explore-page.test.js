@@ -13,6 +13,8 @@ test("Explore is a dedicated creator discovery feed with swipeable creator stori
     assert.ok(html.includes('id="' + id + '"'), "Missing Explore feature mount: " + id);
   }
   assert.match(html, /responsive-navigation\.js\?v=6/);
+  assert.match(html, /js\/pages\/explore\.js\?v=2/);
+  assert.match(html, /css\/explore\.css\?v=2/);
   assert.match(script, /data-explore-story/);
   assert.match(script, /function productCard\(product\)/);
   assert.match(css, /\.explore-card-backdrop/);
