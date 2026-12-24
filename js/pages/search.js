@@ -34,20 +34,7 @@ const FEED_MODES = Object.freeze({
   latest: { label: "Latest releases", id: "Rilis terbaru" },
 });
 
-const CATEGORY_VISUALS = Object.freeze({
-  applications: { icon: "▦", color: "#6D5CE7", en: "Apps", id: "Aplikasi" },
-  ebooks: { icon: "▤", color: "#B77A2E", en: "Learning", id: "Belajar" },
-  "design-assets": { icon: "✧", color: "#C05289", en: "Design", id: "Desain" },
-  games: { icon: "⌘", color: "#397FC0", en: "Games", id: "Game" },
-  "music-audio": { icon: "♫", color: "#17877F", en: "Audio", id: "Audio" },
-  "films-media": { icon: "▷", color: "#D26943", en: "Video", id: "Video" },
-  "design-branding": { icon: "◈", color: "#9670C9", en: "Branding", id: "Branding" },
-  "web-development": { icon: "</>", color: "#34765F", en: "Web & Apps", id: "Web & Aplikasi" },
-  "writing-translation": { icon: "Aa", color: "#AF5B51", en: "Writing", id: "Penulisan" },
-  "marketing-social": { icon: "↗", color: "#A77A27", en: "Marketing", id: "Pemasaran" },
-  "consulting-coaching": { icon: "✦", color: "#4C79A5", en: "Consulting", id: "Konsultasi" },
-  "other-digital-services": { icon: "⋯", color: "#78883B", en: "Other services", id: "Layanan lain" },
-});
+
 
 const state = {
   products: [],
