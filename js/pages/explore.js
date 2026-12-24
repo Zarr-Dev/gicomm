@@ -454,6 +454,5 @@ void (async()=>{
   const auth=await platform.auth.getUser();
   state.user=auth.data?.user||null;state.isDemoUser=isDemoUser(state.user);
   await loadCatalog();
-  if(!state.loading)await loadSocialState();
   renderStories();renderFeed();updateTabs();
 })();
