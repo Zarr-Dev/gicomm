@@ -6,10 +6,10 @@ const root = new URL("../", import.meta.url);
 const read = (path) => readFile(new URL(path, root), "utf8");
 
 test("shared UI consistency layer loads last on all requested frontend surfaces", async () => {
-  const pages = ["index.html", "wishlist.html", "messages.html", "login.html", "signup.html", "dashboard.html", "search.html"];
+  const pages = ["index.html", "wishlist.html", "messages.html", "login.html", "signup.html", "dashboard.html", "search.html", "explore.html", "profile.html"];
   for (const page of pages) {
     const html = await read(page);
-    const stylesheetVersion = page === "index.html" ? "v=6" : ["login.html", "signup.html", "search.html"].includes(page) ? "v=4" : "v=3";
+    const stylesheetVersion = ["index.html", "explore.html", "profile.html"].includes(page) ? "v=6" : ["login.html", "signup.html", "search.html"].includes(page) ? "v=4" : "v=3";
     const sharedIndex = html.lastIndexOf('href="css/ui-consistency.css?' + stylesheetVersion + '"');
     assert.ok(sharedIndex >= 0, page + " must load the shared UI consistency stylesheet");
     assert.ok(sharedIndex < html.indexOf("</head>"), page + " must load it in the document head");
