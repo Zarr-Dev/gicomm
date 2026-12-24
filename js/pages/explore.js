@@ -253,7 +253,7 @@ async function loadSocialState() {
   if(liveIds.length) {
     const [likes,comments]=await Promise.all([
       platform.from("product_likes").select("product_id").in("product_id",liveIds),
-      platform.from("product_comments").select("product_id").in("product_id",liveIds),
+      platform.from("product_comments").select("product_id").eq("status","published").in("product_id",liveIds),
     ]);
     if(!likes.error)(likes.data||[]).forEach(row=>state.likeCounts.set(String(row.product_id),(state.likeCounts.get(String(row.product_id))||0)+1));
     if(!comments.error)(comments.data||[]).forEach(row=>state.commentCounts.set(String(row.product_id),(state.commentCounts.get(String(row.product_id))||0)+1));
@@ -273,6 +273,7 @@ async function loadCatalog() {
     if(!rows.length) {
       state.products=demoProducts();state.isDemoSource=true;
       state.creators=[{id:"demo-creator",display_name:"Gicomm Demo Studio",username:"demo-studio",avatar_url:"",is_demo:true}];
+      state.saved=new Set(readGuestWishlist().items.map(item=>String(item.id)));
       state.loading=false;renderStories();renderFeed();return;
     }
     const ids=rows.map(row=>row.id),sellerIds=[...new Set(rows.map(row=>row.seller_id).filter(Boolean))];
@@ -311,6 +312,7 @@ async function loadCatalog() {
     console.error("Explore catalog unavailable:",error);
     state.error=true;state.products=demoProducts();state.isDemoSource=true;
     state.creators=[{id:"demo-creator",display_name:"Gicomm Demo Studio",username:"demo-studio",avatar_url:"",is_demo:true}];
+    state.saved=new Set(readGuestWishlist().items.map(item=>String(item.id)));
     state.loading=false;renderStories();renderFeed();
     notify(t("Showing clearly labeled sample discoveries.","Menampilkan rekomendasi contoh dengan label demo."));
   }
