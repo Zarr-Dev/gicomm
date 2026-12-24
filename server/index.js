@@ -2221,17 +2221,19 @@ async function api(req,res,url){
   const match=url.pathname.match(/^\/api\/data\/([a-z_]+)$/);
   if(req.method==="POST"&&match){sameOrigin(req);return queryData(res,match[1],await readBody(req),user);}
   if(req.method==="GET"&&url.pathname.startsWith("/api/profile/")){
-    requireUser(user);
     const id=url.pathname.slice("/api/profile/".length);
-    if(id!==user.id&&user.role!=="admin") throw new HttpError(403,"Profil pribadi hanya dapat dibaca pemiliknya.");
+    if(!/^[a-z0-9-]{1,80}$/i.test(id)) throw new HttpError(400,"Profile ID is invalid.");
     const profile=db.prepare("SELECT id,username,display_name,avatar_path,bio,website_url,created_at,updated_at FROM profiles WHERE id=?").get(id);
-    const onboarding=db.prepare("SELECT favorite_categories_json,discovery_source FROM user_onboarding WHERE user_id=?").get(id);
-    const data=profile?{
-      ...profile,
-      favorite_categories:onboarding?JSON.parse(onboarding.favorite_categories_json):[],
-      discovery_source:onboarding?.discovery_source||"",
-    }:null;
-    return send(res,200,{data:data||null});
+    if(!profile) return send(res,404,{data:null});
+    const isOwner=Boolean(user&&id===user.id);
+    const isAdmin=user?.role==="admin";
+    const data={...profile};
+    if(isOwner||isAdmin){
+      const onboarding=db.prepare("SELECT favorite_categories_json,discovery_source FROM user_onboarding WHERE user_id=?").get(id);
+      data.favorite_categories=onboarding?JSON.parse(onboarding.favorite_categories_json):[];
+      data.discovery_source=onboarding?.discovery_source||"";
+    }
+    return send(res,200,{data});
   }
   const profileUpdateMatch=url.pathname.match(/^\/api\/profile\/([a-z0-9-]{1,80})$/i);
   if(req.method==="PATCH"&&profileUpdateMatch){
