@@ -10,7 +10,7 @@ initSitePreferences();
 const $=(selector)=>document.querySelector(selector);
 const params=new URLSearchParams(window.location.search);
 const requestedId=String(params.get("id")||"").trim();
-const state={profile:null,user:null,isDemoUser:false,products:[],categories:FALLBACK_CATEGORIES,following:false,followers:0,followingCount:0,tab:"overview",loading:true,demo:false};
+const state={profile:null,user:null,isDemoUser:false,products:[],categories:FALLBACK_CATEGORIES,following:false,followers:0,followingCount:0,totalProducts:0,tab:"overview",loading:true,demo:false};
 let toastTimer=0;
 const isIndonesian=()=>String(document.documentElement.lang||"").toLowerCase().startsWith("id");
 const t=(en,id)=>isIndonesian()?id:en;
@@ -23,7 +23,10 @@ function displayAvatar(profile){
   const path=profile.avatar_url||profile.avatar_path||"";
   if(path.startsWith("http")||path.startsWith("/")){
     image.src=path;image.hidden=false;initial.hidden=true;
-  }else{image.hidden=true;initial.hidden=false;initial.textContent=String(profile.display_name||profile.username||"G").trim().split(/\s+/).slice(0,2).map(p=>p[0]?.toUpperCase()).join("")||"G";}
+  }else{
+    image.hidden=true;initial.hidden=false;
+    initial.textContent=String(profile.display_name||profile.username||"G").trim().split(/\s+/).slice(0,2).map(p=>p[0]?.toUpperCase()).join("")||"G";
+  }
 }
 function renderHeader(){
   const p=state.profile||{};
@@ -33,9 +36,17 @@ function renderHeader(){
   const website=$("#publicProfileWebsite");
   if(p.website_url&&/^https:\/\//i.test(p.website_url)){website.href=p.website_url;website.textContent=p.website_url.replace(/^https:\/\//i,"");website.hidden=false;}else website.hidden=true;
   displayAvatar(p);
+  if(p.avatar_path&&!p.avatar_path.startsWith("http")&&!p.avatar_path.startsWith("/")&&!p.is_demo){
+    const avatar=await createSupabasePublicSignedUrl("profile-avatars",p.avatar_path,900);
+    if(avatar.data?.signedUrl){
+      $("#publicProfileAvatarImage").src=avatar.data.signedUrl;
+      $("#publicProfileAvatarImage").hidden=false;
+      $("#publicProfileInitials").hidden=true;
+    }
+  }
   $("#profileFollowers").textContent=state.followers.toLocaleString();
   $("#profileFollowing").textContent=state.followingCount.toLocaleString();
-  $("#profileProductCount").textContent=state.products.length.toLocaleString();
+  $("#profileProductCount").textContent=state.totalProducts.toLocaleString();
   const own=Boolean(state.user&&String(state.user.id)===String(p.id));
   const follow=$("#profileFollowButton");
   follow.hidden=own||p.is_demo===true||!p.id;
@@ -89,7 +100,7 @@ async function loadProfile(){
     state.demo=true;
     state.profile={id:"demo-creator",username:"demo-studio",display_name:"Gicomm Demo Studio",bio:t("Sample creator profile used to demonstrate the Gicomm experience.","Profil kreator contoh untuk memperlihatkan pengalaman Gicomm."),is_demo:true};
     state.products=DEMO_PRODUCTS.map(product=>({...product,is_demo:true,seller_id:"demo-creator"}));
-    state.loading=false;renderHeader();renderContent();return;
+    state.totalProducts=state.products.length;state.loading=false;renderHeader();renderContent();return;
   }
   const result=await querySupabasePublicCatalog({table:"profiles",columns:"id,username,display_name,avatar_path,bio,website_url,created_at,updated_at",filters:[{column:"id",op:"eq",value:profileId}],single:"maybe"});
   let profile=result.data||null;
@@ -100,8 +111,9 @@ async function loadProfile(){
   if(!profile)profile={id:profileId,display_name:t("Gicomm creator","Kreator Gicomm"),bio:""};
   const categories=await querySupabasePublicCatalog({table:"categories",columns:"id,name,slug,description,is_active",filters:[{column:"is_active",op:"eq",value:true}]});
   state.categories=categories.data?.length?categories.data:FALLBACK_CATEGORIES;
-  const productsResult=await querySupabasePublicCatalog({table:"products",columns:"id,seller_id,product_type_id,category_id,title,slug,description,price,currency,status,created_at",filters:[{column:"status",op:"eq",value:"published"},{column:"seller_id",op:"eq",value:profileId}],orders:[{column:"created_at",ascending:false}]});
-  const rows=productsResult.data||[];
+  const productsResult=await querySupabasePublicCatalog({table:"products",columns:"id,seller_id,product_type_id,category_id,title,slug,description,price,currency,status,created_at",filters:[{column:"status",op:"eq",value:"published"},{column:"seller_id",op:"eq",value:profileId}],orders:[{column:"created_at",ascending:false}],count:"exact"});
+  const rows=(productsResult.data||[]).slice(0,80);
+  state.totalProducts=Number.isFinite(Number(productsResult.count))?Number(productsResult.count):rows.length;
   const ids=rows.map(row=>row.id);
   const [assets,details]=await Promise.all([
     ids.length?querySupabasePublicCatalog({table:"product_assets",columns:"product_id,asset_path,asset_kind,sort_order",filters:[{column:"product_id",op:"in",value:ids},{column:"asset_kind",op:"in",value:["cover","image"]}],orders:[{column:"sort_order",ascending:true}]}):Promise.resolve({data:[],error:null}),
@@ -114,7 +126,7 @@ async function loadProfile(){
     const path=assetMap.get(row.id)||"";
     let cover="";
     if(path){const signed=await createSupabasePublicSignedUrl("product-assets",path,900);cover=signed.data?.signedUrl||"";}
-    return {...row,category_name:cat?.name||"Digital",category_slug:canonicalCategorySlug(cat?.slug||""),category_group:cat&&isServiceCategory(cat)?"services":"products",tagline:detailMap.get(String(row.id))?.tagline||"",cover_url:cover};
+    return {...row,category_name:cat?.name||"Digital",category_slug:canonicalCategorySlug(cat?.slug||""),category_group:cat&&isServiceCategory(cat)?"services":"products",tagline:detailMap.get(String(row.id))?.tagline||"",cover_path:path,cover_url:cover};
   }));
   state.profile=profile;
   const [followers,following]=await Promise.all([
