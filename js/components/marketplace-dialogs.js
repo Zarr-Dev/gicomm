@@ -1,4 +1,4 @@
-import { platform } from "../core/platform.js";
+import { platform } from "../core/platform.js?v=2";
 import {
   clearGuestWishlist,
   migrateGuestWishlist,
@@ -7,7 +7,7 @@ import {
 } from "./wishlist.js";
 import { getCurrentLanguage, translate } from "./i18n.js";
 import { browserTranslationAvailable, translateIncomingMessage } from "./chat-translation.js";
-import { renderDocxDocument } from "./docx-reader.js";
+import { renderDocxDocument } from "./docx-reader.js?v=1";
 
 const dialog = document.getElementById("marketplaceDialog");
 const body = document.getElementById("marketplaceDialogBody");
