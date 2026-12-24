@@ -15,7 +15,7 @@
   <link href="css/gicomm-experience.css?v=6" rel="stylesheet">
   <link href="css/responsive-platform.css?v=3" rel="stylesheet">
   <link href="css/ui-consistency.css?v=4" rel="stylesheet">
-  <link href="css/mobile-search.css?v=2" rel="stylesheet">
+  <link href="css/mobile-search.css?v=3" rel="stylesheet">
 </head>
 <body class="storefront mobile-search-page">
   <header class="search-page-header">
@@ -53,6 +53,12 @@
         <div><span class="search-section-kicker">CURATED FOR YOU</span><h2 id="searchFeedTitle">Picks you might like</h2><p id="searchFeedMeta">Fresh digital work from Gicomm creators.</p></div>
         <button id="clearSearchCategory" type="button" hidden>Clear filter</button>
       </div>
+      <nav class="search-feed-tabs" id="searchFeedTabs" role="tablist" aria-label="Filter search results">
+        <button type="button" class="search-feed-tab" role="tab" data-feed-mode="all" aria-selected="true" tabindex="0">All results</button>
+        <button type="button" class="search-feed-tab" role="tab" data-feed-mode="products" aria-selected="false" tabindex="-1">Digital products</button>
+        <button type="button" class="search-feed-tab" role="tab" data-feed-mode="services" aria-selected="false" tabindex="-1">Digital services</button>
+        <button type="button" class="search-feed-tab" role="tab" data-feed-mode="latest" aria-selected="false" tabindex="-1">Latest releases</button>
+      </nav>
       <div class="search-product-feed" id="searchProductFeed" aria-live="polite" aria-busy="true"></div>
       <div class="search-feed-sentinel" id="searchFeedSentinel" aria-hidden="true"></div>
       <button class="search-load-more" id="searchLoadMore" type="button" hidden>Show more recommendations</button>
@@ -60,7 +66,7 @@
     </section>
   </main>
 
-  <script type="module" src="js/pages/search.js?v=2"></script>
+  <script type="module" src="js/pages/search.js?v=3"></script>
   <script src="js/components/responsive-navigation.js?v=5"></script>
 </body>
 </html>
