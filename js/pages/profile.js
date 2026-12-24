@@ -156,13 +156,17 @@ async function loadProfile(){
     state.products=DEMO_PRODUCTS.map(product=>({...product,is_demo:true,seller_id:"demo-creator"}));
     state.totalProducts=state.products.length;state.loading=false;renderHeader();renderContent();return;
   }
-  const result=await querySupabasePublicCatalog({table:"profiles",columns:"id,username,display_name,avatar_path,bio,website_url,created_at,updated_at",filters:[{column:"id",op:"eq",value:profileId}],single:"maybe"});
-  let profile=result.data||null;
-  if(!profile){
-    const fallback=await platform.from("profiles").select("id,display_name").eq("id",profileId).maybeSingle();
-    if(!fallback.error&&fallback.data)profile=fallback.data;
+  const profile=await platform.getProfile(profileId);
+  if(!profile) throw new Error(t("This creator profile could not be found.","Profil kreator ini tidak ditemukan."));
+  state.profile=profile;
+  if(state.isDemoUser||profile.is_demo===true){
+    state.demo=true;
+    state.products=DEMO_PRODUCTS.map(product=>({...product,is_demo:true,seller_id:profileId}));
+    state.totalProducts=state.products.length;
+    state.loading=false;
+    renderHeader();renderContent();
+    return;
   }
-  if(!profile)profile={id:profileId,display_name:t("Gicomm creator","Kreator Gicomm"),bio:""};
   const categories=await querySupabasePublicCatalog({table:"categories",columns:"id,name,slug,description,is_active",filters:[{column:"is_active",op:"eq",value:true}]});
   state.categories=categories.data?.length?categories.data:FALLBACK_CATEGORIES;
   const productsResult=await querySupabasePublicCatalog({table:"products",columns:"id,seller_id,product_type_id,category_id,title,slug,description,price,currency,status,created_at",filters:[{column:"status",op:"eq",value:"published"},{column:"seller_id",op:"eq",value:profileId}],orders:[{column:"created_at",ascending:false}],count:"exact"});
@@ -180,7 +184,6 @@ async function loadProfile(){
     const path=assetMap.get(row.id)||"";
     return {...row,category_name:cat?.name||"Digital",category_slug:canonicalCategorySlug(cat?.slug||""),category_group:cat&&isServiceCategory(cat)?"services":"products",tagline:detailMap.get(String(row.id))?.tagline||"",cover_path:path,cover_url:""};
   });
-  state.profile=profile;
   const [followers,following]=await Promise.all([
     getCount("profile_follows","followed_id",profileId),
     getCount("profile_follows","follower_id",profileId)
