@@ -600,3 +600,28 @@ test("Public creator profile shows follower/following/product counts and Product
   assert.match(publicProfileScript, /function productsForTab\(\)/);
   assert.match(publicProfileCss, /@media \(max-width:760px\)/);
 });
+
+
+test("Home category browser has exactly twelve unique canonical visual entries", async () => {
+  const [marketplace, home, categoryCss] = await Promise.all([
+    read("js/pages/marketplace.js"),
+    read("index.html"),
+    read("css/home-category-discovery.css"),
+  ]);
+  const visuals = marketplace.slice(marketplace.indexOf("const CATEGORY_VISUALS"), marketplace.indexOf("const DEFAULT_CAMPAIGN_BANNERS"));
+  const keys = [...visuals.matchAll(/^\s*(?:"([^"]+)"|([a-z-]+))\s*:\s*\{/gm)].map(match => match[1] || match[2]);
+  assert.equal(keys.length, 12);
+  assert.equal(new Set(keys).size, 12);
+  assert.ok(home.includes('id="categoryList"'));
+  assert.match(marketplace, /Object\.keys\(CATEGORY_VISUALS\)\.map/);
+  assert.match(categoryCss, /border-radius: 50%/);
+  assert.match(categoryCss, /grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
+});
+
+test("Search no longer renders a category browser", async () => {
+  const [html, script] = await Promise.all([read("search.html"), read("js/pages/search.js")]);
+  assert.doesNotMatch(html, /searchStoryRail|search-story-section|clearSearchCategory/);
+  assert.doesNotMatch(script, /buildStoryRail|activateCategory|data-search-category/);
+  assert.match(html, /mobile-search\.css\?v=5/);
+  assert.match(html, /pages\/search\.js\?v=5/);
+});
