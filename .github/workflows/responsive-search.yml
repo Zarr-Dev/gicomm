@@ -48,6 +48,11 @@ on:
       - "server/workspace-responsive.test.js"
       - "server/responsive-navigation.test.js"
       - "server/ui-consistency.test.js"
+      - "css/home-category-discovery.css"
+      - "js/components/commerce-preview.js"
+      - "js/components/docx-reader.js"
+      - "server/your-product-library.test.js"
+      - "supabase/migrations/20261224113604_016_product_file_document_formats.sql"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/responsive-search.yml"
@@ -71,3 +76,19 @@ jobs:
         run: npm run check
       - name: Run responsive navigation and search tests
         run: node --test server/auth-page.test.js server/account-persistence.test.js server/responsive-navigation.test.js server/dedicated-search.test.js server/search-moderation.test.js server/i18n.test.js server/profile-avatar.test.js server/dashboard-settings.test.js server/demo-mode.test.js server/category-taxonomy.test.js server/workspace-responsive.test.js server/dashboard-layout.test.js server/dashboard-health.test.js server/marketplace-ranking.test.js server/messages.test.js server/wishlist.test.js server/ui-consistency.test.js
+
+  buyer-library:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm ci
+      - name: Check JavaScript syntax
+        run: npm run check
+      - name: Test purchased-product library, wishlist, storage access and document readers
+        run: node --test server/your-product-library.test.js
