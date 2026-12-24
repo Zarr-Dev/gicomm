@@ -1,9 +1,10 @@
-/* Persistent five-destination navigation and accessible mobile drawer. */
+/* Persistent six-destination navigation and accessible mobile drawer. */
 (() => {
   "use strict";
 
   const icons = {
     home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>',
+    explore: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 14.3 9.7 21.2 12l-6.9 2.3L12 21.2l-2.3-6.9L2.8 12l6.9-2.3z"/></svg>',
     search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>',
     wishlist: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.8c0 5.2-8.8 10.2-8.8 10.2S3.2 14 3.2 8.8A4.5 4.5 0 0 1 12 6.4a4.5 4.5 0 0 1 8.8 2.4Z"/></svg>',
     messages: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg>',
@@ -12,6 +13,7 @@
 
   const destinations = [
     { id: "home", label: "Home", href: "index.html#home" },
+    { id: "explore", label: "Explore", href: "explore.html" },
     { id: "search", label: "Search", href: "search.html" },
     { id: "wishlist", label: "Wishlist", href: "wishlist.html" },
     { id: "messages", label: "Chat", href: "messages.html" },
@@ -33,6 +35,8 @@
   function currentDestination() {
     const path = window.location.pathname.toLowerCase();
     const params = new URLSearchParams(window.location.search);
+    if (path.endsWith("/explore.html")) return "explore";
+    if (path.endsWith("/profile.html")) return "explore";
     if (path.endsWith("/wishlist.html")) return "wishlist";
     if (path.endsWith("/messages.html")) return "messages";
     if (path.endsWith("/search.html") || params.has("q") || window.location.hash === "#catalog" || path.endsWith("/product.html")) return "search";
@@ -154,7 +158,7 @@
     nav.setAttribute("aria-label", isIndonesian() ? "Navigasi utama" : "Main navigation");
     const active = currentDestination();
     const labels = isIndonesian()
-      ? { home: "Beranda", search: "Cari", wishlist: "Wishlist", messages: "Chat", account: "Akun" }
+      ? { home: "Beranda", explore: "Explore", search: "Cari", wishlist: "Wishlist", messages: "Chat", account: "Akun" }
       : null;
 
     nav.innerHTML = destinations.map((item) => {
