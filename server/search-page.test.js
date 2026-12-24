@@ -46,5 +46,5 @@ test("Search destination is included in Vercel routes and mobile navigation", as
   assert.ok(config.routes.some((route) => route.src === "/search" && route.dest === "/search.html"));
   assert.match(navigation, /id: "search", label: "Search", href: "search\.html"/);
   assert.match(navigation, /path\.endsWith\("\/search\.html"\)/);
-  assert.match(html, /responsive-navigation\.js\?v=4/);
+  assert.match(html, /responsive-navigation\.js\?v=5/);
 });
