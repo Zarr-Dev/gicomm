@@ -1550,3 +1550,122 @@ body.storefront .market-category-quick-grid .market-category-icon svg {
     transition: none !important;
   }
 }
+
+
+/* ------------------------------------------------------------
+   Performance profile: keep Gicomm liquid glass without scroll repaint
+   ------------------------------------------------------------ */
+body.storefront .market-header-marketplace,
+body.storefront .market-header-marketplace.is-compact {
+  background: linear-gradient(112deg,
+    rgba(255,255,255,.88) 0%,
+    rgba(255,255,255,.82) 52%,
+    rgba(248,246,255,.86) 100%) !important;
+  backdrop-filter: blur(7px) saturate(120%) !important;
+  -webkit-backdrop-filter: blur(7px) saturate(120%) !important;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease !important;
+  will-change: auto !important;
+}
+body.dark.storefront .market-header-marketplace,
+body.dark.storefront .market-header-marketplace.is-compact {
+  background: linear-gradient(112deg,
+    rgba(24,20,38,.91) 0%,
+    rgba(24,20,38,.86) 52%,
+    rgba(34,27,53,.9) 100%) !important;
+}
+body.storefront .market-header-marketplace.is-compact {
+  top: 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-height: inherit;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  padding-block: 10px !important;
+}
+body.storefront .market-header-marketplace .market-brand,
+body.storefront .market-header-marketplace .market-brand-icon {
+  transition: none !important;
+}
+body.storefront .market-header-marketplace .market-search {
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease !important;
+}
+body.storefront .market-search-suggestions,
+body.storefront .market-header-marketplace .market-account-menu,
+body.storefront .market-header-marketplace .market-header-popover {
+  backdrop-filter: blur(8px) saturate(120%);
+  -webkit-backdrop-filter: blur(8px) saturate(120%);
+}
+
+/* The low-power profile preserves the translucent colors and sheen, but skips
+   expensive backdrop sampling, scroll morphs and reveal animations. */
+body.low-performance-device::before {
+  filter: none !important;
+  opacity: .24 !important;
+}
+body.low-performance-device::after {
+  opacity: .07 !important;
+}
+body.low-performance-device [data-reveal],
+body.low-performance-device [data-reveal].is-visible {
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+  transition: none !important;
+}
+body.low-performance-device .market-header-marketplace,
+body.low-performance-device .market-header-marketplace.is-compact,
+body.low-performance-device .market-search-suggestions,
+body.low-performance-device .market-header-marketplace .market-account-menu,
+body.low-performance-device .market-header-marketplace .market-header-popover,
+body.low-performance-device .market-mobile-nav,
+body.low-performance-device .gicomm-bottom-nav,
+body.low-performance-device .gicomm-preferences,
+body.low-performance-device .gicomm-navigation-drawer,
+body.low-performance-device .marketplace-dialog,
+body.low-performance-device .marketplace-dialog::backdrop {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.low-performance-device .market-header-marketplace {
+  background: rgba(250,248,255,.94) !important;
+  box-shadow: 0 3px 12px rgba(42,34,82,.045) !important;
+}
+body.dark.low-performance-device .market-header-marketplace {
+  background: rgba(24,20,38,.94) !important;
+  box-shadow: 0 3px 12px rgba(0,0,0,.16) !important;
+}
+body.low-performance-device .market-search-suggestions,
+body.low-performance-device .market-header-marketplace .market-account-menu,
+body.low-performance-device .market-header-marketplace .market-header-popover,
+body.low-performance-device .marketplace-dialog {
+  background: rgba(255,255,255,.98) !important;
+}
+body.dark.low-performance-device .market-search-suggestions,
+body.dark.low-performance-device .market-header-marketplace .market-account-menu,
+body.dark.low-performance-device .market-header-marketplace .market-header-popover,
+body.dark.low-performance-device .marketplace-dialog {
+  background: rgba(25,21,40,.98) !important;
+}
+body.low-performance-device .gicomm-bottom-nav {
+  background: rgba(250,248,255,.97) !important;
+}
+body.dark.low-performance-device .gicomm-bottom-nav {
+  background: rgba(24,20,38,.97) !important;
+}
+body.low-performance-device .market-header-marketplace *,
+body.low-performance-device .market-search-suggestions,
+body.low-performance-device .market-category-card,
+body.low-performance-device .market-product-card {
+  animation: none !important;
+}
+body.low-performance-device .market-product-card:hover,
+body.low-performance-device .market-category-card:hover {
+  transform: none !important;
+  box-shadow: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.storefront .market-header-marketplace,
+  body.storefront .market-header-marketplace .market-search {
+    transition: none !important;
+  }
+}
