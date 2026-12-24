@@ -89,3 +89,17 @@ test("Profile page uses the shared Gicomm account profile rather than the public
   assert.doesNotMatch(profile, /querySupabasePublicCatalog\(\{table:"profiles"/);
   assert.match(profile, /state\.isDemoUser\|\|profile\.is_demo===true/);
 });
+
+
+test("profile follower and following counts use exact SQL aggregation rather than capped row fetch", async () => {
+  const server = await read("server/index.js");
+  assert.match(server, /if\(body\.head\)\s*\{\s*const countSql="SELECT COUNT\(\*\) AS total FROM "\+sqlTable\+safeWhere\.sql/);
+  assert.match(server, /db\.prepare\(countSql\)\.get\(\.\.\.safeWhere\.params\)/);
+});
+
+test("follow writes require an existing public creator profile and reject self-follow", async () => {
+  const server = await read("server/index.js");
+  assert.match(server, /if\(followedId===actor\.id\) throw new HttpError\(409/);
+  assert.match(server, /SELECT id FROM profiles WHERE id=\? LIMIT 1/);
+  assert.match(server, /PROFILE_NOT_FOUND/);
+});
