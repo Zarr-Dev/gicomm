@@ -524,7 +524,7 @@ body.dark .gicomm-navigation-drawer {
     bottom: 0;
     left: 0;
     display: grid !important;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     align-items: stretch;
     gap: 3px;
     min-height: calc(76px + env(safe-area-inset-bottom));
