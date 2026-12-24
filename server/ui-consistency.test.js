@@ -9,7 +9,8 @@ test("shared UI consistency layer loads last on all requested frontend surfaces"
   const pages = ["index.html", "wishlist.html", "messages.html", "login.html", "signup.html", "dashboard.html"];
   for (const page of pages) {
     const html = await read(page);
-    const sharedIndex = html.lastIndexOf('href="css/ui-consistency.css?v=3"');
+    const stylesheetVersion = page === "index.html" ? "v=4" : "v=3";
+    const sharedIndex = html.lastIndexOf('href="css/ui-consistency.css?' + stylesheetVersion + '"');
     assert.ok(sharedIndex >= 0, page + " must load the shared UI consistency stylesheet");
     assert.ok(sharedIndex < html.indexOf("</head>"), page + " must load it in the document head");
   }
@@ -113,4 +114,18 @@ test("Feed quick links use the full category section width, not the legacy two-c
   assert.ok(css.includes("grid-template-columns: repeat(auto-fit"));
   assert.ok(css.includes("min-height: 92px;"));
   assert.ok(css.includes("width: 100%;"));
+});
+
+
+test("storefront product cards use compact reference-matched density with responsive sizing", async () => {
+  const [html, css] = await Promise.all([
+    read("index.html"),
+    read("css/ui-consistency.css"),
+  ]);
+  assert.ok(html.includes('href="css/ui-consistency.css?v=4"'));
+  assert.ok(css.includes("width: min(1488px, calc(100% - 52px));"));
+  assert.ok(css.includes("grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));"));
+  assert.ok(css.includes("aspect-ratio: 1 / 1;"));
+  assert.ok(css.includes('body.storefront .market-product-grid[data-view="list"]'));
+  assert.ok(css.includes("@media (max-width: 560px)"));
 });
