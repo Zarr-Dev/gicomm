@@ -143,65 +143,15 @@ body.dark.mobile-search-page .search-page-header {
   color: var(--muted, #8b849d);
   font-size: 9px;
 }
-.search-story-rail {
-  display: flex;
-  gap: 13px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  padding: 2px 1px 7px;
-  scrollbar-width: none;
-  scroll-snap-type: x proximity;
-}
-.search-story-rail::-webkit-scrollbar { display:none; }
-.search-story {
-  display: grid;
-  min-width: 70px;
-  flex: 0 0 70px;
-  justify-items: center;
-  gap: 6px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--muted, #77718a);
-  scroll-snap-align: start;
-  text-align: center;
-}
-.search-story-ring {
-  display: grid;
-  width: 60px;
-  height: 60px;
-  padding: 3px;
-  place-items: center;
-  border-radius: 50%;
-  background: conic-gradient(from 35deg, var(--story-accent), color-mix(in srgb, var(--story-accent) 24%, #fff), var(--story-accent));
-  transition: transform 140ms ease;
-}
+
+
+
+
 .search-story:hover .search-story-ring,
-.search-story[aria-pressed="true"] .search-story-ring {
-  transform: translateY(-2px);
-}
-.search-story-core {
-  display: grid;
-  width: 100%;
-  height: 100%;
-  place-items: center;
-  border: 2px solid var(--surface-solid, #fff);
-  border-radius: 50%;
-  color: var(--story-accent);
-  background: color-mix(in srgb, var(--story-accent) 12%, var(--surface-solid, #fff));
-  font-size: 21px;
-}
-.search-story > span:last-child {
-  max-width: 72px;
-  overflow: hidden;
-  color: var(--text, #5d566f);
-  font-size: 9px;
-  font-weight: 650;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.search-story[aria-pressed="true"] > span:last-child { color: var(--story-accent); }
+
+
+
+
 .search-feed-section { padding: 4px 0 28px; }
 .search-feed-heading { align-items: center; }
 .search-feed-heading p {
@@ -347,7 +297,7 @@ body.dark.mobile-search-page .search-page-form {
   background: #201b30;
 }
 body.dark.mobile-search-page .search-page-form input { color: #f3efff; }
-body.dark.mobile-search-page .search-story-core { border-color: #191529; background: #28223d; }
+
 @media (max-width: 760px) {
   body.mobile-search-page { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   .search-back-link { font-size: 10px; }
