@@ -1271,3 +1271,105 @@ body.storefront .market-category-quick-grid .market-category-copy strong {
 }
 
 /* The feed category wrapper itself must remain a full-width block at every breakpoint. */
+
+ 
+/* ------------------------------------------------------------
+   Storefront product density: compact marketplace reference
+   ------------------------------------------------------------ */
+body.storefront .market-catalog {
+  width: min(1488px, calc(100% - 52px));
+  max-width: 1488px;
+}
+body.storefront .market-product-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  align-items: stretch;
+  gap: 14px;
+}
+body.storefront .market-product-card {
+  border-radius: 14px;
+}
+body.storefront .market-product-cover,
+body.storefront .market-product-cover img {
+  aspect-ratio: 1 / 1;
+}
+body.storefront .market-product-info {
+  gap: 6px;
+  padding: 10px;
+}
+body.storefront .market-product-tags {
+  min-height: 19px;
+  gap: 5px;
+}
+body.storefront .market-product-tags span {
+  padding: 4px 6px;
+  font-size: 10px !important;
+  line-height: 1.3;
+}
+body.storefront .market-product-info h3 {
+  min-height: 2.7em;
+  font-size: 14px !important;
+  line-height: 1.38;
+}
+body.storefront .market-product-info p {
+  min-height: 2.7em;
+  font-size: 11.5px !important;
+  line-height: 1.45;
+}
+body.storefront .market-product-review-row {
+  gap: 6px;
+  margin-top: 4px;
+}
+body.storefront .market-product-rating {
+  font-size: 10px;
+}
+body.storefront .market-product-review-row .market-product-seller {
+  font-size: 10px !important;
+  line-height: 1.35;
+}
+body.storefront .market-product-price {
+  font-size: 14px !important;
+  line-height: 1.35;
+}
+body.storefront .market-product-actions button.market-product-save {
+  width: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  font-size: 15px;
+}
+
+@media (max-width: 760px) {
+  body.storefront .market-catalog {
+    width: calc(100% - 28px);
+  }
+  body.storefront .market-product-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+    gap: 12px;
+  }
+  body.storefront .market-product-info {
+    gap: 6px;
+    padding: 10px;
+  }
+}
+@media (max-width: 560px) {
+  body.storefront .market-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  body.storefront .market-product-info {
+    padding: 9px;
+  }
+  body.storefront .market-product-info h3 {
+    font-size: 13px !important;
+  }
+  body.storefront .market-product-info p {
+    font-size: 10.5px !important;
+  }
+  body.storefront .market-product-price {
+    font-size: 13px !important;
+  }
+}
+@media (max-width: 350px) {
+  body.storefront .market-product-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
