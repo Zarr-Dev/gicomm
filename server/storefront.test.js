@@ -372,7 +372,9 @@ test("marketplace feed uses a responsive six-column catalog and progressive rend
 test("product cover URLs are signed only for visible feed cards", () => {
   assert.match(script, /function hydrateVisibleCovers\(products\)/);
   assert.match(script, /Math\.min\(4,pending\.length\)/);
-  assert.match(script, /loading="lazy" decoding="async"/);\n  assert.match(script, /fetchpriority="low"/);\n  assert.match(script, /image\.fetchPriority="low"/);
+  assert.match(script, /loading="lazy" decoding="async"/);
+  assert.match(script, /fetchpriority="low"/);
+  assert.match(script, /image\.fetchPriority="low"/);
   assert.ok(!script.includes("Promise.all((assetResult.data||[]).map(async(asset)=>"));
 });
 
