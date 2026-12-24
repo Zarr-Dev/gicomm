@@ -19,18 +19,18 @@ initMarketplaceHeaderScroll();
 
 
 const CATEGORY_VISUALS = {
-  applications:{icon:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>'},
-  ebooks:{icon:'<svg viewBox="0 0 24 24"><path d="M12 6.2C9.8 4.8 6.7 4.5 3.5 5.6v13c3.2-1.1 6.3-.8 8.5.6"/><path d="M12 6.2c2.2-1.4 5.3-1.7 8.5-.6v13c-3.2-1.1-6.3-.8-8.5.6"/><path d="M12 6.2v13"/></svg>'},
-  "design-assets":{icon:'<svg viewBox="0 0 24 24"><path d="m4 16.8 1.1-4.2L16.8 1l6.2 6.2-11.6 11.6L7.2 20z"/><path d="m14.8 3 6.2 6.2M4 21h16"/></svg>'},
-  games:{icon:'<svg viewBox="0 0 24 24"><path d="M7.5 8h9a4.5 4.5 0 0 1 4.4 3.6l1 4.7a2.4 2.4 0 0 1-4 2.2l-2.5-2.2H8.6l-2.5 2.2a2.4 2.4 0 0 1-4-2.2l1-4.7A4.5 4.5 0 0 1 7.5 8Z"/><path d="M8 11v5M5.5 13.5h5M16.5 12.5h.01M19 15h.01"/></svg>'},
-  "music-audio":{icon:'<svg viewBox="0 0 24 24"><path d="M3 13v-1a9 9 0 0 1 18 0v1"/><path d="M3 13h3v7H5a2 2 0 0 1-2-2zM21 13h-3v7h1a2 2 0 0 0 2-2z"/><path d="M18 20c-.7 1-2 1.5-4 1.5"/></svg>'},
-  "films-media":{icon:'<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m10 8.5 6 3.5-6 3.5zM3.5 8h2M3.5 16h2M18.5 8h2M18.5 16h2"/></svg>'},
-  "design-branding":{icon:'<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.2a2.3 2.3 0 0 0 1.6-4 1.7 1.7 0 0 1 1.2-2.9H18a3 3 0 0 0 3-3A8 8 0 0 0 12 3Z"/><path d="M7.5 10h.01M10 7h.01M15 7.5h.01M17 11h.01"/></svg>'},
-  "web-development":{icon:'<svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>'},
-  "writing-translation":{icon:'<svg viewBox="0 0 24 24"><path d="m15.5 5.5 3 3M4 20l4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11z"/><path d="M13 20h8"/></svg>'},
-  "marketing-social":{icon:'<svg viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 13z"/><path d="M7 14.2 9 21h4l-2.2-6.1M21 10l2-1M21 15l2 1"/></svg>'},
-  "consulting-coaching":{icon:'<svg viewBox="0 0 24 24"><path d="M4 5.5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 3v-3.3a2 2 0 0 1-2-2v-8.7a2 2 0 0 1 2-2Z"/><path d="M7 10h10M7 14h6"/></svg>'},
-  "other-digital-services":{icon:'<svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>'}
+  applications:{accent:"#6D5CE7",icon:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>'},
+  ebooks:{accent:"#B77A2E",icon:'<svg viewBox="0 0 24 24"><path d="M12 6.2C9.8 4.8 6.7 4.5 3.5 5.6v13c3.2-1.1 6.3-.8 8.5.6"/><path d="M12 6.2c2.2-1.4 5.3-1.7 8.5-.6v13c-3.2-1.1-6.3-.8-8.5.6"/><path d="M12 6.2v13"/></svg>'},
+  "design-assets":{accent:"#C05289",icon:'<svg viewBox="0 0 24 24"><path d="m4 16.8 1.1-4.2L16.8 1l6.2 6.2-11.6 11.6L7.2 20z"/><path d="m14.8 3 6.2 6.2M4 21h16"/></svg>'},
+  games:{accent:"#397FC0",icon:'<svg viewBox="0 0 24 24"><path d="M7.5 8h9a4.5 4.5 0 0 1 4.4 3.6l1 4.7a2.4 2.4 0 0 1-4 2.2l-2.5-2.2H8.6l-2.5 2.2a2.4 2.4 0 0 1-4-2.2l1-4.7A4.5 4.5 0 0 1 7.5 8Z"/><path d="M8 11v5M5.5 13.5h5M16.5 12.5h.01M19 15h.01"/></svg>'},
+  "music-audio":{accent:"#17877F",icon:'<svg viewBox="0 0 24 24"><path d="M3 13v-1a9 9 0 0 1 18 0v1"/><path d="M3 13h3v7H5a2 2 0 0 1-2-2zM21 13h-3v7h1a2 2 0 0 0 2-2z"/><path d="M18 20c-.7 1-2 1.5-4 1.5"/></svg>'},
+  "films-media":{accent:"#D26943",icon:'<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m10 8.5 6 3.5-6 3.5zM3.5 8h2M3.5 16h2M18.5 8h2M18.5 16h2"/></svg>'},
+  "design-branding":{accent:"#9670C9",icon:'<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.2a2.3 2.3 0 0 0 1.6-4 1.7 1.7 0 0 1 1.2-2.9H18a3 3 0 0 0 3-3A8 8 0 0 0 12 3Z"/><path d="M7.5 10h.01M10 7h.01M15 7.5h.01M17 11h.01"/></svg>'},
+  "web-development":{accent:"#34765F",icon:'<svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>'},
+  "writing-translation":{accent:"#AF5B51",icon:'<svg viewBox="0 0 24 24"><path d="m15.5 5.5 3 3M4 20l4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11z"/><path d="M13 20h8"/></svg>'},
+  "marketing-social":{accent:"#A77A27",icon:'<svg viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 13z"/><path d="M7 14.2 9 21h4l-2.2-6.1M21 10l2-1M21 15l2 1"/></svg>'},
+  "consulting-coaching":{accent:"#4C79A5",icon:'<svg viewBox="0 0 24 24"><path d="M4 5.5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 3v-3.3a2 2 0 0 1-2-2v-8.7a2 2 0 0 1 2-2Z"/><path d="M7 10h10M7 14h6"/></svg>'},
+  "other-digital-services":{accent:"#78883B",icon:'<svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>'}
 };
 
 const DEFAULT_CAMPAIGN_BANNERS = [
@@ -486,7 +486,7 @@ function categoryVisual(category) {
 }
 
 function renderCategories() {
-  const allVisual = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>';
+  const allVisual = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/><circle cx="9" cy="6.5" r="2"/><circle cx="15" cy="17.5" r="2"/></svg>';
   const shortLabels = {
     applications:"Apps & Software",
     ebooks:"Books & Learning",
@@ -504,7 +504,7 @@ function renderCategories() {
 
   const renderButton = (category, { all = false } = {}) => {
     const canonicalSlug = all ? "all" : canonicalCategorySlug(category.slug || category.name);
-    const visual = all ? { icon: allVisual } : categoryVisual(category);
+    const visual = all ? { icon: allVisual, accent: "#5668B0" } : categoryVisual(category);
     const label = all ? "All categories" : (shortLabels[canonicalSlug] || category.name);
     const selected = all ? state.category === "all" : state.category === category.id;
     const id = all ? "all" : category.id;
@@ -513,7 +513,7 @@ function renderCategories() {
     return '<button type="button" class="market-category-card' + (selected ? " active" : "") +
       '" data-category="' + escapeHTML(id) + '" aria-label="Show ' + escapeHTML(fullName) +
       '" aria-pressed="' + String(selected) + '" title="' + escapeHTML(fullName) + '">' +
-      '<span class="market-category-icon">' + visual.icon + '</span>' +
+      '<span class="market-category-icon" style="--category-accent: ' + visual.accent + '">' + visual.icon + '</span>'
       '<span class="market-category-copy"><strong>' + escapeHTML(label) + '</strong></span>' +
       '</button>';
   };
@@ -639,27 +639,20 @@ function renderProducts() {
       :visibleItems.length+" / "+items.length+" "+translate("digital listings");
 
   grid.innerHTML=visibleItems.map((product)=>{
-    const category=state.categories.find((item)=>item.id===product.category_id)?.name||"Digital";
     const cover=product.cover_url
-      ?'<img src="'+escapeHTML(product.cover_url)+'" alt="'+escapeHTML(product.title)+'" data-user-content loading="lazy" decoding="async">'
+      ?'<img src="'+escapeHTML(product.cover_url)+'" alt="'+escapeHTML(product.title)+'" data-user-content loading="lazy" decoding="async" fetchpriority="low">'
       :'<span class="market-product-cover-fallback" aria-hidden="true">G</span>';
     const saved=state.saved.has(product.id);
     const saving=state.saving.has(product.id);
     const href="product.html?id="+encodeURIComponent(product.id);
-    const demoBadge=product.is_demo?'<span class="market-product-demo-badge">'+escapeHTML("DEMO LISTING")+'</span>':"";
     const rating=Number.isFinite(Number(product.rating))
       ?'<span class="market-product-rating" aria-label="'+escapeHTML(String(product.rating))+' out of 5 stars">★ '+escapeHTML(String(product.rating))+' <small>('+escapeHTML(String(product.review_count||0))+')</small></span>'
       :"";
-    const description=product.description
-      ? '<p data-user-content>'+escapeHTML(product.description)+'</p>'
-      : '<p>Digital work from a Gicomm creator.</p>';
     return '<article class="market-product-card" data-product-overview="'+escapeHTML(product.id)+'" tabindex="0" role="group" aria-label="Open product overview">'+
-      '<a class="market-product-cover" data-cover-product="'+escapeHTML(product.id)+'" href="'+href+'" aria-label="Open product cover">'+cover+demoBadge+'</a>'+
+      '<a class="market-product-cover" data-cover-product="'+escapeHTML(product.id)+'" href="'+href+'" aria-label="Open product cover">'+cover+'</a>'+
       '<div class="market-product-info">'+
-        '<div class="market-product-tags"><span>'+escapeHTML(product.type_name||"Digital product")+'</span><span>'+escapeHTML(category)+'</span></div>'+
         '<h3><a href="'+href+'"><span data-user-content>'+escapeHTML(product.title)+'</span></a></h3>'+
-        description+
-        '<div class="market-product-review-row">'+rating+'<span class="market-product-seller">By <span data-user-content>'+escapeHTML(product.seller_name||"Gicomm creator")+'</span></span></div>'+
+        '<div class="market-product-review-row"><span class="market-product-seller">By <span data-user-content>'+escapeHTML(product.seller_name||"Gicomm creator")+'</span></span>'+rating+'</div>'+
         '<div class="market-product-bottom"><span class="market-product-price">'+formatPrice(product.price,product.currency)+'</span>'+
           '<div class="market-product-actions">'+
           '<button class="market-product-save" type="button" data-save="'+escapeHTML(product.id)+'" aria-label="'+(saved?"Remove from wishlist":"Save to wishlist")+
