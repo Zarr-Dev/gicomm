@@ -117,15 +117,37 @@ test("Feed quick links use the full category section width, not the legacy two-c
 });
 
 
-test("storefront product cards use compact reference-matched density with responsive sizing", async () => {
-  const [html, css] = await Promise.all([
+test("storefront catalogue stays six columns on desktop and two on mobile with minimal card content", async () => {
+  const [html, css, script] = await Promise.all([
     read("index.html"),
     read("css/ui-consistency.css"),
+    read("js/pages/marketplace.js"),
   ]);
-  assert.ok(html.includes('href="css/ui-consistency.css?v=4"'));
-  assert.ok(css.includes("width: min(1488px, calc(100% - 52px));"));
-  assert.ok(css.includes("grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));"));
-  assert.ok(css.includes("aspect-ratio: 1 / 1;"));
-  assert.ok(css.includes('body.storefront .market-product-grid[data-view="list"]'));
-  assert.ok(css.includes("@media (max-width: 560px)"));
+  const renderer = script.slice(script.indexOf("function renderProducts"), script.indexOf("async function hydrateVisibleCovers"));
+  assert.ok(html.includes('href="css/ui-consistency.css?v=5"'));
+  assert.ok(css.includes("grid-template-columns: repeat(6, minmax(0, 1fr));"));
+  assert.ok(css.includes("@media (max-width: 760px)"));
+  assert.ok(css.includes("grid-template-columns: repeat(2, minmax(0, 1fr));"));
+  assert.ok(renderer.includes("market-product-info"));
+  assert.ok(renderer.includes("market-product-price"));
+  assert.ok(renderer.includes("market-product-seller"));
+  assert.ok(renderer.includes("market-product-rating"));
+  assert.ok(!renderer.includes("market-product-tags"));
+  assert.ok(!renderer.includes("description"));
+  assert.ok(!renderer.includes("DEMO LISTING"));
+});
+
+test("category icons have unique shapes and distinct soft accent colors", async () => {
+  const script = await read("js/pages/marketplace.js");
+  const visuals = script.slice(script.indexOf("const CATEGORY_VISUALS"), script.indexOf("const DEFAULT_CAMPAIGN_BANNERS"));
+  const colors = [...visuals.matchAll(/accent:"#([0-9a-f]{6})"/gi)].map((match) => match[1].toLowerCase());
+  const icons = [...visuals.matchAll(/icon:'(<svg.*?<\\/svg>)'/g)].map((match) => match[1]);
+  const allIcon = script.match(/const allVisual = '(<svg.*?<\\/svg>)';/);
+  assert.equal(colors.length, 12);
+  assert.equal(new Set(colors).size, colors.length);
+  assert.ok(!colors.includes("5668b0"));
+  assert.equal(new Set(icons).size, icons.length);
+  assert.ok(allIcon);
+  assert.ok(!icons.includes(allIcon[1]));
+  assert.ok(script.includes('style="--category-accent: \' + visual.accent + '"'));
 });
