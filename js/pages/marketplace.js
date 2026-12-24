@@ -1,10 +1,10 @@
 import { platform } from "../core/platform.js";
 import "../components/marketplace-dialogs.js?v=7";
 import { querySupabasePublicCatalog } from "../adapters/supabase-public.js";
-import { initMarketplaceHeaderScroll, initMotion } from "../components/interactions.js";
+import { initMotion } from "../components/interactions.js";
 import { sortMarketplaceProducts } from "../core/marketplace-ranking.js";
 import { FALLBACK_CATEGORIES, canonicalCategorySlug, completeCategoryTaxonomy, isServiceCategory, normalizeCategorySlug } from "../core/category-taxonomy.js";
-import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
+import { migrateGuestWishlist, readGuestWishlist } from "../components/wishlist.js";
 import { initSitePreferences, translate } from "../components/i18n.js";
 import { isSensitiveSearchQuery, normalizeMarketplaceSearchQuery } from "../core/search-moderation.js";
 import { formatPrice } from "../components/currency.js";
@@ -15,7 +15,6 @@ const commercePreview = initCommercePreview();
 
 initSitePreferences();
 initMotion();
-initMarketplaceHeaderScroll();
 
 
 const CATEGORY_VISUALS = {
@@ -486,7 +485,6 @@ function categoryVisual(category) {
 }
 
 function renderCategories() {
-  const allVisual = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/><circle cx="9" cy="6.5" r="2"/><circle cx="15" cy="17.5" r="2"/></svg>';
   const shortLabels = {
     applications:"Apps & Software",
     ebooks:"Books & Learning",
@@ -502,27 +500,29 @@ function renderCategories() {
     "other-digital-services":"Other Services"
   };
 
-  const renderButton = (category, { all = false } = {}) => {
-    const canonicalSlug = all ? "all" : canonicalCategorySlug(category.slug || category.name);
-    const visual = all ? { icon: allVisual, accent: "#5668B0" } : categoryVisual(category);
-    const label = all ? "All categories" : (shortLabels[canonicalSlug] || category.name);
-    const selected = all ? state.category === "all" : state.category === category.id;
-    const id = all ? "all" : category.id;
-    const fullName = all ? "All categories" : category.name;
-
+  const categoriesBySlug = new Map(
+    state.categories.map((category) => [
+      canonicalCategorySlug(category.slug || category.name),
+      category
+    ])
+  );
+  const categoryButtons = Object.keys(CATEGORY_VISUALS).map((slug) => {
+    const category = categoriesBySlug.get(slug);
+    if (!category) return "";
+    const visual = categoryVisual(category);
+    const label = shortLabels[slug] || category.name;
+    const selected = state.category === category.id;
     return '<button type="button" class="market-category-card' + (selected ? " active" : "") +
-      '" data-category="' + escapeHTML(id) + '" aria-label="Show ' + escapeHTML(fullName) +
-      '" aria-pressed="' + String(selected) + '" title="' + escapeHTML(fullName) + '">' +
+      '" data-category="' + escapeHTML(category.id) + '" aria-label="Show ' + escapeHTML(category.name) +
+      '" aria-pressed="' + String(selected) + '" title="' + escapeHTML(category.name) + '">' +
       '<span class="market-category-icon" style="--category-accent: ' + visual.accent + '">' + visual.icon + '</span>' +
       '<span class="market-category-copy"><strong>' + escapeHTML(label) + '</strong></span>' +
       '</button>';
-  };
+  }).join("");
 
-  const allButton = renderButton(null, { all: true });
-  const categoryButtons = state.categories.map((category) => renderButton(category)).join("");
   el("categoryList").innerHTML =
     '<nav class="market-category-quick-grid" aria-label="Browse marketplace categories">' +
-      allButton + categoryButtons +
+      categoryButtons +
     '</nav>';
 
   const categoryFilter = el("catalogCategoryFilter");
@@ -642,8 +642,6 @@ function renderProducts() {
     const cover=product.cover_url
       ?'<img src="'+escapeHTML(product.cover_url)+'" alt="'+escapeHTML(product.title)+'" data-user-content loading="lazy" decoding="async" fetchpriority="low">'
       :'<span class="market-product-cover-fallback" aria-hidden="true">G</span>';
-    const saved=state.saved.has(product.id);
-    const saving=state.saving.has(product.id);
     const href="product.html?id="+encodeURIComponent(product.id);
     const rating=Number.isFinite(Number(product.rating))
       ?'<span class="market-product-rating" aria-label="'+escapeHTML(String(product.rating))+' out of 5 stars">★ '+escapeHTML(String(product.rating))+' <small>('+escapeHTML(String(product.review_count||0))+')</small></span>'
@@ -653,11 +651,7 @@ function renderProducts() {
       '<div class="market-product-info">'+
         '<h3><a href="'+href+'"><span data-user-content>'+escapeHTML(product.title)+'</span></a></h3>'+
         '<div class="market-product-review-row"><span class="market-product-seller">By <span data-user-content>'+escapeHTML(product.seller_name||"Gicomm creator")+'</span></span>'+rating+'</div>'+
-        '<div class="market-product-bottom"><span class="market-product-price">'+formatPrice(product.price,product.currency)+'</span>'+
-          '<div class="market-product-actions">'+
-          '<button class="market-product-save" type="button" data-save="'+escapeHTML(product.id)+'" aria-label="'+(saved?"Remove from wishlist":"Save to wishlist")+
-          '" aria-pressed="'+String(saved)+'" '+(saving?"disabled":"")+'>'+(saving?"…":saved?"♥":"♡")+'</button></div>'+
-        '</div>'+
+        '<div class="market-product-bottom"><span class="market-product-price">'+formatPrice(product.price,product.currency)+'</span></div>'+
       '</div></article>';
   }).join("");
 
@@ -679,45 +673,123 @@ function renderProducts() {
   void hydrateVisibleCovers(visibleItems);
 }
 
-async function hydrateVisibleCovers(products) {
-  const pending=products.filter((product)=>product.cover_path&&!product.cover_url&&!product.coverLoading&&!product.coverFailed);
-  if(!pending.length) return;
-  pending.forEach((product)=>{product.coverLoading=true;});
+const coverLoadQueue = [];
+let activeCoverLoads = 0;
+let coverObserver = null;
+const coverProductsByElement = new WeakMap();
 
-  let cursor=0;
-  const worker=async()=>{
-    while(cursor<pending.length) {
-      const product=pending[cursor++];
-      try {
-        const {data,error}=await platform.storage.from("product-assets").createSignedUrl(product.cover_path,3600);
-        if(error) throw error;
-        product.cover_url=data?.signedUrl||null;
-        const coverLink=[...el("productGrid").querySelectorAll("[data-cover-product]")]
-          .find((node)=>node.dataset.coverProduct===String(product.id));
-        if(coverLink&&product.cover_url) {
-          const image=document.createElement("img");
-          image.src=product.cover_url;
-          image.alt=product.title;
-          image.loading="lazy";
-          image.decoding="async";
-          image.fetchPriority="low";
-          coverLink.replaceChildren(image);
-        } else if(coverLink) {
-          const fallback=document.createElement("span");
-          fallback.className="market-product-cover-fallback";
-          fallback.textContent="G";
-          fallback.setAttribute("aria-hidden","true");
-          coverLink.replaceChildren(fallback);
-        }
-      } catch(error) {
-        product.coverFailed=true;
-        console.warn("A Gicomm product cover could not be loaded:",error);
-      } finally {
-        product.coverLoading=false;
-      }
+function maxConcurrentCoverLoads() {
+  return document.body.classList.contains("low-performance-device") ? 2 : 3;
+}
+
+function pumpCoverLoadQueue() {
+  while (activeCoverLoads < maxConcurrentCoverLoads() && coverLoadQueue.length) {
+    const item = coverLoadQueue.shift();
+    const { product, coverLink } = item;
+    if (!coverLink.isConnected || product.coverTarget !== coverLink || product.cover_url || product.coverFailed) {
+      product.coverQueued = false;
+      continue;
     }
-  };
-  await Promise.all(Array.from({length:Math.min(4,pending.length)},()=>worker()));
+    product.coverQueued = false;
+    product.coverLoading = true;
+    activeCoverLoads += 1;
+    void loadProductCover(product, coverLink);
+  }
+}
+
+async function loadProductCover(product, coverLink) {
+  try {
+    const { data, error } = await platform.storage.from("product-assets").createSignedUrl(product.cover_path, 3600);
+    if (error) throw error;
+    product.cover_url = data?.signedUrl || null;
+    const activeLink = [...el("productGrid").querySelectorAll("[data-cover-product]")]
+      .find((node) => node.dataset.coverProduct === String(product.id));
+    if (activeLink && product.cover_url) {
+      const image = document.createElement("img");
+      image.src = product.cover_url;
+      image.alt = product.title;
+      image.loading = "lazy";
+      image.decoding = "async";
+      image.fetchPriority = "low";
+      activeLink.replaceChildren(image);
+    } else if (activeLink) {
+      const fallback = document.createElement("span");
+      fallback.className = "market-product-cover-fallback";
+      fallback.textContent = "G";
+      fallback.setAttribute("aria-hidden", "true");
+      activeLink.replaceChildren(fallback);
+    }
+  } catch (error) {
+    product.coverFailed = true;
+    console.warn("A Gicomm product cover could not be loaded:", error);
+    const activeLink = [...el("productGrid").querySelectorAll("[data-cover-product]")]
+      .find((node) => node.dataset.coverProduct === String(product.id));
+    if (activeLink) {
+      const fallback = document.createElement("span");
+      fallback.className = "market-product-cover-fallback";
+      fallback.textContent = "G";
+      fallback.setAttribute("aria-hidden", "true");
+      activeLink.replaceChildren(fallback);
+    }
+  } finally {
+    product.coverLoading = false;
+    product.coverQueued = false;
+    product.coverTarget = null;
+    activeCoverLoads = Math.max(0, activeCoverLoads - 1);
+    pumpCoverLoadQueue();
+  }
+}
+
+function enqueueProductCover(product, coverLink) {
+  if (product.coverLoading || product.cover_url || product.coverFailed) return;
+  product.coverQueued = true;
+  coverLoadQueue.push({ product, coverLink });
+  pumpCoverLoadQueue();
+}
+
+function hydrateVisibleCovers(products) {
+  const pending = products.filter((product) =>
+    product.cover_path && !product.cover_url && !product.coverLoading && !product.coverFailed
+  );
+  if (!pending.length) return;
+
+  if ("IntersectionObserver" in window) {
+    if (!coverObserver) {
+      coverObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          coverObserver.unobserve(entry.target);
+          const product = coverProductsByElement.get(entry.target);
+          if (!product) return;
+          product.coverQueued = false;
+          enqueueProductCover(product, entry.target);
+        });
+      }, { rootMargin: "280px 0px", threshold: 0.01 });
+    }
+
+    pending.forEach((product) => {
+      const coverLink = [...el("productGrid").querySelectorAll("[data-cover-product]")]
+        .find((node) => node.dataset.coverProduct === String(product.id));
+      if (!coverLink) return;
+      if (product.coverTarget && product.coverTarget !== coverLink && product.coverQueued) {
+        coverObserver.unobserve(product.coverTarget);
+        product.coverQueued = false;
+      }
+      product.coverTarget = coverLink;
+      if (product.coverQueued) return;
+      coverProductsByElement.set(coverLink, product);
+      product.coverQueued = true;
+      coverObserver.observe(coverLink);
+    });
+    return;
+  }
+
+  // Older browsers without IntersectionObserver still load covers in a small queue.
+  pending.forEach((product) => {
+    const coverLink = [...el("productGrid").querySelectorAll("[data-cover-product]")]
+      .find((node) => node.dataset.coverProduct === String(product.id));
+    if (coverLink) enqueueProductCover(product, coverLink);
+  });
 }
 
 function showCatalogError(error) {
@@ -819,95 +891,6 @@ async function loadCatalog() {
 
   renderCategories();
   renderProducts();
-}
-
-async function toggleSaved(productId,button) {
-  if(state.saving.has(productId)) return;
-  state.saving.add(productId);
-  if(button) {
-    button.disabled=true;
-    button.textContent="…";
-  }
-
-  const exists=state.saved.has(productId);
-  const product=state.products.find((item)=>item.id===productId);
-  try {
-    if(!product) throw new Error("Product is no longer available in this catalog.");
-
-    if(product.is_demo) {
-      const result=exists
-        ? removeGuestProduct(productId)
-        : saveGuestProduct(productId,{
-            id:product.id,
-            title:product.title,
-            description:product.description,
-            price:product.price,
-            currency:product.currency,
-            slug:product.slug,
-            category_id:product.category_id,
-            category_name:product.category_name,
-            category_slug:product.category_slug,
-            product_type_id:product.product_type_id,
-            product_type_name:product.type_name,
-            is_demo:true
-          });
-      if(result.error) throw result.error;
-      state.guestSaved=new Set(result.items.map((item)=>item.id));
-      toast(exists?"Demo item removed from wishlist.":"Demo item saved on this device.");
-      return;
-    }
-
-    const category=state.categories.find((item)=>item.id===product.category_id);
-    const snapshot={
-      title:product.title,
-      description:product.description,
-      price:product.price,
-      currency:product.currency,
-      slug:product.slug,
-      category_id:product.category_id,
-      category_name:category?.name||"",
-      category_slug:category?.slug||"",
-      product_type_id:product.product_type_id,
-      product_type_name:product.type_name||""
-    };
-
-    if(state.user) {
-      if(exists) {
-        if(state.accountSaved.has(productId)) {
-          const result=await platform.from("saved_products").delete()
-            .eq("user_id",state.user.id).eq("product_id",productId);
-          if(result.error) throw result.error;
-          state.accountSaved.delete(productId);
-        }
-        if(state.guestSaved.has(productId)) {
-          const result=removeGuestProduct(productId);
-          if(result.error) throw result.error;
-          state.guestSaved=new Set(result.items.map((item)=>item.id));
-        }
-      } else {
-        const result=await platform.from("saved_products").insert({
-          user_id:state.user.id,
-          product_id:productId
-        });
-        if(result.error) throw result.error;
-        state.accountSaved.add(productId);
-      }
-    } else {
-      const result=exists?removeGuestProduct(productId):saveGuestProduct(productId,snapshot);
-      if(result.error) throw result.error;
-      state.guestSaved=new Set(result.items.map((item)=>item.id));
-    }
-
-    toast(exists?"Product removed from wishlist.":state.user
-      ?"Product saved to wishlist."
-      :"Saved on this device for 30 days.");
-  } catch(error) {
-    toast(error?.message||"Wishlist could not be updated.");
-  } finally {
-    state.saved=new Set([...state.accountSaved,...state.guestSaved]);
-    state.saving.delete(productId);
-    renderProducts();
-  }
 }
 
 document.getElementById("gicommDrawerSignOut")?.addEventListener("click",async()=>{
@@ -1095,13 +1078,6 @@ async function openProductOverview(productId) {
   });
 }
 el("productGrid").addEventListener("click",(event)=>{
-  const save=event.target.closest("[data-save]");
-  if(save) {
-    event.preventDefault();
-    event.stopPropagation();
-    toggleSaved(save.dataset.save,save);
-    return;
-  }
   const card=event.target.closest("[data-product-overview]");
   if(!card) return;
   event.preventDefault();
