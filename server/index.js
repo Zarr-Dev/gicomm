@@ -943,6 +943,8 @@ function queryData(res,table,body,user) {
       const followedId=String(record.followed_id||"").trim();
       if(!followedId||followedId.length>80) throw new HttpError(400,"Target profile is invalid.");
       if(followedId===actor.id) throw new HttpError(409,"You cannot follow your own profile.");
+      const targetProfile=db.prepare("SELECT id FROM profiles WHERE id=? LIMIT 1").get(followedId);
+      if(!targetProfile) throw new HttpError(404,"Creator profile was not found.","PROFILE_NOT_FOUND");
       const created=now();
       const result=db.prepare("INSERT OR IGNORE INTO profile_follows (follower_id,followed_id,created_at) VALUES (?,?,?)")
         .run(actor.id,followedId,created);
