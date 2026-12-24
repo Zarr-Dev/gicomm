@@ -56,7 +56,7 @@ test("Dashboard header keeps a stable layout box while its glass capsule animate
     read("js/components/interactions.js"),
     read("js/pages/dashboard.js"),
   ]);
-  assert.ok(html.includes("css/buyer-dashboard.css?v=5"));
+  assert.ok(html.includes("css/buyer-dashboard.css?v=7"));
   const start = css.lastIndexOf("/* Keep a stable layout slot; animate only the floating glass surface. */");
   assert.ok(start >= 0);
   const stable = css.slice(start);
@@ -111,9 +111,19 @@ test("Dashboard demo content protects creator/admin-authored text and keeps acco
   assert.ok(js.includes("data-i18n-skip"));
   assert.ok(i18n.includes("[data-i18n-skip]"));
   assert.ok(html.includes('<html lang="en">'));
-  assert.ok(html.includes('js/pages/dashboard.js?v=7'));
+  assert.ok(html.includes('js/pages/dashboard.js?v=8'));
   assert.ok(js.includes("href='messages.html'"));
   assert.ok(js.includes("href='wishlist.html'"));
   assert.ok(js.includes("Digital delivery is not active yet") || js.includes("Digital library is not active yet"));
   assert.ok(js.includes("Checkout and payment are not active yet"));
+});
+
+test("Dashboard tabs ignore stale asynchronous results after the selected tab changes", async () => {
+  const js = await read("js/pages/dashboard.js");
+  assert.match(js, /let panelRenderGeneration = 0/);
+  assert.match(js, /function isPanelCurrent\\(generation, tabName\\)/);
+  assert.match(js, /isPanelCurrent\\(generation,"Saved"\\)/);
+  assert.match(js, /isPanelCurrent\\(generation,"Settings"\\)/);
+  assert.match(js, /isPanelCurrent\\(generation,"Selling"\\)/);
+  assert.match(js, /data-active-tab/);
 });

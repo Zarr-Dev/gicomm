@@ -201,12 +201,19 @@ function money(value) {
   return formatPrice(value,"IDR");
 }
 
+let panelRenderGeneration = 0;
+function isPanelCurrent(generation, tabName) {
+  return generation === panelRenderGeneration &&
+    document.querySelector('.dash-tab-list [data-tab="' + tabName + '"]')?.getAttribute("aria-selected") === "true";
+}
 function showContent(title, subtitle, content) {
+  panelRenderGeneration += 1;
   tabTitle.textContent = title;
   tabSubtitle.textContent = subtitle;
   activities.innerHTML = content;
   activities.classList.remove("tab-content-enter");
   requestAnimationFrame(()=>activities.classList.add("tab-content-enter"));
+  return panelRenderGeneration;
 }
 
 function setStat(index, label, value, note) {
@@ -274,9 +281,9 @@ const sections = {
 };
 
 async function renderAccountSettings() {
-  showContent(sections.Settings.title,sections.Settings.subtitle,"<p class='muted'>Loading account settings…</p>");
+  const generation=showContent(sections.Settings.title,sections.Settings.subtitle,"<p class='muted'>Loading account settings…</p>");
   const categoriesResult=await platform.from("categories").select("slug,name").eq("is_active",true).order("name");
-  if($("#tabSettings").getAttribute("aria-selected")!=="true") return;
+  if(!isPanelCurrent(generation,"Settings")) return;
   if(categoriesResult.error) {
     activities.innerHTML="<div class='seller-empty'><b>Account settings could not be loaded</b><p>"+escapeHTML(categoriesResult.error.message)+"</p></div>";
     return;
@@ -439,9 +446,10 @@ async function loadBuyerSummary() {
 }
 
 async function renderSavedProducts() {
-  showContent("Saved products","Digital products you want to revisit.","<p class='muted'>Loading wishlist...</p>");
+  const generation=showContent("Saved products","Digital products you want to revisit.","<p class='muted'>Loading wishlist...</p>");
   const savedResult = await platform.from("saved_products")
     .select("product_id,created_at").order("created_at",{ascending:false});
+  if (!isPanelCurrent(generation,"Saved")) return;
   if (savedResult.error) {
     activities.innerHTML = "<div class='seller-empty'><b>Wishlist could not be loaded</b><p>"+escapeHTML(savedResult.error.message)+"</p></div>";
     return;
@@ -455,6 +463,7 @@ async function renderSavedProducts() {
   const productsResult = await platform.from("products")
     .select("id,title,slug,description,price,currency,category_id,product_type_id")
     .in("id",ids).eq("status","published");
+  if (!isPanelCurrent(generation,"Saved")) return;
   if (productsResult.error) {
     activities.innerHTML = "<div class='seller-empty'><b>Products could not be loaded</b><p>"+escapeHTML(productsResult.error.message)+"</p></div>";
     return;
@@ -463,6 +472,7 @@ async function renderSavedProducts() {
   const products = ids.map((id) => productsById.get(id)).filter(Boolean);
   setStat(0,"Saved",String(products.length),"Available products in your list");
   const namesResult = await platform.from("categories").select("id,name");
+  if (!isPanelCurrent(generation,"Saved")) return;
   const categories = new Map((namesResult.data || []).map((row) => [row.id,row.name]));
   activities.innerHTML = products.length
     ? "<div class='saved-product-list'>"+products.map((product) =>
@@ -476,7 +486,7 @@ async function renderSavedProducts() {
 }
 
 async function renderSellerApplication() {
-  showContent("Become a Seller","Apply for Seller access from your existing Buyer account. Admin approval is required.","<p class='muted'>Loading Seller application…</p>");
+  const generation=showContent("Become a Seller","Apply for Seller access from your existing Buyer account. Admin approval is required.","<p class='muted'>Loading Seller application…</p>");
   if(role!=="buyer") {
     activities.innerHTML="<div class='seller-empty'><b>Seller applications are for Buyer accounts.</b><p>Open Seller Studio to manage your listings.</p></div>";
     return;
@@ -487,6 +497,7 @@ async function renderSellerApplication() {
     platform.marketplace.getMySellerApplication(),
     platform.from("categories").select("id,name,description").eq("is_active",true).order("name"),
   ]);
+  if(!isPanelCurrent(generation,"Selling")) return;
   if(settingsResult.error||applicationResult.error||categoriesResult.error) {
     const failure=settingsResult.error||applicationResult.error||categoriesResult.error;
     activities.innerHTML="<div class='seller-empty'><b>Seller application could not be loaded.</b><p>"+escapeHTML(failure.message||"Please try again.")+"</p></div>";
@@ -602,9 +613,11 @@ async function renderSellerApplication() {
         seller_policy_version:policyVersion,
       });
       if(result.error) throw result.error;
+      if(!isPanelCurrent(generation,"Selling")) return;
       message.textContent="Application submitted. Your account remains a Buyer while Admin reviews it.";
+
       message.dataset.kind="success";
-      await renderSellerApplication();
+      if(isPanelCurrent(generation,"Selling")) await renderSellerApplication();
     } catch(error) {
       message.textContent=error.message||"Your application could not be submitted.";
       message.dataset.kind="error";
@@ -696,7 +709,7 @@ async function renderSellerWorkspace() {
     return;
   }
 
-  activities.innerHTML = "<p class='muted'>Loading creator workspace...</p>";
+  const generation=showContent("Seller Studio","Manage your creator listings and drafts.","<p class='muted'>Loading creator workspace...</p>");
   const [typesResult,categoriesResult,mappingsResult,productsResult] = await Promise.all([
     platform.from("product_types").select("id,name").eq("is_active",true).order("name"),
     platform.from("categories").select("id,name").eq("is_active",true).order("name"),
@@ -704,6 +717,7 @@ async function renderSellerWorkspace() {
     platform.from("products").select("id,title,slug,description,price,status,created_at,product_type_id,category_id")
       .eq("seller_id",user.id).order("created_at",{ascending:false}),
   ]);
+  if(!isPanelCurrent(generation,"Selling")) return;
   const failure = typesResult.error || categoriesResult.error || mappingsResult.error || productsResult.error;
   if (failure) {
     activities.innerHTML = "<div class='seller-empty'><b>Seller Studio could not be loaded</b><p>"+escapeHTML(failure.message)+"</p></div>";
@@ -799,6 +813,7 @@ function resetSellerForm() {
 
 async function submitSellerProduct(event) {
   event.preventDefault();
+  const generation=panelRenderGeneration;
   const title=$("#sellerTitle").value.trim();
   const typeId=$("#sellerType").value;
   const categoryId=$("#sellerCategory").value;
@@ -839,7 +854,7 @@ async function submitSellerProduct(event) {
     }
     if(!productId) throw new Error("The draft was saved without a product ID. Please reload your Seller Studio.");
     await saveSellerProductMetadata(productId);
-    await renderSellerWorkspace();
+    if(isPanelCurrent(generation,"Selling")) await renderSellerWorkspace();
   } catch(error) {
     window.alert(error.message||"The product draft could not be saved.");
   } finally {
@@ -861,6 +876,7 @@ activities.addEventListener("input",(event)=>{
   feedback.dataset.kind=result.safe?"success":"error";
 });
 activities.addEventListener("click",async(event)=>{
+  const generation=panelRenderGeneration;
   const openTab=event.target.closest("[data-open-tab]");
   if(openTab) {
     document.querySelector('[data-tab="'+openTab.dataset.openTab+'"]')?.click();
@@ -882,6 +898,7 @@ activities.addEventListener("click",async(event)=>{
     $("#sellerCancelEdit").hidden=false;
     try {
       await loadSellerProductMetadata(product.id);
+      if(!isPanelCurrent(generation,"Selling")) return;
     } catch(error) {
       window.alert(error.message||"Some product details could not be loaded.");
     }
@@ -899,7 +916,7 @@ activities.addEventListener("click",async(event)=>{
     window.alert(result.error.message||"The product could not be submitted.");
     return;
   }
-  await renderSellerWorkspace();
+  if(isPanelCurrent(generation,"Selling")) await renderSellerWorkspace();
 });
 
 const sellerNavButton=$("#tabSelling");
@@ -922,6 +939,12 @@ if(role==="buyer") {
 const tabButtons=[...document.querySelectorAll('.dash-tab-list [data-tab][role="tab"]')];
 const dashboardPanel=$("#dashboardPanel");
 const tabList=document.querySelector(".dash-tab-list");
+function syncDashboardTabOrientation() {
+  if(!tabList) return;
+  tabList.setAttribute("aria-orientation",window.matchMedia("(max-width: 1040px)").matches?"horizontal":"vertical");
+}
+syncDashboardTabOrientation();
+window.addEventListener("resize",syncDashboardTabOrientation,{passive:true});
 function revealSelectedTab(button) {
   if(!tabList||tabList.scrollWidth<=tabList.clientWidth)return;
   const behavior=window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth";
@@ -955,13 +978,12 @@ tabButtons.forEach((button)=>{
     button.tabIndex=0;
     revealSelectedTab(button);
     dashboardPanel.setAttribute("aria-labelledby",button.id);
+    dashboardPanel.setAttribute("data-active-tab",button.dataset.tab);
     const data=sections[button.dataset.tab];
     if(!data) return;
     if(button.dataset.tab==="Selling") {
-      showContent(data.title,data.subtitle,"");
       void renderSellerWorkspace();
     } else if(button.dataset.tab==="Saved") {
-      showContent(data.title,data.subtitle,"");
       void renderSavedProducts();
     } else if(button.dataset.tab==="Messages") {
       showContent(data.title,data.subtitle,data.content);

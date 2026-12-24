@@ -12,16 +12,16 @@ test("Explore is a dedicated creator discovery feed with swipeable creator stori
   for (const id of ["exploreStoryRail", "exploreFeedTabs", "exploreFeed", "exploreFeedSentinel", "exploreCommentsDialog", "exploreCommentForm"]) {
     assert.ok(html.includes('id="' + id + '"'), "Missing Explore feature mount: " + id);
   }
-  assert.match(html, /responsive-navigation\.js\?v=7/);
-  assert.match(html, /js\/pages\/explore\.js\?v=4/);
-  assert.match(html, /css\/explore\.css\?v=3/);
-  assert.match(script, /data-explore-story/);
-  assert.match(script, /function productCard\(product\)/);
-  assert.match(css, /\.explore-card-backdrop/);
-  assert.match(css, /filter:blur\(24px\)/);
-  assert.match(css, /@media \(max-width:680px\)/);
-  assert.match(css, /filter:blur\(18px\)/);
-  assert.match(css, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.ok(html.includes("responsive-navigation.js?v=8"));
+  assert.ok(html.includes("js/pages/explore.js?v=4"));
+  assert.ok(html.includes("css/explore.css?v=4"));
+  assert.ok(script.includes("data-explore-story"));
+  assert.ok(script.includes("function productCard(product)"));
+  assert.ok(css.includes(".explore-card-backdrop"));
+  assert.ok(css.includes("filter:blur(24px)"));
+  assert.ok(css.includes("@media (max-width:680px)"));
+  assert.ok(css.includes("filter:blur(18px)"));
+  assert.ok(css.includes("grid-template-columns:repeat(2,minmax(0,1fr))"));
 });
 
 test("Explore cards expose creator, price, rating, comments, likes, sharing and wishlist", async () => {
@@ -29,37 +29,38 @@ test("Explore cards expose creator, price, rating, comments, likes, sharing and 
   for (const marker of ["explore-card-creator", "explore-card-price", "explore-card-rating", "explore-card-actions", 'data-explore-action="like"', 'data-explore-action="comment"', 'data-explore-action="share"', 'data-explore-action="wishlist"']) {
     assert.ok(script.includes(marker), "Missing Explore card capability: " + marker);
   }
-  assert.match(script, /function openProduct\(productId\)/);
-  assert.match(script, /product\.html\?id=/);
-  assert.match(script, /data-open-product/);
+  assert.ok(script.includes("function openProduct(productId)"));
+  assert.ok(script.includes("product.html?id="));
+  assert.ok(script.includes("data-open-product"));
 });
 
-test("Explore social writes require a real signed-in account and demo interactions are not counted", async () => {
+test("Explore social writes require a signed-in account and demo interactions are not counted", async () => {
   const script = await read("js/pages/explore.js");
-  assert.match(script, /if\(product\.is_demo\)/);
-  assert.match(script, /if\(!state\.user\|\|state\.isDemoUser\)/);
-  assert.match(script, /platform\.from\("product_likes"\)/);
-  assert.match(script, /platform\.from\("product_comments"\)/);
-  assert.match(script, /platform\.from\("profile_follows"\)/);
-  assert.match(script, /status="pending"|pending/);
+  assert.ok(script.includes("if(product.is_demo)"));
+  assert.ok(script.includes("if(!state.user||state.isDemoUser)"));
+  for (const table of ["product_likes", "product_comments", "profile_follows"]) assert.ok(script.includes('platform.from("' + table + '")'));
+  assert.ok(script.includes("pending"));
 });
 
-test("Home owns the circular category browser while Search contains no category rail", async () => {
+test("Home owns compact category shortcuts while Search stays free of category rails", async () => {
   const home = await read("index.html");
   const categoryCss = await read("css/home-category-discovery.css");
   const search = await read("search.html");
   const searchScript = await read("js/pages/search.js");
   assert.ok(home.includes('id="categoryList"'));
-  assert.ok(home.includes("home-category-discovery.css?v=1"));
-  assert.match(categoryCss, /grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
+  assert.ok(home.includes("home-category-discovery.css?v=2"));
+  assert.ok(categoryCss.includes("grid-template-columns: repeat(6, minmax(0, 1fr))"));
+  assert.ok(categoryCss.includes("width: 46px;"));
+  assert.ok(categoryCss.includes("width: 42px;"));
   assert.doesNotMatch(search, /searchStoryRail|search-story-section|clearSearchCategory/);
   assert.doesNotMatch(searchScript, /buildStoryRail|activateCategory/);
 });
 
-test("Explore route is added to the persistent six-destination mobile navigation", async () => {
+test("Explore route is part of the five-destination app navigation", async () => {
   const route = JSON.parse(await read("vercel.json"));
   const nav = await read("js/components/responsive-navigation.js");
   assert.ok(route.routes.some(item => item.src === "/explore" && item.dest === "/explore.html"));
-  assert.match(nav, /id: "explore", label: "Explore", href: "explore\.html"/);
-  assert.match(nav, /repeat\(6, minmax\(0, 1fr\)\)/);
+  assert.ok(nav.includes('id: "explore", label: "Explore", href: "explore.html"'));
+  assert.ok(nav.includes("id: \"messages\""));
+  assert.ok(nav.includes("repeat(5, minmax(0, 1fr))"));
 });

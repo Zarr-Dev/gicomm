@@ -44,7 +44,7 @@ test("Dashboard links to the public profile with its own responsive button styli
     read("js/pages/dashboard.js"),
   ]);
   assert.match(html, /id="publicProfileLink"/);
-  assert.match(html, /buyer-dashboard\.css\?v=6/);
+  assert.match(html, /buyer-dashboard\.css\?v=7/);
   assert.match(css, /\.profile-public-link\s*\{/);
   assert.match(script, /publicProfileLink\.href = "profile\.html\?id="/);
 });

@@ -11,7 +11,7 @@ test("Public creator profile exposes follower, following, product totals and thr
   const css=await read("css/profile.css");
   assert.match(html,/js\/pages\/profile\.js\?v=4/);
   assert.match(html,/css\/profile\.css\?v=3/);
-  assert.match(html,/responsive-navigation\.js\?v=7/);
+  assert.match(html,/responsive-navigation\.js\?v=8/);
   for(const id of ["publicProfileName","profileFollowers","profileFollowing","profileProductCount","publicProfileTabs","publicProfileOverview","publicProfileProducts"])assert.ok(html.includes('id="'+id+'"'));
   for(const tab of ["overview","products","services"])assert.match(html,new RegExp('data-profile-tab="'+tab+'"'));
   assert.match(js,/function toggleFollow\(\)/);

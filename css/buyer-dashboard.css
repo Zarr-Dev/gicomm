@@ -2066,3 +2066,89 @@ html[dir="rtl"] .account-dashboard .activities > .account-status-card {
 @media (prefers-reduced-motion:reduce) {
   .profile-public-link { transition:none !important; }
 }
+
+/* Final dashboard layout guardrails: keep each tab in its own full-width surface. */
+.account-dashboard #dashboardPanel[data-active-tab="My Library"] .dash-cols,
+.account-dashboard #dashboardPanel[data-active-tab="Saved"] .dash-cols,
+.account-dashboard #dashboardPanel[data-active-tab="Messages"] .dash-cols,
+.account-dashboard #dashboardPanel[data-active-tab="Orders"] .dash-cols,
+.account-dashboard #dashboardPanel[data-active-tab="Selling"] .dash-cols {
+  grid-template-columns: minmax(0, 1fr);
+}
+.account-dashboard #dashboardPanel[data-active-tab="My Library"] .dash-cols > aside.panel,
+.account-dashboard #dashboardPanel[data-active-tab="Saved"] .dash-cols > aside.panel,
+.account-dashboard #dashboardPanel[data-active-tab="Messages"] .dash-cols > aside.panel,
+.account-dashboard #dashboardPanel[data-active-tab="Orders"] .dash-cols > aside.panel,
+.account-dashboard #dashboardPanel[data-active-tab="Selling"] .dash-cols > aside.panel {
+  display: none;
+}
+.account-dashboard #dashboardPanel[data-active-tab="Settings"] .dash-cols {
+  grid-template-columns: minmax(0, 1fr) minmax(260px, .78fr);
+}
+@media (max-width: 1040px) {
+  .account-dashboard .dash-layout { grid-template-columns: minmax(0, 1fr); gap: 13px; }
+  .account-dashboard .dash-nav {
+    position: static;
+    max-height: none;
+    padding: 9px;
+    overflow: hidden;
+  }
+  .account-dashboard .dash-tab-list {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 1px 1px 5px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .account-dashboard .dash-tab-list::-webkit-scrollbar { display: none; }
+  .account-dashboard .dash-tab-list [role="tab"] {
+    flex: 0 0 auto;
+    min-width: max-content;
+    min-height: 40px;
+    padding: 0 13px;
+    scroll-snap-align: start;
+  }
+  .account-dashboard .dash-nav #logout { margin-top: 6px; align-self: flex-start; }
+  .account-dashboard .dash-cols { grid-template-columns: minmax(0, 1fr); }
+  .account-dashboard #dashboardPanel[data-active-tab="Settings"] .dash-cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .account-dashboard .dash-page {
+    padding: 17px 12px calc(104px + env(safe-area-inset-bottom));
+  }
+  .account-dashboard .dash-title {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 13px;
+    margin-bottom: 14px;
+    padding: 18px 16px;
+    border-radius: 17px;
+  }
+  .account-dashboard .dash-title h1 { font-size: clamp(23px, 6vw, 30px); }
+  .account-dashboard .dash-title .muted { font-size: 11px; }
+  .account-dashboard .dash-title > a.primary { width: 100%; min-height: 40px; }
+  .account-dashboard .dash-header-links { display: none; }
+  .account-dashboard .dash-header .brand { font-size: 17px; }
+  .account-dashboard .dash-header .brand-icon { width: 31px; height: 31px; }
+  .account-dashboard .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .account-dashboard .stats > div { min-height: 88px; padding: 11px; }
+  .account-dashboard .stats strong { font-size: 21px; }
+  .account-dashboard .dash-content { gap: 10px; }
+  .account-dashboard .dash-cols { gap: 10px; }
+  .account-dashboard .panel { padding: 14px; border-radius: 15px; }
+  .account-dashboard .activities > div { min-width: 0; overflow-wrap: anywhere; }
+  .account-dashboard .dash-tab-list [role="tab"] { min-height: 39px; padding-inline: 11px; font-size: 10px; }
+}
+@media (max-width: 380px) {
+  .account-dashboard .dash-page { padding-inline: 9px; }
+  .account-dashboard .dash-nav { padding: 7px; }
+  .account-dashboard .dash-tab-list [role="tab"] { padding-inline: 9px; font-size: 9px; }
+  .account-dashboard .stats small { font-size: 9px; }
+  .account-dashboard .stats span { font-size: 8px; }
+}

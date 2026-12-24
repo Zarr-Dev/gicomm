@@ -1,5 +1,5 @@
 /* Gicomm responsive platform navigation.
-   Portrait compact devices use the six-destination app navigation.
+   Compact devices use the five-destination app navigation.
    Landscape and desktop retain the existing full website layout. */
 
 .gicomm-bottom-nav {
@@ -25,7 +25,7 @@
     bottom: 0;
     left: 0;
     display: grid !important;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: stretch;
     gap: 2px;
     min-height: calc(72px + env(safe-area-inset-bottom));
@@ -524,7 +524,7 @@ body.dark .gicomm-navigation-drawer {
     bottom: 0;
     left: 0;
     display: grid !important;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: stretch;
     gap: 3px;
     min-height: calc(76px + env(safe-area-inset-bottom));
