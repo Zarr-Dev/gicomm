@@ -48,3 +48,14 @@ test("Search destination is included in Vercel routes and mobile navigation", as
   assert.match(navigation, /path\.endsWith\("\/search\.html"\)/);
   assert.match(html, /responsive-navigation\.js\?v=5/);
 });
+
+
+test("Search refreshes category stories after the live catalog or demo fallback is loaded", async () => {
+  const script = await read("js/pages/search.js");
+  const loadStart = script.indexOf("async function loadCatalog()");
+  const loadEnd = script.indexOf('form.addEventListener("submit"', loadStart);
+  const loader = script.slice(loadStart, loadEnd);
+  assert.equal((loader.match(/buildStoryRail\(\);/g) || []).length, 2);
+  assert.match(loader, /state\.products = fallbackDemoProducts\(\)[\s\S]*?buildStoryRail\(\)/);
+  assert.match(loader, /state\.products = \[\.\.\.live,[\s\S]*?buildStoryRail\(\)/);
+});
