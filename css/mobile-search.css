@@ -34,7 +34,7 @@ body.dark.mobile-search-page .search-page-header {
   text-decoration: none;
 }
 .search-page-main {
-  width: min(100% - 36px, 940px);
+  width: min(calc(100% - 36px), 940px);
   margin: 0 auto;
 }
 .search-page-hero {
