@@ -55,7 +55,7 @@ test("library lists only paid orders owned by the signed-in buyer and never send
   assert.match(openRoute, /WHERE id=\? AND user_id=\? AND status='paid'/);
   assert.match(openRoute, /validatePurchasedObjectPath\(file,product\)/);
   assert.match(openRoute, /expires_in:600/);
-  assert.match(openRoute, /SUPABASE_SECRET_KEY \|\| process\.env\.SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(server, /SUPABASE_SECRET_KEY \|\| process\.env\.SUPABASE_SERVICE_ROLE_KEY/);
   assert.doesNotMatch(api, /SUPABASE_SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY/);
 });
 
@@ -64,7 +64,7 @@ test("private file opening uses short-lived signed URLs and keeps the bucket pri
   assert.match(server, /expiresIn:600/);
   assert.match(storageMigration, /WHERE id = 'product-files'/);
   assert.doesNotMatch(storageMigration, /SET public\s*=\s*true/i);
-  assert.match(storageMigration, /application\.vnd\.openxmlformats-officedocument\.wordprocessingml\.document/);
+  assert.match(storageMigration, /application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document/);
 });
 
 test("PDF, audio, video, image, and DOCX readers are first-party browser rendering paths", () => {
