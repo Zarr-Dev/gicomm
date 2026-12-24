@@ -1,5 +1,5 @@
-import { platform } from "../core/platform.js";
-import "../components/marketplace-dialogs.js?v=7";
+import { platform } from "../core/platform.js?v=2";
+import "../components/marketplace-dialogs.js?v=8";
 import { querySupabasePublicCatalog } from "../adapters/supabase-public.js";
 import { initMotion } from "../components/interactions.js?v=2";
 import { sortMarketplaceProducts } from "../core/marketplace-ranking.js";
@@ -8,7 +8,7 @@ import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestP
 import { initSitePreferences, translate } from "../components/i18n.js";
 import { isSensitiveSearchQuery, normalizeMarketplaceSearchQuery } from "../core/search-moderation.js";
 import { formatPrice } from "../components/currency.js";
-import { initCommercePreview } from "../components/commerce-preview.js";
+import { initCommercePreview } from "../components/commerce-preview.js?v=2";
 import { DEMO_PRODUCTS } from "../components/demo-products.js";
 
 const commercePreview = initCommercePreview();
