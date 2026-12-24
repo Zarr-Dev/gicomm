@@ -434,9 +434,6 @@ body.dark.mobile-search-page .search-story-core { border-color: #191529; backgro
   white-space: nowrap;
 }
 .search-story[aria-pressed="true"] .search-story-label,
-.search-story[aria-pressed="true"] .search-story-count {
-  color: var(--story-accent);
-}
 .search-product-skeleton {
   display: grid;
   min-width: 0;
