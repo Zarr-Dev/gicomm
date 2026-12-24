@@ -2042,3 +2042,27 @@ html[dir="rtl"] .account-dashboard .activities > .account-status-card {
     scroll-behavior: auto;
   }
 }
+
+.profile-public-link {
+  display:flex;
+  min-height:37px;
+  align-items:center;
+  justify-content:center;
+  margin:12px 0;
+  padding:0 12px;
+  border:1px solid rgba(128,101,237,.22);
+  border-radius:12px;
+  color:#7559dc;
+  background:rgba(128,101,237,.07);
+  font-size:10px;
+  font-weight:800;
+  text-decoration:none;
+  transition:background-color 140ms ease,border-color 140ms ease;
+}
+.profile-public-link:hover {
+  border-color:rgba(128,101,237,.36);
+  background:rgba(128,101,237,.12);
+}
+@media (prefers-reduced-motion:reduce) {
+  .profile-public-link { transition:none !important; }
+}
