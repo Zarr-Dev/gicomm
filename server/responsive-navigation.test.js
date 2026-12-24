@@ -7,24 +7,26 @@ const root = resolve(import.meta.dirname, "..");
 const pages = [
   "index.html", "login.html", "signup.html", "dashboard.html",
   "admin.html", "product.html", "payment-result.html", "policies.html",
-  "wishlist.html", "messages.html", "search.html"
+  "wishlist.html", "messages.html", "search.html", "explore.html", "profile.html"
 ];
 
 test("all primary Gicomm surfaces load shared mobile navigation and safe-area layout", () => {
   for (const page of pages) {
     const html = readFileSync(resolve(root, page), "utf8");
     assert.match(html, /name="viewport"[^>]*viewport-fit=cover|content="[^"]*viewport-fit=cover"[^>]*name="viewport"/i, page + " must opt into device safe areas");
-    assert.ok(html.includes("css/responsive-platform.css?v=3"), page + " must load current responsive styles");
-    assert.ok(html.includes("js/components/responsive-navigation.js?v=5"), page + " must load shared navigation");
+    assert.ok(html.includes("css/responsive-platform.css?v=4"), page + " must load current responsive styles");
+    assert.ok(html.includes("js/components/responsive-navigation.js?v=6"), page + " must load shared navigation");
   }
 });
 
-test("bottom navigation has five stable destinations: Home, Search, Wishlist, Chat, Account", () => {
+test("bottom navigation has six stable destinations: Home, Explore, Search, Wishlist, Chat, Account", () => {
   const source = readFileSync(resolve(root, "js/components/responsive-navigation.js"), "utf8");
-  const ids = [...source.matchAll(/\{ id: "(home|search|wishlist|messages|account)", label:/g)].map((match) => match[1]);
-  assert.deepEqual(ids, ["home", "search", "wishlist", "messages", "account"]);
+  const ids = [...source.matchAll(/\{ id: "(home|explore|search|wishlist|messages|account)", label:/g)].map((match) => match[1]);
+  assert.deepEqual(ids, ["home", "explore", "search", "wishlist", "messages", "account"]);
   assert.doesNotMatch(source, /id: "saved"/);
   assert.doesNotMatch(source, /panel=wishlist|panel=messages/);
+  assert.match(source, /href: "explore\.html"/);
+  assert.match(source, /href: "search\.html"/);
   assert.match(source, /href: "wishlist\.html"/);
   assert.match(source, /href: "messages\.html"/);
   assert.match(source, /aria-current="page"/);
@@ -37,7 +39,7 @@ test("persistent mobile navigation respects safe areas and works in portrait and
   assert.match(css, /@media screen and \(max-width: 900px\)/);
   assert.match(css, /\.gicomm-bottom-nav\s*\{[\s\S]*?position:\s*fixed[\s\S]*?display:\s*grid\s*!important/);
   assert.match(css, /env\(safe-area-inset-bottom\)/);
-  assert.match(css, /grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(css, /grid-template-columns:\s*repeat\(6,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(css, /\.market-footer,[\s\S]*?display:\s*none\s*!important/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });
@@ -124,12 +126,16 @@ test("storefront uses a tabbed workspace horizontally and dedicated pages in por
 });
 
 
-test("Search replaces Explore in the persistent mobile bar and is highlighted on its own page", () => {
+test("Explore and Search are separate navigation destinations with different jobs", () => {
   const source = readFileSync(resolve(root, "js/components/responsive-navigation.js"), "utf8");
   const searchPage = readFileSync(resolve(root, "search.html"), "utf8");
-  assert.match(source, /search: '<svg/);
+  const explorePage = readFileSync(resolve(root, "explore.html"), "utf8");
+  const exploreScript = readFileSync(resolve(root, "js/pages/explore.js"), "utf8");
+  assert.match(source, /\{ id: "explore", label: "Explore", href: "explore\.html" \}/);
   assert.match(source, /\{ id: "search", label: "Search", href: "search\.html" \}/);
+  assert.match(source, /path\.endsWith\("\/explore\.html"\)/);
   assert.match(source, /path\.endsWith\("\/search\.html"\)/);
-  assert.doesNotMatch(source, /id: "explore"/);
-  assert.ok(searchPage.includes("js/pages/search.js?v=1"));
+  assert.doesNotMatch(searchPage, /searchStoryRail|search-story-section|clearSearchCategory/);
+  assert.match(explorePage, /id="exploreStoryRail"/);
+  assert.match(exploreScript, /function productCard\(product\)/);
 });
