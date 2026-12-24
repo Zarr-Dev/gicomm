@@ -7,6 +7,7 @@ const script = await readFile(new URL("../js/pages/marketplace.js", import.meta.
 const css = await readFile(new URL("../css/style.css", import.meta.url), "utf8");
 const storefrontCss = await readFile(new URL("../css/storefront-refinement.css", import.meta.url), "utf8");
 const experienceCss = await readFile(new URL("../css/gicomm-experience.css", import.meta.url), "utf8");
+const uiConsistencyCss = await readFile(new URL("../css/ui-consistency.css", import.meta.url), "utf8");
 const loginHtml = await readFile(new URL("../login.html", import.meta.url), "utf8");
 const authCss = await readFile(new URL("../css/auth-refinement.css", import.meta.url), "utf8");
 const dashboardHtml = await readFile(new URL("../dashboard.html", import.meta.url), "utf8");
@@ -201,10 +202,9 @@ test("storefront has responsive breakpoints and horizontal overflow protection",
 });
 
 test("category cards, grid/list catalog and footer layouts have explicit styling", () => {
-  assert.match(css, /\.market-category-grid\s*\{[^}]*grid-template-columns/s);
-  assert.match(storefrontCss, /\.market-category-group-grid\s*\{[^}]*grid-template-columns/s);
-  assert.match(storefrontCss, /@media \(max-width: 520px\)[\s\S]*?\.market-category-group-grid\s*\{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
-  assert.match(storefrontCss, /\.market-category-group \.market-category-card \{\s*min-height: 64px/s);
+  assert.match(uiConsistencyCss, /\.market-category-quick-grid\s*\{[^}]*grid-template-columns/s);
+  assert.match(uiConsistencyCss, /\.market-category-quick-grid \.market-category-card/);
+  assert.match(uiConsistencyCss, /@media \(max-width: 760px\)[\s\S]*?market-category-quick-grid/);
   assert.match(css, /\.market-product-grid\[data-view="list"\]/);
   assert.match(css, /\.market-footer-main\s*\{[^}]*display:\s*grid/s);
   assert.match(html, /class="market-footer-bottom"/);
@@ -217,7 +217,7 @@ test("storefront header keeps a lightweight divider and card surfaces", () => {
   assert.match(storefrontCss, /\.market-header-marketplace\s*\{[^}]*backdrop-filter:\s*none/s);
   assert.match(storefrontCss, /\.market-header-marketplace\s*\{[^}]*border-bottom:\s*1px solid var\(--market-line, #e8e4f1\) !important/s);
   assert.match(storefrontCss, /position:\s*sticky/);
-  assert.match(experienceCss, /\.market-header-marketplace\s*\{[^}]*backdrop-filter:\s*none !important/s);
+  assert.match(uiConsistencyCss, /body\.storefront \.market-header-marketplace[\s\S]*?backdrop-filter: blur\(7px\)/);
   assert.doesNotMatch(script, /initScrollHeader|window\.addEventListener\("scroll"/);
   assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*border:\s*0/s);
   assert.match(storefrontCss, /\.market-how-grid article\s*\{[^}]*background:\s*var\(--market-card\)/s);
@@ -371,7 +371,9 @@ test("marketplace feed uses a responsive six-column catalog and progressive rend
 
 test("product cover URLs are signed only for visible feed cards", () => {
   assert.match(script, /function hydrateVisibleCovers\(products\)/);
-  assert.match(script, /Math\.min\(4,pending\.length\)/);
+  assert.match(script, /new IntersectionObserver/);
+  assert.match(script, /rootMargin: "280px 0px"/);
+  assert.match(script, /return document\.body\.classList\.contains\("low-performance-device"\) \? 2 : 3/);
   assert.match(script, /loading="lazy" decoding="async"/);
   assert.match(script, /fetchpriority="low"/);
   assert.match(script, /image\.fetchPriority="low"/);
@@ -400,18 +402,13 @@ test("creator marketplace banner maintains readable contrast in light and dark t
   assert.match(experienceCss, /market-creator \.creator-action > a\s*\{[^}]*color:\s*#fff !important/s);
 });
 
-test("category browser exposes separate product and service groups without horizontal scrolling", () => {
-  assert.match(script, /key:"products"[\s\S]*?title:"Digital products"/);
-  assert.match(script, /key:"services"[\s\S]*?title:"Digital services"/);
-  assert.match(script, /function isServiceCategory\(category\)/);
-  assert.match(script, /SERVICE_CATEGORY_SLUG_ALIASES/);
-  assert.match(script, /function completeCategoryTaxonomy\(liveCategories\)/);
-  assert.match(script, /group\.categories\.length\+' categories</);
-  assert.match(script, /categories:state\.categories\.filter\(\(category\)=>!isServiceCategory\(category\)\)/);
-  assert.match(script, /categories:state\.categories\.filter\(\(category\)=>isServiceCategory\(category\)\)/);
-  assert.match(experienceCss, /#categoryList\s*\{[^}]*overflow:\s*visible !important/s);
-  assert.match(experienceCss, /market-category-group-grid\s*\{[^}]*grid-template-columns:\s*repeat\(3,/s);
-  assert.match(experienceCss, /@media \(max-width: 560px\)[\s\S]*?market-category-group-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,/s);
+test("category browser exposes exactly twelve canonical quick links and an All filter in the select", () => {
+  assert.match(script, /const categoryButtons = Object\.keys\(CATEGORY_VISUALS\)\.map/);
+  assert.match(script, /categoriesBySlug\.get\(slug\)/);
+  assert.doesNotMatch(script, /allVisual|allButton/);
+  assert.match(script, /categoryFilter\.innerHTML = '<option value="all">All categories<\/option>'/);
+  assert.match(uiConsistencyCss, /\.market-category-quick-grid/);
+  assert.match(uiConsistencyCss, /#categoryList\s*\{[^}]*width:\s*100%/s);
 });
 
 test("category cards use twelve unique line icons and distinct accent colors", () => {
@@ -504,10 +501,11 @@ test("chat supports Enter-to-send, Shift+Enter new lines, and simple image attac
   assert.match(messagingDatabase,/CREATE TABLE IF NOT EXISTS message_attachment_views/);
 });
 
-test("marketplace scroll path does not mutate the header or trigger backdrop-filter repaint", () => {
-  assert.doesNotMatch(script,/initScrollHeader|window\.addEventListener\("scroll"/);
-  assert.match(experienceCss,/\.market-header-marketplace\s*\{[^}]*transition:\s*none !important/s);
-  assert.match(experienceCss,/\.market-header-marketplace\s*\{[^}]*backdrop-filter:\s*none !important/s);
+test("marketplace header avoids scroll-driven layout morphs and expensive filter transitions", () => {
+  assert.doesNotMatch(script,/initMarketplaceHeaderScroll|window\.addEventListener\("scroll"/);
+  assert.match(uiConsistencyCss,/body\.storefront \.market-header-marketplace[\s\S]*?backdrop-filter: blur\(7px\)/);
+  assert.match(uiConsistencyCss,/transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease/);
+  assert.match(uiConsistencyCss,/body\.low-performance-device \.market-header-marketplace[\s\S]*?backdrop-filter: none !important/);
   assert.match(experienceCss,/body\.storefront::before\s*\{[^}]*filter:\s*none/s);
   assert.match(experienceCss,/body\.storefront::after\s*\{[^}]*display:\s*none/s);
 });
