@@ -21,11 +21,21 @@ function isService(product){const category=state.categories.find(item=>canonical
 function displayAvatar(profile){
   const image=$("#publicProfileAvatarImage"),initial=$("#publicProfileInitials");
   const path=profile.avatar_url||profile.avatar_path||"";
-  if(path.startsWith("http")||path.startsWith("/")){
+  if(path.startsWith("http")||path.startsWith("/assets/")||path.startsWith("/api/")){
     image.src=path;image.hidden=false;initial.hidden=true;
   }else{
     image.hidden=true;initial.hidden=false;
     initial.textContent=String(profile.display_name||profile.username||"G").trim().split(/\s+/).slice(0,2).map(p=>p[0]?.toUpperCase()).join("")||"G";
+  }
+}
+async function hydrateProfileAvatar(profile){
+  const path=String(profile.avatar_path||"");
+  if(!path||profile.is_demo||path.startsWith("http")||path.startsWith("/") )return;
+  const result=await createSupabasePublicSignedUrl("profile-avatars",path,900);
+  if(result.data?.signedUrl){
+    $("#publicProfileAvatarImage").src=result.data.signedUrl;
+    $("#publicProfileAvatarImage").hidden=false;
+    $("#publicProfileInitials").hidden=true;
   }
 }
 function renderHeader(){
@@ -36,14 +46,7 @@ function renderHeader(){
   const website=$("#publicProfileWebsite");
   if(p.website_url&&/^https:\/\//i.test(p.website_url)){website.href=p.website_url;website.textContent=p.website_url.replace(/^https:\/\//i,"");website.hidden=false;}else website.hidden=true;
   displayAvatar(p);
-  if(p.avatar_path&&!p.avatar_path.startsWith("http")&&!p.avatar_path.startsWith("/")&&!p.is_demo){
-    const avatar=await createSupabasePublicSignedUrl("profile-avatars",p.avatar_path,900);
-    if(avatar.data?.signedUrl){
-      $("#publicProfileAvatarImage").src=avatar.data.signedUrl;
-      $("#publicProfileAvatarImage").hidden=false;
-      $("#publicProfileInitials").hidden=true;
-    }
-  }
+  void hydrateProfileAvatar(p);
   $("#profileFollowers").textContent=state.followers.toLocaleString();
   $("#profileFollowing").textContent=state.followingCount.toLocaleString();
   $("#profileProductCount").textContent=state.totalProducts.toLocaleString();
@@ -55,10 +58,60 @@ function renderHeader(){
   $("#profileEditButton").hidden=!own;
 }
 function productCard(product){
-  const cover=product.cover_url?'<img src="'+escapeHTML(product.cover_url)+'" alt="'+escapeHTML(product.title)+'" loading="lazy" decoding="async">':'<div class="profile-product-placeholder" aria-hidden="true"></div>';
+  const cover=product.cover_url
+    ?'<img src="'+escapeHTML(product.cover_url)+'" alt="'+escapeHTML(product.title)+'" loading="lazy" decoding="async">'
+    :'<span class="profile-product-placeholder" data-profile-cover="'+escapeHTML(product.id)+'" aria-hidden="true">G</span>';
   const cat=product.category_name||"Digital";
-  return '<a class="profile-product-card" href="product.html?id='+encodeURIComponent(product.id)+'">'+cover+
+  return '<a class="profile-product-card" href="product.html?id='+encodeURIComponent(product.id)+'">'+
+    '<span class="profile-product-image">'+cover+'</span>'+
     '<span class="profile-product-card-copy"><small>'+escapeHTML(cat)+'</small><strong>'+escapeHTML(product.title)+'</strong><span>'+escapeHTML(formatPrice(product.price,product.currency||"IDR"))+'</span></span></a>';
+}
+const profileCoverQueue=[];
+let profileCoverObserver=null;
+let activeProfileCoverLoads=0;
+const profileCoverProducts=new WeakMap();
+function hydrateProfileCovers(products){
+  const pending=products.filter(product=>product.cover_path&&!product.cover_url);
+  if(!pending.length)return;
+  const observe=(node,product)=>{
+    if(!node||node.dataset.observed)return;
+    node.dataset.observed="true";profileCoverProducts.set(node,product);
+    if(profileCoverObserver)profileCoverObserver.observe(node);
+    else queueProfileCover(product,node);
+  };
+  if("IntersectionObserver" in window){
+    if(!profileCoverObserver)profileCoverObserver=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>{
+        if(!entry.isIntersecting)return;profileCoverObserver.unobserve(entry.target);
+        const product=profileCoverProducts.get(entry.target);if(product)queueProfileCover(product,entry.target);
+      });
+    },{rootMargin:"220px 0px",threshold:.01});
+  }
+  pending.forEach(product=>{
+    const node=[...$("#publicProfileProducts").querySelectorAll("[data-profile-cover]")].find(item=>item.dataset.profileCover===String(product.id));
+    observe(node,product);
+  });
+}
+function queueProfileCover(product,node){
+  if(product.coverQueued||product.coverLoading||product.coverFailed)return;
+  product.coverQueued=true;profileCoverQueue.push({product,node});pumpProfileCovers();
+}
+function pumpProfileCovers(){
+  while(activeProfileCoverLoads<2&&profileCoverQueue.length){
+    const item=profileCoverQueue.shift();
+    if(!item.node.isConnected){item.product.coverQueued=false;continue;}
+    item.product.coverQueued=false;item.product.coverLoading=true;activeProfileCoverLoads++;
+    void loadProfileCover(item.product,item.node);
+  }
+}
+async function loadProfileCover(product,node){
+  try{
+    const result=await createSupabasePublicSignedUrl("product-assets",product.cover_path,900);
+    if(result.error||!result.data?.signedUrl)throw result.error||new Error("Cover unavailable.");
+    product.cover_url=result.data.signedUrl;
+    if(node.isConnected){const image=document.createElement("img");image.src=product.cover_url;image.alt=product.title;image.loading="lazy";image.decoding="async";image.fetchPriority="low";node.replaceWith(image);}
+  }catch{product.coverFailed=true;if(node.isConnected)node.textContent="G";}
+  finally{product.coverLoading=false;activeProfileCoverLoads=Math.max(0,activeProfileCoverLoads-1);pumpProfileCovers();}
 }
 function productsForTab(){
   if(state.tab==="products")return state.products.filter(p=>!isService(p));
@@ -83,6 +136,7 @@ function renderContent(){
   }else{
     overview.hidden=true;grid.hidden=false;
     grid.innerHTML=products.map(productCard).join("");
+    hydrateProfileCovers(products);
     empty.hidden=products.length>0;
     empty.textContent=tab==="products"?t("No published products yet.","Belum ada produk yang diterbitkan."):t("No published services yet.","Belum ada jasa yang diterbitkan.");
   }
@@ -121,13 +175,11 @@ async function loadProfile(){
   ]);
   const assetMap=new Map();(assets.data||[]).forEach(a=>{if(!assetMap.has(a.product_id))assetMap.set(a.product_id,a.asset_path);});
   const detailMap=new Map((details.data||[]).map(d=>[String(d.product_id),d]));
-  state.products=await Promise.all(rows.map(async row=>{
+  state.products=rows.map(row=>{
     const cat=state.categories.find(c=>String(c.id)===String(row.category_id));
     const path=assetMap.get(row.id)||"";
-    let cover="";
-    if(path){const signed=await createSupabasePublicSignedUrl("product-assets",path,900);cover=signed.data?.signedUrl||"";}
-    return {...row,category_name:cat?.name||"Digital",category_slug:canonicalCategorySlug(cat?.slug||""),category_group:cat&&isServiceCategory(cat)?"services":"products",tagline:detailMap.get(String(row.id))?.tagline||"",cover_path:path,cover_url:cover};
-  }));
+    return {...row,category_name:cat?.name||"Digital",category_slug:canonicalCategorySlug(cat?.slug||""),category_group:cat&&isServiceCategory(cat)?"services":"products",tagline:detailMap.get(String(row.id))?.tagline||"",cover_path:path,cover_url:""};
+  });
   state.profile=profile;
   const [followers,following]=await Promise.all([
     getCount("profile_follows","followed_id",profileId),
