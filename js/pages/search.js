@@ -111,12 +111,6 @@ function buildStoryRail() {
   const rail = $("#searchStoryRail");
   if (!rail) return;
 
-  const counts = new Map();
-  state.products.forEach((product) => {
-    const slug = canonicalCategorySlug(product.category_slug || "");
-    if (slug) counts.set(slug, (counts.get(slug) || 0) + 1);
-  });
-
   const orderedCategories = FALLBACK_CATEGORIES.map((fallback) =>
     state.categories.find((category) => canonicalCategorySlug(category.slug) === fallback.slug) || fallback
   );
