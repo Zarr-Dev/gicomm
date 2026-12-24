@@ -20,6 +20,7 @@ test("social API actions are restricted to the signed-in account", async () => {
   assert.match(server, /profile_follows[\s\S]*?requireUser\(user\)[\s\S]*?follower_id,followed_id/);
   assert.match(server, /product_likes[\s\S]*?requireUser\(user\)[\s\S]*?user_id,product_id/);
   assert.match(server, /product_comments[\s\S]*?requireUser\(user\)[\s\S]*?status,created_at/);
+  assert.match(server, /profile_follows[\s\S]*?SELECT id FROM profiles WHERE id=\? LIMIT 1/);
   assert.match(server, /profile_follows[\s\S]*?WHERE follower_id=\? AND followed_id=\?/);
   assert.match(server, /product_likes[\s\S]*?WHERE user_id=\? AND product_id=\?/);
 });
