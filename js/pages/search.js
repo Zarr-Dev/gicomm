@@ -73,7 +73,10 @@ function fallbackDemoProducts() {
 
 function buildStoryRail() {
   const rail = $("#searchStoryRail");
-  rail.innerHTML = STORY_CATEGORIES.map((story) => {
+  const availableCategories = new Set(state.products.map(productCategory).filter(Boolean));
+  const visibleStories = STORY_CATEGORIES.filter((story) => availableCategories.has(story.slug));
+  const stories = visibleStories.length ? visibleStories : STORY_CATEGORIES;
+  rail.innerHTML = stories.map((story) => {
     const selected = state.category === story.slug;
     return '<button class="search-story" type="button" data-search-category="' + escapeHTML(story.slug) +
       '" aria-pressed="' + String(selected) + '" style="--story-accent:' + story.color + '">' +
@@ -162,7 +165,12 @@ function renderFeed() {
 
 function hydrateVisibleCovers(products) {
   if (!("IntersectionObserver" in window)) {
-    products.filter((product) => product.cover_path && !product.cover_url).slice(0, 2).forEach(enqueueCover);
+    products.filter((product) => product.cover_path && !product.cover_url && !product.coverFailed)
+      .slice(0, 2)
+      .forEach((product) => {
+        const node = [...feed.querySelectorAll("[data-search-cover]")].find((element) => element.dataset.searchCover === String(product.id));
+        if (node) enqueueCover(product, node);
+      });
     return;
   }
   if (!coverObserver) {
