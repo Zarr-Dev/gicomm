@@ -48,6 +48,9 @@ export function initCommercePreview() {
   const kicker = dialog.querySelector("#commercePreviewKicker");
   let product = null;
   let paymentConfig = null;
+  let wishlistToggle = null;
+  let wishlistSaved = false;
+  let wishlistBusy = false;
   let checkoutBusy = false;
   let previousFocus = null;
   let currentStep = "product";
@@ -137,6 +140,10 @@ export function initCommercePreview() {
         highlights.map((item) => '<li>' + escapeHTML(item) + '</li>').join("") +
         '</ul></section>'
       : "";
+    const wishlistButtonMarkup = typeof wishlistToggle === "function"
+      ? '<button class="commerce-wishlist-button" type="button" data-commerce-action="wishlist" aria-pressed="' + String(wishlistSaved) + '" ' +
+        (wishlistBusy ? "disabled" : "") + '>' + (wishlistSaved ? "♥ Saved" : "♡ Wishlist") + '</button>'
+      : "";
 
     setStageContent(`
       <div class="commerce-product-layout commerce-product-overview">
@@ -158,7 +165,9 @@ export function initCommercePreview() {
           <div class="commerce-preview-actions">
             <button class="commerce-primary-button" type="button" data-commerce-action="checkout">Continue to checkout <span aria-hidden="true">→</span></button>
             <a class="commerce-secondary-link" href="product.html?id=${encodeURIComponent(String(product.id || ""))}">View full details</a>
+            ${wishlistButtonMarkup}
           </div>
+          ${typeof wishlistToggle === "function" ? '<p class="commerce-wishlist-status" data-commerce-wishlist-status role="status" aria-live="polite"></p>' : ""}
           <p class="commerce-preview-disclaimer">Secure checkout is handled by the payment provider. Gicomm never collects your PIN or OTP.</p>
         </section>
       </div>`);
@@ -315,6 +324,9 @@ export function initCommercePreview() {
     };
     paymentConfig = null;
     checkoutBusy = false;
+    wishlistToggle = typeof options.onWishlistToggle === "function" ? options.onWishlistToggle : null;
+    wishlistSaved = options.wishlistSaved === true;
+    wishlistBusy = false;
     if (closeTimer) {
       window.clearTimeout(closeTimer);
       closeTimer = null;
@@ -329,6 +341,27 @@ export function initCommercePreview() {
     return true;
   }
 
+  async function handleWishlistToggle(button) {
+    if (typeof wishlistToggle !== "function" || wishlistBusy) return;
+    wishlistBusy = true;
+    button.disabled = true;
+    const statusNode = stage.querySelector("[data-commerce-wishlist-status]");
+    if (statusNode) statusNode.textContent = "";
+    try {
+      const nextSaved = await wishlistToggle();
+      if (typeof nextSaved !== "boolean") throw new Error("Wishlist tidak mengembalikan status yang valid.");
+      wishlistSaved = nextSaved;
+      button.setAttribute("aria-pressed", String(wishlistSaved));
+      button.textContent = wishlistSaved ? "♥ Saved" : "♡ Wishlist";
+      if (statusNode) statusNode.textContent = wishlistSaved ? "Produk tersimpan di wishlist." : "Produk dihapus dari wishlist.";
+    } catch (error) {
+      if (statusNode) statusNode.textContent = error?.message || "Wishlist tidak dapat diperbarui.";
+    } finally {
+      wishlistBusy = false;
+      button.disabled = false;
+    }
+  }
+
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) {
       closeDialog();
@@ -338,6 +371,7 @@ export function initCommercePreview() {
     if (!action) return;
     if (action.dataset.commerceAction === "close") closeDialog();
     if (action.dataset.commerceAction === "checkout") void startCheckout();
+    if (action.dataset.commerceAction === "wishlist") void handleWishlistToggle(action);
     if (action.dataset.commerceAction === "back") showProduct();
     if (action.dataset.commerceAction === "pay") void submitCheckout(action);
   });

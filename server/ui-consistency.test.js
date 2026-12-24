@@ -82,19 +82,24 @@ test("shared UI stylesheet has balanced rule blocks and no empty media fallbacks
 
 
 test("Feed category quick links contain twelve canonical categories and no duplicate All button", async () => {
-  const [script, css] = await Promise.all([
+  const [script, css, categoryCss] = await Promise.all([
     read("js/pages/marketplace.js"),
     read("css/ui-consistency.css"),
+    read("css/home-category-discovery.css"),
   ]);
   assert.ok(script.includes('class="market-category-quick-grid"'));
-  assert.ok(script.includes("const categoryButtons = Object.keys(CATEGORY_VISUALS).map"));
-  assert.ok(script.includes("categoriesBySlug.get(slug)"));
+  assert.ok(script.includes("const orderedCategories = [...state.categories]"));
+  assert.ok(script.includes("category.is_active !== false"));
+  assert.ok(script.includes("const categoryButtons = orderedCategories.map"));
+  assert.ok(script.includes("canonicalCategorySlug(category.slug || category.name)"));
   assert.ok(!script.includes("allButton"));
   assert.ok(script.includes("shortLabels"));
   assert.ok(!script.includes("market-category-group-grid"));
   assert.ok(css.includes(".market-category-quick-grid"));
   assert.ok(css.includes("grid-template-columns: repeat(auto-fit"));
   assert.ok(css.includes("overflow: visible"));
+  assert.ok(categoryCss.includes("background: var(--category-accent, #8064f1) !important"));
+  assert.ok(categoryCss.includes("color: #fff !important"));
 });
 
 test("Shared typography keeps readable minimums across all primary responsive pages", async () => {
@@ -138,19 +143,21 @@ test("storefront catalogue stays six columns on desktop and two on mobile with m
   assert.ok(!renderer.includes("DEMO LISTING"));
 });
 
-test("category icons have unique shapes and distinct soft accent colors", async () => {
-  const script = await read("js/pages/marketplace.js");
+test("category icons have unique shapes, distinct filled accents, and contrast-safe symbols", async () => {
+  const [script, categoryCss] = await Promise.all([
+    read("js/pages/marketplace.js"),
+    read("css/home-category-discovery.css"),
+  ]);
   const visuals = script.slice(script.indexOf("const CATEGORY_VISUALS"), script.indexOf("const DEFAULT_CAMPAIGN_BANNERS"));
   const colors = [...visuals.matchAll(/accent:"#([0-9a-f]{6})"/gi)].map((match) => match[1].toLowerCase());
   const icons = [...visuals.matchAll(new RegExp("icon:'(<svg.*?</svg>)'", "g"))].map((match) => match[1]);
-  const allIcon = script.match(new RegExp("const allVisual = '(<svg.*?</svg>)';"));
   assert.equal(colors.length, 12);
   assert.equal(new Set(colors).size, colors.length);
-  assert.ok(!colors.includes("5668b0"));
   assert.equal(new Set(icons).size, icons.length);
-  assert.ok(allIcon);
-  assert.ok(!icons.includes(allIcon[1]));
   assert.ok(script.includes("--category-accent: ' + visual.accent"));
+  assert.match(categoryCss, /background: var\(--category-accent, #8064f1\) !important/);
+  assert.match(categoryCss, /color: #fff !important/);
+  assert.doesNotMatch(categoryCss, /border: 1\.5px solid color-mix/);
 });
 
 

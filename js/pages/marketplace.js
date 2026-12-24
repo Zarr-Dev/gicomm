@@ -1,14 +1,14 @@
-import { platform } from "../core/platform.js";
-import "../components/marketplace-dialogs.js?v=7";
+import { platform } from "../core/platform.js?v=2";
+import "../components/marketplace-dialogs.js?v=8";
 import { querySupabasePublicCatalog } from "../adapters/supabase-public.js";
 import { initMotion } from "../components/interactions.js?v=2";
 import { sortMarketplaceProducts } from "../core/marketplace-ranking.js";
 import { FALLBACK_CATEGORIES, canonicalCategorySlug, completeCategoryTaxonomy, isServiceCategory, normalizeCategorySlug } from "../core/category-taxonomy.js";
-import { migrateGuestWishlist, readGuestWishlist } from "../components/wishlist.js";
+import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
 import { initSitePreferences, translate } from "../components/i18n.js";
 import { isSensitiveSearchQuery, normalizeMarketplaceSearchQuery } from "../core/search-moderation.js";
 import { formatPrice } from "../components/currency.js";
-import { initCommercePreview } from "../components/commerce-preview.js";
+import { initCommercePreview } from "../components/commerce-preview.js?v=2";
 import { DEMO_PRODUCTS } from "../components/demo-products.js";
 
 const commercePreview = initCommercePreview();
@@ -53,6 +53,7 @@ const initialSearchBlocked = isSensitiveSearchQuery(initialSearchQuery);
 
 const state = {
   user:null,
+  demoAccount:false,
   products:[],
   categories:FALLBACK_CATEGORIES,
   saved:new Set(),
@@ -412,11 +413,13 @@ function updateFeedTabs() {
 
 async function loadIdentity() {
   try {
-    const {data:{user}= {},error}=await platform.auth.getUser();
-    if(error) throw error;
+    const identity=await platform.auth.getUser();
+    if(identity.error) throw identity.error;
+    const user=identity.data?.user||null;
     if(!user) return;
 
     state.user=user;
+    state.demoAccount=Boolean(identity.data?.demo||user.app_metadata?.demo_mode);
     const migration=await migrateGuestWishlist(platform,user);
     if(migration.error) {
       console.warn("Some guest wishlist items could not be moved to the account:",migration.error);
@@ -500,15 +503,20 @@ function renderCategories() {
     "other-digital-services":"Other Services"
   };
 
-  const categoriesBySlug = new Map(
-    state.categories.map((category) => [
-      canonicalCategorySlug(category.slug || category.name),
-      category
-    ])
+  const categoryOrder = new Map(
+    Object.keys(CATEGORY_VISUALS).map((slug, index) => [canonicalCategorySlug(slug), index])
   );
-  const categoryButtons = Object.keys(CATEGORY_VISUALS).map((slug) => {
-    const category = categoriesBySlug.get(slug);
-    if (!category) return "";
+  const orderedCategories = [...state.categories]
+    .filter((category) => category && category.is_active !== false)
+    .sort((left, right) => {
+      const leftSlug = canonicalCategorySlug(left.slug || left.name);
+      const rightSlug = canonicalCategorySlug(right.slug || right.name);
+      const leftOrder = categoryOrder.has(leftSlug) ? categoryOrder.get(leftSlug) : Number.MAX_SAFE_INTEGER;
+      const rightOrder = categoryOrder.has(rightSlug) ? categoryOrder.get(rightSlug) : Number.MAX_SAFE_INTEGER;
+      return leftOrder - rightOrder || String(left.name || "").localeCompare(String(right.name || ""), document.documentElement.lang || "en");
+    });
+  const categoryButtons = orderedCategories.map((category) => {
+    const slug = canonicalCategorySlug(category.slug || category.name);
     const visual = categoryVisual(category);
     const label = shortLabels[slug] || category.name;
     const selected = state.category === category.id;
@@ -1038,6 +1046,56 @@ async function resolveProductAsset(assetPath) {
   const result=await platform.storage.from("product-assets").createSignedUrl(value,900);
   return result.error?"":String(result.data?.signedUrl||"");
 }
+async function toggleProductWishlist(product) {
+  const productId = String(product?.id || "");
+  if (!productId) throw new Error("Produk tidak valid untuk wishlist.");
+  if (state.saving.has(productId)) return state.saved.has(productId);
+  const wasSaved = state.saved.has(productId);
+  state.saving.add(productId);
+  try {
+    if (!state.user || state.demoAccount) {
+      const result = wasSaved
+        ? removeGuestProduct(productId)
+        : saveGuestProduct(productId, {
+            id: productId,
+            title: product.title,
+            description: product.description,
+            price: product.price,
+            currency: product.currency,
+            slug: product.slug,
+            category_id: product.category_id,
+            category_name: state.categories.find((item) => item.id === product.category_id)?.name || "",
+            is_demo: Boolean(product.is_demo),
+          });
+      if (result.error) throw result.error;
+      state.guestSaved = new Set((result.items || []).map((item) => item.id));
+    } else if (wasSaved) {
+      if (state.accountSaved.has(productId)) {
+        const removed = await platform.from("saved_products").delete()
+          .eq("user_id", state.user.id).eq("product_id", productId);
+        if (removed.error) throw removed.error;
+        state.accountSaved.delete(productId);
+      }
+      if (state.guestSaved.has(productId)) {
+        const removed = removeGuestProduct(productId);
+        if (removed.error) throw removed.error;
+        state.guestSaved = new Set((removed.items || []).map((item) => item.id));
+      }
+    } else {
+      const saved = await platform.from("saved_products").insert({
+        user_id: state.user.id,
+        product_id: productId,
+      });
+      if (saved.error) throw saved.error;
+      state.accountSaved.add(productId);
+    }
+    state.saved = new Set([...state.accountSaved, ...state.guestSaved]);
+    return state.saved.has(productId);
+  } finally {
+    state.saving.delete(productId);
+  }
+}
+
 function readProductList(value) {
   if(Array.isArray(value)) return value;
   if(typeof value!=="string"||!value.trim()) return [];
@@ -1075,6 +1133,9 @@ async function openProductOverview(productId) {
     update_policy:"",
     support_policy:"",
     gallery:[],
+  }, {
+    wishlistSaved: state.saved.has(String(product.id)),
+    onWishlistToggle: () => toggleProductWishlist(product),
   });
 }
 el("productGrid").addEventListener("click",(event)=>{

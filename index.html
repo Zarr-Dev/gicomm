@@ -17,7 +17,7 @@
   <link href="css/style.css" rel="stylesheet">
   <link href="css/storefront-refinement.css?v=2" rel="stylesheet">
   <link href="css/brand-system.css" rel="stylesheet">
-  <link href="css/gicomm-experience.css?v=12" rel="stylesheet">
+  <link href="css/gicomm-experience.css?v=13" rel="stylesheet">
   <link href="css/marketplace-actions.css?v=1" rel="stylesheet">
   <link href="css/currency.css?v=1" rel="stylesheet">
   <link href="css/responsive-platform.css?v=6" rel="stylesheet">
@@ -25,7 +25,7 @@
   <link href="css/mobile-workspace.css?v=2" rel="stylesheet">
   <link href="css/workspace-responsive.css?v=4" rel="stylesheet">
   <link href="css/ui-consistency.css?v=6" rel="stylesheet">
-  <link href="css/home-category-discovery.css?v=2" rel="stylesheet">
+  <link href="css/home-category-discovery.css?v=3" rel="stylesheet">
 </head>
 
 <body class="storefront">
@@ -73,6 +73,7 @@
 
     <div class="market-header-tools">
       <button class="market-header-icon market-header-route" id="headerWishlistToggle" type="button" aria-label="Open wishlist" aria-expanded="false" aria-controls="marketplaceDialog" title="Wishlist"><span aria-hidden="true">♡</span></button>
+      <button class="market-header-icon market-header-route market-header-library" id="headerProductLibraryToggle" type="button" aria-label="Open Your Product library" aria-expanded="false" aria-controls="marketplaceDialog" title="Your Product"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M8 7h8M8 11h8"/></svg><span class="market-header-library-label">Your Product</span></button>
       <button class="market-header-icon market-header-route" id="headerMessagesToggle" type="button" aria-label="Open chat and messages" aria-expanded="false" aria-controls="marketplaceDialog" title="Chat and messages"><span aria-hidden="true">✉</span></button>
       <button class="market-icon-button theme-toggle" data-theme-toggle="true" type="button" aria-label="Change theme" title="Change theme">◐</button>
       <div class="market-account-area">
@@ -282,6 +283,7 @@
       </header>
       <nav class="marketplace-dialog-tabs" role="tablist" aria-label="Choose workspace">
         <button type="button" role="tab" data-dialog-mode="wishlist" aria-selected="true" tabindex="0"><span aria-hidden="true">♡</span> Wishlist</button>
+        <button type="button" role="tab" data-dialog-mode="library" aria-selected="false" tabindex="-1"><span aria-hidden="true">▤</span> Your Product</button>
         <button type="button" role="tab" data-dialog-mode="messages" aria-selected="false" tabindex="-1"><span aria-hidden="true">✉</span> Chat</button>
       </nav>
       <div class="marketplace-dialog-status" id="marketplaceDialogStatus" role="status" aria-live="polite" hidden></div>
@@ -290,7 +292,7 @@
   </dialog>
 
   <div class="market-toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="js/pages/marketplace.js?v=13"></script>
+  <script type="module" src="js/pages/marketplace.js?v=14"></script>
   <script src="js/components/responsive-navigation.js?v=8"></script>
 </body>
 
