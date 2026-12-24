@@ -75,6 +75,8 @@ function setProfileInitials(value) {
 
 $("#accountWelcome").textContent = ", " + displayName + ".";
 $("#profileDisplayName").textContent = displayName;
+const publicProfileLink = $("#publicProfileLink");
+if (publicProfileLink) publicProfileLink.href = "profile.html?id=" + encodeURIComponent(String(user.id));
 $("#profileEmail").textContent = user.email || "";
 setProfileInitials(displayName);
 applyProfileAvatar(authContext.profile?.avatar_path || "");
