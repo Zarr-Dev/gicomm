@@ -23,7 +23,6 @@ const status = $("#searchPageStatus");
 const sentinel = $("#searchFeedSentinel");
 const loadMoreButton = $("#searchLoadMore");
 const clearButton = $("#clearSearchPage");
-const clearCategoryButton = $("#clearSearchCategory");
 const feedTitle = $("#searchFeedTitle");
 const feedMeta = $("#searchFeedMeta");
 const feedTabs = $("#searchFeedTabs");
@@ -105,41 +104,6 @@ function fallbackDemoProducts() {
   }));
 }
 
-/* Always render the complete canonical taxonomy. Availability of products must
-   never determine whether a category tab exists in the Search experience. */
-function buildStoryRail() {
-  const rail = $("#searchStoryRail");
-  if (!rail) return;
-
-  const orderedCategories = FALLBACK_CATEGORIES.map((fallback) =>
-    state.categories.find((category) => canonicalCategorySlug(category.slug) === fallback.slug) || fallback
-  );
-  const stories = [
-    { slug: "", label: t("All", "Semua"), icon: "✦", color: "#7554F6" },
-    ...orderedCategories.map((category) => {
-      const slug = canonicalCategorySlug(category.slug);
-      const visual = CATEGORY_VISUALS[slug] || { icon: "✧", color: "#8068C8", en: category.name, id: category.name };
-      return {
-        slug,
-        label: isIndonesian() ? visual.id : visual.en,
-        icon: visual.icon,
-        color: visual.color,
-      };
-    }),
-  ];
-
-  rail.innerHTML = stories.map((story) => {
-    const selected = state.category === story.slug;
-    return '<button class="search-story" type="button" data-search-category="' + escapeHTML(story.slug) +
-      '" aria-pressed="' + String(selected) + '" aria-label="' +
-      escapeHTML(t("Show category: ", "Tampilkan kategori: ") + story.label) +
-      '" style="--story-accent:' + story.color + '">' +
-      '<span class="search-story-ring"><span class="search-story-core">' + escapeHTML(story.icon) + '</span></span>' +
-      '<span class="search-story-label">' + escapeHTML(story.label) + '</span>' +
-      '</button>';
-  }).join("");
-}
-
 function syncFeedTabs() {
   if (!feedTabs) return;
   feedTabs.querySelectorAll("[data-feed-mode]").forEach((button) => {
@@ -154,8 +118,6 @@ function syncFeedTabs() {
 function filteredProducts() {
   const query = normalizeMarketplaceSearchQuery(state.query);
   const matching = state.products.filter((product) => {
-    const categorySlug = canonicalCategorySlug(product.category_slug || "");
-    if (state.category && categorySlug !== state.category) return false;
 
     const service = isServiceProduct(product);
     if (state.feedMode === "products" && service) return false;
@@ -193,16 +155,12 @@ function renderFeed() {
   const blocked = isSensitiveSearchQuery(state.query);
   feed.setAttribute("aria-busy", String(state.loading));
   clearButton.hidden = !state.query;
-  clearCategoryButton.hidden = !state.category;
-  clearCategoryButton.textContent = t("Clear category", "Hapus kategori");
   syncFeedTabs();
 
   const modeLabel = FEED_MODES[state.feedMode]?.[isIndonesian() ? "id" : "label"] || FEED_MODES.all.label;
   feedTitle.textContent = state.query
     ? t("Search results", "Hasil pencarian")
-    : state.category
-      ? t("Category results", "Hasil kategori")
-      : state.feedMode === "latest"
+    : state.feedMode === "latest"
         ? t("Latest releases", "Rilis terbaru")
         : state.feedMode === "all"
           ? t("Picks you might like", "Pilihan untukmu")
@@ -228,7 +186,7 @@ function renderFeed() {
     feed.innerHTML = renderSkeletons();
   } else if (!visible.length) {
     feed.innerHTML = '<div class="search-empty">' +
-      escapeHTML(t("No matching items yet. Try a different keyword, switch the feed tab, or browse another category.", "Belum ada hasil yang cocok. Coba kata kunci lain, ganti tab feed, atau jelajahi kategori lain.")) +
+      escapeHTML(t("No matching items yet. Try a different keyword or switch the feed tab.", "Belum ada hasil yang cocok. Coba kata kunci lain, ganti tab feed, atau jelajahi kategori lain.")) +
       '</div>';
   } else {
     feed.innerHTML = visible.map((product) => {
@@ -355,34 +313,7 @@ function applySearch(value) {
 function activateFeedMode(mode) {
   if (!Object.prototype.hasOwnProperty.call(FEED_MODES, mode)) return;
   state.feedMode = mode;
-
-  if (state.category && (mode === "products" || mode === "services")) {
-    const selectedCategory = state.categories.find((category) =>
-      canonicalCategorySlug(category.slug) === state.category
-    );
-    if (selectedCategory && isServiceCategory(selectedCategory) !== (mode === "services")) {
-      state.category = "";
-    }
-  }
-
   state.visibleCount = 12;
-  buildStoryRail();
-  renderFeed();
-}
-
-function activateCategory(slug) {
-  const categorySlug = canonicalCategorySlug(slug || "");
-  state.category = categorySlug;
-
-  if (!categorySlug) {
-    state.feedMode = "all";
-  } else {
-    const category = state.categories.find((item) => canonicalCategorySlug(item.slug) === categorySlug);
-    state.feedMode = category && isServiceCategory(category) ? "services" : "products";
-  }
-
-  state.visibleCount = 12;
-  buildStoryRail();
   renderFeed();
 }
 
@@ -480,7 +411,6 @@ async function loadCatalog() {
         "Temuan baru dari kreator Gicomm dan studio demo."
       );
     }
-    buildStoryRail();
     renderFeed();
   } catch (error) {
     console.error("Gicomm Search catalog failed:", error);
@@ -493,7 +423,6 @@ async function loadCatalog() {
       "Live catalog is temporarily unavailable. Sample discoveries are shown instead.",
       "Katalog aktif sementara tidak tersedia. Rekomendasi contoh ditampilkan sebagai pengganti."
     );
-    buildStoryRail();
     renderFeed();
   }
 }
@@ -514,14 +443,6 @@ clearButton.addEventListener("click", () => {
   applySearch("");
   input.focus({ preventScroll: true });
 });
-
-$("#searchStoryRail").addEventListener("click", (event) => {
-  const button = event.target.closest("[data-search-category]");
-  if (!button) return;
-  activateCategory(button.dataset.searchCategory || "");
-});
-
-clearCategoryButton.addEventListener("click", () => activateCategory(""));
 
 feedTabs?.addEventListener("click", (event) => {
   const button = event.target.closest("[data-feed-mode]");
@@ -557,7 +478,6 @@ if ("IntersectionObserver" in window) {
   feedObserver.observe(sentinel);
 }
 
-buildStoryRail();
 syncFeedTabs();
 input.value = state.query;
 if (state.query) status.textContent = t("Loading matching discoveries...", "Memuat rekomendasi yang cocok...");
