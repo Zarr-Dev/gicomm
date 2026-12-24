@@ -35,3 +35,16 @@ test("Buyer accounts can apply for Seller access but need a valid application an
   assert.match(backend, /body\.decision==="approve"\?"approved"/);
   assert.match(backend, /decision==="approved"/);
 });
+
+
+test("Dashboard links to the public profile with its own responsive button styling", async () => {
+  const [html, css, script] = await Promise.all([
+    read("dashboard.html"),
+    read("css/buyer-dashboard.css"),
+    read("js/pages/dashboard.js"),
+  ]);
+  assert.match(html, /id="publicProfileLink"/);
+  assert.match(html, /buyer-dashboard\.css\?v=6/);
+  assert.match(css, /\.profile-public-link\s*\{/);
+  assert.match(script, /publicProfileLink\.href = "profile\.html\?id="/);
+});
