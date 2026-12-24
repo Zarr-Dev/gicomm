@@ -665,9 +665,12 @@ const COLUMNS={
   product_assets:new Set(["id","product_id","asset_path","asset_kind","alt_text","sort_order","created_at"]),
   product_files:new Set(["id","product_id","object_path","file_name","mime_type","size_bytes","version","is_primary","created_at"]),
   product_revisions:new Set(["id","product_id","seller_id","proposed_title","proposed_slug","proposed_description","proposed_price","proposed_currency","seller_note","status","review_note","created_at","reviewed_at"]),
-  campaign_banners:new Set(["id","type","image_url","alt_text","target_href","is_active","sort_order","created_at","updated_at"])
+  campaign_banners:new Set(["id","type","image_url","alt_text","target_href","is_active","sort_order","created_at","updated_at"]),
+  profile_follows:new Set(["follower_id","followed_id","created_at"]),
+  product_likes:new Set(["user_id","product_id","created_at"]),
+  product_comments:new Set(["id","product_id","user_id","body","status","created_at","updated_at"])
 };
-const PUBLIC_TABLES=new Set(["products","product_details","product_reviews","categories","product_types","product_type_categories","profiles","product_assets","campaign_banners"]);
+const PUBLIC_TABLES=new Set(["products","product_details","product_reviews","categories","product_types","product_type_categories","profiles","product_assets","campaign_banners","profile_follows","product_likes","product_comments"]);
 const ADMIN_TABLES=new Set(["products","categories","product_types","product_type_categories","product_revisions","campaign_banners"]);
 function columnsFor(table,columns,user) {
   const allowed=COLUMNS[table];
@@ -728,6 +731,15 @@ function whereFor(table,filters,user) {
     }
   }else if(table==="campaign_banners"){
     if(user?.role!=="admin") clauses.push("is_active=1");
+  }else if(table==="product_comments"){
+    if(user?.role!=="admin"){
+      if(user?.id){
+        clauses.push("(status='published' OR (user_id=? AND status='pending'))");
+        params.push(user.id);
+      }else{
+        clauses.push("status='published'");
+      }
+    }
   }
   return {sql:clauses.length?" WHERE "+clauses.join(" AND "):"",params};
 }
@@ -747,6 +759,18 @@ function enforcePermission(table,action,user) {
   if(table==="saved_products"){
     requireUser(user);
     if(action==="insert"||action==="delete") return;
+  }
+  if(table==="profile_follows"){
+    requireUser(user);
+    if(action==="insert"||action==="delete") return;
+  }
+  if(table==="product_likes"){
+    requireUser(user);
+    if(action==="insert"||action==="delete") return;
+  }
+  if(table==="product_comments"){
+    if(action==="insert"||action==="delete") { requireUser(user); return; }
+    if(action==="update") { requireRole(user,["admin"]); return; }
   }
   if(table==="products"){
     requireRole(user,["seller","admin"]);
@@ -859,7 +883,9 @@ function queryData(res,table,body,user) {
     }).join(", "):"";
     const authorColumn=table==="product_reviews"
       ? ", (SELECT display_name FROM users AS review_author WHERE review_author.id=product_reviews.reviewer_id) AS author"
-      : "";
+      : table==="product_comments"
+        ? ", (SELECT display_name FROM users AS comment_author WHERE comment_author.id=product_comments.user_id) AS author"
+        : "";
     const sql="SELECT "+columns.map(c=>'"'+c+'"').join(", ")+authorColumn+" FROM "+sqlTable+safeWhere.sql+(orders?" ORDER BY "+orders:"")+" LIMIT 500";
     const data=db.prepare(sql).all(...safeWhere.params);
     if(body.head) return send(res,200,{data:null,count:data.length});
@@ -909,6 +935,47 @@ function queryData(res,table,body,user) {
       const created=now();
       const result=db.prepare("INSERT OR IGNORE INTO saved_products (user_id,product_id,created_at) VALUES (?,?,?)").run(owner.id,record.product_id,created);
       return send(res,200,{data:body.returning?{user_id:owner.id,product_id:record.product_id,created_at:created}:null,count:Number(result.changes)});
+    }
+
+    if(table==="profile_follows"){
+      const actor=requireUser(user);
+      if(Object.keys(record).some((key)=>key!=="followed_id")) throw new HttpError(400,"Only a target profile can be supplied.");
+      const followedId=String(record.followed_id||"").trim();
+      if(!followedId||followedId.length>80) throw new HttpError(400,"Target profile is invalid.");
+      if(followedId===actor.id) throw new HttpError(409,"You cannot follow your own profile.");
+      const created=now();
+      const result=db.prepare("INSERT OR IGNORE INTO profile_follows (follower_id,followed_id,created_at) VALUES (?,?,?)")
+        .run(actor.id,followedId,created);
+      return send(res,201,{data:body.returning?{follower_id:actor.id,followed_id:followedId,created_at:created}:null,count:Number(result.changes)});
+    }
+    if(table==="product_likes"){
+      const actor=requireUser(user);
+      if(Object.keys(record).some((key)=>key!=="product_id")) throw new HttpError(400,"Only a product ID can be supplied.");
+      const productId=String(record.product_id||"").trim();
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId)) {
+        throw new HttpError(400,"Only published catalog products can receive account likes.");
+      }
+      const created=now();
+      const result=db.prepare("INSERT OR IGNORE INTO product_likes (user_id,product_id,created_at) VALUES (?,?,?)")
+        .run(actor.id,productId,created);
+      return send(res,201,{data:body.returning?{user_id:actor.id,product_id:productId,created_at:created}:null,count:Number(result.changes)});
+    }
+    if(table==="product_comments"){
+      const actor=requireUser(user);
+      if(Object.keys(record).some((key)=>!["product_id","body"].includes(key))) throw new HttpError(400,"Unsupported product comment field.");
+      const productId=String(record.product_id||"").trim();
+      const commentBody=String(record.body||"").trim();
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId)) {
+        throw new HttpError(400,"Only published catalog products can receive account comments.");
+      }
+      if(commentBody.length<2||commentBody.length>1500) throw new HttpError(400,"Comments must contain 2–1,500 characters.");
+      const safety=inspectMarketplaceContent({title:"Product comment",body:commentBody});
+      if(!safety.safe) throw new HttpError(422,safety.findings[0].message,"CONTENT_REVIEW_REQUIRED");
+      const id=randomUUID(),created=now();
+      db.prepare("INSERT INTO product_comments (id,product_id,user_id,body,status,created_at,updated_at) VALUES (?,?,?,?,'pending',?,?)")
+        .run(id,productId,actor.id,commentBody,created,created);
+      const saved=db.prepare("SELECT id,product_id,user_id,body,status,created_at,updated_at,(SELECT display_name FROM users WHERE id=user_id) AS author FROM product_comments WHERE id=?").get(id);
+      return send(res,201,{data:body.returning?saved:null,count:1});
     }
     if(table==="product_details"){
       const actor=requireRole(user,["seller","admin"]);
@@ -994,6 +1061,17 @@ function queryData(res,table,body,user) {
     const payload=body.payload;
     if(!payload||typeof payload!=="object"||Array.isArray(payload)) throw new HttpError(400,"Perubahan data tidak valid.");
     if(Object.keys(payload).some(k=>!COLUMNS[table].has(k))) throw new HttpError(400,"Payload berisi kolom yang tidak dikenal.");
+    if(table==="product_comments"){
+      requireRole(user,["admin"]);
+      if(Object.keys(payload).some((key)=>key!=="status")) throw new HttpError(400,"Only comment moderation status can be changed.");
+      if(!["published","hidden"].includes(payload.status)) throw new HttpError(400,"Comment moderation status is invalid.");
+      const existing=db.prepare("SELECT id,status FROM product_comments"+where.sql+" LIMIT 1").get(...where.params);
+      if(!existing) return send(res,200,{data:null,count:0});
+      const result=db.prepare("UPDATE product_comments SET status=?,updated_at=? WHERE id=?")
+        .run(payload.status,now(),existing.id);
+      audit(user,"product_comment.moderated","product_comment",existing.id,{status:payload.status});
+      return send(res,200,{data:null,count:Number(result.changes)});
+    }
     if(table==="products"){
       if(user.role==="admin"){
         const allowed=new Set(["title","slug","description","price","product_type_id","category_id","status"]);
@@ -1097,6 +1175,31 @@ function queryData(res,table,body,user) {
     if(table==="saved_products"){
       const result=db.prepare("DELETE FROM saved_products"+where.sql).run(...where.params);
       return send(res,200,{data:null,count:result.changes});
+    }
+
+    if(table==="profile_follows"){
+      const actor=requireUser(user);
+      const targetFilter=filters.find((filter)=>filter.column==="followed_id"&&filter.op==="eq");
+      if(!targetFilter) throw new HttpError(400,"A target profile is required to unfollow.");
+      const result=db.prepare("DELETE FROM profile_follows WHERE follower_id=? AND followed_id=?")
+        .run(actor.id,String(targetFilter.value));
+      return send(res,200,{data:null,count:Number(result.changes)});
+    }
+    if(table==="product_likes"){
+      const actor=requireUser(user);
+      const targetFilter=filters.find((filter)=>filter.column==="product_id"&&filter.op==="eq");
+      if(!targetFilter) throw new HttpError(400,"A product ID is required to remove a like.");
+      const result=db.prepare("DELETE FROM product_likes WHERE user_id=? AND product_id=?")
+        .run(actor.id,String(targetFilter.value));
+      return send(res,200,{data:null,count:Number(result.changes)});
+    }
+    if(table==="product_comments"){
+      const actor=requireUser(user);
+      const idFilter=filters.find((filter)=>filter.column==="id"&&filter.op==="eq");
+      if(!idFilter) throw new HttpError(400,"A comment ID is required.");
+      const result=db.prepare("DELETE FROM product_comments WHERE id=? AND user_id=? AND status='pending'")
+        .run(String(idFilter.value),actor.id);
+      return send(res,200,{data:null,count:Number(result.changes)});
     }
     if(table==="product_assets"){
       const actor=requireRole(user,["seller","admin"]);
