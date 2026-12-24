@@ -87,11 +87,11 @@ body.storefront .market-category-section .market-category-icon {
   flex: 0 0 46px;
   place-items: center;
   padding: 0;
-  border: 1.5px solid color-mix(in srgb, var(--category-accent, #8064f1) 72%, #fff);
+  border: 0;
   border-radius: 50%;
-  color: var(--category-accent, #8064f1) !important;
-  background: color-mix(in srgb, var(--category-accent, #8064f1) 7%, var(--surface-solid, #fff)) !important;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--category-accent, #8064f1) 8%, transparent);
+  color: #fff !important;
+  background: var(--category-accent, #8064f1) !important;
+  box-shadow: 0 5px 13px color-mix(in srgb, var(--category-accent, #8064f1) 24%, transparent), inset 0 1px 0 rgb(255 255 255 / 22%);
   transition: transform 140ms ease, box-shadow 140ms ease;
 }
 body.storefront .market-category-section .market-category-icon svg {
@@ -132,8 +132,9 @@ body.storefront .market-category-section .market-category-card.active .market-ca
 }
 body.dark.storefront .market-category-section .market-category-card { color: #f0ebff; }
 body.dark.storefront .market-category-section .market-category-icon {
-  background: color-mix(in srgb, var(--category-accent, #8064f1) 13%, #211c33) !important;
-  border-color: color-mix(in srgb, var(--category-accent, #8064f1) 82%, #d9d1ff);
+  color: #fff !important;
+  background: var(--category-accent, #8064f1) !important;
+  box-shadow: 0 5px 15px color-mix(in srgb, var(--category-accent, #8064f1) 30%, transparent), inset 0 1px 0 rgb(255 255 255 / 20%);
 }
 @media (max-width: 900px) {
   body.storefront .market-category-section .market-category-quick-grid {
