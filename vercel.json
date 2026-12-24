@@ -54,6 +54,10 @@
       "dest": "/index.html"
     },
     {
+      "src": "/search",
+      "dest": "/search.html"
+    },
+    {
       "src": "/login",
       "dest": "/login.html"
     },
