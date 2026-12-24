@@ -21,6 +21,7 @@ const state = {
   user: null,
   isDemoUser: false,
   products: [],
+  categories: FALLBACK_CATEGORIES,
   creators: [],
   following: new Set(),
   liked: new Set(),
@@ -129,7 +130,7 @@ function productCard(product) {
   const liked=state.liked.has(String(product.id));
   const saved=state.saved.has(String(product.id));
   const likeCount=Number(state.likeCounts.get(String(product.id))||0);
-  const commentCount=Number(state.commentCounts.get(String(product.id))||product.review_count||0);
+  const commentCount=Number(state.commentCounts.get(String(product.id))||0);
   const description=product.tagline||product.description||"A digital find from an independent Gicomm creator.";
   const rating=Number.isFinite(Number(product.rating))?'<span class="explore-card-rating">★ '+escapeHTML(String(product.rating))+' <small>('+escapeHTML(String(product.review_count||0))+')</small></span>':'';
   const followState=state.following.has(String(seller.id));
@@ -184,7 +185,10 @@ function renderFeed() {
 }
 function observeVisibleCovers(products) {
   if(!("IntersectionObserver" in window)) {
-    products.filter(p=>p.cover_path&&!p.cover_url&&!p.coverFailed).slice(0,2).forEach(queueCover);
+    products.filter(p=>p.cover_path&&!p.cover_url&&!p.coverFailed).slice(0,2).forEach(product=>{
+      const node=[...feed.querySelectorAll("[data-explore-cover]")].find(item=>item.dataset.exploreCover===String(product.id));
+      if(node)queueCover(product,node);
+    });
     return;
   }
   if(!coverObserver) coverObserver=new IntersectionObserver(entries=>{
@@ -197,7 +201,7 @@ function observeVisibleCovers(products) {
   },{rootMargin:"220px 0px",threshold:.01});
   products.forEach(product=>{
     if(!product.cover_path||product.cover_url||product.coverFailed)return;
-    const node=feed.querySelector('[data-explore-cover="'+CSS.escape(String(product.id))+'"]');
+    const node=[...feed.querySelectorAll("[data-explore-cover]")].find(item=>item.dataset.exploreCover===String(product.id));
     if(!node||node.dataset.observed)return;
     node.dataset.observed="true";coverByElement.set(node,product);coverObserver.observe(node);
   });
@@ -222,11 +226,11 @@ async function loadCover(product,node) {
     if(!url)throw new Error("Cover URL unavailable.");
     product.cover_url=url;
     const image=document.createElement("img");image.src=url;image.alt=product.title;image.loading="lazy";image.decoding="async";image.fetchPriority="low";
-    const active=feed.querySelector('[data-explore-cover="'+CSS.escape(String(product.id))+'"]');
+    const active=[...feed.querySelectorAll("[data-explore-cover]")].find(item=>item.dataset.exploreCover===String(product.id));
     if(active?.isConnected){active.replaceChildren(image);active.closest(".explore-card")?.querySelector(".explore-card-backdrop")?.style.setProperty("background-image",'url("'+url.replace(/["\\]/g,"")+'")');}
   }catch{
     product.coverFailed=true;
-    const active=feed.querySelector('[data-explore-cover="'+CSS.escape(String(product.id))+'"]');
+    const active=[...feed.querySelectorAll("[data-explore-cover]")].find(item=>item.dataset.exploreCover===String(product.id));
     if(active)active.textContent="G";
   }finally{
     product.coverLoading=false;product.coverQueued=false;activeCoverLoads=Math.max(0,activeCoverLoads-1);pumpCovers();
@@ -289,7 +293,7 @@ async function loadCatalog() {
     });
     state.creators=sellerIds.map(id=>{
       const profile=profileMap.get(String(id))||{};
-      return {id:String(id),...profile,display_name:profile.display_name||profile.username||"Gicomm Creator",avatar_url:profile.avatar_path||"",is_demo:false};
+      return {id:String(id),...profile,display_name:profile.display_name||profile.username||"Gicomm Creator",avatar_url:/^(https?:\/\/|\/assets\/|\/api\/)/i.test(String(profile.avatar_path||""))?profile.avatar_path:"",is_demo:false};
     });
     state.products=rows.map(row=>{
       const category=state.categories.find(item=>String(item.id)===String(row.category_id));
