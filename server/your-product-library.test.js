@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
-const [indexHtml, marketplace, categoryCss, commercePreview, dialogs, api, server, docxReader, storageMigration] = await Promise.all([
+const [indexHtml, marketplace, categoryCss, commercePreview, dialogs, api, server, docxReader, epubReader, storageMigration] = await Promise.all([
   read("../index.html"),
   read("../js/pages/marketplace.js"),
   read("../css/home-category-discovery.css"),
@@ -12,6 +12,7 @@ const [indexHtml, marketplace, categoryCss, commercePreview, dialogs, api, serve
   read("../js/adapters/api.js"),
   read("./index.js"),
   read("../js/components/docx-reader.js"),
+  read("../js/components/epub-reader.js"),
   read("../supabase/migrations/20261224113604_016_product_file_document_formats.sql"),
 ]);
 
@@ -67,11 +68,16 @@ test("private file opening uses short-lived signed URLs and keeps the bucket pri
   assert.match(storageMigration, /application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document/);
 });
 
-test("PDF, audio, video, image, and DOCX readers are first-party browser rendering paths", () => {
+test("PDF, audio, video, image, Word, EPUB and text readers are first-party browser rendering paths", () => {
   assert.match(dialogs, /library-native-frame/);
   assert.match(dialogs, /<audio controls/);
   assert.match(dialogs, /<video class=\"library-native-video\"/);
   assert.match(dialogs, /renderDocxDocument\(/);
   assert.match(docxReader, /new DecompressionStream\(\"deflate-raw\"\)/);
   assert.match(docxReader, /escapeHTML\(text\)/);
+  assert.match(dialogs, /renderEpubDocument\(/);
+  assert.match(dialogs, /renderTextDocument\(/);
+  assert.match(epubReader, /export async function renderEpubDocument/);
+  assert.match(epubReader, /export async function renderTextDocument/);
+  assert.match(epubReader, /sanitizeXHTMLNode/);
 });
