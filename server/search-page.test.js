@@ -27,8 +27,10 @@ test("Search always renders every canonical category even when a category has no
   const taxonomy = completeCategoryTaxonomy([]);
   assert.equal(FALLBACK_CATEGORIES.length, 12);
   assert.equal(taxonomy.categories.length, 12);
+  assert.equal(FALLBACK_CATEGORIES.filter(isServiceCategory).length, 6);
   assert.match(script, /function buildStoryRail\(\)/);
-  assert.match(script, /\.\.\.state\.categories\.map\(\(category\)/);
+  assert.match(script, /\.\.\.orderedCategories\.map\(\(category\)/);
+  assert.match(script, /const orderedCategories = FALLBACK_CATEGORIES\.map/);
   assert.doesNotMatch(script, /visibleStories\s*=\s*STORY_CATEGORIES\.filter/);
   assert.match(script, /state\.categories = completeCategoryTaxonomy\(\[\]\)\.categories/);
 });
