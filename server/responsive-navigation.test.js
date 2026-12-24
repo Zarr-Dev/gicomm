@@ -15,7 +15,7 @@ test("all primary Gicomm surfaces load shared mobile navigation and safe-area la
     const html = readFileSync(resolve(root, page), "utf8");
     assert.match(html, /name="viewport"[^>]*viewport-fit=cover|content="[^"]*viewport-fit=cover"[^>]*name="viewport"/i, page + " must opt into device safe areas");
     assert.ok(html.includes("css/responsive-platform.css?v=3"), page + " must load current responsive styles");
-    assert.ok(html.includes("js/components/responsive-navigation.js?v=4"), page + " must load shared navigation");
+    assert.ok(html.includes("js/components/responsive-navigation.js?v=5"), page + " must load shared navigation");
   }
 });
 
