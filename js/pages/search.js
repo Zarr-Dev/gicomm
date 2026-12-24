@@ -177,7 +177,7 @@ function hydrateVisibleCovers(products) {
   }
   products.forEach((product) => {
     if (!product.cover_path || product.cover_url || product.coverFailed || product.coverLoading) return;
-    const node = feed.querySelector('[data-search-cover="' + CSS.escape(String(product.id)) + '"]');
+    const node = [...feed.querySelectorAll("[data-search-cover]")].find((element) => element.dataset.searchCover === String(product.id));
     if (!node || node.dataset.coverObserved) return;
     node.dataset.coverObserved = "true";
     coverByElement.set(node, product);
