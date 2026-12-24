@@ -51,6 +51,7 @@ on:
       - "css/home-category-discovery.css"
       - "js/components/commerce-preview.js"
       - "js/components/docx-reader.js"
+      - "js/components/epub-reader.js"
       - "server/your-product-library.test.js"
       - "supabase/migrations/20261224113604_016_product_file_document_formats.sql"
       - "package.json"
