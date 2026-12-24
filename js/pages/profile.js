@@ -161,6 +161,7 @@ async function loadProfile(){
   state.profile=profile;
   if(state.isDemoUser||profile.is_demo===true){
     state.demo=true;
+    state.profile={...profile,is_demo:true};
     state.products=DEMO_PRODUCTS.map(product=>({...product,is_demo:true,seller_id:profileId}));
     state.totalProducts=state.products.length;
     state.loading=false;
