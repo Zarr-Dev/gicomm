@@ -12,7 +12,7 @@ const currentUser = context.user;
 const isDemoAdmin = currentUser.app_metadata?.demo_mode === true &&
   currentUser.app_metadata?.role === "admin";
 const state = {
-  products:[],categories:[],types:[],mappings:[],revisions:[],users:[],banners:[],applications:[],
+  products:[],categories:[],types:[],mappings:[],revisions:[],users:[],banners:[],applications:[],comments:[],
   editingProduct:null,editingBanner:null,platformControls:null,analytics:null,snapshots:[],audit:[],
   analyticsTimer:null,analyticsRequest:0,healthTimer:null,healthRequest:0,health:null,clientErrors:[],
 };
@@ -55,7 +55,7 @@ function enableDemoAdminReadOnlyMode() {
       "[data-edit-campaign-banner]", "[data-delete-campaign-banner]",
       "[data-edit-product]", "[data-product-status]", "[data-category-toggle]",
       "[data-type-toggle]", "[data-remove-mapping]", "[data-review]",
-      "[data-seller-review]", "[data-demote-seller]",
+      "[data-seller-review]", "[data-demote-seller]", "[data-comment-moderation]",
     ].join(","));
     if (!writeAction) return;
     event.preventDefault();
@@ -412,6 +412,7 @@ function setPanel(name) {
     categories:["Categories","Manage the groups shown in the marketplace."],
     types:["Product types","Manage digital product types and their category mappings."],
     reviews:["Revision review","Review product changes submitted by Sellers."],
+    comments:["Product comments","Review community comments before they appear publicly."],
     applications:["Seller applications","Review Buyer applications and approve eligible Seller access."],
     settings:["Marketplace settings","Manage account registration, Seller applications, and policy drafts."],
     users:["Users & roles","Manage user roles and administrative access."],
@@ -424,6 +425,7 @@ function setPanel(name) {
   $("adminPageSubtitle").textContent = labels[name][1];
   if(name==="users") loadUsers();
   if(name==="reviews") loadReviews();
+  if(name==="comments") loadProductComments();
   if(name==="applications") loadSellerApplications();
   if(name==="settings") loadMarketplaceSettings();
   if(name==="banners") loadCampaignBanners();
@@ -871,6 +873,45 @@ $("reviewRows").addEventListener("click",async(event)=>{
   notify(button.dataset.decision==="approved"?"Revision approved.":"Revision rejected.");
 });
 $("refreshReviews").addEventListener("click",loadReviews);
+
+async function loadProductComments(){
+  $("productCommentRows").innerHTML='<tr><td colspan="5">Loading pending comments…</td></tr>';
+  const {data,error}=await platform.from("product_comments")
+    .select("id,product_id,user_id,body,status,created_at")
+    .eq("status","pending")
+    .order("created_at",{ascending:true});
+  if(error){
+    $("productCommentRows").innerHTML='<tr><td colspan="5">'+esc(error.message)+'</td></tr>';
+    return;
+  }
+  state.comments=data||[];
+  $("productCommentRows").innerHTML=state.comments.length?state.comments.map((comment)=>
+    '<tr><td><strong>Product</strong><small>'+esc(String(comment.product_id).slice(0,8))+'…</small></td>'+
+    '<td><strong>'+esc(comment.author||"Gicomm member")+'</strong><small>'+esc(String(comment.user_id).slice(0,8))+'…</small></td>'+
+    '<td class="admin-comment-body">'+esc(comment.body)+'</td>'+
+    '<td>'+esc(new Date(comment.created_at).toLocaleString("id-ID"))+'</td>'+
+    '<td><button data-comment-moderation="'+esc(comment.id)+'" data-comment-status="published">Publish</button>'+
+    '<button data-comment-moderation="'+esc(comment.id)+'" data-comment-status="hidden">Hide</button></td></tr>'
+  ).join(""):'<tr><td colspan="5">No comments are waiting for review.</td></tr>';
+}
+$("refreshProductComments").addEventListener("click",loadProductComments);
+$("productCommentRows").addEventListener("click",async(event)=>{
+  const button=event.target.closest("[data-comment-moderation]");
+  if(!button)return;
+  const id=button.dataset.commentModeration;
+  const status=button.dataset.commentStatus;
+  const comment=state.comments.find(item=>item.id===id);
+  if(!comment||!["published","hidden"].includes(status))return;
+  button.disabled=true;
+  const result=await platform.from("product_comments").update({status}).eq("id",id);
+  if(result.error){
+    button.disabled=false;
+    notify(result.error.message||"Comment moderation failed.");
+    return;
+  }
+  await loadProductComments();
+  notify(status==="published"?"Comment published.":"Comment hidden.");
+});
 
 async function loadSellerApplications() {
   const rows=$("sellerApplicationRows");
