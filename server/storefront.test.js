@@ -19,6 +19,13 @@ const wishlistHtml = await readFile(new URL("../wishlist.html", import.meta.url)
 const wishlistScript = await readFile(new URL("../js/pages/wishlist.js", import.meta.url), "utf8");
 const wishlistCss = await readFile(new URL("../css/wishlist.css", import.meta.url), "utf8");
 const responsiveWorkspaceCss = await readFile(new URL("../css/workspace-responsive.css", import.meta.url), "utf8");
+const homeCategoryCss = await readFile(new URL("../css/home-category-discovery.css", import.meta.url), "utf8");
+const exploreHtml = await readFile(new URL("../explore.html", import.meta.url), "utf8");
+const exploreScript = await readFile(new URL("../js/pages/explore.js", import.meta.url), "utf8");
+const exploreCss = await readFile(new URL("../css/explore.css", import.meta.url), "utf8");
+const publicProfileHtml = await readFile(new URL("../profile.html", import.meta.url), "utf8");
+const publicProfileScript = await readFile(new URL("../js/pages/profile.js", import.meta.url), "utf8");
+const publicProfileCss = await readFile(new URL("../css/profile.css", import.meta.url), "utf8");
 const marketplaceDialogsScript = await readFile(new URL("../js/components/marketplace-dialogs.js", import.meta.url), "utf8");
 const messagingAdapter = await readFile(new URL("../js/adapters/api.js", import.meta.url), "utf8");
 const messagingBackend = await readFile(new URL("./index.js", import.meta.url), "utf8");
@@ -563,4 +570,33 @@ test("administrator platform controls are persistent, validated and applied to t
   assert.match(rankingSource, /popularity\.get\(id\)/);
   assert.match(script, /showDemoWhenEmpty!==false/);
   assert.match(html, /value="recommended" selected/);
+});
+
+
+test("Home presents the twelve circular category shortcuts and Search remains category-free", () => {
+  assert.ok(html.includes('id="categoryList"'));
+  assert.ok(html.includes("home-category-discovery.css?v=1"));
+  assert.match(homeCategoryCss, /market-category-icon/);
+  assert.match(homeCategoryCss, /border-radius: 50%/);
+  assert.match(homeCategoryCss, /grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
+  assert.doesNotMatch(readFileSync(new URL("../search.html", import.meta.url), "utf8"), /searchStoryRail|search-story-section/);
+  assert.doesNotMatch(readFileSync(new URL("../js/pages/search.js", import.meta.url), "utf8"), /buildStoryRail|activateCategory/);
+});
+
+test("Explore discovery cards open product details and expose creator actions", () => {
+  assert.ok(exploreHtml.includes('id="exploreStoryRail"'));
+  assert.ok(exploreHtml.includes('id="exploreFeed"'));
+  assert.match(exploreScript, /product\.html\?id=/);
+  for (const action of ["like","comment","share","wishlist","follow"]) assert.ok(exploreScript.includes('data-explore-action="' + action + '"'));
+  assert.match(exploreCss, /\.explore-card-backdrop/);
+  assert.match(exploreCss, /filter:blur\(24px\)/);
+  assert.match(exploreCss, /@media \(max-width:680px\)/);
+});
+
+test("Public creator profile shows follower/following/product counts and Products/Services tabs", () => {
+  for (const id of ["profileFollowers","profileFollowing","profileProductCount","publicProfileTabs"]) assert.ok(publicProfileHtml.includes('id="' + id + '"'));
+  for (const tab of ["overview","products","services"]) assert.ok(publicProfileHtml.includes('data-profile-tab="' + tab + '"'));
+  assert.match(publicProfileScript, /profile_follows/);
+  assert.match(publicProfileScript, /function productsForTab\(\)/);
+  assert.match(publicProfileCss, /@media \(max-width:760px\)/);
 });
