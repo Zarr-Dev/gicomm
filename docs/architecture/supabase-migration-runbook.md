@@ -171,6 +171,39 @@
 - Disable real payment collection until legal, account, and operational requirements are met; sandbox only for tests.
 - Verify provider ToS and commercial-use eligibility for each service before public commercial launch.
 
+
+## Verified free-plan assumptions (checked 2026-12-25)
+
+These quotas are reference limits, not a capacity or uptime guarantee. Recheck the provider pages before launch because limits and terms can change.
+
+### Supabase Free
+
+- $0/month while within Free plan limits.
+- 500 MB database size per project.
+- 1 GB file storage.
+- 5 GB egress and 5 GB cached egress.
+- 50,000 monthly active users included.
+- Free projects may be paused after about one week of low activity.
+- Automatic database backups and point-in-time recovery are not included in Free.
+
+Official references: [Supabase pricing](https://supabase.com/pricing), [Free project pausing](https://supabase.com/docs/guides/platform/free-project-pausing).
+
+### Cloudflare Workers Free / Pages
+
+- Workers Free: 100,000 requests per day across Worker scripts in the account.
+- CPU time: 10 ms per HTTP request; memory: 128 MB; subrequests: 50 per invocation.
+- Pages static asset requests are free and unlimited when they do not invoke a Function.
+- Pages Free: up to 500 builds/month, 20,000 files per site, and 25 MiB per static asset.
+- Pages Functions count against the Workers request and CPU quota; route configuration must avoid invoking Functions for static assets.
+
+Official references: [Workers limits](https://developers.cloudflare.com/workers/platform/limits/), [Pages limits](https://developers.cloudflare.com/pages/platform/limits/), [Pages Functions pricing](https://developers.cloudflare.com/pages/functions/pricing/).
+
+### Hosting eligibility and non-platform costs
+
+Vercel Hobby is restricted to personal or non-commercial use under its current terms, so it is not the proposed Production host for a commercial marketplace. See [Vercel Terms of Service](https://vercel.com/legal/terms).
+
+A zero-cost hosting configuration does not make every part of operating a marketplace free: a custom domain may require registration fees, payment providers may charge transaction fees, and free-tier quota exhaustion or a need for backups/availability may require paid capacity. Do not enable spending or paid upgrades automatically.
+
 ## Rollback rule
 
 A failed migration is rolled back by switching application traffic back to the previous backend and restoring from the verified private backup if necessary. Never attempt rollback by dropping target tables or blindly reversing migrations on a database that may have accepted writes. If the new system has accepted writes, first reconcile/export those writes before restoring the old writer.
