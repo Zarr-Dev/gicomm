@@ -50,8 +50,8 @@ These are point-in-time checks of the connected Supabase project. They do **not*
 6. The current Render Blueprint requests a Starter service and a persistent disk. It is not a zero-cost deployment configuration.
 7. The checked Render Blueprint declares Supabase URL and publishable key but not the server-only Supabase secret expected by private product-file metadata and signing functions. Those private-storage routes remain unconfigured until a secret is supplied securely to the backend runtime.
 8. The current Vercel Hobby terms restrict use to personal or non-commercial use. Do not use Hobby as the production host for a commercial marketplace without a plan/terms change.
-7. The production preflight/gateway currently assumes a trusted Node backend behind Vercel. It must be redesigned for the selected hosting topology before the old proxy-secret contract is removed.
-8. No Supabase secret/service-role credential may be embedded in browser code, committed to Git, or returned by an API.
+9. The production preflight/gateway currently assumes a trusted Node backend behind Vercel. It must be redesigned for the selected hosting topology before the old proxy-secret contract is removed.
+10. No Supabase secret/service-role credential may be embedded in browser code, committed to Git, or returned by an API.
 
 ## SQLite-to-Supabase mapping matrix
 
