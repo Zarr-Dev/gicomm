@@ -25,7 +25,7 @@ Run these commands from the Gicomm repository root.
 2. Confirm the SQLite file path. The default is data/gicomm.sqlite unless DATABASE_PATH is set.
 3. Run:
 
-    node scripts/sqlite-migration-inventory.mjs --db .\\data\\gicomm.sqlite --media-dir .\\data\\media --out .\\gicomm-sqlite-inventory.json
+    node scripts/sqlite-migration-inventory.mjs --db ./data/gicomm.sqlite --media-dir ./data/media --out ./gicomm-sqlite-inventory.json
 
 If the database lives at a different path, replace the value after --db. If media is stored elsewhere, replace the value after --media-dir. If the backend uses no local media directory, the report records that directory as absent.
 
@@ -35,7 +35,7 @@ If the database lives at a different path, replace the value after --db. If medi
 
 To compare every source media object with its destination object after a future copy, add --include-media-manifest:
 
-    node scripts/sqlite-migration-inventory.mjs --db .\\data\\gicomm.sqlite --media-dir .\\data\\media --out .\\gicomm-sqlite-inventory-private.json --include-media-manifest
+    node scripts/sqlite-migration-inventory.mjs --db ./data/gicomm.sqlite --media-dir ./data/media --out ./gicomm-sqlite-inventory-private.json --include-media-manifest
 
 This records relative filenames and SHA-256 hashes, but filenames/paths may reveal private information. Keep that report private and share only after reviewing and redacting paths. The script never reads media content into the report.
 
