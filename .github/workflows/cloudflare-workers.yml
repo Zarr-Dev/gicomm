@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - release/production-supabase-2026-12-26
+      - release/production-supabase-mainline-2026-12-26
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       target:
@@ -20,7 +24,7 @@ permissions:
 
 jobs:
   deploy-preview:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/release/production-supabase-2026-12-26'
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/production-supabase-')) || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     environment: preview
     steps:
