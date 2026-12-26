@@ -14,7 +14,8 @@
     "test": "node --test",
     "vercel:preflight": "node scripts/vercel-production-preflight.mjs",
     "benchmark:legacy": "node --test server/legacy-performance.test.js",
-    "build:cloudflare": "node scripts/build-cloudflare.mjs"
+    "build:cloudflare": "node scripts/build-cloudflare.mjs",
+    "test:production": "node --test server/supabase-production.test.js server/auth-page.test.js server/api-adapter.test.js server/demo-mode.test.js server/your-product-library.test.js server/commerce-preview.test.js server/messages.test.js server/profile-avatar.test.js server/wishlist.test.js server/vercel-production.test.js server/render-blueprint.test.js"
   },
   "dependencies": {
     "better-sqlite3": "13.2.0"
