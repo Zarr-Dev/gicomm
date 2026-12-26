@@ -14,27 +14,6 @@
       "dest": "${GICOMM_BACKEND_URL}/api/$1",
       "env": [
         "GICOMM_BACKEND_URL"
-      ],
-      "transforms": [
-        {
-          "type": "request.headers",
-          "op": "set",
-          "target": {
-            "key": "x-gicomm-proxy-secret"
-          },
-          "args": "$GICOMM_PROXY_SECRET",
-          "env": [
-            "GICOMM_PROXY_SECRET"
-          ]
-        },
-        {
-          "type": "request.headers",
-          "op": "set",
-          "target": {
-            "key": "x-forwarded-host"
-          },
-          "args": "gicomm.vercel.app"
-        }
       ]
     },
     {
