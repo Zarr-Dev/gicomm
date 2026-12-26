@@ -209,12 +209,69 @@ const auth = {
   },
 
   async signUp({ email, password, options = {} }) {
-    const result = await supabase.auth.signUp({
-      email: String(email || "").trim(),
-      password,
-      options: { data: options.data || {}, emailRedirectTo: options.emailRedirectTo },
-    });
-    return { data: result.data || null, error: result.error || null };
+    const normalizedEmail = String(email || "").trim();
+    const metadata = options.data || {};
+    if (!isProductionRuntime() && typeof window === "undefined") {
+      try {
+        return { data: await signUpDemoAccount({
+          email: normalizedEmail,
+          password,
+          display_name: metadata.display_name || "",
+          username: metadata.username || "",
+          accepted_terms: metadata.accepted_terms === true,
+          accepted_privacy: metadata.accepted_privacy === true,
+          terms_version: metadata.terms_version || "",
+          privacy_version: metadata.privacy_version || "",
+          favorite_categories: metadata.favorite_categories || [],
+          discovery_source: metadata.discovery_source || "",
+        }), error: null };
+      } catch (error) {
+        return { data: null, error };
+      }
+    }
+    try {
+      const result = await supabase.auth.signUp({
+        email: normalizedEmail,
+        password,
+        options: { data: metadata, emailRedirectTo: options.emailRedirectTo },
+      });
+      if (result.error && !isProductionRuntime() && isBackendUnavailable(result.error)) {
+        const data = await signUpDemoAccount({
+          email: normalizedEmail,
+          password,
+          display_name: metadata.display_name || "",
+          username: metadata.username || "",
+          accepted_terms: metadata.accepted_terms === true,
+          accepted_privacy: metadata.accepted_privacy === true,
+          terms_version: metadata.terms_version || "",
+          privacy_version: metadata.privacy_version || "",
+          favorite_categories: metadata.favorite_categories || [],
+          discovery_source: metadata.discovery_source || "",
+        });
+        return { data, error: null };
+      }
+      return { data: result.data || null, error: result.error || null };
+    } catch (error) {
+      if (!isProductionRuntime()) {
+        try {
+          return { data: await signUpDemoAccount({
+            email: normalizedEmail,
+            password,
+            display_name: metadata.display_name || "",
+            username: metadata.username || "",
+            accepted_terms: metadata.accepted_terms === true,
+            accepted_privacy: metadata.accepted_privacy === true,
+            terms_version: metadata.terms_version || "",
+            privacy_version: metadata.privacy_version || "",
+            favorite_categories: metadata.favorite_categories || [],
+            discovery_source: metadata.discovery_source || "",
+          }), error: null };
+        } catch (demoError) {
+          return { data: null, error: demoError };
+        }
+      }
+      return { data: null, error };
+    }
   },
 
   async getGoogleSignInConfig() {
@@ -234,10 +291,7 @@ const auth = {
 
   async signInWithPassword({ email, password }) {
     const identifier = String(email || "").trim();
-    if (!isProductionRuntime() && (
-      identifier.toLowerCase() === DEMO_ADMIN_EMAIL || identifier.toLowerCase() === DEMO_ADMIN_USERNAME ||
-      identifier.toLowerCase() === DEMO_BUYER_EMAIL || identifier.toLowerCase() === DEMO_BUYER_USERNAME
-    )) {
+    if (!isProductionRuntime() && hasDemoAccount(identifier)) {
       try {
         return { data: await signInDemoAccount({ email: identifier, password }), error: null };
       } catch (demoError) {
@@ -246,13 +300,29 @@ const auth = {
     }
     if (identifier.includes("@")) {
       const result = await supabase.auth.signInWithPassword({ email: identifier, password });
+      if (result.error && !isProductionRuntime() && hasDemoAccount(identifier)) {
+        try {
+          return { data: await signInDemoAccount({ email: identifier, password }), error: null };
+        } catch (demoError) {
+          return { data: null, error: demoError };
+        }
+      }
       return { data: result.data || null, error: result.error || null };
     }
     const { payload, error } = await request("/auth/username-login", {
       method: "POST",
       body: JSON.stringify({ username: identifier, password }),
     });
-    if (error) return { data: null, error };
+    if (error) {
+      if (!isProductionRuntime() && hasDemoAccount(identifier)) {
+        try {
+          return { data: await signInDemoAccount({ email: identifier, password }), error: null };
+        } catch (demoError) {
+          return { data: null, error: demoError };
+        }
+      }
+      return { data: null, error };
+    }
     const session = payload?.data?.session;
     if (!session?.access_token || !session?.refresh_token) {
       return { data: null, error: new Error("Layanan login tidak mengembalikan sesi yang valid.") };
@@ -276,6 +346,7 @@ const auth = {
   },
 
   async updateUser({ password }) {
+    if (!isProductionRuntime() && getDemoUser().user) return updateDemoPassword(password);
     const result = await supabase.auth.updateUser({ password });
     return { data: result.data || null, error: result.error || null };
   },
