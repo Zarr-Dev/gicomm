@@ -72,6 +72,10 @@ async function build() {
     }
   }
 
+  // The mainline snapshot retains a legacy demo-only catalog for source history.
+  // It is not part of the current release UI and must never enter public assets.
+  await rm(join(DIST, "js", "data"), { recursive: true, force: true });
+
   const requiredFiles = ["index.html", "login.html", "signup.html"];
   const requiredDirectories = ["assets", "css", "js"];
   const missing = requiredFiles.filter((name) => !copied.includes(name));
