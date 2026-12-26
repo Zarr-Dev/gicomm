@@ -406,7 +406,7 @@ const functions = {
 const marketplace = {
   async getStorefrontConfig() {
     const { payload, error } = await request("/storefront/config");
-    if (error && isBackendUnavailable(error)) {
+    if (!isProductionRuntime() && error && isBackendUnavailable(error)) {
       return {
         data: { controls: structuredClone(demoPlatformControls), popularity: [], generated_at: new Date().toISOString() },
         error: null,
@@ -441,11 +441,10 @@ const messages = {
       const response = await fetch(API_ROOT + "/messages/conversations/" + encodeURIComponent(conversationId) + "/attachments", {
         method: "POST",
         credentials: "same-origin",
-        headers: {
-          "Accept": "application/json",
+        headers: await authorizationHeaders({
           "Content-Type": file.type,
           "X-Gicomm-View-Mode": viewMode,
-        },
+        }),
         body: file,
       });
       const payload = await response.json().catch(() => null);
@@ -583,10 +582,9 @@ export const platform = {
       const response = await fetch(API_ROOT + "/profile/" + encodeURIComponent(userId) + "/avatar", {
         method: "POST",
         credentials: "same-origin",
-        headers: {
-          Accept: "application/json",
+        headers: await authorizationHeaders({
           "Content-Type": file.type || "application/octet-stream",
-        },
+        }),
         body: file,
       });
       const payload = await response.json().catch(() => null);
@@ -605,7 +603,7 @@ export const platform = {
       return profile;
     }
     const { payload, error } = await request("/profile/" + encodeURIComponent(userId));
-    if (error && isBackendUnavailable(error)) {
+    if (!isProductionRuntime() && error && isBackendUnavailable(error)) {
       const profile = getDemoProfile(userId);
       if (profile) return profile;
     }
