@@ -26,17 +26,27 @@ const specs:Record<string,any>={
  profile_follows:{t:"profile_follows",f:["follower_id","followed_id","created_at"]},
  product_likes:{t:"product_likes",f:["user_id","product_id","created_at"]},
  product_comments:{t:"product_comments",f:["id","product_id","user_id","body","status","created_at","updated_at"]},
+ product_reviews:{t:"reviews",f:["id","product_id","order_item_id","reviewer_id","rating","title","body","status","created_at","updated_at","is_verified_purchase"],m:{reviewer_id:"buyer_id"},s:["is_verified_purchase"]},
 };
 const mapCol=(s:any,c:string)=>s.m?.[c]||c;
 function selectCols(s:any,cols:string){if(!cols||cols==="*")return"*";const a=cols.split(",").map(x=>x.trim());for(const c of a)if(!s.f.includes(c))throw new E(400,"INVALID_COLUMN","Kolom tidak dikenal: "+c);return a.filter(c=>!(s.s||[]).includes(c)).map(c=>mapCol(s,c)).join(",")||"id"}
-function mappedOut(s:any,row:any){const o={...row};for(const [a,b] of Object.entries(s.m||{})){if(b in o){o[a]=a.endsWith("_json")?JSON.stringify(o[b]??[]):o[b];delete o[b]}}for(const c of s.s||[])o[c]=c==="updated_at"?o.created_at||null:null;return o}
+function mappedOut(s:any,row:any){const o={...row};for(const [a,b] of Object.entries(s.m||{})){if(b in o){o[a]=a.endsWith("_json")?JSON.stringify(o[b]??[]):o[b];delete o[b]}}for(const c of s.s||[])o[c]=c==="is_verified_purchase"?Boolean(row.order_item_id):c==="updated_at"?o.created_at||null:null;return o}
 function mappedIn(s:any,row:any){if(!row||typeof row!=="object"||Array.isArray(row))throw new E(400,"INVALID_RECORD","Data tidak valid.");const o:any={};for(const[k,v]of Object.entries(row)){if(!s.f.includes(k))throw new E(400,"INVALID_COLUMN","Kolom tidak dikenal: "+k);if((s.s||[]).includes(k))continue;const x=mapCol(s,k);o[x]=s.t==="product_details"&&k.endsWith("_json")&&typeof v==="string"?safeJson(v,[]):v}return o}
 const safeJson=(v:any,f:any)=>{try{return typeof v==="string"?JSON.parse(v):v??f}catch{return f}};
 function parseCount(h:string|null){if(!h||!h.includes("/"))return null;const n=Number(h.split("/")[1]);return Number.isFinite(n)?n:null}
 function filterVal(v:any){if(typeof v==="string"&&v.length<=180&&!/[\r\n]/.test(v)||typeof v==="number"||typeof v==="boolean")return String(v);throw new E(400,"INVALID_FILTER","Nilai filter tidak valid.")}
 async function dataQuery(t:string,u:any,table:string,b:any){const s=specs[table];if(!s)throw new E(404,"RESOURCE_NOT_FOUND","Resource marketplace tidak ditemukan.");const action=String(b.action||"select");if(!["select","insert","update","delete"].includes(action))throw new E(400,"INVALID_ACTION","Operasi data tidak dikenal.");const p=new URLSearchParams({select:selectCols(s,b.columns||"*"),limit:b.head?"1":"500"});const fs=Array.isArray(b.filters)?b.filters:[];if(fs.length>20)throw new E(400,"INVALID_FILTER","Terlalu banyak filter.");for(const f of fs){if(!f||!s.f.includes(String(f.column)))throw new E(400,"INVALID_FILTER","Kolom filter tidak dikenal.");const c=mapCol(s,String(f.column));if(f.op==="eq")p.set(c,"eq."+filterVal(f.value));else if(f.op==="in"&&Array.isArray(f.value)&&f.value.length<=200)p.set(c,"in.("+f.value.map((v:any)=>'"'+filterVal(v).replace(/"/g,'\\"')+'"').join(",")+")");else throw new E(400,"INVALID_FILTER","Operator filter tidak didukung.");}if(Array.isArray(b.orders)){const os=b.orders.slice(0,3).map((x:any)=>{if(!s.f.includes(String(x.column)))throw new E(400,"INVALID_ORDER","Kolom pengurutan tidak dikenal.");return mapCol(s,String(x.column))+"."+(x.ascending===false?"desc":"asc")});if(os.length)p.set("order",os.join(","))}
 if(action==="select"){const h:any={};if(b.count)h.prefer="count="+(b.count===true?"exact":String(b.count));const x=await req("/rest/v1/"+s.t+"?"+p.toString(),{method:b.head?"HEAD":"GET",headers:h},false,t);if(b.head)return{data:null,count:parseCount(x.r.headers.get("content-range"))};const rows=(x.d||[]).map((v:any)=>mappedOut(s,v));let result:any=rows;if(b.single==="single"){if(rows.length!==1)throw new E(406,"NOT_SINGLE","Data tidak ditemukan atau hasil tidak tunggal.");result=rows[0]}else if(b.single==="maybe"){if(rows.length>1)throw new E(406,"NOT_SINGLE","Hasil tidak tunggal.");result=rows[0]||null}return{data:result,count:parseCount(x.r.headers.get("content-range"))??rows.length}}
-if(!u?.id)throw new E(401,"AUTH_REQUIRED","Silakan masuk terlebih dahulu.");if(action==="insert"){const row=mappedIn(s,b.payload);if(table==="saved_products")row.user_id=u.id;if(table==="profile_follows")row.follower_id=u.id;if(table==="product_likes"||table==="product_comments")row.user_id=u.id;if(table==="product_revisions")row.seller_id=u.id;if(table==="product_reviews")throw new E(403,"VERIFIED_PURCHASE_REQUIRED","Ulasan hanya dapat dikirim setelah pembelian terverifikasi.");const x=await req("/rest/v1/"+s.t,{method:"POST",headers:{"content-type":"application/json",prefer:b.returning?"return=representation":"return=minimal"},body:JSON.stringify(row)},false,t);return{data:b.returning?(x.d||[]).map((r:any)=>mappedOut(s,r)):null,count:b.returning?(x.d||[]).length:1}}
+if(!u?.id)throw new E(401,"AUTH_REQUIRED","Silakan masuk terlebih dahulu.");if(action==="insert"){const row=mappedIn(s,b.payload);if(table==="saved_products")row.user_id=u.id;if(table==="profile_follows")row.follower_id=u.id;if(table==="product_likes"||table==="product_comments")row.user_id=u.id;if(table==="product_revisions")row.seller_id=u.id;
+ if(table==="product_reviews"){
+   row.buyer_id=u.id;row.status="pending";
+   const productId=String(row.product_id||"");
+   if(!UUID_RE.test(productId))throw new E(400,"INVALID_PRODUCT","Produk untuk ulasan tidak valid.");
+   const purchase=await req("/rest/v1/order_items?product_id=eq."+productId+"&fulfillment_status=eq.available&select=id,orders!inner(buyer_id,status,created_at)&orders.buyer_id=eq."+u.id+"&orders.status=in.(paid,completed)&order=created_at.desc&limit=1",{},false,t);
+   if(!purchase.d?.[0]?.id)throw new E(403,"VERIFIED_PURCHASE_REQUIRED","Ulasan hanya dapat dikirim setelah pembelian terverifikasi dan file tersedia.");
+   row.order_item_id=purchase.d[0].id;
+   delete row.is_verified_purchase;
+ }const x=await req("/rest/v1/"+s.t,{method:"POST",headers:{"content-type":"application/json",prefer:b.returning?"return=representation":"return=minimal"},body:JSON.stringify(row)},false,t);return{data:b.returning?(x.d||[]).map((r:any)=>mappedOut(s,r)):null,count:b.returning?(x.d||[]).length:1}}
 const row=action==="update"?mappedIn(s,b.payload):null;const x=await req("/rest/v1/"+s.t+"?"+p.toString(),{method:action==="update"?"PATCH":"DELETE",headers:{...(row?{"content-type":"application/json"}:{}),prefer:b.returning?"return=representation":"return=minimal"},body:row?JSON.stringify(row):undefined},false,t);return{data:b.returning?(x.d||[]).map((r:any)=>mappedOut(s,r)):null,count:Array.isArray(x.d)?x.d.length:null}}
 async function meta(keys:string[]){const p=new URLSearchParams({select:"key,value",key:"in.("+keys.map(k=>'"'+k+'"').join(",")+")"});const x=await req("/rest/v1/app_meta?"+p.toString(),{},true);return Object.fromEntries((x.d||[]).map((r:any)=>[r.key,r.value]))}
 async function settings(){const m=await meta(["marketplace_buyer_registration_enabled","marketplace_seller_applications_enabled","marketplace_terms_version","marketplace_terms_text","marketplace_privacy_version","marketplace_privacy_text","marketplace_seller_policy_version","marketplace_seller_policy_text","marketplace_payments_enabled","marketplace_digital_delivery_enabled"]);const ready=(v:string,x:string)=>!!v&&!!x&&!/draft/i.test(v)&&!/^\s*DRAFT\b/i.test(x);const tr=ready(m.marketplace_terms_version,m.marketplace_terms_text),pr=ready(m.marketplace_privacy_version,m.marketplace_privacy_text),sr=ready(m.marketplace_seller_policy_version,m.marketplace_seller_policy_text);return{marketplace_name:"Gicomm",buyer_registration_enabled:m.marketplace_buyer_registration_enabled==="1"&&tr&&pr,seller_applications_enabled:m.marketplace_seller_applications_enabled==="1"&&sr,seller_onboarding_ready:m.marketplace_seller_applications_enabled==="1"&&sr,terms_version:m.marketplace_terms_version||"",terms_text:m.marketplace_terms_text||"",privacy_version:m.marketplace_privacy_version||"",privacy_text:m.marketplace_privacy_text||"",seller_policy_version:m.marketplace_seller_policy_version||"",seller_policy_text:m.marketplace_seller_policy_text||"",currency:"IDR",product_review_required:true,payments_enabled:m.marketplace_payments_enabled==="1",digital_delivery_enabled:m.marketplace_digital_delivery_enabled==="1",category_limits:{products:6,services:6}}}
@@ -259,6 +269,39 @@ async function campaignBannerUpload(r:Request,u:any,t:string){
   return out({data:{id,image_url:imageUrl}});
 }
 
+
+async function commerceLibrary(u:any){
+  const actor=requireUser(u),cfg=await settings();
+  const orders=await req("/rest/v1/orders?buyer_id=eq."+actor.id+"&status=in.(paid,completed)&select=id,buyer_id,seller_id,status,currency,total_amount,created_at,order_items(id,product_id,product_title_snapshot,unit_price,currency,quantity,fulfillment_status)&order=created_at.desc&limit=100",{},false,t);
+  const rows=orders.d||[];
+  const allItems=rows.flatMap((order:any)=>(order.order_items||[]).map((item:any)=>({...item,order_id:order.id,order_created_at:order.created_at,order_currency:order.currency})));
+  const productIds=[...new Set(allItems.map((x:any)=>x.product_id))];
+  const files=productIds.length?(await req("/rest/v1/product_files?product_id=in.("+productIds.join(",")+")&select=id,product_id,file_name,mime_type,size_bytes,object_path,version,is_primary,created_at&order=is_primary.desc,created_at.asc",{},true)).d||[]:[];
+  const paid=rows.length?(await req("/rest/v1/payment_transactions?order_id=in.("+rows.map((x:any)=>x.id).join(",")+")&select=order_id,paid_at,status&order=paid_at.desc",{},true)).d||[]:[];
+  const paidByOrder=new Map<string,string>();for(const p of paid)if(p.paid_at&&!paidByOrder.has(p.order_id))paidByOrder.set(p.order_id,p.paid_at);
+  const fileByProduct=new Map<string,any[]>();for(const file of files){const list=fileByProduct.get(file.product_id)||[];list.push({...file,open_enabled:cfg.digital_delivery_enabled===true});fileByProduct.set(file.product_id,list);}
+  const items=allItems.map((item:any)=>({id:item.order_id,order_item_id:item.id,product_id:item.product_id,product_title:item.product_title_snapshot,amount:Number(item.unit_price)*Number(item.quantity||1),currency:item.currency||item.order_currency,paid_at:paidByOrder.get(item.order_id)||null,created_at:item.order_created_at,fulfillment_status:item.fulfillment_status,files:fileByProduct.get(item.product_id)||[]}));
+  return out({data:{items,storage_ready:cfg.digital_delivery_enabled===true}});
+}
+async function commerceOrder(u:any,id:string,t:string){
+  const actor=requireUser(u);if(!UUID_RE.test(id))throw new E(400,"INVALID_ORDER_ID","ID pesanan tidak valid.");
+  const x=await req("/rest/v1/orders?id=eq."+id+"&buyer_id=eq."+actor.id+"&select=id,status,currency,subtotal,platform_fee,total_amount,created_at,updated_at,order_items(id,product_id,seller_id,product_title_snapshot,unit_price,currency,quantity,fulfillment_status)&limit=1",{},false,t);
+  if(!x.d?.[0])throw new E(404,"ORDER_NOT_FOUND","Pesanan tidak ditemukan.");
+  return out({data:x.d[0]});
+}
+async function openProductFile(u:any,id:string,fileId:string,t:string){
+  const actor=requireUser(u);if(!UUID_RE.test(id)||!UUID_RE.test(fileId))throw new E(400,"INVALID_FILE_REQUEST","Permintaan file tidak valid.");
+  const order=await req("/rest/v1/orders?id=eq."+id+"&buyer_id=eq."+actor.id+"&status=in.(paid,completed)&select=id&limit=1",{},false,t);
+  if(!order.d?.[0])throw new E(403,"PURCHASE_NOT_VERIFIED","Akses file hanya tersedia setelah pembayaran terverifikasi.");
+  const items=await req("/rest/v1/order_items?order_id=eq."+id+"&select=product_id,fulfillment_status",{},false,t);
+  const productIds=[...new Set((items.d||[]).filter((x:any)=>["available","delivered","completed"].includes(x.fulfillment_status)).map((x:any)=>x.product_id))];
+  if(!productIds.length)throw new E(403,"FULFILLMENT_NOT_READY","File digital belum tersedia untuk pesanan ini.");
+  const file=await req("/rest/v1/product_files?id=eq."+fileId+"&product_id=in.("+productIds.join(",")+")&select=id,product_id,file_name,mime_type,size_bytes,object_path,version&limit=1",{},true);
+  if(!file.d?.[0])throw new E(404,"FILE_NOT_FOUND","File tidak ditemukan pada pesanan ini.");
+  const row=file.d[0],signed_url=await signedObject("product-files",row.object_path,60);
+  return out({data:{signed_url,file:{id:row.id,product_id:row.product_id,file_name:row.file_name,mime_type:row.mime_type,size_bytes:Number(row.size_bytes),version:row.version}}});
+}
+
 async function app(r:Request){const url=new URL(r.url);if(r.method==="OPTIONS")return new Response(null,{status:204,headers:{"access-control-allow-origin":"*","access-control-allow-headers":"authorization, apikey, content-type","access-control-allow-methods":"GET,POST,PATCH,DELETE,OPTIONS"}});if(!URL_BASE||!PUB||!SECRET)throw new E(503,"BACKEND_NOT_CONFIGURED","Backend belum terkonfigurasi.");if(url.pathname==="/api/health"&&r.method==="GET"){const x=await req("/rest/v1/categories?select=id&limit=1");return out({status:"ok",service:"gicomm-api",database:"connected",checked_at:new Date().toISOString(),catalog_probe_count:(x.d||[]).length})}
 const t=token(r),u=await userFor(t);
 if(url.pathname==="/api/auth/me"&&r.method==="GET"){if(!u)return out({user:null});const p=await req("/rest/v1/profiles?id=eq."+u.id+"&select=id,username,display_name,avatar_path&limit=1",{},false,t);return out({user:{...u,profile:p.d?.[0]||null}})}
@@ -289,6 +332,10 @@ if(url.pathname==="/api/catalog-wishlist"&&r.method==="POST"){if(!u)throw new E(
 if(url.pathname.startsWith("/api/profile/")&&r.method==="GET"){const id=url.pathname.split("/").pop();const p=await req("/rest/v1/profiles?id=eq."+id+"&select=id,username,display_name,avatar_path,bio,website_url,created_at,updated_at&limit=1",{},false,t);const profile=p.d?.[0]||null;if(profile&&u?.id===id){const ob=await req("/rest/v1/user_onboarding?user_id=eq."+id+"&select=favorite_categories,discovery_source&limit=1",{},false,t);profile.favorite_categories=ob.d?.[0]?.favorite_categories||[];profile.discovery_source=ob.d?.[0]?.discovery_source||""}return out({data:profile})}
 if(url.pathname==="/api/commerce/payment-methods"&&r.method==="GET")return out({data:{enabled:false,sandbox:false,message:"Pembayaran menunggu konfigurasi penyedia dan pengujian.",methods:[]}});
 if(url.pathname==="/api/commerce/checkout"&&r.method==="POST")throw new E(503,"PAYMENTS_DISABLED","Pembayaran belum diaktifkan. Tidak ada transaksi dibuat.");
-if(url.pathname==="/api/commerce/library"&&r.method==="GET"){if(!u)throw new E(401,"AUTH_REQUIRED","Silakan masuk terlebih dahulu.");const x=await req("/rest/v1/orders?buyer_id=eq."+u.id+"&status=in.(paid,completed)&select=id,status,currency,total_amount,created_at,order_items(id,product_id,product_title_snapshot,unit_price,currency,quantity,fulfillment_status)&order=created_at.desc&limit=100",{},false,t);return out({data:{items:x.d||[],storage_ready:true}})}
+if(url.pathname==="/api/commerce/library"&&r.method==="GET")return await commerceLibrary(u);
+const orderMatch=url.pathname.match(/^\/api\/commerce\/orders\/([0-9a-f-]{36})$/i);
+if(orderMatch&&r.method==="GET")return await commerceOrder(u,orderMatch[1],t);
+const fileMatch=url.pathname.match(/^\/api\/commerce\/library\/([0-9a-f-]{36})\/files\/([0-9a-f-]{36})\/open$/i);
+if(fileMatch&&r.method==="POST")return await openProductFile(u,fileMatch[1],fileMatch[2],t);
 throw new E(404,"NOT_FOUND","Endpoint API belum tersedia.")}
 Deno.serve(async(r:Request)=>{try{return await app(r)}catch(e){if(e instanceof E)return out({error:{code:e.code,message:e.message}},e.status);console.error("[gicomm-api]",e instanceof Error?e.message:e);return out({error:{code:"INTERNAL_ERROR",message:"Layanan Gicomm mengalami gangguan."}},500)}});
