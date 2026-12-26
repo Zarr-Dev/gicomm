@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#171326">
+  <meta name="description" content="Discover standout digital products and independent creators on Gicomm.">
+  <link rel="icon" type="image/png" href="/assets/gicomm-butterfly.png">
+  <title>Explore — Gicomm</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+  <link href="css/brand-system.css" rel="stylesheet">
+  <link href="css/gicomm-experience.css?v=6" rel="stylesheet">
+  <link href="css/responsive-platform.css?v=6" rel="stylesheet">
+  <link href="css/ui-consistency.css?v=6" rel="stylesheet">
+  <link href="css/explore.css?v=4" rel="stylesheet">
+</head>
+<body class="storefront explore-page">
+  <header class="explore-header">
+    <a class="market-brand" href="index.html#home" aria-label="Gicomm home">
+      <img class="market-brand-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true"><span>gicomm</span>
+    </a>
+    <div class="explore-header-copy"><span>GICOMM DISCOVERY</span><strong>Explore</strong></div>
+    <div class="explore-header-actions">
+      <a class="explore-header-action" href="search.html" aria-label="Search Gicomm" title="Search">⌕</a>
+      <a class="explore-header-action" href="profile.html" aria-label="Your profile" title="Account">◉</a>
+    </div>
+  </header>
+
+  <main class="explore-main">
+    <section class="explore-intro">
+      <div>
+        <span class="explore-eyebrow">A FEED OF GOOD FINDS</span>
+        <h1>Discover what creators make.</h1>
+        <p>Swipe through products, meet the people behind them, and save work worth revisiting.</p>
+      </div>
+      <a class="explore-search-link" href="search.html"><span aria-hidden="true">⌕</span> Search anything</a>
+    </section>
+
+    <section class="explore-creators" aria-labelledby="exploreCreatorsTitle">
+      <div class="explore-section-heading">
+        <div><span class="explore-eyebrow">CREATOR STORIES</span><h2 id="exploreCreatorsTitle">People worth discovering</h2></div>
+        <span class="explore-swipe-hint">Swipe to meet creators</span>
+      </div>
+      <div class="explore-story-rail" id="exploreStoryRail" aria-label="Creator stories">
+        <div class="explore-story-placeholder"></div>
+      </div>
+    </section>
+
+    <section class="explore-stream" aria-labelledby="exploreStreamTitle">
+      <div class="explore-stream-heading">
+        <div><span class="explore-eyebrow">YOUR DISCOVERY FEED</span><h2 id="exploreStreamTitle">Made to be explored</h2></div>
+        <span class="explore-feed-count" id="exploreFeedCount">Loading discoveries…</span>
+      </div>
+      <nav class="explore-feed-tabs" id="exploreFeedTabs" role="tablist" aria-label="Choose your discovery feed">
+        <button type="button" role="tab" data-explore-mode="for-you" aria-selected="true" tabindex="0">For you</button>
+        <button type="button" role="tab" data-explore-mode="following" aria-selected="false" tabindex="-1">Following</button>
+        <button type="button" role="tab" data-explore-mode="latest" aria-selected="false" tabindex="-1">Latest</button>
+      </nav>
+      <div class="explore-feed" id="exploreFeed" aria-live="polite" aria-busy="true"></div>
+      <div class="explore-feed-sentinel" id="exploreFeedSentinel" aria-hidden="true"></div>
+      <button class="explore-load-more" id="exploreLoadMore" type="button" hidden>Load more discoveries</button>
+      <div class="explore-feed-end" id="exploreFeedEnd" hidden>You’re all caught up.</div>
+    </section>
+  </main>
+
+  <dialog class="explore-comments-dialog" id="exploreCommentsDialog" aria-labelledby="exploreCommentsTitle">
+    <div class="explore-comments-shell">
+      <header class="explore-comments-header">
+        <div><span class="explore-eyebrow">COMMUNITY CONVERSATION</span><h2 id="exploreCommentsTitle">Comments</h2><p id="exploreCommentsSubtitle"></p></div>
+        <button type="button" id="exploreCommentsClose" aria-label="Close comments">×</button>
+      </header>
+      <div class="explore-comments-list" id="exploreCommentsList" aria-live="polite"></div>
+      <form class="explore-comment-form" id="exploreCommentForm">
+        <label class="sr-only" for="exploreCommentInput">Write a comment</label>
+        <textarea id="exploreCommentInput" rows="2" maxlength="1500" placeholder="Share a thoughtful comment…" required></textarea>
+        <button type="submit" id="exploreCommentSubmit">Send</button>
+      </form>
+      <p class="explore-comment-note">New comments are checked by Gicomm before appearing publicly.</p>
+    </div>
+  </dialog>
+
+  <div class="explore-toast" id="exploreToast" role="status" aria-live="polite"></div>
+  <script type="module" src="js/pages/explore.js?v=4"></script>
+  <script src="js/components/responsive-navigation.js?v=8"></script>
+</body>
+</html>

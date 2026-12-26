@@ -1,18 +1,39 @@
-import { cp, mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
-import { dirname, extname, join, resolve } from "node:path";
+import { cp, mkdir, readdir, rm, stat } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = join(ROOT, "dist");
-const PUBLIC_DIRECTORIES = ["assets", "css", "js", "config", "campaign-templates"];
+
 const PUBLIC_ROOT_FILES = [
-  "index.html", "login.html", "signup.html", "admin.html", "dashboard.html",
-  "explore.html", "messages.html", "payment-result.html", "policies.html",
-  "product.html", "profile.html", "search.html", "wishlist.html",
-  "robots.txt", "site.webmanifest", "manifest.webmanifest", "favicon.ico",
+  "index.html",
+  "login.html",
+  "signup.html",
+  "admin.html",
+  "dashboard.html",
+  "explore.html",
+  "messages.html",
+  "payment-result.html",
+  "policies.html",
+  "product.html",
+  "profile.html",
+  "search.html",
+  "wishlist.html",
+  "robots.txt",
+  "site.webmanifest",
+  "manifest.webmanifest",
+  "favicon.ico",
 ];
 
-async function copyIfExists(source, destination) {
+const PUBLIC_DIRECTORIES = [
+  "assets",
+  "css",
+  "js",
+  "config",
+  "campaign-templates",
+];
+
+async function copyIfPresent(source, destination) {
   try {
     const info = await stat(source);
     if (!info.isFile() && !info.isDirectory()) return false;
@@ -24,44 +45,56 @@ async function copyIfExists(source, destination) {
   }
 }
 
+async function listFiles(directory, prefix = "") {
+  const files = [];
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const relative = prefix ? prefix + "/" + entry.name : entry.name;
+    if (entry.isDirectory()) {
+      files.push(...await listFiles(join(directory, entry.name), relative));
+    } else if (entry.isFile()) {
+      files.push(relative);
+    }
+  }
+  return files;
+}
+
 async function build() {
   await rm(DIST, { recursive: true, force: true });
   await mkdir(DIST, { recursive: true });
 
   const copied = [];
   for (const file of PUBLIC_ROOT_FILES) {
-    if (await copyIfExists(join(ROOT, file), join(DIST, file))) copied.push(file);
+    if (await copyIfPresent(join(ROOT, file), join(DIST, file))) copied.push(file);
   }
   for (const directory of PUBLIC_DIRECTORIES) {
-    if (await copyIfExists(join(ROOT, directory), join(DIST, directory))) copied.push(directory + "/");
+    if (await copyIfPresent(join(ROOT, directory), join(DIST, directory))) {
+      copied.push(directory);
+    }
   }
 
-  const required = ["index.html", "login.html", "signup.html", "js/", "css/", "assets/"];
-  const missing = required.filter((item) => !copied.includes(item) && !copied.includes(item + "html"));
+  const requiredFiles = ["index.html", "login.html", "signup.html"];
+  const requiredDirectories = ["assets", "css", "js"];
+  const missing = requiredFiles.filter((name) => !copied.includes(name));
+  for (const directory of requiredDirectories) {
+    if (!copied.includes(directory)) missing.push(directory + "/");
+  }
   if (missing.length) {
     throw new Error("Static build is missing required public paths: " + missing.join(", "));
   }
 
-  const publicFiles = [];
-  async function walk(directory, prefix = "") {
-    for (const entry of await readdir(directory, { withFileTypes: true })) {
-      const relative = prefix ? prefix + "/" + entry.name : entry.name;
-      if (entry.isDirectory()) await walk(join(directory, entry.name), relative);
-      else if (entry.isFile()) publicFiles.push(relative);
-    }
-  }
-  await walk(DIST);
-
-  const forbidden = publicFiles.filter((file) =>
+  const files = await listFiles(DIST);
+  const forbidden = files.filter((file) =>
     /(^|\/)(server|supabase|docs|scripts|\.github|node_modules|data|tmp)(\/|$)/i.test(file)
-    || /(^|\/)(\.env|\.env\.|package-lock\.json|package\.json|README)/i.test(file)
-    || /\.(sqlite|sqlite-shm|sqlite-wal)$/i.test(file)
+    || /(^|\/)(\.env(?:\.|$)|package(?:-lock)?\.json|README(?:\.|$))/i.test(file)
+    || /\.(?:sqlite|sqlite-shm|sqlite-wal)$/i.test(file)
   );
-  if (forbidden.length) throw new Error("Private or build-only files entered the public output: " + forbidden.join(", "));
+  if (forbidden.length) {
+    throw new Error("Private or build-only files entered public output: " + forbidden.join(", "));
+  }
 
   process.stdout.write(
-    "[Gicomm] Cloudflare static output created: " + publicFiles.length +
-    " files across " + copied.length + " public inputs.\n"
+    "[Gicomm] Cloudflare static output created: " + files.length +
+    " files from " + copied.length + " allowlisted inputs.\n"
   );
   process.stdout.write("[Gicomm] Output directory: dist\n");
 }

@@ -1,148 +1,567 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
+
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#7138D5">
-  <link rel="icon" type="image/svg+xml" href="/assets/gicomm-butterfly.svg">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f6ff">
+  <link rel="icon" type="image/png" href="/assets/gicomm-butterfly.png">
   <title>Gicomm Admin Control Center</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet">
   <link href="css/style.css" rel="stylesheet">
   <link href="css/admin-campaign-banners.css" rel="stylesheet">
+  <link href="css/admin-marketplace.css?v=2" rel="stylesheet">
   <link href="css/brand-system.css" rel="stylesheet">
+  <link href="css/gicomm-experience.css?v=1" rel="stylesheet">
+  <link href="css/admin-operations.css?v=1" rel="stylesheet">
+  <link href="css/secondary-surfaces.css?v=1" rel="stylesheet">
+  <link href="css/responsive-platform.css?v=6" rel="stylesheet">
 </head>
+
 <body class="admin-shell">
   <header class="admin-topbar">
-    <a class="market-brand" href="index.html"><img class="market-brand-icon" src="/assets/gicomm-butterfly.svg" alt="" aria-hidden="true"><span>gicomm</span></a>
-    <div class="admin-topbar-center"><span class="admin-live-dot"></span> ADMIN CONTROL CENTER</div>
-    <div class="admin-topbar-user"><span id="adminEmail">Admin</span><button id="adminLogout" type="button">Keluar</button></div>
+    <a class="market-brand" href="index.html"><img class="market-brand-icon" src="/assets/gicomm-butterfly.png" alt=""
+        aria-hidden="true"><span>gicomm</span></a>
+    <div class="admin-topbar-center">ADMIN CONTROL CENTER <span class="admin-topbar-meta">AUTHORIZED WORKSPACE</span></div>
+    <div class="admin-topbar-user"><span id="adminEmail">Admin</span><button id="adminLogout"
+        type="button">Sign out</button></div>
   </header>
   <div class="admin-layout">
     <aside class="admin-sidebar">
       <div class="admin-side-label">WORKSPACE</div>
-      <button class="admin-nav-item active" data-panel="overview"><span>◫</span> Ringkasan</button>
-      <button class="admin-nav-item" data-panel="banners"><span>▧</span> Banner & Kampanye</button>
-      <button class="admin-nav-item" data-panel="products"><span>▦</span> Produk</button>
-      <button class="admin-nav-item" data-panel="categories"><span>◇</span> Kategori</button>
-      <button class="admin-nav-item" data-panel="types"><span>▤</span> Jenis produk</button>
-      <button class="admin-nav-item" data-panel="reviews"><span>✓</span> Moderasi revisi</button>
-      <button class="admin-nav-item" data-panel="users"><span>◎</span> Pengguna & Admin</button>
-      <div class="admin-sidebar-bottom"><a href="index.html">← Kembali ke marketplace</a><small>Gicomm Admin · Marketplace operations</small></div>
+      <button class="admin-nav-item active" data-panel="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-7h6v7"/></svg><span>Overview</span></button>
+      <button class="admin-nav-item" data-panel="banners"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m4 16 5-5 4 4 3-3 4 4"/></svg><span>Banners & campaigns</span></button>
+      <button class="admin-nav-item" data-panel="products"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg><span>Products</span></button>
+      <button class="admin-nav-item" data-panel="categories"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 9-9 9-9-9z"/><circle cx="12" cy="12" r="2"/></svg><span>Categories</span></button>
+      <button class="admin-nav-item" data-panel="types"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span>Product types</span></button>
+      <button class="admin-nav-item" data-panel="reviews"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/><circle cx="12" cy="12" r="9"/></svg><span>Revision reviews</span></button>
+      <button class="admin-nav-item" data-panel="comments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg><span>Product comments</span></button>
+      <button class="admin-nav-item" data-panel="applications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/><circle cx="12" cy="12" r="9"/></svg><span>Seller applications</span></button>
+      <button class="admin-nav-item" data-panel="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m19.4 15 .1.1 1.3 1-1.4 2.4-1.6-.6a8 8 0 0 1-1.8 1l-.3 1.7h-2.8l-.3-1.7a8 8 0 0 1-1.8-1l-1.6.6-1.4-2.4 1.3-1a8 8 0 0 1 0-2l-1.3-1 1.4-2.4 1.6.6a8 8 0 0 1 1.8-1l.3-1.7h2.8l.3 1.7a8 8 0 0 1 1.8 1l1.6-.6 1.4 2.4-1.3 1a8 8 0 0 1 0 2Z"/></svg><span>Marketplace settings</span></button>
+      <button class="admin-nav-item" data-panel="users"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 5v1"/></svg><span>Users & roles</span></button>
+      <div class="admin-side-label">INTELLIGENCE</div>
+      <button class="admin-nav-item" data-panel="analytics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"/><path d="m7 15 4-4 3 2 6-7"/></svg><span>Growth analytics</span></button>
+      <button class="admin-nav-item" data-panel="layout"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></svg><span>Storefront & ranking</span></button>
+      <button class="admin-nav-item" data-panel="audit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg><span>Admin activity</span></button><button class="admin-nav-item" data-panel="health"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"/><path d="M12 22a10 10 0 1 0-10-10"/></svg><span>System health</span></button>
+      <div class="admin-sidebar-bottom"><a href="index.html">← Back to marketplace</a><small>Gicomm Admin ·
+          Marketplace operations</small></div>
     </aside>
 
     <main class="admin-main">
-      <div class="admin-page-heading" data-reveal><div><span class="market-kicker">GICOMM / ADMINISTRATION</span><h1 id="adminPageTitle">Ringkasan</h1><p id="adminPageSubtitle">Pantau katalog dan kelola operasional marketplace.</p></div><span class="admin-role-pill">ADMIN ACCESS</span></div>
+      <div class="admin-page-heading" data-reveal>
+        <div><span class="market-kicker">GICOMM / ADMINISTRATION</span>
+          <h1 id="adminPageTitle">Overview</h1>
+          <p id="adminPageSubtitle">Monitor the catalog and manage marketplace operations.</p>
+        </div><span class="admin-role-pill">ADMIN ACCESS</span>
+      </div>
       <div id="adminNotice" class="admin-notice" role="status" aria-live="polite" hidden></div>
 
       <section class="admin-panel active" id="panel-overview" data-reveal>
         <div class="admin-stat-grid">
-          <article><span>SELURUH PRODUK</span><strong id="statProducts">—</strong><small>Draft, review, dan terbit</small></article>
-          <article><span>PRODUK TERBIT</span><strong id="statPublished">—</strong><small>Tampil di marketplace</small></article>
-          <article><span>MENUNGGU REVIEW</span><strong id="statPending">—</strong><small>Antrean moderasi</small></article>
-          <article><span>KATEGORI AKTIF</span><strong id="statCategories">—</strong><small>Pengelompokan katalog</small></article>
+          <article><span>ALL PRODUCTS</span><strong id="statProducts">—</strong><small>Draft, review, and published</small></article>
+          <article><span>PUBLISHED PRODUCTS</span><strong id="statPublished">—</strong><small>Visible in the marketplace</small>
+          </article>
+          <article><span>AWAITING REVIEW</span><strong id="statPending">—</strong><small>Moderation queue</small>
+          </article>
+          <article><span>ACTIVE CATEGORIES</span><strong id="statCategories">—</strong><small>Catalog groupings</small>
+          </article>
         </div>
         <div class="admin-overview-grid">
-          <article class="admin-card"><div class="admin-card-heading"><div><span class="market-kicker">QUICK ACTIONS</span><h2>Kelola Gicomm</h2></div></div><div class="admin-quick-actions"><button data-go="products">＋ Tambah produk</button><button data-go="categories">＋ Tambah kategori</button><button data-go="reviews">Periksa revisi produk</button><button data-go="users">Kelola role Admin</button></div></article>
-          <article class="admin-card"><span class="market-kicker">STATUS PLATFORM</span><h2>Backend marketplace aktif</h2><p>Identitas, akses berbasis role, katalog, taksonomi, dan moderasi diproses oleh layanan backend Gicomm.</p><div class="admin-platform-status"><span><i></i> Server sessions</span><span><i></i> Marketplace database</span><span><i></i> Role enforcement</span></div></article>
+          <article class="admin-card">
+            <div class="admin-card-heading">
+              <div><span class="market-kicker">QUICK ACTIONS</span>
+                <h2>Manage Gicomm</h2>
+              </div>
+            </div>
+            <div class="admin-quick-actions"><button data-go="products">＋ Add product</button><button
+                data-go="categories">＋ Add category</button><button data-go="reviews">Review product changes</button><button data-go="users">Manage user roles</button></div>
+          </article>
+          <article class="admin-card"><span class="market-kicker">SERVER VERIFICATION</span>
+            <h2 id="overviewHealthTitle">System health not verified</h2>
+            <p id="overviewHealthSummary">Run the protected, read-only system checks to verify the backend and connected services.</p>
+            <div class="admin-platform-status" id="overviewHealthState" role="status" aria-live="polite">Awaiting server verification</div>
+            <button type="button" class="admin-secondary" data-go="health">Open system health</button>
+          </article>
         </div>
       </section>
 
       <section class="admin-panel" id="panel-products">
-        <div class="admin-section-toolbar"><div><h2>Manajemen produk</h2><p>Buat, edit, publikasikan, dan arsipkan produk digital.</p></div><button class="admin-primary" id="newProduct">＋ Produk baru</button></div>
+        <div class="admin-section-toolbar">
+          <div>
+            <h2>Product management</h2>
+            <p>Create, edit, publish, and archive digital products.</p>
+          </div><button class="admin-primary" id="newProduct">＋ New product</button>
+        </div>
         <form id="productForm" class="admin-card admin-form" hidden>
-          <div class="admin-card-heading"><div><span class="market-kicker">PRODUCT EDITOR</span><h2 id="productFormTitle">Tambah produk</h2></div><button class="admin-quiet" type="button" id="cancelProduct">Tutup</button></div>
+          <div class="admin-card-heading">
+            <div><span class="market-kicker">PRODUCT EDITOR</span>
+              <h2 id="productFormTitle">Add product</h2>
+            </div><button class="admin-quiet" type="button" id="cancelProduct">Close</button>
+          </div>
           <input id="productId" type="hidden">
           <div class="admin-form-grid">
-            <label>Nama produk<input id="productTitle" required minlength="3" maxlength="160" placeholder="Contoh: Paket ikon minimalis"></label>
-            <label>Slug<input id="productSlug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="paket-ikon-minimalis"></label>
-            <label>Jenis produk<select id="productType" required></select></label>
-            <label>Kategori<select id="productCategory" required></select></label>
-            <label>Harga (IDR)<input id="productPrice" type="number" min="0" step="1" value="0" required></label>
-            <label>Status<select id="productStatus"><option value="draft">Draft</option><option value="published">Terbitkan</option><option value="archived">Arsipkan</option></select></label>
-            <label class="admin-span-2">Deskripsi<textarea id="productDescription" rows="3" maxlength="10000" placeholder="Jelaskan isi, manfaat, dan format produk..."></textarea></label>
-            <label>Gambar sampul <small>Upload file belum termasuk lingkup P0</small><input id="productCover" type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled></label>
-            <label>File digital utama <small>Upload dinonaktifkan pada mode demo</small><input id="productFile" type="file" accept=".pdf,.epub,.zip,.7z,.mp4,.mp3,.apk,.exe" disabled></label>
+            <label>Product name<input id="productTitle" required minlength="3" maxlength="160"
+                placeholder="Example: Minimal icon pack"></label>
+            <label>Slug<input id="productSlug" required pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                placeholder="minimal-icon-pack"></label>
+            <label>Product type<select id="productType" required></select></label>
+            <label>Category<select id="productCategory" required></select></label>
+            <label>Price (IDR)<input id="productPrice" type="number" min="0" step="1" value="0" required></label>
+            <label>Status<select id="productStatus">
+                <option value="draft">Draft</option>
+                <option value="published">Publish</option>
+                <option value="archived">Archive</option>
+              </select></label>
+            <label class="admin-span-2">Description<textarea id="productDescription" rows="3" maxlength="10000"
+                placeholder="Describe the contents, benefits, and format..."></textarea></label>
+            <label>Cover image <small>File upload is not available yet</small><input id="productCover"
+                type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled></label>
+            <label>Primary digital file <small>Upload is disabled in this preview</small><input id="productFile"
+                type="file" accept=".pdf,.epub,.zip,.7z,.mp4,.mp3,.apk,.exe" disabled></label>
           </div>
-          <div class="admin-form-actions"><button class="admin-primary" type="submit" id="saveProduct">Simpan produk</button><span id="productFormHint">Mode demo lokal: metadata disimpan sementara. Upload aset dinonaktifkan sampai Storage backend diaktifkan.</span></div>
+          <div class="admin-form-actions"><button class="admin-primary" type="submit" id="saveProduct">Save
+              product</button><span id="productFormHint">Listing metadata is saved by the backend. Asset uploads remain disabled until storage is configured.</span></div>
         </form>
-        <div class="admin-card"><div class="admin-table-heading"><h2>Daftar produk</h2><input id="productFilter" type="search" placeholder="Cari produk..."></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produk</th><th>Kategori</th><th>Harga</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="productRows"><tr><td colspan="5">Memuat produk...</td></tr></tbody></table></div></div>
+        <div class="admin-card">
+          <div class="admin-table-heading">
+            <h2>Product list</h2><input id="productFilter" type="search" placeholder="Search products...">
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="productRows">
+                <tr>
+                  <td colspan="5">Loading products…</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <section class="admin-panel" id="panel-categories">
-        <div class="admin-section-toolbar"><div><h2>Kategori</h2><p>Atur kategori yang tampil pada marketplace.</p></div></div>
-        <form id="categoryForm" class="admin-card admin-inline-form"><label>Nama kategori<input id="categoryName" required minlength="2" maxlength="80" placeholder="Nama kategori"></label><label>Deskripsi<input id="categoryDescription" maxlength="300" placeholder="Deskripsi singkat"></label><button class="admin-primary" type="submit">Tambah kategori</button></form>
-        <div class="admin-card"><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Nama</th><th>Slug</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="categoryRows"></tbody></table></div></div>
+        <div class="admin-section-toolbar">
+          <div>
+            <h2>Categories</h2>
+            <p>Manage the categories available in the marketplace.</p>
+          </div>
+        </div>
+        <form id="categoryForm" class="admin-card admin-inline-form"><label>Category name<input id="categoryName"
+              required minlength="2" maxlength="80" placeholder="Category name"></label><label>Description<input
+              id="categoryDescription" maxlength="300" placeholder="Short description"></label><button
+            class="admin-primary" type="submit">Add category</button></form>
+        <div class="admin-card">
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Slug</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="categoryRows"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <section class="admin-panel" id="panel-types">
-        <div class="admin-section-toolbar"><div><h2>Jenis produk</h2><p>Kelola format utama produk digital dan hubungannya dengan kategori.</p></div></div>
-        <form id="typeForm" class="admin-card admin-inline-form"><label>Nama jenis<input id="typeName" required minlength="2" maxlength="80" placeholder="Contoh: Template"></label><label>Deskripsi<input id="typeDescription" maxlength="300" placeholder="Deskripsi singkat"></label><button class="admin-primary" type="submit">Tambah jenis</button></form>
-        <div class="admin-card"><div class="admin-card-heading"><div><span class="market-kicker">TAXONOMY</span><h2>Pemetaan jenis ↔ kategori</h2></div></div><form id="mappingForm" class="admin-inline-form"><label>Jenis produk<select id="mappingType"></select></label><label>Kategori<select id="mappingCategory"></select></label><button class="admin-primary" type="submit">Hubungkan</button></form><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Jenis</th><th>Kategori</th><th>Aksi</th></tr></thead><tbody id="mappingRows"></tbody></table></div></div>
-        <div class="admin-card"><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Jenis produk</th><th>Slug</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="typeRows"></tbody></table></div></div>
+        <div class="admin-section-toolbar">
+          <div>
+            <h2>Product types</h2>
+            <p>Manage digital product formats and their category mappings.</p>
+          </div>
+        </div>
+        <form id="typeForm" class="admin-card admin-inline-form"><label>Type name<input id="typeName" required
+              minlength="2" maxlength="80" placeholder="Example: Template"></label><label>Description<input
+              id="typeDescription" maxlength="300" placeholder="Short description"></label><button class="admin-primary"
+            type="submit">Add type</button></form>
+        <div class="admin-card">
+          <div class="admin-card-heading">
+            <div><span class="market-kicker">TAXONOMY</span>
+              <h2>Type ↔ category mapping</h2>
+            </div>
+          </div>
+          <form id="mappingForm" class="admin-inline-form"><label>Product type<select
+                id="mappingType"></select></label><label>Category<select id="mappingCategory"></select></label><button
+              class="admin-primary" type="submit">Connect</button></form>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Category</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="mappingRows"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="admin-card">
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Product type</th>
+                  <th>Slug</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="typeRows"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <section class="admin-panel" id="panel-reviews">
-        <div class="admin-section-toolbar"><div><h2>Moderasi revisi</h2><p>Periksa usulan perubahan produk dari kreator.</p></div><button class="admin-secondary" id="refreshReviews">Muat ulang</button></div>
-        <div class="admin-card"><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Produk / Usulan</th><th>Kreator</th><th>Perubahan</th><th>Catatan review</th><th>Keputusan</th></tr></thead><tbody id="reviewRows"></tbody></table></div></div>
+        <div class="admin-section-toolbar">
+          <div>
+            <h2>Revision review</h2>
+            <p>Review product changes submitted by Sellers.</p>
+          </div><button class="admin-secondary" id="refreshReviews">Refresh</button>
+        </div>
+        <div class="admin-card">
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Product / proposal</th>
+                  <th>Seller</th>
+                  <th>Changes</th>
+                  <th>Review note</th>
+                  <th>Decision</th>
+                </tr>
+              </thead>
+              <tbody id="reviewRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="admin-panel" id="panel-comments">
+        <div class="admin-section-toolbar">
+          <div>
+            <h2>Product comments</h2>
+            <p>Review community comments before they appear on product discovery cards.</p>
+          </div>
+          <button class="admin-secondary" id="refreshProductComments">Refresh</button>
+        </div>
+        <div class="admin-card">
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Product</th><th>Member</th><th>Comment</th><th>Submitted</th><th>Decision</th></tr></thead>
+              <tbody id="productCommentRows"><tr><td colspan="5">Open this panel to load pending comments.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <section class="admin-panel" id="panel-banners">
         <div class="admin-section-toolbar">
-          <div><h2>Banner & kampanye</h2><p>Tambahkan, ganti, edit, nonaktifkan, atau hapus gambar banner umum dan komersial.</p></div>
-          <button class="admin-primary" id="newCampaignBanner" type="button">＋ Banner baru</button>
+          <div>
+            <h2>Banners & campaigns</h2>
+            <p>Add, replace, edit, deactivate, or remove general and commercial banners.</p>
+          </div>
+          <button class="admin-primary" id="newCampaignBanner" type="button">＋ New banner</button>
         </div>
-        <div class="admin-banner-guidance"><strong>Template bawaan</strong><span>Gicomm menyediakan dua banner polos: Umum dan Komersial. Unggah gambar pengganti untuk mengubah tampilannya. Banner tidak menampilkan teks atau tombol otomatis.</span></div>
+        <div class="admin-banner-guidance"><strong>Default templates</strong><span>Gicomm provides two plain banner templates:
+            General and Commercial. Upload an image to replace a template. Banners do not add text or buttons automatically.</span></div>
         <form id="campaignBannerForm" class="admin-card admin-form campaign-banner-form" hidden>
-          <div class="admin-card-heading"><div><span class="market-kicker">CAMPAIGN ASSET MANAGER</span><h2 id="campaignBannerFormTitle">Banner baru</h2></div><button class="admin-quiet" id="cancelCampaignBanner" type="button">Tutup</button></div>
+          <div class="admin-card-heading">
+            <div><span class="market-kicker">CAMPAIGN ASSET MANAGER</span>
+              <h2 id="campaignBannerFormTitle">New banner</h2>
+            </div><button class="admin-quiet" id="cancelCampaignBanner" type="button">Close</button>
+          </div>
           <input id="campaignBannerId" type="hidden">
           <div class="campaign-banner-editor">
             <div class="campaign-banner-preview-wrap">
-              <img id="campaignBannerPreview" src="/campaign-templates/general.svg" alt="Pratinjau banner polos" class="campaign-banner-preview">
-              <span>Pratinjau gambar</span>
+              <img id="campaignBannerPreview" src="/campaign-templates/general.svg" alt="Pratinjau banner polos"
+                class="campaign-banner-preview">
+              <span>Image preview</span>
             </div>
             <div class="campaign-banner-fields">
-              <label>Jenis banner
-                <select id="campaignBannerType" required><option value="general">Umum</option><option value="commercial">Komersial</option></select>
+              <label>Banner type
+                <select id="campaignBannerType" required>
+                  <option value="general">General</option>
+                  <option value="commercial">Commercial</option>
+                </select>
               </label>
-              <label>Gambar banner
+              <label>Banner image
                 <input id="campaignBannerImage" type="file" accept="image/jpeg,image/png,image/webp,image/avif">
-                <small>JPG, PNG, WebP, atau AVIF · maksimal 8 MB. Kosongkan untuk tetap memakai gambar saat ini.</small>
+                <small>JPG, PNG, WebP, or AVIF · up to 8 MB. Leave empty to keep the current image.</small>
               </label>
-              <label>Teks alternatif
-                <input id="campaignBannerAlt" required minlength="3" maxlength="180" placeholder="Contoh: Banner kampanye umum Gicomm">
+              <label>Alt text
+                <input id="campaignBannerAlt" required minlength="3" maxlength="180"
+                  placeholder="Example: Gicomm general campaign banner">
               </label>
-              <label>Tujuan klik (opsional)
+              <label>Click destination (optional)
                 <input id="campaignBannerTarget" maxlength="500" placeholder="/catalog, #categories, atau https://...">
               </label>
               <div class="campaign-banner-field-row">
-                <label>Urutan
+                <label>Order
                   <input id="campaignBannerOrder" type="number" min="0" max="9999" step="1" value="0" required>
                 </label>
-                <label class="campaign-banner-active-label"><input id="campaignBannerActive" type="checkbox" checked> Aktif di etalase</label>
+                <label class="campaign-banner-active-label"><input id="campaignBannerActive" type="checkbox" checked>
+                  Active in storefront</label>
               </div>
             </div>
           </div>
           <div class="admin-form-actions">
-            <button class="admin-primary" id="saveCampaignBanner" type="submit">Simpan banner</button>
-            <span>Perubahan disimpan ke database backend dan file media pada disk persisten server.</span>
+            <button class="admin-primary" id="saveCampaignBanner" type="submit">Save banner</button>
+            <span>Changes are saved to the backend database and persistent server media storage.</span>
           </div>
         </form>
         <div class="admin-card">
-          <div class="admin-table-heading"><h2>Banner tersimpan</h2><button class="admin-secondary" id="refreshCampaignBanners" type="button">Muat ulang</button></div>
-          <div class="admin-campaign-banner-list" id="campaignBannerRows"><p>Memuat banner…</p></div>
+          <div class="admin-table-heading">
+            <h2>Saved banners</h2><button class="admin-secondary" id="refreshCampaignBanners" type="button">Refresh</button>
+          </div>
+          <div class="admin-campaign-banner-list" id="campaignBannerRows">
+            <p>Loading banners…</p>
+          </div>
         </div>
       </section>
 
       <section class="admin-panel" id="panel-users">
-        <div class="admin-section-toolbar"><div><h2>Pengguna & Admin</h2><p>Role pengguna diverifikasi oleh backend. Promosi Admin tidak tersedia melalui panel publik.</p></div><button class="admin-secondary" id="refreshUsers">Muat ulang</button></div>
-        <div class="admin-security-note"><strong>Kontrol keamanan:</strong> perubahan role hanya dilakukan melalui Edge Function server-side. Role tidak dapat diubah dari form profil atau user_metadata.</div>
-        <div class="admin-card"><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Akun</th><th>Terdaftar</th><th>Login terakhir</th><th>Role</th><th>Aksi</th></tr></thead><tbody id="userRows"><tr><td colspan="5">Memuat pengguna...</td></tr></tbody></table></div></div>
+        <div class="admin-section-toolbar">
+          <div>
+            <h2>Users & roles</h2>
+            <p>User roles are verified by the backend. Admin promotion is not available in this panel.</p>
+          </div><button class="admin-secondary" id="refreshUsers">Refresh</button>
+        </div>
+        <div class="admin-security-note"><strong>Security:</strong> role changes are enforced by the server and cannot be changed through profile forms or user metadata.</div>
+        <div class="admin-card">
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Account</th>
+                  <th>Joined</th>
+                  <th>Last sign-in</th>
+                  <th>Role</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="userRows">
+                <tr>
+                  <td colspan="5">Loading users…</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="admin-panel" id="panel-applications">
+        <div class="admin-section-toolbar">
+          <div>
+            <h2>Seller applications</h2>
+            <p>Review Buyer applications. Seller access is granted only after Admin approval.</p>
+          </div><button class="admin-secondary" id="refreshSellerApplications" type="button">Refresh</button>
+        </div>
+        <div class="admin-security-note"><strong>Buyer-first access:</strong> applicants stay Buyers while pending or rejected. Approving an eligible application promotes the account to Seller.</div>
+        <div class="admin-card">
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Applicant & store</th><th>Business</th><th>Categories</th><th>Status</th><th>Review</th></tr></thead>
+              <tbody id="sellerApplicationRows"><tr><td colspan="5">Loading applications…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="admin-panel" id="panel-settings">
+        <div class="admin-section-toolbar">
+          <div>
+            <h2>Digital marketplace settings</h2>
+            <p>Manage registrations, Seller applications, and versioned policy drafts.</p>
+          </div>
+        </div>
+        <form id="marketplaceSettingsForm" class="admin-card admin-form admin-marketplace-settings">
+          <div class="admin-card-heading"><div><span class="market-kicker">MARKETPLACE OPERATIONS</span><h2>Availability</h2></div></div>
+          <label class="admin-setting-toggle"><input id="buyerRegistrationEnabled" type="checkbox"><span>Allow Buyer registration</span></label>
+          <label class="admin-setting-toggle"><input id="sellerApplicationsEnabled" type="checkbox" disabled><span>Accept Seller applications</span></label>
+          <div class="admin-setting-facts">
+            <div><small>Currency</small><strong>IDR</strong><span>Fixed until payments are enabled</span></div>
+            <div><small>Product moderation</small><strong>Required</strong><span>Listings require Admin review</span></div>
+            <div><small>Checkout & delivery</small><strong>Not active</strong><span>No payments or downloads are processed</span></div>
+            <div><small>Default categories</small><strong>6 + 6</strong><span>Six products and six services</span></div>
+          </div>
+          <div class="admin-policy-warning">Policy content below is an editable starter draft and must receive legal review before public launch. Increment each version whenever its text changes.</div>
+          <label>Terms of Use version<input id="termsVersion" required maxlength="32" pattern="[A-Za-z0-9._\-]+"></label>
+          <label>Terms of Use draft<textarea id="termsText" required minlength="30" maxlength="20000" rows="6"></textarea></label>
+          <label>Privacy Policy version<input id="privacyVersion" required maxlength="32" pattern="[A-Za-z0-9._\-]+"></label>
+          <label>Privacy Policy draft<textarea id="privacyText" required minlength="30" maxlength="20000" rows="6"></textarea></label>
+          <label>Seller Policy version<input id="sellerPolicyVersion" required maxlength="32" pattern="[A-Za-z0-9._\-]+"></label>
+          <label>Seller Policy draft<textarea id="sellerPolicyText" required minlength="30" maxlength="20000" rows="6"></textarea></label>
+          <small id="sellerApplicationsReadiness" class="admin-settings-message">Seller application submission remains disabled until the separate Seller Studio is released.</small>
+          <p id="marketplaceSettingsMessage" class="admin-settings-message" role="status" aria-live="polite"></p>
+          <div class="admin-form-actions"><button class="admin-primary" id="saveMarketplaceSettings" type="submit">Save marketplace settings</button></div>
+        </form>
+      </section>
+      <section class="admin-panel" id="panel-analytics">
+        <div class="admin-section-toolbar">
+          <div>
+            <h2>Growth analytics</h2>
+            <p>Monitor verified platform activity, then save a fixed snapshot for later comparison.</p>
+          </div>
+          <div class="admin-analytics-toolbar">
+            <label>Period
+              <select id="analyticsRange">
+                <option value="7">Last 7 days</option>
+                <option value="30" selected>Last 30 days</option>
+                <option value="90">Last 90 days</option>
+              </select>
+            </label>
+            <button class="admin-secondary" id="refreshAnalytics" type="button">Refresh now</button>
+          </div>
+        </div>
+        <div class="admin-analytics-status" id="analyticsStatus" role="status" aria-live="polite">
+          <span class="admin-live-dot"></span><span id="analyticsFreshness">Waiting for analytics…</span>
+        </div>
+        <div class="admin-analytics-grid" id="analyticsMetrics">
+          <article class="admin-analytics-card"><small>Registered users</small><strong id="analyticsUsers">—</strong><span id="analyticsUsersMeta">Loading</span></article>
+          <article class="admin-analytics-card"><small>Published products</small><strong id="analyticsPublished">—</strong><span id="analyticsProductsMeta">Loading</span></article>
+          <article class="admin-analytics-card"><small>Wishlist saves</small><strong id="analyticsSaves">—</strong><span id="analyticsSavesMeta">Loading</span></article>
+          <article class="admin-analytics-card"><small>Messages</small><strong id="analyticsMessages">—</strong><span id="analyticsMessagesMeta">Loading</span></article>
+          <article class="admin-analytics-card"><small>Active conversations</small><strong id="analyticsConversations">—</strong><span>Updated from message activity</span></article>
+          <article class="admin-analytics-card"><small>Pending review</small><strong id="analyticsPending">—</strong><span id="analyticsPendingMeta">Products & revisions</span></article>
+          <article class="admin-analytics-card"><small>Seller applications</small><strong id="analyticsApplications">—</strong><span id="analyticsApplicationsMeta">Pending</span></article>
+          <article class="admin-analytics-card"><small>Active users · 24h</small><strong id="analyticsActiveUsers">—</strong><span>Based on recent sign-in</span></article>
+        </div>
+        <div class="admin-analytics-charts">
+          <article class="admin-card admin-analytics-chart">
+            <div class="admin-card-heading"><div><span class="market-kicker">ACTIVITY TREND</span><h2>Daily growth</h2></div></div>
+            <div id="analyticsTrend" class="admin-trend-list"><p>Trend data will appear here.</p></div>
+            <p class="admin-analytics-note">Daily user registrations, product listings, saves, and messages. Refreshes approximately every 30 seconds while this panel is open.</p>
+          </article>
+          <article class="admin-card admin-analytics-chart">
+            <div class="admin-card-heading"><div><span class="market-kicker">ECONOMICS</span><h2>Commercial readiness</h2></div></div>
+            <div class="admin-analytics-readiness">
+              <div><span>Payments</span><strong id="analyticsPayments">Not enabled</strong></div>
+              <div><span>Orders</span><strong id="analyticsOrders">Not available</strong></div>
+              <div><span>Revenue</span><strong id="analyticsRevenue">Not available</strong></div>
+            </div>
+            <p class="admin-analytics-note">Gicomm does not currently record completed payments or orders. Revenue is intentionally not estimated from wishlist or message activity.</p>
+          </article>
+        </div>
+        <div class="admin-card admin-snapshot-card">
+          <div class="admin-card-heading">
+            <div><span class="market-kicker">FIXED RECORD</span><h2>Save an analytics snapshot</h2><p>A saved snapshot keeps the metrics as they were at capture time.</p></div>
+          </div>
+          <form id="analyticsSnapshotForm" class="admin-snapshot-form">
+            <label>Snapshot name<input id="analyticsSnapshotLabel" required minlength="1" maxlength="80" placeholder="Example: December growth review"></label>
+            <button class="admin-primary" id="saveAnalyticsSnapshot" type="submit">Save snapshot</button>
+          </form>
+          <p id="analyticsSnapshotStatus" class="admin-settings-message" role="status" aria-live="polite"></p>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Snapshot</th><th>Period</th><th>Captured</th><th>Owner</th><th>Action</th></tr></thead>
+              <tbody id="analyticsSnapshotRows"><tr><td colspan="5">No saved snapshots loaded yet.</td></tr></tbody>
+            </table>
+          </div>
+          <pre id="analyticsSnapshotDetail" class="admin-snapshot-detail" hidden></pre>
+        </div>
+      </section>
+
+      <section class="admin-panel" id="panel-layout">
+        <div class="admin-section-toolbar">
+          <div>
+            <h2>Storefront & ranking controls</h2>
+            <p>Configure the actual marketplace section order, visibility, catalog density, and recommendation weighting.</p>
+          </div>
+        </div>
+        <form id="platformControlsForm" class="admin-platform-controls">
+          <article class="admin-card">
+            <div class="admin-card-heading"><div><span class="market-kicker">STOREFRONT COMPOSITION</span><h2>Section layout</h2><p>Header and footer stay fixed for navigation and accessibility.</p></div></div>
+            <div class="admin-layout-controls">
+              <div class="admin-layout-control-head"><span>Section</span><span>Visible</span><span>Order</span></div>
+              <div class="admin-layout-control"><strong>Campaign banner</strong><label class="admin-setting-toggle"><input id="layoutHomeEnabled" type="checkbox" checked><span>Show</span></label><label><span class="sr-only">Campaign banner order</span><select id="layoutHomeOrder"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option></select></label></div>
+              <div class="admin-layout-control"><strong>Categories</strong><label class="admin-setting-toggle"><input id="layoutCategoriesEnabled" type="checkbox" checked><span>Show</span></label><label><span class="sr-only">Categories order</span><select id="layoutCategoriesOrder"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option></select></label></div>
+              <div class="admin-layout-control"><strong>Product catalog</strong><label class="admin-setting-toggle"><input id="layoutCatalogEnabled" type="checkbox" checked><span>Show</span></label><label><span class="sr-only">Product catalog order</span><select id="layoutCatalogOrder"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option></select></label></div>
+              <div class="admin-layout-control"><strong>Creator introduction</strong><label class="admin-setting-toggle"><input id="layoutCreatorEnabled" type="checkbox" checked><span>Show</span></label><label><span class="sr-only">Creator section order</span><select id="layoutCreatorOrder"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option></select></label></div>
+              <div class="admin-layout-control"><strong>FAQ</strong><label class="admin-setting-toggle"><input id="layoutFaqEnabled" type="checkbox" checked><span>Show</span></label><label><span class="sr-only">FAQ order</span><select id="layoutFaqOrder"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option><option value="4">5</option></select></label></div>
+            </div>
+          </article>
+          <article class="admin-card">
+            <div class="admin-card-heading"><div><span class="market-kicker">RECOMMENDATION LOGIC</span><h2>Product ranking</h2><p>Weights are applied to recency and aggregate saves, not private buyer data.</p></div></div>
+            <div class="admin-form-grid">
+              <label>Ranking strategy<select id="rankingMode"><option value="balanced">Balanced recommendations</option><option value="newest">Newest first</option><option value="popular">Most saved first</option></select></label>
+              <label>Freshness window · days<input id="rankingFreshnessDays" type="number" min="1" max="365" value="30"></label>
+              <label>Recency weight · %<input id="rankingRecencyWeight" type="number" min="0" max="100" value="60"></label>
+              <label>Popularity weight · %<input id="rankingPopularityWeight" type="number" min="0" max="100" value="40"></label>
+              <label>Products per page<select id="catalogProductsPerPage"><option value="12">12 products</option><option value="24">24 products</option><option value="36">36 products</option></select></label>
+              <label>Default catalog sort<select id="catalogDefaultSort"><option value="recommended">Recommended</option><option value="newest">Newest first</option><option value="title">Name A–Z</option><option value="price-low">Lowest price</option><option value="price-high">Highest price</option></select></label>
+              <label class="admin-setting-toggle"><input id="catalogShowDemoWhenEmpty" type="checkbox" checked><span>Show demo listings when no published products are available</span></label>
+            </div>
+            <div class="admin-algorithm-note"><strong>Balanced score</strong><code>score = recency × recencyWeight + save popularity × popularityWeight</code><span>Newness is measured against the freshness window. Popularity uses aggregate wishlist saves for published products. The algorithm does not infer purchases or sales.</span></div>
+          </article>
+          <div class="admin-form-actions"><button class="admin-primary" id="savePlatformControls" type="submit">Save storefront & algorithm settings</button><span id="platformControlsStatus" class="admin-settings-message" role="status" aria-live="polite"></span></div>
+        </form>
+      </section>
+
+      <section class="admin-panel" id="panel-health">
+        <div class="admin-section-toolbar">
+          <div>
+            <h2>System health</h2>
+            <p>Read-only diagnostics from the Gicomm backend. Checks run on demand and refresh periodically while this panel is open.</p>
+          </div>
+          <button class="admin-secondary" id="refreshSystemHealth" type="button">Run checks</button>
+        </div>
+        <div class="admin-health-status" id="systemHealthStatus" role="status" aria-live="polite">
+          <span class="admin-health-state-indicator" aria-hidden="true"></span>
+          <div><strong id="systemHealthTitle">Waiting for verification</strong><small id="systemHealthFreshness">No server health report has been loaded.</small></div>
+        </div>
+        <div class="admin-health-summary" id="systemHealthSummary"></div>
+        <div class="admin-health-grid" id="systemHealthChecks">
+          <p class="admin-health-empty">Run checks to view backend, database, security, storage, and feature readiness.</p>
+        </div>
+        <article class="admin-card admin-client-diagnostics">
+          <div class="admin-card-heading">
+            <div><span class="market-kicker">BROWSER INCIDENTS</span><h2>Administrator frontend diagnostics</h2><p>Runtime errors detected in this Admin browser tab only. Entries remain in memory and are not uploaded automatically.</p></div>
+            <div class="admin-form-actions"><button class="admin-secondary" id="copyAdminDiagnostics" type="button">Copy diagnostic report</button><button class="admin-secondary" id="clearAdminDiagnostics" type="button">Clear session log</button></div>
+          </div>
+          <div class="admin-diagnostics-count" id="adminDiagnosticsCount">No frontend incidents recorded in this session.</div>
+          <div class="admin-diagnostics-list" id="adminDiagnosticsList"><p class="admin-health-empty">No browser errors have been captured.</p></div>
+          <p class="admin-analytics-note">This helps identify and share reproducible Admin UI problems. It does not inspect other users' browsers, access private messages, or automatically modify application code.</p>
+        </article>
+        <p class="admin-analytics-note">Auto-refresh runs every 30 seconds only while this panel is open. This is periodic polling, not a WebSocket or push stream. No changes are made to user data or marketplace settings.</p>
+      </section>
+
+      <section class="admin-panel" id="panel-audit">
+        <div class="admin-section-toolbar">
+          <div><h2>Administrator activity</h2><p>Recent server-recorded administrative operations.</p></div>
+          <button class="admin-secondary" id="refreshAdminAudit" type="button">Refresh</button>
+        </div>
+        <div class="admin-card">
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Time</th><th>Administrator</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead>
+              <tbody id="adminAuditRows"><tr><td colspan="5">Loading audit activity…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
       </section>
     </main>
   </div>
   <div class="admin-toast" id="adminToast" role="status" aria-live="polite"></div>
-  <script type="module" src="js/pages/admin.js"></script>
+  <script type="module" src="js/pages/admin.js?v=7"></script>
+  <script src="js/components/responsive-navigation.js?v=8"></script>
 </body>
+
 </html>

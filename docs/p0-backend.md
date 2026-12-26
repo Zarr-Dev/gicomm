@@ -23,21 +23,23 @@ Supabase is not initialized, imported, or contacted by the active P0 runtime. Hi
 5. Run npm run dev.
 6. Open the local URL printed by the server (default http://localhost:3000).
 
-Never commit .env, production credentials, or the SQLite database file. The first Admin is provisioned by the trusted server process from environment configuration. Public registration can create Buyer or Seller accounts, never Admin accounts.
+Never commit .env, production credentials, or the SQLite database file. The first Admin is provisioned by the trusted server process from environment configuration. Public registration creates Buyer accounts; Seller access requires an approved application, and public registration cannot create Admin accounts.
+
+The Admin email is the value of GICOMM_ADMIN_EMAIL; when the account is first created, its password is the operator-chosen GICOMM_ADMIN_PASSWORD. No shared or default Admin credentials are provided. If that email already exists, bootstrap promotes the account without changing its existing password. For production, set both values in the backend host's secret environment settings instead of committing them.
 
 ## P0 API scope
 
 - Authentication: register, sign in, sign out, current identity, password update endpoint.
 - Authorization: server-side Buyer, Seller, and Admin checks.
-- Profiles: private owner profile lookup and limited public creator display names.
+- Profiles: private owner profile lookup and limited public creator display names. Signup onboarding preferences are stored separately and returned only through the authenticated owner/admin profile endpoint.
 - Catalog: published product reads, category/type taxonomy, search/filter/sort query operations.
 - Product detail: published listing lookup.
-- Wishlist: owner-scoped saved products.
+- Wishlist: guest saves are stored only in that browser for 30 days; signed-in saves use owner-scoped backend records. Guest records migrate to the account after sign-in and stay locally available if a migration request fails.
 - Seller: own draft listing create/edit and submission for moderation.
 - Admin: product/taxonomy management, moderation decisions, limited user directory, role downgrade guard, and audit events.
 - Health: /api/health.
 
-All query identifiers and columns are allowlisted by the server. SQL values are parameterized. Seller ownership, public product visibility, wishlist ownership, and Admin operations are enforced on the server, not by frontend visibility alone.
+All query identifiers and columns are allowlisted by the server. SQL values are parameterized. Seller ownership, public product visibility, wishlist ownership, and Admin operations are enforced on the server, not by frontend visibility alone. Guest browser storage contains product IDs and timestamps only; it is not an authenticated or permanent backup.
 
 ## P0 exclusions
 

@@ -42,6 +42,49 @@ body.dark {
   --primary:linear-gradient(135deg,#f3f1eb 0%,#d7d2c6 100%);
   --shadow:0 28px 75px rgba(0,0,0,.45);
 }
+.gicomm-preferences {
+  position:fixed;
+  right:max(14px,env(safe-area-inset-right));
+  bottom:max(14px,env(safe-area-inset-bottom));
+  z-index:1000;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  padding:6px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--surface-solid);
+  color:var(--text);
+  box-shadow:0 8px 28px rgba(0,0,0,.12);
+}
+.gicomm-preferences select,
+.gicomm-theme-button {
+  min-height:36px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:var(--surface-solid);
+  color:var(--text);
+}
+.gicomm-preferences select {
+  max-width:190px;
+  padding:0 9px;
+  font-size:12px;
+}
+.gicomm-theme-button {
+  display:grid;
+  width:38px;
+  place-items:center;
+  font-size:16px;
+}
+html[dir="rtl"] .gicomm-preferences {
+  right:auto;
+  left:max(14px,env(safe-area-inset-left));
+  direction:rtl;
+}
+@media(max-width:520px) {
+  .gicomm-preferences { bottom:calc(68px + env(safe-area-inset-bottom)); }
+  .gicomm-preferences select { max-width:155px; }
+}
 a {
   text-decoration:none;
   color:inherit;
@@ -125,6 +168,61 @@ button {
   place-items:center;
   font-size:10px;
   font-weight:700;
+}
+
+.profile-settings {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.profile-settings label {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+.profile-settings input,
+.profile-settings textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-solid);
+  color: var(--text);
+  font-size: 12px;
+  outline: none;
+}
+.profile-settings input {
+  height: 40px;
+  padding: 0 11px;
+}
+.profile-settings textarea {
+  resize: vertical;
+  padding: 10px 11px;
+}
+.profile-settings input:focus,
+.profile-settings textarea:focus {
+  border-color: #8067e6;
+  box-shadow: 0 0 0 3px rgba(128,103,230,.13);
+}
+.profile-settings .primary {
+  min-height: 40px;
+  border: 0;
+  background: var(--accent);
+  color: var(--bg);
+}
+.profile-message {
+  min-height: 16px;
+  margin: 0;
+  font-size: 10px;
+}
+.profile-message[data-kind="success"] {
+  color: #2f7d55;
+}
+.profile-message[data-kind="error"] {
+  color: #b94154;
 }
 .cart {
   position:relative;
@@ -1058,8 +1156,8 @@ button {
 }
 
 /* ================= GICOMM DIGITAL MARKETPLACE ================= */
-.storefront{--market-bg:#f7f7fb;--market-card:#fff;--market-text:#191827;--market-muted:#77758a;--market-line:#e9e8f0;--market-purple:#6554d9;--market-purple-dark:#4838b8;--market-soft:#efedff;background:var(--market-bg);color:var(--market-text);font-family:"DM Sans",system-ui,sans-serif}
-body.dark.storefront{--market-bg:#11111a;--market-card:#1b1b28;--market-text:#f6f4ff;--market-muted:#aaa7bf;--market-line:#333244;--market-purple:#a69aff;--market-purple-dark:#8e80f5;--market-soft:#29253e}
+.storefront{--market-bg:#f5f5f2;--market-card:#fff;--market-text:#151515;--market-muted:#64625d;--market-line:#e1e1dc;--market-purple:#171717;--market-purple-dark:#3a3a3a;--market-soft:#ecece8;background:var(--market-bg);color:var(--market-text);font-family:"DM Sans",system-ui,sans-serif}
+body.dark.storefront{--market-bg:#0e0e0d;--market-card:#181817;--market-text:#f3f1eb;--market-muted:#b0afa7;--market-line:#343430;--market-purple:#f3f1eb;--market-purple-dark:#d7d2c6;--market-soft:#252523}
 .storefront [hidden]{display:none!important}
 .market-topline{height:30px;background:#211d3c;color:#eae7ff;text-align:center;font-size:10px;letter-spacing:.03em;padding:6px 15px}
 .market-topline span{opacity:.7;margin-left:8px}
@@ -2946,8 +3044,8 @@ body.dark .creator-action small { color:var(--market-muted); }
   margin:0 auto;
   padding:38px 0 32px;
   display:grid;
-  grid-template-columns:1.5fr repeat(3,minmax(0,1fr));
-  gap:45px;
+  grid-template-columns:1.55fr repeat(2,minmax(0,1fr));
+  gap:36px;
 }
 .market-footer-brand .market-brand { font-size:20px; }
 .market-footer-brand .market-brand-mark { width:34px;height:34px;font-size:18px;border-radius:11px; }
