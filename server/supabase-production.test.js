@@ -84,7 +84,7 @@ test("seller application preferences are owner-scoped and restricted to pending 
 test("Edge Function validates user identity and uses caller JWT for RLS operations", async () => {
   const edge = await read("supabase/functions/gicomm-api/index.ts");
   assert.match(edge, /auth\/v1\/user/);
-  assert.match(edge, /function userHeaders\(token/);
+  assert.match(edge, /function headers\(service=false,t=""/);
   assert.match(edge, /Authorization|authorization/);
   assert.match(edge, /async function dataQuery/);
   assert.match(edge, /req\("\/rest\/v1\/"\+s\.t[^;]*false,t\)/);
