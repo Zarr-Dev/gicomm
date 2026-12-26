@@ -1,4 +1,5 @@
 import { querySupabasePublicCatalog, isSupabasePublicCatalogQuery, createSupabasePublicSignedUrl } from "./supabase-public.js";
+import { supabase, SUPABASE_PUBLISHABLE_KEY } from "./supabase-client.js";
 import {
   demoMarketplaceSettings,
   getDemoProfile,
@@ -19,6 +20,7 @@ import {
 } from "../components/demo-mode.js";
 // Same-origin API adapter. All authorization and data filtering happens in the Node backend.
 const API_ROOT = "/api";
+const isProductionRuntime = () => typeof window !== "undefined" && window.location.hostname === "gicomm.vercel.app";
 
 function toError(payload, fallback = "Layanan Gicomm tidak dapat dijangkau.") {
   const detail = payload?.error || payload;
@@ -43,7 +45,14 @@ export function buildApiRequestOptions(options = {}) {
 
 async function request(path, options = {}) {
   try {
-    const response = await fetch(API_ROOT + path, buildApiRequestOptions(options));
+    const { data: { session } } = await supabase.auth.getSession();
+    const requestOptions = buildApiRequestOptions(options);
+    requestOptions.headers = {
+      ...requestOptions.headers,
+      apikey: SUPABASE_PUBLISHABLE_KEY,
+      ...(session?.access_token ? { Authorization: "Bearer " + session.access_token } : {}),
+    };
+    const response = await fetch(API_ROOT + path, requestOptions);
     const payload = response.status === 204 ? null : await response.json().catch(() => null);
     if (!response.ok) {
       const error = toError(payload, "Permintaan Gicomm gagal (" + response.status + ").");
@@ -52,7 +61,7 @@ async function request(path, options = {}) {
       return { payload, error };
     }
     if (response.status !== 204 && (payload === null || typeof payload !== "object")) {
-      const error = new Error("Gicomm API returned an unexpected response. Demo Mode is available in this browser.");
+      const error = new Error("Gicomm API returned an unexpected response.");
       error.code = "BACKEND_UNAVAILABLE";
       error.status = response.status;
       return { payload: null, error };
@@ -64,7 +73,6 @@ async function request(path, options = {}) {
     return { payload: null, error };
   }
 }
-
 class ApiQuery {
   constructor(table) {
     this.table = table;
@@ -140,7 +148,7 @@ class ApiQuery {
       count: this.options.count || null,
     };
     const demoUser = getDemoUser().user;
-    if (isDemoUser(demoUser) && (
+    if (!isProductionRuntime() && isDemoUser(demoUser) && (
       demoUser.app_metadata?.role === "admin" || this.table === "saved_products"
     )) {
       return queryDemoData({ table: this.table, ...queryBody });
@@ -178,114 +186,84 @@ class ApiQuery {
 
 const auth = {
   async getUser() {
-    const demo = getDemoUser();
-    if (demo.user) return { data: { user: demo.user, demo: true }, error: null };
-    const { payload, error } = await request("/auth/me");
-    if (error) return { data: { user: null }, error };
-    return { data: { user: payload?.user || null, demo: false }, error: null };
+    if (!isProductionRuntime()) {
+      const demo = getDemoUser();
+      if (demo.user) return { data: { user: demo.user, demo: true }, error: null };
+    }
+    const result = await supabase.auth.getUser();
+    return { data: { user: result.data?.user || null, demo: false }, error: result.error || null };
   },
 
   async signUp({ email, password, options = {} }) {
-    const { payload, error } = await request("/auth/register", {
-      method: "POST",
-      body: JSON.stringify({
-        email,
-        password,
-        display_name: options.data?.display_name || "",
-        username: options.data?.username || "",
-        accepted_terms: options.data?.accepted_terms === true,
-        accepted_privacy: options.data?.accepted_privacy === true,
-        terms_version: options.data?.terms_version || "",
-        privacy_version: options.data?.privacy_version || "",
-        favorite_categories: options.data?.favorite_categories || [],
-        discovery_source: options.data?.discovery_source || "",
-      }),
+    const result = await supabase.auth.signUp({
+      email: String(email || "").trim(),
+      password,
+      options: { data: options.data || {}, emailRedirectTo: options.emailRedirectTo },
     });
-    if (error) {
-      if (isBackendUnavailable(error)) {
-        try {
-          const data = await signUpDemoAccount({
-            email,
-            password,
-            display_name: options.data?.display_name || "",
-            username: options.data?.username || "",
-            accepted_terms: options.data?.accepted_terms === true,
-            accepted_privacy: options.data?.accepted_privacy === true,
-            terms_version: options.data?.terms_version || "",
-            privacy_version: options.data?.privacy_version || "",
-            favorite_categories: options.data?.favorite_categories || [],
-            discovery_source: options.data?.discovery_source || "",
-          });
-          return { data, error: null };
-        } catch (demoError) {
-          return { data: null, error: demoError };
-        }
-      }
-      return { data: null, error };
-    }
-    return { data: payload?.data || null, error: null };
+    return { data: result.data || null, error: result.error || null };
   },
-
 
   async getGoogleSignInConfig() {
-    const { payload, error } = await request("/auth/google/config");
-    return { data: payload || null, error };
+    return { data: { enabled: true, provider: "google" }, error: null };
   },
 
-  async signInWithGoogleCredential({ credential, nonce, accepted_terms = false, accepted_privacy = false, terms_version = "", privacy_version = "", favorite_categories = [], discovery_source = "" }) {
-    const { payload, error } = await request("/auth/google", {
-      method: "POST",
-      body: JSON.stringify({ credential, nonce, accepted_terms, accepted_privacy, terms_version, privacy_version, favorite_categories, discovery_source }),
+  async signInWithGoogle({ redirectTo } = {}) {
+    return supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: redirectTo || window.location.origin + "/login.html" },
     });
-    return { data: payload?.data || null, error };
+  },
+
+  async signInWithGoogleCredential() {
+    return { data: null, error: new Error("Gunakan alur Google OAuth Gicomm.") };
   },
 
   async signInWithPassword({ email, password }) {
-    const identifier = String(email || "").trim().toLowerCase();
-    if (identifier === DEMO_ADMIN_EMAIL || identifier === DEMO_ADMIN_USERNAME ||
-        identifier === DEMO_BUYER_EMAIL || identifier === DEMO_BUYER_USERNAME) {
+    const identifier = String(email || "").trim();
+    if (!isProductionRuntime() && (
+      identifier.toLowerCase() === DEMO_ADMIN_EMAIL || identifier.toLowerCase() === DEMO_ADMIN_USERNAME ||
+      identifier.toLowerCase() === DEMO_BUYER_EMAIL || identifier.toLowerCase() === DEMO_BUYER_USERNAME
+    )) {
       try {
         return { data: await signInDemoAccount({ email: identifier, password }), error: null };
       } catch (demoError) {
         return { data: null, error: demoError };
       }
     }
-    const { payload, error } = await request("/auth/login", {
-      method: "POST",
-      body: JSON.stringify({ email, password }),
-    });
-    if (!error) return { data: payload?.data || null, error: null };
-    if (hasDemoAccount(email) && (isBackendUnavailable(error) || error.code === "INVALID_CREDENTIALS")) {
-      try {
-        return { data: await signInDemoAccount({ email, password }), error: null };
-      } catch (demoError) {
-        return { data: null, error: demoError };
-      }
+    if (identifier.includes("@")) {
+      const result = await supabase.auth.signInWithPassword({ email: identifier, password });
+      return { data: result.data || null, error: result.error || null };
     }
-    return { data: null, error };
+    const { payload, error } = await request("/auth/username-login", {
+      method: "POST",
+      body: JSON.stringify({ username: identifier, password }),
+    });
+    if (error) return { data: null, error };
+    const session = payload?.data?.session;
+    if (!session?.access_token || !session?.refresh_token) {
+      return { data: null, error: new Error("Layanan login tidak mengembalikan sesi yang valid.") };
+    }
+    const result = await supabase.auth.setSession({
+      access_token: session.access_token,
+      refresh_token: session.refresh_token,
+    });
+    return { data: result.data || null, error: result.error || null };
   },
 
   async signOut() {
-    if (getDemoUser().user) return signOutDemo();
-    const { error } = await request("/auth/logout", { method: "POST", body: "{}" });
-    return { error };
+    if (!isProductionRuntime() && getDemoUser().user) return signOutDemo();
+    const result = await supabase.auth.signOut();
+    return { error: result.error || null };
   },
 
-  async resetPasswordForEmail(email) {
-    const { error } = await request("/auth/reset-request", {
-      method: "POST",
-      body: JSON.stringify({ email }),
-    });
-    return { error };
+  async resetPasswordForEmail(email, options = {}) {
+    const result = await supabase.auth.resetPasswordForEmail(String(email || "").trim(), options);
+    return { error: result.error || null };
   },
 
   async updateUser({ password }) {
-    if (getDemoUser().user) return updateDemoPassword(password);
-    const { payload, error } = await request("/auth/password", {
-      method: "POST",
-      body: JSON.stringify({ password }),
-    });
-    return { data: payload?.data || null, error };
+    const result = await supabase.auth.updateUser({ password });
+    return { data: result.data || null, error: result.error || null };
   },
 };
 
@@ -414,7 +392,7 @@ const marketplace = {
   },
   async getSettings() {
     const { payload, error } = await request("/marketplace/settings");
-    if (error && isBackendUnavailable(error)) return { data: demoMarketplaceSettings(), error: null, demo: true };
+    if (!isProductionRuntime() && error && isBackendUnavailable(error)) return { data: demoMarketplaceSettings(), error: null, demo: true };
     return { data: payload?.data || null, error };
   },
   async getMySellerApplication() {
