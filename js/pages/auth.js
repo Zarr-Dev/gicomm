@@ -102,88 +102,41 @@ function loadGoogleIdentityScript() {
   return googleScriptPromise;
 }
 
-async function handleGoogleCredential(response) {
-  if(googleBusy) return;
-  googleBusy=true;
-  const fallbackButton=document.querySelector("#googleSignInUnavailable");
-  if(fallbackButton) fallbackButton.disabled=true;
-  setGoogleHint("Verifying your Google account…");
+async function handleGoogleCredential() {
+  if (googleBusy) return;
+  googleBusy = true;
+  const fallbackButton = document.querySelector("#googleSignInUnavailable");
+  if (fallbackButton) fallbackButton.disabled = true;
+  setGoogleHint("Connecting securely to Google…");
   try {
-    if(!googleAuthConfig?.nonce||!response?.credential) throw new Error("The Google response is incomplete. Please try again.");
-    let consent={};
-    if(mode==="signup") {
-      if(!acceptTermsInput.checked) throw new Error("Accept the Terms of Use and Privacy Policy to continue.");
-      const {data:settings,error}=await platform.marketplace.getSettings();
-      if(error) throw error;
-      if(!settings?.buyer_registration_enabled) throw new Error("New account registration is currently closed.");
-      consent={
-        accepted_terms:true,
-        accepted_privacy:true,
-        terms_version:settings.terms_version,
-        privacy_version:settings.privacy_version,
-        favorite_categories:[...signupCategoryOptions.querySelectorAll('input[type="checkbox"]:checked')].map((input)=>input.value),
-        discovery_source:document.querySelector('input[name="discoverySource"]:checked')?.value||"",
-      };
+    if (mode === "signup") {
+      throw new Error("Google account creation will be enabled after the consent flow is completed. Use email signup when registration is open.");
     }
-    const result=await platform.auth.signInWithGoogleCredential({
-      credential:response.credential,
-      nonce:googleAuthConfig.nonce,
-      ...consent
-    });
-    if(result.error) throw result.error;
-    const user=result.data?.user;
-    const destination=nextPath?safeNext:
-      user?.app_metadata?.role==="admin"?"admin.html":safeNext;
-    window.location.assign(destination);
-  } catch(error) {
-    setGoogleHint(authErrorMessage(error, "Google Sign-In failed. Try signing in with email."));
-    if(fallbackButton) fallbackButton.disabled=false;
+    sessionStorage.setItem("gicomm-oauth-pending", "1");
+    const redirectTo = window.location.origin + "/login.html?oauth=1&next=" + encodeURIComponent(safeNext);
+    const { error } = await platform.auth.signInWithGoogle({ redirectTo });
+    if (error) throw error;
+  } catch (error) {
+    sessionStorage.removeItem("gicomm-oauth-pending");
+    setGoogleHint(authErrorMessage(error, "Google Sign-In is unavailable. You can still use email."));
+    if (fallbackButton) fallbackButton.disabled = mode === "signup";
   } finally {
-    googleBusy=false;
+    googleBusy = false;
   }
 }
 
 async function initializeGoogleSignIn() {
-  const section=document.querySelector("#googleAuthSection");
-  const host=document.querySelector("#googleSignInButtonHost");
-  const fallback=document.querySelector("#googleSignInUnavailable");
-  if(!section||!host||!fallback) return;
-  try {
-    const {data,error}=await platform.auth.getGoogleSignInConfig();
-    if(error) throw error;
-    googleAuthConfig=data;
-    if(!data?.enabled||!data?.client_id||!data?.nonce) {
-      fallback.hidden=false;
-      fallback.disabled=true;
-      setGoogleHint("Google Sign-In is not configured by the administrator.");
-      return;
-    }
-    await loadGoogleIdentityScript();
-    window.google.accounts.id.initialize({
-      client_id:data.client_id,
-      nonce:data.nonce,
-      callback:handleGoogleCredential,
-      ux_mode:"popup",
-      auto_select:false,
-      cancel_on_tap_outside:true
-    });
-    host.hidden=false;
-    fallback.hidden=true;
-    window.google.accounts.id.renderButton(host,{
-      type:"standard",
-      theme:document.body.classList.contains("dark")?"filled_black":"outline",
-      size:"large",
-      text:"continue_with",
-      shape:"rectangular",
-      width:Math.min(360,Math.max(250,Math.round(host.getBoundingClientRect().width||320))),
-      logo_alignment:"left"
-    });
-    setGoogleHint("Use a verified Google account to sign in or create a Gicomm account.");
-  } catch(error) {
-    fallback.hidden=false;
-    fallback.disabled=true;
-    setGoogleHint(authErrorMessage(error, "Google Sign-In is unavailable. You can still use email."));
-  }
+  const section = document.querySelector("#googleAuthSection");
+  const host = document.querySelector("#googleSignInButtonHost");
+  const fallback = document.querySelector("#googleSignInUnavailable");
+  if (!section || !host || !fallback) return;
+  host.hidden = true;
+  fallback.hidden = false;
+  fallback.disabled = mode === "signup";
+  fallback.addEventListener("click", handleGoogleCredential);
+  setGoogleHint(mode === "signup"
+    ? "Google account creation is temporarily unavailable while the signup consent flow is being finalized."
+    : "Sign in securely with your Google account.");
 }
 
 const authInputs = [...document.querySelectorAll(".auth-input-control input")];
@@ -264,9 +217,18 @@ function setSignupTransitionBusy(busy) {
 
 function updateGoogleVisibility() {
   const googleSection = document.querySelector("#googleAuthSection");
+  const googleFallback = document.querySelector("#googleSignInUnavailable");
   if (googleSection) {
     googleSection.hidden = mode === "recovery" || mode === "reset-request" ||
       (mode === "signup" && signupStep !== signupStepPanels.length - 1);
+  }
+  if (googleFallback) {
+    googleFallback.disabled = mode === "signup" || googleBusy;
+    if (mode === "signup") {
+      setGoogleHint("Google account creation is temporarily unavailable while the signup consent flow is being finalized.");
+    } else if (mode === "signin") {
+      setGoogleHint("Sign in securely with your Google account.");
+    }
   }
 }
 
@@ -633,6 +595,20 @@ usernameInput?.addEventListener("blur", () => {
   syncAuthFieldState(usernameInput);
 });
 
+
+async function completeGoogleOAuthReturn() {
+  if (params.get("oauth") !== "1" || sessionStorage.getItem("gicomm-oauth-pending") !== "1") return;
+  sessionStorage.removeItem("gicomm-oauth-pending");
+  try {
+    const { data: { user }, error } = await platform.auth.getUser();
+    if (error) throw error;
+    if (!user) throw new Error("Google session could not be verified.");
+    window.location.replace(safeNext);
+  } catch (error) {
+    showMessage(authErrorMessage(error, "Google Sign-In could not be completed. Please try again."), "error");
+  }
+}
+
 form?.addEventListener("submit", submit);
 signupForm?.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -668,6 +644,7 @@ signupCategoryOptions?.addEventListener("change", (event) => {
   showSignupStepMessage("");
 });
 if (signupCategoryOptions) void loadSignupCategories();
+void completeGoogleOAuthReturn();
 togglePasswordButton?.addEventListener("click", () => {
   const reveal = passwordInput.type === "password";
   passwordInput.type = reveal ? "text" : "password";
