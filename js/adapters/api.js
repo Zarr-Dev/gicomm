@@ -20,7 +20,11 @@ import {
 } from "../components/demo-mode.js";
 // Same-origin API adapter. All authorization and data filtering happens in the Node backend.
 const API_ROOT = "/api";
-const isProductionRuntime = () => typeof window !== "undefined" && window.location.hostname === "gicomm.vercel.app";
+const isProductionRuntime = () => {
+  if (typeof window === "undefined") return false;
+  const host = window.location.hostname.toLowerCase();
+  return !["localhost", "127.0.0.1", "::1"].includes(host) && !host.endsWith(".localhost");
+};
 
 function toError(payload, fallback = "Layanan Gicomm tidak dapat dijangkau.") {
   const detail = payload?.error || payload;
