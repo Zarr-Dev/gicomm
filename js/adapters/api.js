@@ -43,6 +43,16 @@ export function buildApiRequestOptions(options = {}) {
   };
 }
 
+async function authorizationHeaders(extra = {}) {
+  const { data: { session } } = await supabase.auth.getSession();
+  return {
+    Accept: "application/json",
+    apikey: SUPABASE_PUBLISHABLE_KEY,
+    ...(session?.access_token ? { Authorization: "Bearer " + session.access_token } : {}),
+    ...extra,
+  };
+}
+
 async function request(path, options = {}) {
   try {
     const { data: { session } } = await supabase.auth.getSession();
@@ -168,7 +178,7 @@ class ApiQuery {
       method: "POST",
       body: JSON.stringify(queryBody),
     });
-    if (error && isBackendUnavailable(error)) {
+    if (!isProductionRuntime() && error && isBackendUnavailable(error)) {
       return queryDemoData({ table: this.table, ...queryBody });
     }
     if (error) return { data: null, error, count: null };
@@ -270,14 +280,29 @@ const auth = {
 const storage = {
   from(bucket) {
     return {
-      async upload() {
-        return { data: null, error: new Error("Pengunggahan produk harus melalui jalur autentikasi penjual yang tervalidasi.") };
+      async upload(path, file, options = {}) {
+        try {
+          const result = await supabase.storage.from(bucket).upload(path, file, options);
+          return { data: result.data || null, error: result.error || null };
+        } catch (error) {
+          return { data: null, error };
+        }
       },
-      async remove() {
-        return { data: null, error: new Error("Penghapusan aset harus melalui jalur autentikasi pemilik yang tervalidasi.") };
+      async remove(paths) {
+        try {
+          const result = await supabase.storage.from(bucket).remove(Array.isArray(paths) ? paths : [paths]);
+          return { data: result.data || null, error: result.error || null };
+        } catch (error) {
+          return { data: null, error };
+        }
       },
       async createSignedUrl(path, expiresIn = 900) {
-        return createSupabasePublicSignedUrl(bucket, path, expiresIn);
+        try {
+          const result = await supabase.storage.from(bucket).createSignedUrl(path, expiresIn);
+          return { data: result.data || null, error: result.error || null };
+        } catch (error) {
+          return createSupabasePublicSignedUrl(bucket, path, expiresIn);
+        }
       },
     };
   },
@@ -287,14 +312,14 @@ const storage = {
 const campaignBanners = {
   async upload(id,file) {
     const demoUser = getDemoUser().user;
-    if (isDemoUser(demoUser) && demoUser.app_metadata?.role === "admin") {
+    if (!isProductionRuntime() && isDemoUser(demoUser) && demoUser.app_metadata?.role === "admin") {
       return { data: null, error: new Error("Demo administrator is read-only. Banner uploads are disabled in this browser preview.") };
     }
     try {
       const response = await fetch(API_ROOT + "/admin/campaign-banners/" + encodeURIComponent(id) + "/image", {
         method: "POST",
         credentials: "same-origin",
-        headers: { "Content-Type": file.type || "application/octet-stream", Accept: "application/json" },
+        headers: await authorizationHeaders({ "Content-Type": file.type || "application/octet-stream" }),
         body: file,
       });
       const payload = await response.json().catch(() => null);
@@ -397,7 +422,7 @@ const marketplace = {
   },
   async getMySellerApplication() {
     const { payload, error } = await request("/seller/application");
-    if (error && isBackendUnavailable(error) && getDemoUser().user) return { data: null, error: null, demo: true };
+    if (!isProductionRuntime() && error && isBackendUnavailable(error) && getDemoUser().user) return { data: null, error: null, demo: true };
     return { data: payload?.data || null, error };
   },
   async applyForSellerApplication(application) {
@@ -434,7 +459,7 @@ const messages = {
     try {
       const response = await fetch(API_ROOT + "/messages/attachments/" + encodeURIComponent(attachmentId) + "/content", {
         credentials: "same-origin",
-        headers: { "Accept": "image/*" },
+        headers: await authorizationHeaders({ "Accept": "image/*" }),
         cache: "no-store",
       });
       if (!response.ok) {
@@ -524,12 +549,12 @@ export const commerce = {
     return { data: payload?.data || null, error };
   },
   async getLibrary() {
-    if (isDemoUser(getDemoUser().user)) return { data: { items: [], storage_ready: false, demo: true }, error: null };
+    if (!isProductionRuntime() && isDemoUser(getDemoUser().user)) return { data: { items: [], storage_ready: false, demo: true }, error: null };
     const { payload, error } = await request("/commerce/library");
     return { data: payload?.data || null, error };
   },
   async openLibraryFile(orderId, fileId) {
-    if (isDemoUser(getDemoUser().user)) return { data: null, error: new Error("Akun demo tidak memiliki akses file pembelian.") };
+    if (!isProductionRuntime() && isDemoUser(getDemoUser().user)) return { data: null, error: new Error("Akun demo tidak memiliki akses file pembelian.") };
     const { payload, error } = await request(
       "/commerce/library/" + encodeURIComponent(String(orderId || "")) + "/files/" + encodeURIComponent(String(fileId || "")) + "/open",
       { method: "POST", body: "{}" },
@@ -574,7 +599,7 @@ export const platform = {
     }
   },
   async getProfile(userId) {
-    if (isDemoUser(getDemoUser().user)) {
+    if (!isProductionRuntime() && isDemoUser(getDemoUser().user)) {
       const profile = getDemoProfile(userId);
       if (!profile) throw new Error("Demo profile was not found.");
       return profile;
@@ -588,12 +613,12 @@ export const platform = {
     return payload?.data || null;
   },
   async updateProfile(userId, profile) {
-    if (isDemoUser(getDemoUser().user)) return updateDemoProfile(userId, profile);
+    if (!isProductionRuntime() && isDemoUser(getDemoUser().user)) return updateDemoProfile(userId, profile);
     const { payload, error } = await request("/profile/" + encodeURIComponent(userId), {
       method: "PATCH",
       body: JSON.stringify(profile),
     });
-    if (error && isBackendUnavailable(error) && isDemoUser(getDemoUser().user)) {
+    if (!isProductionRuntime() && error && isBackendUnavailable(error) && isDemoUser(getDemoUser().user)) {
       return updateDemoProfile(userId, profile);
     }
     if (error) throw error;
