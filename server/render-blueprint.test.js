@@ -35,12 +35,12 @@ test("Render blueprint provisions the Gicomm Node API with durable SQLite and me
   assert.match(yaml, /GICOMM_COMMERCE_SANDBOX_ENABLED[\s\S]*?value: "false"/);
 });
 
-test("Vercel production routing forwards API traffic and the verified Gicomm host", async () => {
+test("Vercel API routing targets the Supabase Edge Function without legacy proxy headers", async () => {
   const config = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
   const apiRoute = config.routes[0];
   assert.equal(apiRoute.src, "/api/(.*)");
   assert.equal(apiRoute.dest, String.fromCharCode(36) + "{GICOMM_BACKEND_URL}/api/$1");
-  const headers = apiRoute.transforms.filter((entry) => entry.type === "request.headers" && entry.op === "set");
-  assert.ok(headers.some((entry) => entry.target?.key === "x-gicomm-proxy-secret" && entry.args === String.fromCharCode(36) + "GICOMM_PROXY_SECRET"));
-  assert.ok(headers.some((entry) => entry.target?.key === "x-forwarded-host" && entry.args === "gicomm.vercel.app"));
+  assert.deepEqual(apiRoute.env, ["GICOMM_BACKEND_URL"]);
+  assert.equal(apiRoute.transforms, undefined);
+  assert.ok(config.routes.some((route) => route.status === 404 && route.src.includes("server")));
 });
