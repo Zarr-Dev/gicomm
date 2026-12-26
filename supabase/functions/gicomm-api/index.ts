@@ -105,7 +105,7 @@ async function sellerRoute(r:Request,u:any,t:string){
   if(r.method==="GET"){
     const x=await req("/rest/v1/seller_profiles?user_id=eq."+actor.id+"&select=*&limit=1",{},false,t);
     const application=x.d?.[0]||null;
-    if(application){const c=await req("/rest/v1/seller_profile_categories?seller_id=eq."+actor.id+"&select=category_id",{},false,t);application.category_ids=(c.d||[]).map((v:any)=>v.category_id);application.business_description=application.description||"";}
+    if(application){const c=await req("/rest/v1/seller_profile_categories?seller_id=eq."+actor.id+"&select=category_id",{},false,t);application.category_ids=(c.d||[]).map((v:any)=>v.category_id);application.business_description=application.description||"";const details=await req("/rest/v1/seller_application_details?user_id=eq."+actor.id+"&select=motivation_codes,experience_level,payout_method&limit=1",{},false,t);Object.assign(application,details.d?.[0]||{motivation_codes:[],experience_level:"",payout_method:""});}
     return out({data:application});
   }
   if(r.method!=="POST")throw new E(405,"METHOD_NOT_ALLOWED","Metode tidak didukung.");
@@ -113,13 +113,15 @@ async function sellerRoute(r:Request,u:any,t:string){
   const b=await body(r),name=String(b.store_name||"").trim(),description=String(b.business_description||"").trim();
   const categories=Array.isArray(b.category_ids)?[...new Set(b.category_ids.map(String))]:[];
   if(name.length<3||name.length>80||description.length<20||description.length>5000||categories.length<1||categories.length>6||categories.some((x:string)=>!UUID_RE.test(x)))throw new E(400,"INVALID_SELLER_APPLICATION","Lengkapi nama toko, deskripsi, dan kategori dengan benar.");
-  if(b.accepted_seller_policy!==true||b.accepted_seller_policy_version!==cfg.seller_policy_version)throw new E(400,"SELLER_POLICY_REQUIRED","Persetujuan kebijakan Seller terbaru wajib disertakan.");
+  const acceptedVersion=String(b.seller_policy_version||b.accepted_seller_policy_version||"");if(b.accepted_seller_policy!==true||acceptedVersion!==cfg.seller_policy_version)throw new E(400,"SELLER_POLICY_REQUIRED","Persetujuan kebijakan Seller terbaru wajib disertakan.");
   const slug=name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,65)+"-"+actor.id.slice(0,8);
   const application={user_id:actor.id,store_name:name,store_slug:slug,description,portfolio_url:String(b.portfolio_url||"").slice(0,300),status:"pending",accepted_seller_policy_version:cfg.seller_policy_version,accepted_seller_policy_text:cfg.seller_policy_text};
   await req("/rest/v1/seller_profiles?on_conflict=user_id",{method:"POST",headers:{"content-type":"application/json",prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(application)},false,t);
   await req("/rest/v1/seller_profile_categories?seller_id=eq."+actor.id,{method:"DELETE"},false,t);
   await req("/rest/v1/seller_profile_categories",{method:"POST",headers:{"content-type":"application/json",prefer:"return=minimal"},body:JSON.stringify(categories.map((category_id:string)=>({seller_id:actor.id,category_id})))},false,t);
-  return out({data:{...application,category_ids:categories}},201);
+  const motivations=Array.isArray(b.motivation_codes)?[...new Set(b.motivation_codes.map(String))].slice(0,8):[];
+  await req("/rest/v1/seller_application_details?on_conflict=user_id",{method:"POST",headers:{"content-type":"application/json",prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({user_id:actor.id,motivation_codes:motivations,experience_level:String(b.experience_level||"").slice(0,80),payout_method:String(b.payout_method||"").slice(0,80)})},false,t);
+  return out({data:{...application,category_ids:categories,motivation_codes:motivations,experience_level:String(b.experience_level||""),payout_method:String(b.payout_method||"")}},201);
 }
 async function storefrontRoute(){
   const m=await meta(["platform_controls_json"]);
@@ -174,7 +176,7 @@ async function messageRoute(r:Request,url:URL,u:any,t:string){
     const attachmentRows=ids.length?(await req("/rest/v1/message_attachment_controls?message_id=in.("+ids.join(",")+")&select=id,message_id,mime_type,size_bytes,view_mode,created_at",{},true)).d||[]:[];
     const byMessage=new Map<string,any[]>();for(const a of attachmentRows){const current=byMessage.get(a.message_id)||[];current.push({id:a.id,mime_type:a.mime_type,size_bytes:a.size_bytes,view_mode:a.view_mode,created_at:a.created_at});byMessage.set(a.message_id,current);}
     await req("/rest/v1/conversation_reads?on_conflict=conversation_id,user_id",{method:"POST",headers:{"content-type":"application/json",prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({conversation_id:id,user_id:actor.id,last_read_at:new Date().toISOString()})},false,t);
-    return out({data:messages.map((v:any)=>({...v,attachments:byMessage.get(v.id)||[]}))});
+    return out({data:messages.map((v:any)=>{const attachments=byMessage.get(v.id)||[];return {...v,attachment:attachments[0]||null,attachments};})});
   }
   if(listMatch&&r.method==="POST"){
     const id=listMatch[1],b=await body(r),text=String(b.body||"").trim();
@@ -182,7 +184,7 @@ async function messageRoute(r:Request,url:URL,u:any,t:string){
     const created=await req("/rest/v1/messages",{method:"POST",headers:{"content-type":"application/json",prefer:"return=representation"},body:JSON.stringify({conversation_id:id,sender_id:actor.id,body:text})},false,t);
     const row=created.d?.[0];if(!row)throw new E(500,"MESSAGE_CREATE_FAILED","Pesan tidak dapat dikirim.");
     await req("/rest/v1/conversations?id=eq."+id,{method:"PATCH",headers:{"content-type":"application/json",prefer:"return=minimal"},body:JSON.stringify({last_message_at:row.created_at})},true);
-    return out({data:{...row,attachments:[]}},201);
+    return out({data:{...row,attachment:null,attachments:[]}},201);
   }
   const action=url.pathname.match(/^\/api\/messages\/conversations\/([0-9a-f-]{36})\/(read|archive|block)$/i);
   if(action&&r.method==="POST"){
@@ -210,6 +212,7 @@ async function messageRoute(r:Request,url:URL,u:any,t:string){
 async function uploadChatAttachment(r:Request,url:URL,u:any,t:string){
   const actor=requireUser(u),m=url.pathname.match(/^\/api\/messages\/conversations\/([0-9a-f-]{36})\/attachments$/i);
   if(!m)throw new E(404,"NOT_FOUND","Lampiran tidak ditemukan.");
+  const declaredLength=Number(r.headers.get("content-length")||0);if(declaredLength>8*1024*1024)throw new E(413,"ATTACHMENT_TOO_LARGE","Gambar maksimal 8 MB.");
   const id=m[1],mime=(r.headers.get("content-type")||"").split(";")[0].trim().toLowerCase(),ext=IMAGE_TYPES[mime];
   if(!ext)throw new E(415,"UNSUPPORTED_ATTACHMENT_TYPE","Gambar harus JPG, PNG, WebP, atau AVIF.");
   const mode=(r.headers.get("x-gicomm-view-mode")||"full").toLowerCase();
@@ -265,7 +268,7 @@ async function campaignBannerUpload(r:Request,u:any,t:string){
   const path=actor.id+"/"+id+"-"+crypto.randomUUID()+"."+ext;
   await uploadObject("campaign-banners",path,bytes,type);
   const imageUrl=URL_BASE+"/storage/v1/object/public/campaign-banners/"+path;
-  await req("/rest/v1/campaign_banners?id=eq."+id,{method:"PATCH",headers:{"content-type":"application/json",prefer:"return=minimal"},body:JSON.stringify({image_url:imageUrl,updated_by:actor.id})},false,t);
+  await req("/rest/v1/campaign_banners?id=eq."+id,{method:"PATCH",headers:{"content-type":"application/json",prefer:"return=minimal"},body:JSON.stringify({image_url:imageUrl})},false,t);
   return out({data:{id,image_url:imageUrl}});
 }
 
