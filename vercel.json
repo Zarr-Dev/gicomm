@@ -14,27 +14,6 @@
       "dest": "${GICOMM_BACKEND_URL}/api/$1",
       "env": [
         "GICOMM_BACKEND_URL"
-      ],
-      "transforms": [
-        {
-          "type": "request.headers",
-          "op": "set",
-          "target": {
-            "key": "x-gicomm-proxy-secret"
-          },
-          "args": "$GICOMM_PROXY_SECRET",
-          "env": [
-            "GICOMM_PROXY_SECRET"
-          ]
-        },
-        {
-          "type": "request.headers",
-          "op": "set",
-          "target": {
-            "key": "x-forwarded-host"
-          },
-          "args": "gicomm.vercel.app"
-        }
       ]
     },
     {
@@ -42,7 +21,7 @@
       "status": 404
     },
     {
-      "src": "/(\\.env.*|package(-lock)?\\.json|Dockerfile|\\.gitignore)",
+      "src": "/(README\\.bak\\.md|\\.env.*|package(-lock)?\\.json|Dockerfile|\\.gitignore)",
       "status": 404
     },
     {
@@ -54,12 +33,32 @@
       "dest": "/index.html"
     },
     {
+      "src": "/explore",
+      "dest": "/explore.html"
+    },
+    {
+      "src": "/profile",
+      "dest": "/profile.html"
+    },
+    {
+      "src": "/search",
+      "dest": "/search.html"
+    },
+    {
       "src": "/login",
       "dest": "/login.html"
     },
     {
+      "src": "/signup",
+      "dest": "/signup.html"
+    },
+    {
       "src": "/dashboard",
       "dest": "/dashboard.html"
+    },
+    {
+      "src": "/wishlist",
+      "dest": "/wishlist.html"
     }
   ],
   "headers": [

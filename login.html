@@ -1,29 +1,38 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
+
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#7138D5">
-  <link rel="icon" type="image/svg+xml" href="/assets/gicomm-butterfly.svg">
-  <meta name="description" content="Masuk atau buat akun Gicomm untuk menjelajahi produk digital, menyimpan produk, dan mengelola ruang kreator.">
-  <title>Masuk / Daftar — Gicomm</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f6ff">
+  <link rel="icon" type="image/png" href="/assets/gicomm-butterfly.png">
+  <meta name="description"
+    content="Sign in to Gicomm to explore digital products, save favorites, and manage your creator workspace.">
+  <title>Sign in — Gicomm</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet">
   <link href="css/style.css" rel="stylesheet">
-  <link href="css/auth-refinement.css" rel="stylesheet">
+  <link href="css/auth-refinement.css?v=2" rel="stylesheet">
   <link href="css/brand-system.css" rel="stylesheet">
+  <link href="css/gicomm-experience.css?v=6" rel="stylesheet">
+  <link href="css/responsive-platform.css?v=6" rel="stylesheet">
+  <link href="css/auth-final-overrides.css?v=2" rel="stylesheet">
+  <link href="css/ui-consistency.css?v=4" rel="stylesheet">
 </head>
+
 <body class="auth">
   <main class="auth-page">
-    <section class="auth-visual" aria-label="Tentang Gicomm">
-      <a class="market-brand auth-brand" href="index.html" aria-label="Gicomm beranda">
-        <img class="market-brand-icon" src="/assets/gicomm-butterfly.svg" alt="" aria-hidden="true"><span>gicomm</span>
+    <section class="auth-visual" aria-label="About Gicomm">
+      <a class="market-brand auth-brand" href="index.html" aria-label="Gicomm home">
+        <img class="market-brand-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true"><span>gicomm</span>
       </a>
       <div class="auth-visual-copy" data-reveal>
         <span class="auth-visual-kicker"><i></i> DIGITAL GOODS MARKETPLACE</span>
-        <h2>Temukan karya.<br><em>Dukung kreator.</em></h2>
-        <p>Satu tempat untuk menjelajahi aplikasi, e-book, game, film, dan aset digital berkualitas.</p>
+        <h2>Discover work.<br><em>Support creators.</em></h2>
+        <p>Explore useful apps, thoughtful learning, and creative assets from independent creators. Save what inspires you and come back whenever you are ready.</p>
       </div>
       <div class="auth-visual-art" data-auth-art aria-hidden="true">
         <div class="auth-art-orbit auth-art-orbit-a"></div>
@@ -33,12 +42,27 @@
         <span class="auth-art-spark auth-art-spark-two">✧</span>
         <span class="auth-art-spark auth-art-spark-three">✳</span>
         <div class="auth-art-card auth-art-card-main">
-          <img class="auth-art-card-mark" src="/assets/gicomm-butterfly.svg" alt="" aria-hidden="true">
-          <b>Digital<br>discovery</b>
-          <small>CREATE · EXPLORE · COLLECT</small>
+          <div class="auth-art-card-main-header">
+            <span class="auth-art-card-mark">✦</span>
+            <small>GICOMM DISCOVERY</small>
+            <span class="auth-art-card-index">01 / 03</span>
+          </div>
+          <div class="auth-art-card-main-copy">
+            <strong>Find work worth keeping.</strong>
+            <span>Digital ideas, made by people.</span>
+          </div>
+          <div class="auth-art-card-tags">
+            <span>Apps & tools</span>
+            <span>Creative assets</span>
+            <span>Learning</span>
+          </div>
         </div>
-        <div class="auth-art-card auth-art-card-float auth-art-card-one">✦<small>CREATORS</small></div>
-        <div class="auth-art-card auth-art-card-float auth-art-card-two">↗<small>NEW IDEAS</small></div>
+        <div class="auth-art-card auth-art-card-float auth-art-card-one">
+          <span>✧</span><small>CREATOR FINDS</small>
+        </div>
+        <div class="auth-art-card auth-art-card-float auth-art-card-two">
+          <span>♡</span><small>SAVE FOR LATER</small>
+        </div>
       </div>
       <div class="auth-visual-foot"><span>Discover something meaningful.</span><span>GICOMM / 2026</span></div>
     </section>
@@ -52,39 +76,22 @@
         <div class="auth-heading">
           <p class="eyebrow">WELCOME BACK</p>
           <h1>Sign in to Gicomm.</h1>
-          <p class="muted">Akses library, wishlist, dan ruang akun Gicomm milikmu.</p>
+          <p class="muted">Access your library, wishlist, and Gicomm account workspace.</p>
         </div>
-        <div class="auth-mode-switch" id="authModeSwitcher" role="tablist" aria-label="Pilih akses akun">
-          <button id="authModeSignin" type="button" role="tab" aria-selected="true" class="active">Masuk</button>
-          <button id="authModeSignup" type="button" role="tab" aria-selected="false">Daftar</button>
+        <div class="auth-mode-switch" id="authModeSwitcher" role="tablist" aria-label="Choose account access">
+          <button id="authModeSignin" type="button" role="tab" aria-selected="true" class="active">Sign in</button>
+          <button id="authModeSignup" type="button" role="tab" aria-selected="false"
+            data-href="signup.html">Sign up</button>
         </div>
         <p id="authMessage" class="auth-message" role="status" aria-live="polite" hidden></p>
 
         <form id="loginForm" class="auth-form">
-          <label id="displayNameField" class="auth-field" hidden>
-            <span>Nama tampilan</span>
-            <div class="auth-input-control">
-              <span class="auth-input-icon" aria-hidden="true">✧</span>
-              <input id="displayName" autocomplete="name" maxlength="80" placeholder="Nama yang ingin ditampilkan" type="text">
-            </div>
-          </label>
-
-          <label id="accountTypeField" class="auth-field" hidden>
-            <span>Jenis akun</span>
-            <div class="auth-input-control">
-              <span class="auth-input-icon" aria-hidden="true">◈</span>
-              <select id="accountType" class="auth-account-type" aria-label="Jenis akun">
-                <option value="buyer">Buyer — menjelajahi dan menyimpan karya</option>
-                <option value="seller">Seller — memasarkan karya digital</option>
-              </select>
-            </div>
-          </label>
-
           <label id="emailField" class="auth-field">
-            <span>Email</span>
+            <span id="identifierLabel">Email or username</span>
             <div class="auth-input-control">
-              <span class="auth-input-icon" aria-hidden="true">@</span>
-              <input id="email" autocomplete="email" inputmode="email" placeholder="nama@email.com" required type="email">
+              <span class="auth-input-icon" aria-hidden="true">◎</span>
+              <input id="email" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"
+                placeholder="name@example.com or username" required type="text">
             </div>
           </label>
 
@@ -92,45 +99,51 @@
             <span id="passwordLabel">Password</span>
             <div class="auth-input-control auth-password-control">
               <span class="auth-input-icon" aria-hidden="true">⌑</span>
-              <input id="password" autocomplete="current-password" minlength="12" placeholder="Minimal 12 karakter" required type="password">
-              <button id="togglePassword" class="auth-password-toggle" type="button" aria-label="Tampilkan password" aria-pressed="false">Show</button>
+              <input id="password" name="password" autocomplete="current-password" minlength="12" placeholder="At least 12 characters"
+                required type="password">
+              <button id="togglePassword" class="auth-password-toggle" type="button" aria-label="Show password"
+                aria-pressed="false">Show</button>
             </div>
-            <small class="auth-field-hint" id="passwordHint">Gunakan password yang kuat, unik, dan minimal 12 karakter.</small>
+            <small class="auth-field-hint" id="passwordHint">Use a strong, unique password with at least 12
+              characters.</small>
           </label>
 
           <label id="confirmPasswordField" class="auth-field" hidden>
-            <span id="confirmPasswordLabel">Konfirmasi password</span>
+            <span id="confirmPasswordLabel">Confirm password</span>
             <div class="auth-input-control">
               <span class="auth-input-icon" aria-hidden="true">✓</span>
-              <input id="confirmPassword" autocomplete="new-password" minlength="12" placeholder="Masukkan kembali password" type="password">
+              <input id="recoveryConfirmPassword" autocomplete="new-password" minlength="12"
+                placeholder="Enter your password again" type="password">
             </div>
           </label>
 
           <div class="auth-row">
-            <span class="auth-session-note">Session tersimpan aman di perangkat ini.</span>
-            <a href="#" id="forgot">Lupa password?</a>
+            <span class="auth-session-note">Your session is stored securely.</span>
+            <a href="#" id="forgot">Forgot password?</a>
           </div>
 
           <button class="auth-submit" type="submit">Continue <span>↗</span></button>
         </form>
 
-        <section class="auth-google-section" id="googleAuthSection" aria-label="Masuk dengan Google">
-          <div class="auth-divider"><span></span><small>ATAU DENGAN</small><span></span></div>
+        <section class="auth-google-section" id="googleAuthSection" aria-label="Sign in with Google">
+          <div class="auth-divider"><span></span><small>OR CONTINUE WITH</small><span></span></div>
           <div id="googleSignInButtonHost" class="auth-google-button-host" hidden></div>
           <button class="auth-google-button" id="googleSignInUnavailable" type="button" disabled>
             <span class="auth-google-mark" aria-hidden="true">G</span>
-            <span>Lanjutkan dengan Google</span>
+            <span>Continue with Google</span>
           </button>
-          <small class="auth-google-hint" id="googleAuthHint" role="status">Memeriksa ketersediaan Google Sign-In…</small>
+          <small class="auth-google-hint" id="googleAuthHint" role="status">Checking Google Sign-In
+            availability…</small>
         </section>
 
-        <div class="auth-divider"><span></span><small>ACCOUNT ACCESS</small><span></span></div>
-        <p class="auth-note">Akun Buyer dan Seller dapat dibuat melalui formulir ini. Akses Admin hanya diberikan oleh pengelola platform dan tidak dapat dipilih saat registrasi.</p>
-        <p class="auth-bottom"><span id="authBottomLabel">Belum punya akun?</span> <a href="#" id="signup">Buat akun</a></p>
+        <p class="auth-bottom"><span id="authBottomLabel">New to Gicomm?</span> <a href="signup.html" id="signup">Create an
+            account</a></p>
       </div>
       <footer class="auth-footer"><span>© 2026 Gicomm</span><span>Digital marketplace for everyone.</span></footer>
     </section>
   </main>
-  <script type="module" src="js/pages/auth.js"></script>
+  <script type="module" src="js/pages/auth.js?v=3"></script>
+  <script src="js/components/responsive-navigation.js?v=8"></script>
 </body>
+
 </html>

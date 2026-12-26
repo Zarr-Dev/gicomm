@@ -1,69 +1,114 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  SUPPORTED_LANGUAGES,
-  translateText,
-  getLocaleTag,
-  formatCurrency,
-} from "../js/core/i18n.js";
+import { GLOBAL_UI_TRANSLATION_KEYS, SUPPORTED_LANGUAGES, translate } from "../js/components/i18n.js";
+import { readFile } from "node:fs/promises";
 
-test("Gicomm exposes the ten configured interface locales", () => {
-  assert.deepEqual(SUPPORTED_LANGUAGES.map((item) => item.code), [
-    "id", "en", "zh-CN", "ja", "ko", "es", "fr", "de", "pt-BR", "ar",
+test("language preferences offer English by default and the requested language set", () => {
+  assert.deepEqual(SUPPORTED_LANGUAGES.map((language) => language.code), [
+    "en", "id", "es", "fr", "de", "pt", "ja", "zh", "ar", "hi",
   ]);
+  assert.equal(translate("Marketplace"), "Marketplace");
+  assert.equal(translate("Wishlist", "id"), "Daftar keinginan");
+  assert.equal(translate("Dashboard", "zh"), "控制面板");
+  assert.equal(translate("Search", "ar"), "بحث");
+  assert.equal(translate("An unlisted phrase", "fr"), "An unlisted phrase");
 });
 
-test("locale columns remain aligned when either Spanish or French is absent", () => {
-  // This row lacks Spanish; French, German, Portuguese, and Arabic must retain their own values.
-  assert.equal(translateText("Menyiapkan etalase...", "fr"), "Préparation du catalogue...");
-  assert.equal(translateText("Menyiapkan etalase...", "de"), "Marktplatz wird vorbereitet …");
-  assert.equal(translateText("Menyiapkan etalase...", "pt-BR"), "Preparando a vitrine...");
-  assert.equal(translateText("Menyiapkan etalase...", "ar"), "جارٍ تجهيز السوق...");
-  assert.equal(translateText("Menyiapkan etalase...", "es"), "Preparando el catálogo...");
-
-  // This row lacks French; its Spanish column must not be shifted into French.
-  assert.equal(translateText("DIBUAT UNTUK PENJELAJAH", "es"), "HECHO PARA EXPLORADORES");
-  assert.equal(translateText("DIBUAT UNTUK PENJELAJAH", "fr"), "CRÉÉ POUR LES EXPLORATEURS");
-  assert.equal(translateText("DIBUAT UNTUK PENJELAJAH", "de"), "FÜR ENTDECKER GEMACHT");
-  assert.equal(translateText("DIBUAT UNTUK PENJELAJAH", "pt-BR"), "FEITO PARA QUEM EXPLORA");
-  assert.equal(translateText("DIBUAT UNTUK PENJELAJAH", "ar"), "صُمم للمستكشفين");
+test("every page entry point initializes shared language and theme preferences", async () => {
+  const pages = ["admin", "auth", "dashboard", "marketplace", "policies", "product", "wishlist"];
+  for (const page of pages) {
+    const source = await readFile(new URL(`../js/pages/${page}.js`, import.meta.url), "utf8");
+    assert.match(source, /initSitePreferences\(\)/, `${page} does not initialize shared preferences`);
+  }
 });
 
-test("core controls translate consistently across key locales", () => {
-  assert.equal(translateText("Masuk", "en"), "Sign in");
-  assert.equal(translateText("Masuk", "zh-CN"), "登录");
-  assert.equal(translateText("Masuk", "ja"), "ログイン");
-  assert.equal(translateText("Masuk", "ko"), "로그인");
-  assert.equal(translateText("Masuk", "fr"), "Se connecter");
-  assert.equal(translateText("Masuk", "de"), "Anmelden");
-  assert.equal(translateText("Masuk", "pt-BR"), "Entrar");
-  assert.equal(translateText("Masuk", "ar"), "تسجيل الدخول");
+
+test("extended signup, wishlist, chat, and demo-account labels are covered in all ten languages", () => {
+  const phrases = [
+    "Search saved items",
+    "Sort by",
+    "Share wishlist",
+    "Search in conversation",
+    "Translate",
+    "Translated to",
+    "Skip this question",
+    "Your demo account is ready. Sign in later with the same email or username and password.",
+  ];
+  for (const language of SUPPORTED_LANGUAGES) {
+    for (const phrase of phrases) {
+      assert.equal(typeof translate(phrase, language.code), "string");
+      assert.ok(translate(phrase, language.code).length > 0);
+    }
+  }
+  assert.equal(translate("Skip this question", "id"), "Lewati pertanyaan");
+  assert.equal(translate("Search in conversation", "ja"), "会話内を検索");
+  assert.equal(translate("Translate", "fr"), "Traduire");
 });
 
-test("dashboard, admin, and shared page strings translate in all supported locales", () => {
-  assert.equal(translateText("Gicomm — Dashboard", "id"), "Gicomm — Dasbor");
-  assert.equal(translateText("Urutan", "de"), "Reihenfolge");
-  assert.equal(translateText("Discover. Trade. Grow.", "es"), "Descubre. Intercambia. Crece.");
-  assert.equal(translateText("Library belum tersedia", "ja"), "ライブラリはまだ利用できません");
-  assert.equal(translateText("Banner tidak dapat dimuat", "fr"), "Impossible de charger les bannières");
-  assert.equal(translateText("Tautan produk tidak valid.", "ar"), "رابط المنتج غير صالح.");
-  assert.equal(translateText("Tolak", "es"), "Rechazar");
-  assert.equal(translateText("Menunggu review", "es"), "Pendiente de revisión");
-  assert.equal(translateText("Menunggu moderasi", "es"), "En espera de moderación");
+test("chat user content is excluded from automatic interface localization", async () => {
+  const source = await readFile(new URL("../js/components/marketplace-dialogs.js", import.meta.url), "utf8");
+  assert.match(source, /<p data-i18n-skip>\s*' \+ escapeHTML\(message\.body\)/);
+  assert.match(source, /data-i18n-skip lang=/);
+  const i18nSource = await readFile(new URL("../js/components/i18n.js", import.meta.url), "utf8");
+  assert.match(i18nSource, /\[data-i18n-skip\]/);
 });
 
-test("dynamic catalog counts are localized without altering values", () => {
-  assert.equal(translateText("3 dari 12 karya tersedia", "en"), "3 of 12 creations available");
-  assert.equal(translateText("4 karya", "ja"), "4件の作品");
+
+test("dashboard and account-status language is covered across the ten locales", () => {
+  assert.equal(translate("Website language", "id"), "Bahasa website");
+  assert.equal(translate("Password updated. Please sign in again.", "fr"), "Mot de passe modifié. Veuillez vous reconnecter.");
+  assert.equal(translate("Conversation pinned to the top.", "ja"), "会話を上部に固定しました。");
+  assert.equal(translate("Wishlist shared.", "de"), "Wunschliste geteilt.");
+  assert.equal(translate("Seller access preview", "zh"), "卖家权限预览");
 });
 
-test("user-authored content is returned unchanged when it has no translation key", () => {
-  const title = "My Original Digital Product — v2";
-  assert.equal(translateText(title, "ja"), title);
+test("marketplace, account dashboard, and Admin labels are translated in all nine non-English locales", () => {
+  assert.equal(GLOBAL_UI_TRANSLATION_KEYS.length, 94);
+  for (const language of SUPPORTED_LANGUAGES.filter((item) => item.code !== "en")) {
+    for (const phrase of GLOBAL_UI_TRANSLATION_KEYS) {
+      const translated = translate(phrase, language.code);
+      assert.equal(typeof translated, "string");
+      assert.ok(translated.length > 0);
+      assert.notEqual(translated, phrase, language.code + " has no translation for " + phrase);
+    }
+  }
 });
 
-test("locale-aware formatting uses the selected language locale", () => {
-  assert.equal(getLocaleTag("ja"), "ja-JP");
-  assert.equal(getLocaleTag("ar"), "ar");
-  assert.match(formatCurrency(125000, "IDR"), /Rp|IDR/);
+test("search interface phrases have curated translations across all supported locales", () => {
+  const phrases = [
+    "Search products...", "QUICK DISCOVERY", "Find something worth exploring",
+    "Recommended", "Trending now", "AI tools", "Website templates", "E-books & courses",
+    "Minecraft assets", "Notion templates", "UI kits", "Search blocked",
+    "Search can't be completed because it may contain sensitive or restricted terms. Please revise your query.",
+    "results", "digital listings",
+  ];
+  for (const language of SUPPORTED_LANGUAGES.filter((item) => item.code !== "en")) {
+    for (const phrase of phrases) {
+      const translated = translate(phrase, language.code);
+      assert.equal(typeof translated, "string");
+      assert.ok(translated.length > 0);
+      assert.notEqual(translated, phrase, language.code + " has no search translation for " + phrase);
+    }
+  }
+});
+
+test("automatic on-device translation is a fallback and preserves creator-authored content", async () => {
+  const source = await readFile(new URL("../js/components/i18n.js", import.meta.url), "utf8");
+  assert.match(source, /function prepareAutomaticTranslator\(language\)/);
+  assert.match(source, /globalThis\.Translator\.create/);
+  assert.match(source, /sourceLanguage:\s*"en"/);
+  assert.match(source, /queueAutomaticTranslation\(source, requestedLanguage/);
+  assert.match(source, /\[data-user-content\]/);
+  assert.match(source, /\.product-detail-description/);
+  const marketplace = await readFile(new URL("../js/pages/marketplace.js", import.meta.url), "utf8");
+  assert.match(marketplace, /data-user-content/);
+  assert.match(marketplace, /const description=product\.description/);
+  assert.match(source, /setLanguage\(language\);\s*void prepareAutomaticTranslator\(language\)/);
+});
+
+test("language metadata and cross-tab display preference updates are applied by the shared i18n module", async () => {
+  const source = await readFile(new URL("../js/components/i18n.js", import.meta.url), "utf8");
+  assert.match(source, /document\.documentElement\.lang = languageLocale\(language\)/);
+  assert.match(source, /window\.addEventListener\("storage"/);
+  assert.match(source, /setTheme\(event\.newValue === "dark" \? "dark" : "light", \{ persist: false \}\)/);
 });

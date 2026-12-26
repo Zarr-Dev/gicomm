@@ -1,0 +1,631 @@
+/* Final authentication repairs.
+   This file is loaded after the shared experience layer so global component
+   rules cannot hide the selected tab or position field icons over placeholders. */
+
+body.auth .auth-input-control {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+body.auth .auth-input-control .auth-input-icon {
+  position: static !important;
+  inset: auto !important;
+  z-index: auto;
+  display: grid;
+  flex: 0 0 20px;
+  width: 20px;
+  min-width: 20px;
+  height: 20px;
+  margin: 0;
+  transform: none;
+  pointer-events: none;
+}
+
+body.auth .auth-input-control input {
+  flex: 1 1 0%;
+  width: 0;
+  min-width: 0;
+  padding-inline: 0 !important;
+}
+
+body.auth .auth-password-control input {
+  padding-inline: 0 !important;
+}
+
+body.auth .auth-password-control .auth-password-toggle {
+  position: static !important;
+  inset: auto !important;
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+
+body.auth:not(.auth-signup-workspace) .auth-mode-switch button {
+  color: #77718a;
+}
+
+body.auth:not(.auth-signup-workspace) .auth-mode-switch button[aria-selected="true"],
+body.auth:not(.auth-signup-workspace) .auth-mode-switch button.active {
+  border-color: rgba(117, 84, 246, .18) !important;
+  background: #fff !important;
+  color: #6249ca !important;
+  box-shadow: 0 3px 10px rgba(54, 39, 115, .08) !important;
+}
+
+body.dark.auth:not(.auth-signup-workspace) .auth-mode-switch button[aria-selected="true"],
+body.dark.auth:not(.auth-signup-workspace) .auth-mode-switch button.active {
+  border-color: rgba(183, 166, 255, .22) !important;
+  background: #302a47 !important;
+  color: #e0d7ff !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .17) !important;
+}
+
+body.auth:not(.auth-signup-workspace) .auth-mode-switch button:focus-visible {
+  outline: 2px solid #8062ff;
+  outline-offset: 2px;
+}
+
+body.auth .auth-google-hint {
+  display: block;
+  max-width: 100%;
+  min-height: 1.4em;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+
+body.auth .auth-google-button:disabled,
+body.auth #googleSignInUnavailable:disabled {
+  cursor: not-allowed;
+}
+
+/* The guided signup header now participates in the shared compact-on-scroll
+   behavior without obscuring the first form step on short viewports. */
+body.auth-signup-workspace .signup-workspace-header {
+  position: sticky;
+  top: 8px;
+  z-index: 80;
+  border-radius: 0 0 15px 15px;
+  background: rgba(255, 255, 255, .76);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  backdrop-filter: blur(16px) saturate(145%);
+  transition:
+    min-height .24s cubic-bezier(.2, .7, .2, 1),
+    padding .24s cubic-bezier(.2, .7, .2, 1),
+    background .24s ease,
+    box-shadow .24s ease,
+    border-radius .24s ease;
+}
+
+body.auth-signup-workspace .signup-workspace-header.is-compact {
+  min-height: 60px;
+  padding-inline: 12px;
+  border: 1px solid rgba(117, 84, 246, .14);
+  border-radius: 15px;
+  background: rgba(255, 255, 255, .88);
+  box-shadow: 0 10px 28px rgba(48, 34, 107, .09);
+}
+
+body.dark.auth-signup-workspace .signup-workspace-header {
+  background: rgba(25, 20, 39, .76);
+}
+
+body.dark.auth-signup-workspace .signup-workspace-header.is-compact {
+  border-color: rgba(190, 174, 255, .2);
+  background: rgba(25, 20, 39, .9);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .24);
+}
+
+@media (max-width: 520px) {
+  body.auth-signup-workspace .signup-workspace-header {
+    top: 4px;
+  }
+
+  body.auth-signup-workspace .signup-workspace-header.is-compact {
+    min-height: 54px;
+    padding-inline: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.auth-signup-workspace .signup-workspace-header,
+  body.auth-signup-workspace .signup-workspace-header * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+
+/* Editorial login artwork: a richer discovery panel with a restrained glass card. */
+body.auth:not(.auth-signup-workspace) .auth-visual {
+  min-height: 0;
+  border: 1px solid rgba(221, 211, 255, .16);
+  border-radius: 30px;
+  padding: clamp(27px, 3.2vw, 48px);
+  background:
+    radial-gradient(ellipse at 76% 88%, rgba(119, 86, 236, .42), transparent 46%),
+    radial-gradient(ellipse at 12% 22%, rgba(166, 144, 255, .23), transparent 36%),
+    linear-gradient(150deg, #21193f 0%, #2b2059 54%, #48308e 100%);
+  box-shadow: 0 26px 70px rgba(37, 24, 88, .16);
+}
+
+body.auth:not(.auth-signup-workspace) .auth-brand {
+  width: fit-content;
+  min-height: 48px;
+  padding: 6px 15px 6px 9px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .13);
+  color: #fff !important;
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+  backdrop-filter: blur(14px) saturate(145%);
+}
+
+body.auth:not(.auth-signup-workspace) .auth-brand .market-brand-icon {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+body.auth:not(.auth-signup-workspace) .auth-visual-copy {
+  max-width: 620px;
+  margin-top: clamp(76px, 10vh, 128px);
+}
+
+body.auth:not(.auth-signup-workspace) .auth-visual-copy h2 {
+  max-width: 620px;
+  margin-block: 18px 15px;
+  font-size: clamp(42px, 4.6vw, 66px);
+  line-height: 1.06;
+  letter-spacing: -.065em;
+}
+
+body.auth:not(.auth-signup-workspace) .auth-visual-copy p {
+  max-width: 430px;
+  color: rgba(241, 237, 255, .78);
+  font-size: clamp(13px, 1.1vw, 15px);
+  line-height: 1.8;
+}
+
+body.auth:not(.auth-signup-workspace) .auth-visual-art {
+  min-height: 240px;
+  height: clamp(230px, 29vh, 310px);
+  margin: auto 0 18px;
+  isolation: isolate;
+}
+
+body.auth:not(.auth-signup-workspace) .auth-art-orbit {
+  border-color: rgba(224, 215, 255, .18);
+}
+
+body.auth:not(.auth-signup-workspace) .auth-art-orbit-a {
+  width: min(590px, 96%);
+  height: 250px;
+  left: 3%;
+  top: 25px;
+}
+
+body.auth:not(.auth-signup-workspace) .auth-art-orbit-b {
+  width: min(470px, 78%);
+  height: 205px;
+  left: 13%;
+  top: 48px;
+}
+
+body.auth:not(.auth-signup-workspace) .auth-art-orbit-c {
+  width: min(360px, 62%);
+  height: 154px;
+  left: 23%;
+  top: 70px;
+}
+
+body.auth:not(.auth-signup-workspace) .auth-art-card-main {
+  z-index: 2;
+  left: 23%;
+  top: 25px;
+  width: min(370px, 67%);
+  height: 210px;
+  padding: 19px 21px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: 22px;
+  background: linear-gradient(145deg, rgba(255,255,255,.22), rgba(255,255,255,.075));
+  box-shadow: 0 28px 65px rgba(9, 5, 33, .34);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+  transform: rotate(-4deg);
+  animation: auth-discovery-float 7.5s ease-in-out infinite;
+}
+
+.auth-art-card-main-header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.auth-art-card-mark {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  flex: 0 0 28px;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: 9px;
+  background: rgba(255,255,255,.14);
+  color: #e7ddff;
+  font-size: 15px;
+}
+
+.auth-art-card-main-header > small {
+  color: rgba(239, 233, 255, .78);
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: .16em;
+}
+
+.auth-art-card-index {
+  margin-inline-start: auto;
+  color: rgba(230, 222, 255, .55);
+  font: 650 8px/1 Inter, sans-serif;
+  letter-spacing: .09em;
+}
+
+.auth-art-card-main-copy {
+  display: grid;
+  gap: 5px;
+}
+
+.auth-art-card-main-copy strong {
+  color: #fff;
+  font: 800 clamp(19px, 2vw, 25px)/1.15 "Plus Jakarta Sans", sans-serif;
+  letter-spacing: -.04em;
+}
+
+.auth-art-card-main-copy > span {
+  color: rgba(238, 232, 255, .74);
+  font: 500 10px/1.5 Inter, sans-serif;
+}
+
+.auth-art-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.auth-art-card-tags > span {
+  padding: 6px 9px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 999px;
+  background: rgba(255,255,255,.09);
+  color: rgba(249, 247, 255, .9);
+  font: 650 8px/1 Inter, sans-serif;
+  white-space: nowrap;
+}
+
+body.auth:not(.auth-signup-workspace) .auth-art-card-float {
+  z-index: 3;
+  width: 120px;
+  height: 84px;
+  gap: 7px;
+  border-radius: 17px;
+  background: linear-gradient(145deg, rgba(255,255,255,.23), rgba(255,255,255,.09));
+  box-shadow: 0 18px 44px rgba(8, 5, 30, .28);
+  -webkit-backdrop-filter: blur(15px);
+  backdrop-filter: blur(15px);
+}
+
+body.auth:not(.auth-signup-workspace) .auth-art-card-float > span {
+  color: #e9e0ff;
+  font-size: 21px;
+  line-height: 1;
+}
+
+body.auth:not(.auth-signup-workspace) .auth-art-card-float > small {
+  color: rgba(239, 233, 255, .79);
+  font-size: 7px;
+  font-weight: 850;
+  letter-spacing: .14em;
+}
+
+body.auth:not(.auth-signup-workspace) .auth-art-card-one {
+  left: 4%;
+  top: 12px;
+}
+
+body.auth:not(.auth-signup-workspace) .auth-art-card-two {
+  right: 2%;
+  bottom: 4px;
+}
+
+@keyframes auth-discovery-float {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-4deg); }
+  50% { transform: translate3d(0, -7px, 0) rotate(-2.5deg); }
+}
+
+/* The signup form and conversation are separate grid siblings, not nested
+   inside one another. This restores the intended fluid two-panel workspace. */
+body.auth-signup-workspace .signup-workspace-shell {
+  width: min(1320px, calc(100% - clamp(28px, 6vw, 88px)));
+}
+
+body.auth-signup-workspace .signup-workspace-intro {
+  max-width: 900px;
+  padding-block: clamp(25px, 4vw, 44px) clamp(18px, 2.6vw, 28px);
+}
+
+body.auth-signup-workspace .signup-workspace-intro h1 {
+  max-width: 780px;
+  letter-spacing: -.055em;
+}
+
+body.auth-signup-workspace .signup-workspace-grid > .signup-chat {
+  width: min(100%, 1120px);
+  max-width: 1120px;
+  margin-inline: auto;
+  padding: clamp(16px, 2.2vw, 26px);
+  border-color: rgba(135, 117, 196, .17);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, .91);
+  box-shadow: 0 22px 60px rgba(49, 35, 105, .075);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+body.auth-signup-workspace .signup-workspace-grid .signup-chat-layout {
+  display: grid !important;
+  grid-template-columns: minmax(225px, .72fr) minmax(0, 1.28fr) !important;
+  align-items: stretch;
+  gap: clamp(13px, 2vw, 22px);
+}
+
+body.auth-signup-workspace .signup-workspace-grid .signup-chat-panel {
+  min-width: 0;
+  min-height: 318px;
+  max-height: none !important;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(129, 111, 191, .14);
+  border-radius: 19px;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(154, 132, 246, .11), transparent 48%),
+    linear-gradient(150deg, #faf9ff, #f3f0ff);
+}
+
+body.auth-signup-workspace .signup-workspace-grid .signup-chat-heading {
+  min-height: 67px;
+  padding: 13px 15px;
+  border-color: rgba(129, 111, 191, .12);
+}
+
+body.auth-signup-workspace .signup-workspace-grid .signup-chat-transcript {
+  flex: 1 1 auto;
+  min-height: 110px;
+  max-height: 220px;
+  padding: 15px;
+  gap: 10px;
+}
+
+.signup-chat-footnote {
+  display: block;
+  margin: auto 15px 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(129, 111, 191, .13);
+  color: #88819e;
+  font: 500 10px/1.55 Inter, sans-serif;
+}
+
+body.auth-signup-workspace .signup-workspace-grid .signup-step-card {
+  min-width: 0;
+  min-height: 318px;
+  align-content: start;
+  justify-content: space-between;
+  padding: clamp(19px, 2.5vw, 30px);
+  border: 1px solid rgba(129, 111, 191, .16);
+  border-radius: 19px;
+  background: linear-gradient(150deg, #fff, #fcfbff);
+  box-shadow: 0 12px 34px rgba(51, 39, 100, .045);
+}
+
+body.auth-signup-workspace .signup-workspace-grid .signup-step-panel {
+  gap: 14px;
+}
+
+body.auth-signup-workspace .signup-workspace-grid .signup-step-panel h2 {
+  font-size: clamp(18px, 1.7vw, 23px);
+  letter-spacing: -.035em;
+}
+
+body.auth-signup-workspace .signup-workspace-grid .signup-step-panel > p {
+  margin: -5px 0 1px;
+  color: #78728b;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+body.auth-signup-workspace .signup-workspace-grid .signup-step-panel .auth-field {
+  gap: 7px;
+  color: #39334e;
+  font-size: 11px;
+}
+
+body.auth-signup-workspace .signup-workspace-grid .signup-step-panel .auth-input-control {
+  border-radius: 13px;
+}
+
+body.auth-signup-workspace .signup-workspace-grid .signup-step-panel .auth-input-control input {
+  height: 49px;
+  font-size: 14px;
+}
+
+body.auth-signup-workspace .signup-workspace-grid .signup-step-panel .auth-field-hint {
+  padding-left: 2px;
+  color: #7b7590;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+body.auth-signup-workspace .signup-workspace-grid .signup-step-actions {
+  margin-top: 20px;
+  padding-top: 15px;
+  border-top: 1px solid #efedf5;
+}
+
+body.auth-signup-workspace .signup-workspace-grid .signup-step-actions button {
+  min-height: 43px;
+  border-radius: 12px;
+}
+
+body.auth-signup-workspace .signup-workspace-grid .signup-next,
+body.auth-signup-workspace .signup-workspace-grid .signup-submit {
+  min-width: 142px;
+  padding-inline: 18px;
+}
+
+body.auth-signup-workspace .signup-workspace-grid .signup-progress {
+  margin-bottom: 19px;
+  padding-inline: 4px;
+}
+
+body.auth-signup-workspace .signup-workspace-grid .signup-progress-steps button {
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  transition: transform .22s ease, background .22s ease, box-shadow .22s ease;
+}
+
+body.auth-signup-workspace .signup-workspace-grid .signup-progress-steps button[aria-current="step"] {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 5px rgba(117, 84, 246, .11);
+}
+
+body.dark.auth-signup-workspace .signup-workspace-grid > .signup-chat {
+  border-color: #39344e;
+  background: rgba(29, 26, 43, .94);
+}
+
+body.dark.auth-signup-workspace .signup-workspace-grid .signup-chat-panel {
+  border-color: #403a59;
+  background: linear-gradient(150deg, #252139, #211e33);
+}
+
+body.dark.auth-signup-workspace .signup-chat-footnote {
+  border-color: #403a59;
+  color: #aaa3bd;
+}
+
+body.dark.auth-signup-workspace .signup-workspace-grid .signup-step-card {
+  border-color: #403a59;
+  background: linear-gradient(150deg, #211e32, #1d1a2b);
+}
+
+body.dark.auth-signup-workspace .signup-workspace-grid .signup-step-panel h2,
+body.dark.auth-signup-workspace .signup-workspace-grid .signup-step-panel .auth-field {
+  color: #eeeaff;
+}
+
+body.dark.auth-signup-workspace .signup-workspace-grid .signup-step-panel > p,
+body.dark.auth-signup-workspace .signup-workspace-grid .signup-step-panel .auth-field-hint {
+  color: #aaa3bd;
+}
+
+body.dark.auth-signup-workspace .signup-workspace-grid .signup-step-actions {
+  border-color: #403a59;
+}
+
+@media (max-width: 900px) {
+  body.auth:not(.auth-signup-workspace) .auth-page {
+    grid-template-columns: minmax(0, 1.02fr) minmax(390px, .98fr);
+    gap: 22px;
+    padding: 18px;
+  }
+
+  body.auth:not(.auth-signup-workspace) .auth-visual-copy {
+    margin-top: clamp(46px, 7vh, 78px);
+  }
+
+  body.auth:not(.auth-signup-workspace) .auth-art-card-main {
+    left: 17%;
+    width: 72%;
+  }
+
+  body.auth-signup-workspace .signup-workspace-grid .signup-chat-layout {
+    grid-template-columns: minmax(205px, .62fr) minmax(0, 1.38fr) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  body.auth-signup-workspace .signup-workspace-shell {
+    width: min(calc(100% - 28px), 620px);
+  }
+
+  body.auth-signup-workspace .signup-workspace-grid .signup-chat-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  body.auth-signup-workspace .signup-workspace-grid .signup-step-card {
+    order: 1;
+    min-height: 0;
+  }
+
+  body.auth-signup-workspace .signup-workspace-grid .signup-chat-panel {
+    order: 2;
+    min-height: 0;
+    max-height: 175px !important;
+  }
+
+  body.auth-signup-workspace .signup-workspace-grid .signup-chat-transcript {
+    min-height: 54px;
+    max-height: 100px;
+  }
+
+  body.auth-signup-workspace .signup-workspace-grid .signup-step-actions {
+    margin-top: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  body.auth-signup-workspace .signup-workspace-grid > .signup-chat {
+    padding: 12px;
+    border-radius: 19px;
+  }
+
+  body.auth-signup-workspace .signup-workspace-grid .signup-step-card {
+    padding: 16px;
+  }
+
+  body.auth-signup-workspace .signup-workspace-grid .signup-chat-panel {
+    border-radius: 15px;
+  }
+
+  body.auth:not(.auth-signup-workspace) .auth-visual {
+    display: none;
+  }
+}
+
+@media (max-height: 760px) and (min-width: 761px) {
+  body.auth:not(.auth-signup-workspace) .auth-visual-copy {
+    margin-top: 54px;
+  }
+
+  body.auth:not(.auth-signup-workspace) .auth-visual-art {
+    min-height: 200px;
+    height: 210px;
+  }
+
+  body.auth-signup-workspace .signup-workspace-grid .signup-chat-panel,
+  body.auth-signup-workspace .signup-workspace-grid .signup-step-card {
+    min-height: 285px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.auth:not(.auth-signup-workspace) .auth-art-card-main,
+  body.auth:not(.auth-signup-workspace) .auth-art-orbit,
+  body.auth-signup-workspace .signup-workspace-grid .signup-progress-steps button {
+    animation: none !important;
+    transition: none !important;
+  }
+}
