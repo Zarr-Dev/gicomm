@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   deploy-preview:
-    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/production-supabase-')) || github.event_name == 'pull_request'
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/production-supabase-')) || (github.event_name == 'pull_request') || (github.event_name == 'workflow_dispatch' && inputs.target == 'preview' && startsWith(github.ref, 'refs/heads/release/production-supabase-'))
     runs-on: ubuntu-latest
     environment: preview
     steps:
