@@ -30,7 +30,7 @@ test("preflight checks the deployed Edge Function and database health", async ()
   const fakeFetch = async (url, options) => {
     requestedUrl = String(url);
     requestedOptions = options;
-    return { ok: true, status: 200, json: async () => ({ status: "ok", service: "gicomm-api", database: "connected" }) };
+    return { ok: true, status: 200, text: async () => JSON.stringify({ status: "ok", service: "gicomm-api", database: "connected" }) };
   };
   assert.deepEqual(await checkProductionBackend(validEnvironment, fakeFetch), []);
   assert.equal(requestedUrl, validEnvironment.GICOMM_BACKEND_URL + "/api/health");
@@ -39,9 +39,9 @@ test("preflight checks the deployed Edge Function and database health", async ()
 });
 
 test("preflight rejects a failed Edge Function and an unhealthy database", async () => {
-  const statusError = await checkProductionBackend(validEnvironment, async () => ({ ok: false, status: 503, json: async () => ({}) }));
+  const statusError = await checkProductionBackend(validEnvironment, async () => ({ ok: false, status: 503, text: async () => "{}" }));
   assert.ok(statusError.some((message) => message.includes("HTTP 503")));
-  const dbError = await checkProductionBackend(validEnvironment, async () => ({ ok: true, status: 200, json: async () => ({ status: "ok", service: "gicomm-api", database: "disconnected" }) }));
+  const dbError = await checkProductionBackend(validEnvironment, async () => ({ ok: true, status: 200, text: async () => JSON.stringify({ status: "ok", service: "gicomm-api", database: "disconnected" }) }));
   assert.ok(dbError.some((message) => message.includes("database harus connected")));
 });
 
