@@ -45,13 +45,14 @@ export async function checkProductionBackend(env = process.env, fetchImpl = glob
     return ["Supabase Edge Function gicomm-api tidak dapat dijangkau atau melewati batas waktu 10 detik."];
   }
 
+  const responseText = await response.text().catch(() => "");
   if (!response.ok) {
-    return ["Supabase Edge Function health check merespons HTTP " + response.status + "."];
+    return ["Supabase Edge Function health check merespons HTTP " + response.status + ": " + responseText.slice(0, 240)];
   }
 
   let payload;
-  try { payload = await response.json(); }
-  catch { return ["Health check tidak mengembalikan JSON yang valid."]; }
+  try { payload = JSON.parse(responseText); }
+  catch { return ["Health check tidak mengembalikan JSON yang valid: " + responseText.slice(0, 160)]; }
 
   if (payload?.status !== "ok" || payload?.service !== "gicomm-api" || payload?.database !== "connected") {
     return ["Health check gagal: API harus berstatus ok dan database harus connected."];
