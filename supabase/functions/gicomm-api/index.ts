@@ -301,6 +301,8 @@ async function commerceOrder(u:any,id:string,t:string){
 }
 async function openProductFile(u:any,id:string,fileId:string,t:string){
   const actor=requireUser(u);if(!UUID_RE.test(id)||!UUID_RE.test(fileId))throw new E(400,"INVALID_FILE_REQUEST","Permintaan file tidak valid.");
+  const cfg=await settings();
+  if(!cfg.digital_delivery_enabled)throw new E(503,"DIGITAL_DELIVERY_DISABLED","Pengiriman file digital belum diaktifkan.");
   const order=await req("/rest/v1/orders?id=eq."+id+"&buyer_id=eq."+actor.id+"&status=in.(paid,completed)&select=id&limit=1",{},false,t);
   if(!order.d?.[0])throw new E(403,"PURCHASE_NOT_VERIFIED","Akses file hanya tersedia setelah pembayaran terverifikasi.");
   const items=await req("/rest/v1/order_items?order_id=eq."+id+"&select=product_id,fulfillment_status",{},false,t);
