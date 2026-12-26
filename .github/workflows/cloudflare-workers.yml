@@ -60,7 +60,25 @@ jobs:
             echo "This summary does not claim that the full regression suite passed."
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Check Cloudflare Preview credentials
+        id: cloudflare
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Cloudflare Preview not deployed"
+              echo "Static build and Production-focused tests passed, but Cloudflare credentials are not configured."
+              echo "Add repository/environment secret CLOUDFLARE_API_TOKEN and variable CLOUDFLARE_ACCOUNT_ID, then push again."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Deploy Cloudflare Preview
+        if: steps.cloudflare.outputs.ready == 'true'
         run: npx --yes wrangler@4.177.0 deploy --name gicomm-marketplace-preview
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -104,7 +122,25 @@ jobs:
       - name: Build allowlisted static assets
         run: npm run build:cloudflare
 
+      - name: Check Cloudflare Production credentials
+        id: cloudflare
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Production deployment not started"
+              echo "All Production-focused tests and the static build must pass, and Cloudflare credentials must be configured."
+              echo "Add repository/environment secret CLOUDFLARE_API_TOKEN and variable CLOUDFLARE_ACCOUNT_ID."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Deploy Cloudflare Production
+        if: steps.cloudflare.outputs.ready == 'true'
         run: npx --yes wrangler@4.177.0 deploy --name gicomm-marketplace
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
