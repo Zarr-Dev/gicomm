@@ -235,7 +235,8 @@ async function uploadChatAttachment(r:Request,url:URL,u:any,t:string){
     await req("/storage/v1/object/chat-attachments",{method:"DELETE",headers:{"content-type":"application/json"},body:JSON.stringify({prefixes:[storagePath]})},true).catch(()=>{});
     throw err;
   }
-  return out({data:{id:messageId,conversation_id:id,sender_id:actor.id,body:"",created_at:created,attachments:[{id:attachmentId,mime_type:mime,size_bytes:bytes.length,view_mode:mode,created_at:created}]}},201);
+  const attachment={id:attachmentId,mime_type:mime,size_bytes:bytes.length,view_mode:mode,created_at:created};
+  return out({data:{id:messageId,conversation_id:id,sender_id:actor.id,body:"",created_at:created,attachment,attachments:[attachment]}},201);
 }
 async function openChatAttachment(r:Request,url:URL,u:any){
   const actor=requireUser(u),m=url.pathname.match(/^\/api\/messages\/attachments\/([0-9a-f-]{36})\/content$/i);
@@ -249,7 +250,13 @@ async function openChatAttachment(r:Request,url:URL,u:any){
   return new Response(await image.arrayBuffer(),{status:200,headers:{"Content-Type":row.mime_type,"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Content-Length":String(row.size_bytes)}});
 }
 async function avatarUpload(r:Request,u:any,t:string){
-  const actor=requireUser(u),type=(r.headers.get("content-type")||"").split(";")[0].toLowerCase(),ext=({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp"} as any)[type];
+  const actor=requireUser(u);
+  const avatarPath=routePath(new URL(r.url).pathname);
+  const avatarMatch=avatarPath.match(/^\/api\/profile\/([0-9a-f-]{36})\/avatar$/i);
+  if(!avatarMatch||avatarMatch[1]!==actor.id)throw new E(403,"FORBIDDEN","Foto profil hanya dapat diubah oleh pemilik akun.");
+  const declaredLength=Number(r.headers.get("content-length")||0);
+  if(declaredLength>3*1024*1024)throw new E(413,"AVATAR_TOO_LARGE","Foto profil maksimal 3 MB.");
+  const type=(r.headers.get("content-type")||"").split(";")[0].toLowerCase(),ext=({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp"} as any)[type];
   if(!ext)throw new E(415,"UNSUPPORTED_AVATAR_TYPE","Foto profil harus JPG, PNG, atau WebP.");
   const bytes=new Uint8Array(await r.arrayBuffer());if(!bytes.length||bytes.length>3*1024*1024||!fileSignature(bytes,type))throw new E(415,"INVALID_AVATAR","File foto profil tidak valid atau terlalu besar.");
   const path=actor.id+"/"+crypto.randomUUID()+"."+ext;
@@ -260,7 +267,7 @@ async function avatarUpload(r:Request,u:any,t:string){
 }
 async function campaignBannerUpload(r:Request,u:any,t:string){
   const actor=requireUser(u);if(!isAdmin(actor))throw new E(403,"FORBIDDEN","Hanya admin yang dapat mengunggah banner.");
-  const m=new URL(r.url).pathname.match(/^\/api\/admin\/campaign-banners\/([0-9a-f-]{36})\/image$/i);
+  const m=routePath(new URL(r.url).pathname).match(/^\/api\/admin\/campaign-banners\/([0-9a-f-]{36})\/image$/i);
   const id=m?.[1];if(!id)throw new E(400,"INVALID_BANNER","ID banner tidak valid.");
   const type=(r.headers.get("content-type")||"").split(";")[0].toLowerCase(),ext=(IMAGE_TYPES as any)[type];
   if(!ext)throw new E(415,"UNSUPPORTED_BANNER_TYPE","Banner harus JPG, PNG, WebP, atau AVIF.");
