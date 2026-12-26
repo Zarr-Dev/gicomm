@@ -35,7 +35,7 @@ test("new Supabase Auth users receive trusted Buyer role and auditable consent",
   const migration = await read("supabase/migrations/20261226183000_017_auth_identity_and_signup_provisioning.sql");
   assert.match(migration, /BEFORE INSERT ON auth\.users/);
   assert.match(migration, /raw_app_meta_data/);
-  assert.match(migration, /'buyer'/);
+  assert.match(migration, /"buyer"/);
   assert.match(migration, /GICOMM_POLICY_CONSENT_REQUIRED/);
   assert.match(migration, /GICOMM_REGISTRATION_CLOSED/);
   assert.match(migration, /GICOMM_POLICIES_REQUIRE_APPROVAL/);
@@ -116,7 +116,7 @@ test("Vercel preview API routing and health preflight target the real Supabase f
   assert.deepEqual(config.routes[0].env, ["GICOMM_BACKEND_URL"]);
   assert.doesNotMatch(JSON.stringify(config), /GICOMM_PROXY_SECRET/);
   assert.match(preflight, /gicomm-api/);
-  assert.match(preflight, /database === "connected"/);
+  assert.match(preflight, /database !== "connected"/);
   assert.match(preflight, /GICOMM_BACKEND_URL/);
 });
 
