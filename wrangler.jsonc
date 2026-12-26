@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gicomm-marketplace",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-26",
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api", "/api/*"]
+  },
+  "vars": {
+    "GICOMM_BACKEND_URL": "https://ozuvawktzvfhofsmqrkg.supabase.co/functions/v1/gicomm-api"
+  }
+}
