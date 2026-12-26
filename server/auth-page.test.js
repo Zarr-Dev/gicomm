@@ -127,14 +127,15 @@ test("storefront generates five-destination mobile navigation with safe-area sup
   assert.match(navigation, /window\.addEventListener\("popstate"/);
 });
 
-test("Google sign-in integration requests a server nonce and posts a credential", () => {
+test("Google sign-in uses Supabase OAuth instead of a custom credential nonce exchange", async () => {
+  const adapter = await readFile(new URL("../js/adapters/api.js", import.meta.url), "utf8");
   assert.match(html, /googleAuthSection/);
   assert.match(html, /googleSignInUnavailable/);
-  assert.match(script, /getGoogleSignInConfig/);
-  assert.match(script, /signInWithGoogleCredential/);
-  assert.match(script, /favorite_categories:\[\.\.\.signupCategoryOptions\.querySelectorAll/);
-  assert.match(script, /nonce:data\.nonce/);
-  assert.match(script, /ux_mode:"popup"/);
+  assert.match(script, /platform\.auth\.signInWithGoogle\(\{ redirectTo \}\)/);
+  assert.match(script, /sessionStorage\.setItem\("gicomm-oauth-pending", "1"\)/);
+  assert.match(adapter, /signInWithOAuth\(\{[\s\S]*provider: "google"/);
+  assert.match(adapter, /redirectTo: redirectTo \|\| window\.location\.origin/);
+  assert.doesNotMatch(script, /nonce:data\.nonce|ux_mode:"popup"|accounts\.id\.initialize/);
 });
 
 test("Join page exposes explicit sign-in/sign-up without role selection", () => {
@@ -149,19 +150,26 @@ test("Join page exposes explicit sign-in/sign-up without role selection", () => 
   assert.match(css, /\.auth-mode-switch/);
 });
 
-test("signup links versioned policy documents and sends consent versions to the backend", async () => {
-  const adapter=await readFile(new URL("../js/adapters/api.js",import.meta.url),"utf8");
-  const policyPage=await readFile(new URL("../policies.html",import.meta.url),"utf8");
-  const policyScript=await readFile(new URL("../js/pages/policies.js",import.meta.url),"utf8");
-  assert.match(signupHtml,/policies\.html#terms/);
-  assert.match(signupHtml,/policies\.html#privacy/);
-  assert.match(script,/platform\.marketplace\.getSettings\(\)/);
-  assert.match(adapter,/accepted_terms: options\.data\?\.accepted_terms === true/);
-  assert.match(adapter,/terms_version: options\.data\?\.terms_version \|\| ""/);
-  assert.match(policyPage,/(Terms of Use|Ketentuan Pengguna)/);
-  assert.match(policyPage,/(Privacy Policy|Kebijakan Privasi)/);
-  assert.match(policyScript,/(Starter policy drafts|DRAF KEBIJAKAN)/);
-  assert.match(policyScript,/textContent=data\.terms_text/);
+test("signup sends versioned policy consent as Supabase Auth metadata for database-side recording", async () => {
+  const adapter = await readFile(new URL("../js/adapters/api.js", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../supabase/migrations/20261226183000_017_auth_identity_and_signup_provisioning.sql", import.meta.url), "utf8");
+  const policyPage = await readFile(new URL("../policies.html", import.meta.url), "utf8");
+  const policyScript = await readFile(new URL("../js/pages/policies.js", import.meta.url), "utf8");
+  assert.match(signupHtml, /policies\.html#terms/);
+  assert.match(signupHtml, /policies\.html#privacy/);
+  assert.match(script, /platform\.marketplace\.getSettings\(\)/);
+  assert.match(script, /accepted_terms: true/);
+  assert.match(script, /accepted_privacy: true/);
+  assert.match(script, /terms_version: settings\.terms_version/);
+  assert.match(script, /privacy_version: settings\.privacy_version/);
+  assert.match(adapter, /options: \{ data: metadata, emailRedirectTo: options\.emailRedirectTo \}/);
+  assert.match(migration, /GICOMM_POLICY_CONSENT_REQUIRED/);
+  assert.match(migration, /INSERT INTO public\.policy_acceptances/);
+  assert.match(migration, /accepted_text, accepted_at/);
+  assert.match(policyPage, /(Terms of Use|Ketentuan Pengguna)/);
+  assert.match(policyPage, /(Privacy Policy|Kebijakan Privasi)/);
+  assert.match(policyScript, /(Starter policy drafts|DRAF KEBIJAKAN)/);
+  assert.match(policyScript, /textContent=data\.terms_text/);
 });
 
 test("sign-in accepts email or username while signup collects a unique username", () => {
@@ -196,7 +204,7 @@ test("dedicated signup page exposes the Google controls expected by the auth mod
   for (const id of ["googleAuthSection", "googleSignInButtonHost", "googleSignInUnavailable", "googleAuthHint"]) {
     assert.ok(signupHtml.includes('id="' + id + '"'), "Missing Google signup control: " + id);
   }
-  assert.match(script, /if\(!section\|\|!host\|\|!fallback\) return/);
+  assert.match(script, /if\s*\(!section\s*\|\|\s*!host\s*\|\|\s*!fallback\)\s*return/);
   assert.match(script, /mode === "signup" && signupStep !== signupStepPanels.length - 1/);
 });
 
