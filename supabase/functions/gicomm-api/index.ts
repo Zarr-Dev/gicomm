@@ -29,7 +29,7 @@ const specs:Record<string,any>={
  product_reviews:{t:"reviews",f:["id","product_id","order_item_id","reviewer_id","rating","title","body","status","created_at","updated_at","is_verified_purchase"],m:{reviewer_id:"buyer_id"},s:["is_verified_purchase"]},
 };
 const mapCol=(s:any,c:string)=>s.m?.[c]||c;
-function selectCols(s:any,cols:string){if(!cols||cols==="*")return"*";const a=cols.split(",").map(x=>x.trim());for(const c of a)if(!s.f.includes(c))throw new E(400,"INVALID_COLUMN","Kolom tidak dikenal: "+c);return a.filter(c=>!(s.s||[]).includes(c)).map(c=>mapCol(s,c)).join(",")||"id"}
+function selectCols(s:any,cols:string){if(!cols||cols==="*")return"*";const a=cols.split(",").map(x=>x.trim());for(const c of a)if(!s.f.includes(c))throw new E(400,"INVALID_COLUMN","Kolom tidak dikenal: "+c);const real=a.filter(c=>!(s.s||[]).includes(c)).map(c=>mapCol(s,c));if(a.includes("is_verified_purchase")&&s.t==="reviews"&&!real.includes("order_item_id"))real.push("order_item_id");return real.join(",")||"id"}
 function mappedOut(s:any,row:any){const o={...row};for(const [a,b] of Object.entries(s.m||{})){if(b in o){o[a]=a.endsWith("_json")?JSON.stringify(o[b]??[]):o[b];delete o[b]}}for(const c of s.s||[])o[c]=c==="is_verified_purchase"?Boolean(row.order_item_id):c==="updated_at"?o.created_at||null:null;return o}
 function mappedIn(s:any,row:any){if(!row||typeof row!=="object"||Array.isArray(row))throw new E(400,"INVALID_RECORD","Data tidak valid.");const o:any={};for(const[k,v]of Object.entries(row)){if(!s.f.includes(k))throw new E(400,"INVALID_COLUMN","Kolom tidak dikenal: "+k);if((s.s||[]).includes(k))continue;const x=mapCol(s,k);o[x]=s.t==="product_details"&&k.endsWith("_json")&&typeof v==="string"?safeJson(v,[]):v}return o}
 const safeJson=(v:any,f:any)=>{try{return typeof v==="string"?JSON.parse(v):v??f}catch{return f}};
@@ -270,7 +270,7 @@ async function campaignBannerUpload(r:Request,u:any,t:string){
 }
 
 
-async function commerceLibrary(u:any){
+async function commerceLibrary(u:any,t:string){
   const actor=requireUser(u),cfg=await settings();
   const orders=await req("/rest/v1/orders?buyer_id=eq."+actor.id+"&status=in.(paid,completed)&select=id,buyer_id,seller_id,status,currency,total_amount,created_at,order_items(id,product_id,product_title_snapshot,unit_price,currency,quantity,fulfillment_status)&order=created_at.desc&limit=100",{},false,t);
   const rows=orders.d||[];
@@ -332,7 +332,7 @@ if(url.pathname==="/api/catalog-wishlist"&&r.method==="POST"){if(!u)throw new E(
 if(url.pathname.startsWith("/api/profile/")&&r.method==="GET"){const id=url.pathname.split("/").pop();const p=await req("/rest/v1/profiles?id=eq."+id+"&select=id,username,display_name,avatar_path,bio,website_url,created_at,updated_at&limit=1",{},false,t);const profile=p.d?.[0]||null;if(profile&&u?.id===id){const ob=await req("/rest/v1/user_onboarding?user_id=eq."+id+"&select=favorite_categories,discovery_source&limit=1",{},false,t);profile.favorite_categories=ob.d?.[0]?.favorite_categories||[];profile.discovery_source=ob.d?.[0]?.discovery_source||""}return out({data:profile})}
 if(url.pathname==="/api/commerce/payment-methods"&&r.method==="GET")return out({data:{enabled:false,sandbox:false,message:"Pembayaran menunggu konfigurasi penyedia dan pengujian.",methods:[]}});
 if(url.pathname==="/api/commerce/checkout"&&r.method==="POST")throw new E(503,"PAYMENTS_DISABLED","Pembayaran belum diaktifkan. Tidak ada transaksi dibuat.");
-if(url.pathname==="/api/commerce/library"&&r.method==="GET")return await commerceLibrary(u);
+if(url.pathname==="/api/commerce/library"&&r.method==="GET")return await commerceLibrary(u,t);
 const orderMatch=url.pathname.match(/^\/api\/commerce\/orders\/([0-9a-f-]{36})$/i);
 if(orderMatch&&r.method==="GET")return await commerceOrder(u,orderMatch[1],t);
 const fileMatch=url.pathname.match(/^\/api\/commerce\/library\/([0-9a-f-]{36})\/files\/([0-9a-f-]{36})\/open$/i);
