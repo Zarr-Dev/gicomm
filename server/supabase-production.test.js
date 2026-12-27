@@ -120,6 +120,25 @@ test("Vercel preview API routing and health preflight target the real Supabase f
   assert.match(preflight, /GICOMM_BACKEND_URL/);
 });
 
+test("Render static hosting routes API directly to Supabase without same-origin cookies", async () => {
+  const adapter = await read("js/adapters/api.js");
+  assert.match(adapter, /SUPABASE_EDGE_API_ROOT/);
+  assert.match(adapter, /host\.endsWith\("\.onrender\.com"\)/);
+  assert.match(adapter, /return SUPABASE_EDGE_API_ROOT/);
+  assert.match(adapter, /return "\/api"/);
+  assert.match(adapter, /credentials: options\.credentials \|\| "same-origin"/);
+});
+
+test("Supabase Edge Function permits cross-origin API requests and chat upload preflight", async () => {
+  const edge = await read("supabase/functions/gicomm-api/index.ts");
+  assert.match(edge, /access-control-allow-origin": "\*"/);
+  assert.match(edge, /access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS"/);
+  assert.match(edge, /access-control-allow-headers": "authorization, apikey, content-type, accept, x-gicomm-view-mode"/);
+  assert.match(edge, /access-control-expose-headers": "content-range, content-length"/);
+  assert.match(edge, /if\(r\.method==="OPTIONS"\)return new Response\(null,\{status:204,headers:CORS_HEADERS\}\)/);
+  assert.match(edge, /\.\.\.CORS_HEADERS,"Content-Type":row\.mime_type/);
+});
+
 test("Cloudflare Worker sends API to Supabase and static requests to allowlisted assets", async () => {
   const worker = await read("worker/index.js");
   const wrangler = JSON.parse(await read("wrangler.jsonc"));
