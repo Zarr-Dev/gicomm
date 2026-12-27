@@ -5,7 +5,14 @@ const parse=(n:string)=>{try{return JSON.parse(Deno.env.get(n)||"{}")}catch{retu
 const PUB=parse("SUPABASE_PUBLISHABLE_KEYS").default||Deno.env.get("SUPABASE_ANON_KEY")||"";
 const SECRET=parse("SUPABASE_SECRET_KEYS").default||Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
 class E extends Error{constructor(public status:number,public code:string,message:string){super(message)}}
-const out=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}});
+const CORS_HEADERS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
+  "access-control-allow-headers": "authorization, apikey, content-type, accept, x-gicomm-view-mode",
+  "access-control-expose-headers": "content-range, content-length",
+  "access-control-max-age": "86400",
+};
+const out=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{...CORS_HEADERS,"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}});
 const token=(r:Request)=>(r.headers.get("authorization")||"").replace(/^Bearer\s+/i,"");
 function headers(service=false,t=""){const h:Record<string,string>={apikey:service?SECRET:PUB,accept:"application/json"};if(service&&SECRET.startsWith("eyJ"))h.authorization="Bearer "+SECRET;else if(t)h.authorization="Bearer "+t;return h}
 async function req(path:string,init:RequestInit={},service=false,t=""){const h=new Headers(headers(service,t));new Headers(init.headers||{}).forEach((v,k)=>h.set(k,v));const r=await fetch(URL_BASE+path,{...init,headers:h,cache:"no-store"});const d=r.status===204?null:await r.json().catch(()=>null);if(!r.ok)throw new E(r.status,d?.code||"SUPABASE_ERROR",String(d?.message||d?.details||"Supabase request failed."));return{r,d}}
@@ -247,7 +254,7 @@ async function openChatAttachment(r:Request,url:URL,u:any){
   const urlSigned=await signedObject("chat-attachments",row.storage_path,30);
   const image=await fetch(urlSigned,{cache:"no-store"});
   if(!image.ok)throw new E(502,"ATTACHMENT_FETCH_FAILED","Lampiran tidak dapat dibuka.");
-  return new Response(await image.arrayBuffer(),{status:200,headers:{"Content-Type":row.mime_type,"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Content-Length":String(row.size_bytes)}});
+  return new Response(await image.arrayBuffer(),{status:200,headers:{...CORS_HEADERS,"Content-Type":row.mime_type,"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Content-Length":String(row.size_bytes)}});
 }
 async function avatarUpload(r:Request,u:any,t:string){
   const actor=requireUser(u);
@@ -315,7 +322,7 @@ async function openProductFile(u:any,id:string,fileId:string,t:string){
 }
 
 function routePath(path:string){const clean=path.replace(/\/+$/,"")||"/";const index=clean.lastIndexOf("/api/");if(index>=0)return clean.slice(index);if(clean.endsWith("/api"))return "/api";return clean;}
-async function app(r:Request){const url=new URL(r.url);url.pathname=routePath(url.pathname);if(r.method==="OPTIONS")return new Response(null,{status:204,headers:{"access-control-allow-origin":"*","access-control-allow-headers":"authorization, apikey, content-type","access-control-allow-methods":"GET,POST,PATCH,DELETE,OPTIONS"}});if(!URL_BASE||!PUB||!SECRET)throw new E(503,"BACKEND_NOT_CONFIGURED","Backend belum terkonfigurasi.");if(url.pathname==="/api/health"&&r.method==="GET"){const x=await req("/rest/v1/categories?select=id&limit=1",{},true);return out({status:"ok",service:"gicomm-api",database:"connected",checked_at:new Date().toISOString(),catalog_probe_count:(x.d||[]).length})}
+async function app(r:Request){const url=new URL(r.url);url.pathname=routePath(url.pathname);if(r.method==="OPTIONS")return new Response(null,{status:204,headers:CORS_HEADERS});if(!URL_BASE||!PUB||!SECRET)throw new E(503,"BACKEND_NOT_CONFIGURED","Backend belum terkonfigurasi.");if(url.pathname==="/api/health"&&r.method==="GET"){const x=await req("/rest/v1/categories?select=id&limit=1",{},true);return out({status:"ok",service:"gicomm-api",database:"connected",checked_at:new Date().toISOString(),catalog_probe_count:(x.d||[]).length})}
 const t=token(r),u=await userFor(t);
 if(url.pathname==="/api/auth/me"&&r.method==="GET"){if(!u)return out({user:null});const p=await req("/rest/v1/profiles?id=eq."+u.id+"&select=id,username,display_name,avatar_path&limit=1",{},false,t);return out({user:{...u,profile:p.d?.[0]||null}})}
 if(url.pathname==="/api/auth/username-login"&&r.method==="POST"){const b=await body(r),name=String(b.username||b.email||"").trim().toLowerCase(),password=String(b.password||"");if(!/^[a-z0-9_]{3,30}$/.test(name)||!password||password.length>256)throw new E(401,"INVALID_CREDENTIALS","Username atau password salah.");const found=await req("/rest/v1/rpc/gicomm_resolve_login_email",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({p_username:name})},true);if(typeof found.d!=="string"||!found.d.includes("@"))throw new E(401,"INVALID_CREDENTIALS","Username atau password salah.");const auth=await req("/auth/v1/token?grant_type=password",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:found.d,password})});return out({data:{user:auth.d.user,session:auth.d}})}
