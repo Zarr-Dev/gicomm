@@ -18,8 +18,18 @@ import {
   updateDemoPassword,
   updateDemoProfile,
 } from "../components/demo-mode.js";
-// Same-origin API adapter. All authorization and data filtering happens in the Node backend.
-const API_ROOT = "/api";
+// Browser API adapter. Production authorization and data filtering are enforced by Supabase Auth + RLS.
+export const SUPABASE_EDGE_API_ROOT = "https://ozuvawktzvfhofsmqrkg.supabase.co/functions/v1/gicomm-api";
+
+export function resolveApiRoot(hostname = "") {
+  const host = String(hostname || "").toLowerCase();
+  if (host.endsWith(".onrender.com")) return SUPABASE_EDGE_API_ROOT;
+  return "/api";
+}
+
+const API_ROOT = typeof window !== "undefined"
+  ? resolveApiRoot(window.location.hostname)
+  : "/api";
 const isProductionRuntime = () => {
   if (typeof window === "undefined") return false;
   const host = window.location.hostname.toLowerCase();
