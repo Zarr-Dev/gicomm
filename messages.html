@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f6ff">
+  <meta name="description" content="Your Gicomm conversations with digital buyers and creators.">
+  <title>Messages — Gicomm</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+  <link href="css/brand-system.css" rel="stylesheet">
+  <link href="css/gicomm-experience.css?v=12" rel="stylesheet">
+  <link href="css/marketplace-actions.css?v=1" rel="stylesheet">
+  <link href="css/currency.css?v=1" rel="stylesheet">
+  <link href="css/responsive-platform.css?v=6" rel="stylesheet">
+  <link href="css/mobile-workspace.css?v=3" rel="stylesheet">
+  <link href="css/workspace-responsive.css?v=3" rel="stylesheet">
+  <link href="css/ui-consistency.css?v=3" rel="stylesheet">
+</head>
+<body class="storefront messages-page messages-workspace">
+  <header class="messages-page-header">
+    <a class="market-brand" href="index.html#home" aria-label="Gicomm home">
+      <img class="market-brand-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true">
+      <span>gicomm</span>
+    </a>
+    <div class="messages-page-header-copy">
+      <strong>Messages</strong>
+      <small>Your conversations with Gicomm buyers and creators.</small>
+    </div>
+    <div class="messages-header-actions">
+      <a href="index.html#catalog">Explore</a>
+      <button class="market-icon-button theme-toggle" data-theme-toggle="true" type="button" aria-label="Change theme" title="Change theme">◐</button>
+      <button class="gicomm-drawer-toggle" id="mobileDrawerToggle" type="button" aria-label="Open navigation menu" aria-controls="gicommNavigationDrawer" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="messages-main">
+    <dialog class="marketplace-dialog messages-standalone-dialog" id="marketplaceDialog" open aria-labelledby="marketplaceDialogTitle">
+      <div class="marketplace-dialog-shell">
+        <header class="marketplace-dialog-header">
+          <div class="marketplace-dialog-heading">
+            <span class="market-kicker" id="marketplaceDialogKicker">GICOMM INBOX</span>
+            <h2 id="marketplaceDialogTitle">Messages</h2>
+            <p id="marketplaceDialogSubtitle">Your conversations with buyers and creators.</p>
+          </div>
+          <div class="marketplace-dialog-header-actions">
+            <button type="button" class="marketplace-dialog-expand" id="marketplaceDialogExpand" hidden aria-label="Expand messages" title="Expand messages">⛶</button>
+            <button type="button" class="marketplace-dialog-close" id="marketplaceDialogClose" hidden aria-label="Close messages" title="Close">×</button>
+          </div>
+        </header>
+        <div class="marketplace-dialog-status" id="marketplaceDialogStatus" role="status" aria-live="polite" hidden></div>
+        <div class="marketplace-dialog-body" id="marketplaceDialogBody"></div>
+      </div>
+    </dialog>
+  </main>
+
+  <script type="module" src="js/pages/messages.js?v=3"></script>
+  <script src="js/components/responsive-navigation.js?v=8"></script>
+</body>
+</html>

@@ -1,0 +1,893 @@
+/* Dedicated app-style Wishlist and Messages workspaces. */
+.wishlist-page,
+.messages-page {
+  min-height: 100vh;
+  background: var(--market-bg, var(--gicomm-page, #f8f7fc));
+}
+
+.wishlist-page .wishlist-header,
+.messages-page-header {
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  width: min(1320px, calc(100% - 48px));
+  min-height: 70px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--gicomm-line, rgba(91,72,151,.15));
+  background: color-mix(in srgb, var(--surface-solid, #fff) 88%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+
+.wishlist-page .wishlist-header .market-brand,
+.messages-page-header .market-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--gicomm-ink, #1d1830);
+  text-decoration: none;
+  font: 800 21px/1 "Plus Jakarta Sans", Inter, sans-serif;
+  letter-spacing: -.05em;
+}
+
+.wishlist-page .wishlist-header .market-brand img,
+.messages-page-header .market-brand img {
+  width: 31px;
+  height: 31px;
+  object-fit: contain;
+}
+
+.wishlist-header-actions,
+.messages-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+}
+
+.wishlist-header-actions > a,
+.messages-header-actions > a {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border: 1px solid var(--gicomm-line, rgba(91,72,151,.15));
+  border-radius: 11px;
+  color: var(--gicomm-ink, #1d1830);
+  background: color-mix(in srgb, var(--surface-solid, #fff) 78%, transparent);
+  font: 650 11px/1 Inter, sans-serif;
+  text-decoration: none;
+}
+
+.messages-page {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.messages-page-header {
+  width: 100%;
+  flex: 0 0 68px;
+  padding-inline: max(20px, calc((100% - 1320px) / 2));
+  margin: 0;
+}
+
+.messages-page-header-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.messages-page-header-copy strong {
+  color: var(--gicomm-ink, #1d1830);
+  font: 750 14px/1.2 "Plus Jakarta Sans", Inter, sans-serif;
+}
+
+.messages-page-header-copy small {
+  color: var(--gicomm-muted, #706985);
+  font: 500 10px/1.3 Inter, sans-serif;
+}
+
+.messages-main {
+  display: flex;
+  width: min(1320px, calc(100% - 48px));
+  min-height: 0;
+  flex: 1 1 auto;
+  margin: 0 auto;
+  padding: 16px 0 20px;
+  overflow: hidden;
+}
+
+.messages-standalone-dialog {
+  position: static !important;
+  inset: auto !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 1px solid var(--gicomm-line, rgba(91,72,151,.15)) !important;
+  border-radius: 22px !important;
+  background: color-mix(in srgb, var(--surface-solid, #fff) 96%, transparent) !important;
+  color: var(--gicomm-ink, #1d1830);
+  box-shadow: 0 14px 44px rgba(38, 27, 88, .07) !important;
+}
+
+.messages-standalone-dialog::backdrop {
+  display: none !important;
+  background: transparent !important;
+}
+
+.messages-standalone-dialog .marketplace-dialog-shell {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.messages-standalone-dialog .marketplace-dialog-header {
+  flex: 0 0 auto;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--gicomm-line, rgba(91,72,151,.15));
+}
+
+.messages-standalone-dialog .marketplace-dialog-expand,
+.messages-standalone-dialog .marketplace-dialog-close {
+  display: none !important;
+}
+
+.messages-standalone-dialog .marketplace-dialog-status {
+  flex: 0 0 auto;
+}
+
+.messages-standalone-dialog .marketplace-dialog-body {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.messages-page .message-workspace {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 0;
+}
+
+.messages-page .message-sidebar,
+.messages-page .message-chat-panel {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.messages-page .message-sidebar {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--gicomm-line, rgba(91,72,151,.15));
+}
+
+.messages-page .message-conversation-list {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.messages-page .message-chat-panel {
+  display: block;
+}
+
+.messages-page .message-thread {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.messages-page .message-thread[hidden],
+.messages-page .message-chat-empty[hidden] {
+  display: none !important;
+}
+
+.messages-page .message-feed {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.messages-page .message-composer-wrap {
+  flex: 0 0 auto;
+}
+
+.messages-page .marketplace-dialog-body .message-workspace {
+  animation: none !important;
+}
+
+.wishlist-page .wishlist-main {
+  width: min(1120px, calc(100% - 48px));
+  margin-inline: auto;
+}
+
+.wishlist-page .wishlist-account-link {
+  color: var(--gicomm-muted, #706985);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.wishlist-page .wishlist-toast,
+.messages-page .market-toast {
+  position: fixed;
+  z-index: 1500;
+  right: 18px;
+  bottom: 18px;
+  max-width: min(420px, calc(100vw - 36px));
+  padding: 12px 16px;
+  border: 1px solid var(--gicomm-line, rgba(91,72,151,.15));
+  border-radius: 13px;
+  background: var(--gicomm-glass-strong, #fff);
+  color: var(--gicomm-ink, #1d1830);
+  box-shadow: 0 12px 34px rgba(32, 22, 76, .13);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity .18s ease, transform .18s ease;
+}
+
+.wishlist-page .wishlist-toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media screen and (max-width: 900px) {
+  .wishlist-page .wishlist-header,
+  .wishlist-page .wishlist-main {
+    width: calc(100% - 28px);
+  }
+
+  .wishlist-page .wishlist-header {
+    min-height: 62px;
+  }
+
+  .wishlist-page .wishlist-header nav {
+    display: none;
+  }
+
+  .wishlist-header-actions > a:not(#wishlistAccountLink) {
+    display: none;
+  }
+
+  .messages-page-header {
+    flex-basis: 62px;
+    gap: 10px;
+    padding-inline: 14px;
+  }
+
+  .messages-page-header-copy small {
+    display: none;
+  }
+
+  .messages-main {
+    width: 100%;
+    min-height: 0;
+    padding: 0 0 calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .messages-standalone-dialog {
+    border-right: 0 !important;
+    border-left: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .messages-standalone-dialog .marketplace-dialog-header {
+    padding: 13px 16px;
+  }
+
+  .messages-page .message-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .messages-page .message-sidebar {
+    border-right: 0;
+  }
+
+  .messages-page .message-chat-panel {
+    display: none;
+  }
+
+  .messages-page.message-thread-active .message-sidebar {
+    display: none;
+  }
+
+  .messages-page.message-thread-active .message-chat-panel {
+    display: block;
+  }
+
+  .messages-page .message-thread-head {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .messages-page .message-feed {
+    padding: 12px;
+  }
+
+  .messages-page .message-composer-wrap {
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .messages-page .message-composer {
+    gap: 7px;
+  }
+
+  .messages-page .message-composer textarea {
+    min-width: 0;
+    font-size: 16px;
+  }
+
+  .messages-page .message-character-hint {
+    padding-left: 4px;
+  }
+
+  .wishlist-page .wishlist-main {
+    padding-top: 28px;
+    padding-bottom: 26px;
+  }
+
+  .wishlist-page .wishlist-intro {
+    gap: 14px;
+  }
+
+  .wishlist-page .wishlist-intro h1 {
+    font-size: clamp(28px, 8vw, 38px);
+  }
+
+  .wishlist-page .wishlist-tabs {
+    margin-top: 20px;
+  }
+
+  .wishlist-page .wishlist-status {
+    margin-top: 14px;
+  }
+
+  .wishlist-page .wishlist-card {
+    border-radius: 15px;
+  }
+
+  .wishlist-page .wishlist-footer,
+  .messages-page .messages-footer {
+    display: none !important;
+  }
+}
+
+@media screen and (max-width: 520px) {
+  .messages-page-header-copy strong {
+    font-size: 13px;
+  }
+
+  .messages-standalone-dialog .marketplace-dialog-heading h2 {
+    font-size: 19px;
+  }
+
+  .messages-page .message-sidebar-top {
+    padding: 12px;
+  }
+
+  .messages-page .message-find-people {
+    padding: 12px;
+  }
+
+  .wishlist-page .wishlist-header,
+  .wishlist-page .wishlist-main {
+    width: calc(100% - 24px);
+  }
+
+  .wishlist-page .wishlist-header .market-brand {
+    font-size: 18px;
+  }
+
+  .wishlist-page .wishlist-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wishlist-page .wishlist-card {
+    padding: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wishlist-page *,
+  .messages-page * {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+
+@media screen and (max-width: 900px) {
+  body.messages-page {
+    box-sizing: border-box;
+    height: 100dvh;
+    min-height: 0;
+    padding-bottom: 0 !important;
+    overflow: hidden;
+  }
+
+  .messages-page-header {
+    flex-basis: 60px;
+    min-height: 60px;
+  }
+
+  .messages-main {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .messages-page .message-sidebar-top,
+  .messages-page .message-find-people {
+    flex: 0 0 auto;
+  }
+
+  .messages-page .message-conversation-list {
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+
+  .messages-page.message-thread-active .message-chat-panel {
+    min-height: 0;
+    height: 100%;
+  }
+
+  .messages-page.message-thread-active .message-thread {
+    min-height: 0;
+    height: 100%;
+  }
+
+  .messages-page .message-feed {
+    min-height: 0;
+  }
+}
+
+@media screen and (max-width: 380px) {
+  .gicomm-bottom-nav-item span {
+    font-size: 9px;
+  }
+
+  .gicomm-bottom-nav-item svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .wishlist-page .wishlist-tabs button {
+    padding-inline: 8px;
+    font-size: 10px;
+  }
+}
+
+
+@media screen and (max-width: 900px) {
+  .wishlist-page .wishlist-header .theme-toggle,
+  .messages-page-header .theme-toggle {
+    display: none !important;
+  }
+
+  body.messages-page {
+    padding-bottom: 0 !important;
+  }
+
+  .messages-page .messages-main {
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+}
+
+
+/* ============================================================
+   CHAT + WISHLIST — stable viewport layout and responsive polish
+   ============================================================ */
+.wishlist-page {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  overflow-x: clip;
+  padding-bottom: 0 !important;
+}
+
+.wishlist-page .wishlist-header,
+.messages-page-header {
+  position: sticky;
+  top: 0;
+  z-index: 120;
+  width: 100%;
+  max-width: none;
+  min-height: 70px;
+  margin: 0;
+  padding-inline: clamp(16px, 4vw, 52px);
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--gicomm-line, #e5e1ee) 84%, transparent);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--surface-solid, #fff) 91%, transparent);
+  box-shadow: 0 3px 16px rgba(44, 31, 92, .035);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  transition: width .24s ease, min-height .24s ease, flex-basis .24s ease,
+    margin .24s ease, padding .24s ease, border-radius .24s ease,
+    background .24s ease, box-shadow .24s ease;
+}
+
+body.dark.wishlist-page .wishlist-header,
+body.dark.messages-page .messages-page-header {
+  border-bottom-color: rgba(190, 174, 255, .12);
+  background: rgba(19, 15, 31, .91);
+}
+
+.wishlist-page .wishlist-header .market-brand,
+.messages-page-header .market-brand {
+  flex: 0 0 auto;
+}
+
+.wishlist-page .wishlist-header nav a,
+.wishlist-page .wishlist-header-actions > a {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--gicomm-muted, var(--market-muted, #706985));
+  font: 650 11px/1.3 Inter, sans-serif;
+  text-decoration: none;
+}
+
+.wishlist-page .wishlist-header-actions,
+.messages-page-header .messages-header-actions {
+  gap: 8px;
+}
+
+.wishlist-page .wishlist-header-actions > a,
+.wishlist-page .wishlist-header-actions > button,
+.messages-page-header .messages-header-actions > a,
+.messages-page-header .messages-header-actions > button {
+  min-height: 38px;
+  border-radius: 11px;
+}
+
+.wishlist-page .wishlist-main {
+  width: min(1160px, calc(100% - 48px));
+  max-width: 1160px;
+  margin-inline: auto;
+  padding: clamp(30px, 5vw, 58px) 0 54px;
+}
+
+.wishlist-page .wishlist-intro {
+  align-items: flex-end;
+}
+
+.wishlist-page .wishlist-intro h1 {
+  letter-spacing: -.055em;
+}
+
+.wishlist-page .wishlist-retention {
+  border-color: color-mix(in srgb, var(--gicomm-accent, #7554f6) 16%, var(--market-line, #e5e1ee));
+  background: color-mix(in srgb, var(--gicomm-accent, #7554f6) 4%, var(--market-card, #fff));
+  line-height: 1.65;
+}
+
+.wishlist-page .wishlist-tabs {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.wishlist-page .wishlist-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.wishlist-page .wishlist-tabs button {
+  min-height: 42px;
+  border-radius: 12px;
+}
+
+.wishlist-page .wishlist-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 275px), 1fr));
+  align-items: stretch;
+  gap: 13px;
+}
+
+.wishlist-page .wishlist-card {
+  min-height: 218px;
+  padding: 18px;
+  border-radius: 17px;
+  box-shadow: 0 8px 24px rgba(37, 27, 88, .045);
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+.wishlist-page .wishlist-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--gicomm-accent, #7554f6) 25%, var(--market-line, #e5e1ee));
+  box-shadow: 0 14px 30px rgba(37, 27, 88, .075);
+}
+
+.wishlist-page .wishlist-card h2 {
+  line-height: 1.42;
+}
+
+.wishlist-page .wishlist-card-description {
+  line-height: 1.65;
+}
+
+.wishlist-page .wishlist-remove {
+  display: grid;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 11px;
+}
+
+.wishlist-page .wishlist-footer {
+  width: min(1160px, calc(100% - 48px));
+  max-width: 1160px;
+}
+
+body.messages-page.messages-workspace {
+  display: flex;
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 0 !important;
+}
+
+.messages-page .messages-page-header {
+  flex: 0 0 68px;
+  min-height: 68px;
+}
+
+.messages-page .messages-main {
+  display: flex;
+  width: min(1320px, calc(100% - 48px));
+  min-width: 0;
+  min-height: 0;
+  height: 0;
+  flex: 1 1 auto;
+  margin: 0 auto;
+  padding: 14px 0 18px;
+  overflow: hidden;
+}
+
+.messages-page .messages-standalone-dialog {
+  display: block !important;
+  min-width: 0;
+  min-height: 0;
+  height: 100% !important;
+  flex: 1 1 auto;
+  overflow: hidden !important;
+}
+
+.messages-page .messages-standalone-dialog .marketplace-dialog-shell,
+.messages-page .messages-standalone-dialog .marketplace-dialog-body {
+  min-width: 0;
+  min-height: 0;
+}
+
+.messages-page .message-workspace {
+  min-width: 0;
+  min-height: 0;
+  grid-template-columns: minmax(260px, 330px) minmax(0, 1fr);
+}
+
+.messages-page .message-sidebar {
+  min-width: 0;
+  background: color-mix(in srgb, var(--surface-solid, #fff) 90%, transparent);
+}
+
+.messages-page .message-chat-panel {
+  min-width: 0;
+  background: color-mix(in srgb, var(--surface-solid, #fff) 96%, transparent);
+}
+
+.messages-page .message-conversation-list,
+.messages-page .message-feed {
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.messages-page .message-composer-wrap {
+  background: color-mix(in srgb, var(--surface-solid, #fff) 94%, transparent);
+  border-top: 1px solid var(--gicomm-line, rgba(91,72,151,.15));
+}
+
+.messages-page .message-composer textarea {
+  max-height: 140px;
+}
+
+.messages-page .messages-page-header.is-compact,
+.wishlist-page .wishlist-header.is-compact {
+  position: sticky;
+  top: 8px;
+  width: min(920px, calc(100% - 32px));
+  max-width: 920px;
+  min-height: 56px;
+  margin: 8px auto 0;
+  padding-inline: clamp(16px, 2.8vw, 28px);
+  border: 1px solid color-mix(in srgb, var(--gicomm-accent, #7554f6) 24%, var(--gicomm-line, #e5e1ee));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-solid, #fff) 74%, transparent);
+  box-shadow: 0 10px 30px rgba(40, 28, 92, .095);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  backdrop-filter: blur(24px) saturate(165%);
+}
+
+body.dark.messages-page .messages-page-header.is-compact,
+body.dark.wishlist-page .wishlist-header.is-compact {
+  border-color: rgba(190, 174, 255, .2);
+  background: rgba(19, 15, 31, .73);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .26);
+}
+
+@media screen and (max-width: 900px) {
+  .wishlist-page .wishlist-header {
+    min-height: 64px;
+    padding-inline: 14px;
+  }
+
+  .wishlist-page .wishlist-main {
+    width: calc(100% - 28px);
+    padding-top: 28px;
+    padding-bottom: calc(98px + env(safe-area-inset-bottom));
+  }
+
+  .wishlist-page .wishlist-footer {
+    display: none !important;
+  }
+
+  .messages-page .messages-page-header {
+    flex-basis: 62px;
+    min-height: 62px;
+    padding-inline: 14px;
+  }
+
+  .messages-page .messages-main {
+    width: 100%;
+    padding: 0 0 calc(76px + env(safe-area-inset-bottom));
+  }
+
+  .messages-page .messages-standalone-dialog {
+    border-right: 0 !important;
+    border-left: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .messages-page .message-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .messages-page .message-sidebar {
+    border-right: 0;
+  }
+
+  .messages-page .message-chat-panel {
+    display: none;
+  }
+
+  .messages-page.message-thread-active .message-sidebar {
+    display: none;
+  }
+
+  .messages-page.message-thread-active .message-chat-panel {
+    display: block;
+  }
+
+  .messages-page .message-thread {
+    min-height: 0;
+  }
+
+  .messages-page .message-thread-head {
+    min-height: 58px;
+  }
+
+  .messages-page .message-feed {
+    min-height: 0;
+    padding: 12px;
+  }
+
+  .messages-page .message-composer-wrap {
+    padding: 9px 12px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .messages-page .message-composer textarea {
+    min-width: 0;
+    font-size: 16px;
+  }
+
+  .messages-page .messages-page-header.is-compact,
+  .wishlist-page .wishlist-header.is-compact {
+    top: 7px;
+    width: calc(100% - 18px);
+    min-height: 54px;
+    margin-top: 7px;
+    padding-inline: 13px;
+    border-radius: 18px;
+  }
+
+  .wishlist-page .wishlist-header.is-compact .market-brand,
+  .messages-page .messages-page-header.is-compact .market-brand {
+    font-size: 18px;
+  }
+}
+
+@media screen and (max-width: 560px) {
+  .wishlist-page .wishlist-main {
+    width: calc(100% - 24px);
+    padding-top: 24px;
+  }
+
+  .wishlist-page .wishlist-intro {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 13px;
+  }
+
+  .wishlist-page .wishlist-intro h1 {
+    font-size: clamp(28px, 8vw, 36px);
+  }
+
+  .wishlist-page .wishlist-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .wishlist-page .wishlist-card {
+    min-height: 0;
+    padding: 15px;
+  }
+
+  .wishlist-page .wishlist-tabs {
+    margin-top: 20px;
+    padding-bottom: 10px;
+  }
+
+  .messages-page .messages-page-header-copy small {
+    display: none;
+  }
+
+  .messages-page .message-thread-head {
+    padding-inline: 11px;
+  }
+
+  .messages-page .message-feed {
+    padding: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wishlist-page .wishlist-card,
+  .wishlist-page .wishlist-header,
+  .messages-page .messages-page-header {
+    transition: none !important;
+  }
+
+  .wishlist-page .wishlist-card:hover {
+    transform: none;
+  }
+}

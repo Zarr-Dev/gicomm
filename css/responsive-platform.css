@@ -1,0 +1,628 @@
+/* Gicomm responsive platform navigation.
+   Compact devices use the five-destination app navigation.
+   Landscape and desktop retain the existing full website layout. */
+
+.gicomm-bottom-nav {
+  display: none !important;
+}
+
+@media screen and (orientation: portrait) and (max-width: 900px) {
+  html {
+    scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom));
+  }
+
+  body,
+  body:not(.auth):not(.auth-signup-workspace),
+  body.auth,
+  body.auth-signup-workspace {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .gicomm-bottom-nav {
+    position: fixed;
+    z-index: 999;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 2px;
+    min-height: calc(72px + env(safe-area-inset-bottom));
+    padding: 7px max(10px, env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    border-top: 1px solid color-mix(in srgb, var(--gicomm-accent, #7554f6) 14%, var(--line, #e8e5ef));
+    background: color-mix(in srgb, var(--surface-solid, #fff) 86%, transparent);
+    box-shadow: 0 -10px 32px rgba(35, 24, 80, .09);
+    -webkit-backdrop-filter: blur(22px) saturate(155%);
+    backdrop-filter: blur(22px) saturate(155%);
+    isolation: isolate;
+  }
+
+  body.dark .gicomm-bottom-nav {
+    border-top-color: rgba(185, 165, 255, .18);
+    background: rgba(19, 15, 31, .9);
+    box-shadow: 0 -12px 32px rgba(0, 0, 0, .28);
+  }
+
+  .gicomm-bottom-nav-item {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 54px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border: 0;
+    border-radius: 13px;
+    color: var(--muted, #706985);
+    background: transparent;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: color .16s ease, background-color .16s ease, transform .16s ease;
+  }
+
+  .gicomm-bottom-nav-item svg {
+    display: block;
+    width: 21px;
+    height: 21px;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .gicomm-bottom-nav-item span {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    color: inherit;
+    font: 650 10px/1.15 Inter, system-ui, sans-serif;
+    letter-spacing: -.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .gicomm-bottom-nav-item[aria-current="page"] {
+    color: var(--gicomm-accent-strong, #5d3de0);
+    background: color-mix(in srgb, var(--gicomm-accent, #7554f6) 10%, transparent);
+  }
+
+  body.dark .gicomm-bottom-nav-item[aria-current="page"] {
+    color: #c6b8ff;
+    background: rgba(169, 148, 255, .14);
+  }
+
+  .gicomm-bottom-nav-item:active {
+    transform: scale(.96);
+  }
+
+  .gicomm-bottom-nav-item:focus-visible {
+    outline: 2px solid var(--gicomm-accent, #7554f6);
+    outline-offset: -2px;
+  }
+
+  /* Keep transient controls clear of the persistent navigation surface. */
+  .market-toast,
+  .gicomm-toast {
+    bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .gicomm-preferences {
+    bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* Portrait tablets need the same reflow as phones, not a squeezed desktop header. */
+  .market-header-marketplace {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .market-header-marketplace .market-brand {
+    flex: 0 0 auto;
+  }
+
+  .market-header-marketplace .market-header-tools {
+    margin-left: auto;
+  }
+
+  .market-header-marketplace .market-search {
+    order: 3;
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: none;
+  }
+
+  .product-detail-wrap,
+  .policy-content {
+    max-width: 100%;
+  }
+
+  .product-detail-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .product-detail-purchase {
+    position: static;
+  }
+
+  .account-dashboard .dash-page {
+    min-width: 0;
+  }
+
+  .account-dashboard .dash-nav {
+    position: static;
+    max-width: 100%;
+  }
+
+  .admin-shell .admin-main,
+  .account-dashboard .dash-content {
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gicomm-bottom-nav-item {
+    transition: none !important;
+  }
+}
+
+
+/* Shared small-screen layout guardrails across Storefront, Account, Product,
+   Policy, and Admin surfaces. Keep every major region inside the viewport. */
+@media screen and (max-width: 900px) {
+  html {
+    overflow-x: clip;
+  }
+
+  body {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  main,
+  #mainContent,
+  .account-dashboard,
+  .admin-shell,
+  .product-detail-wrap,
+  .policy-content {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .account-dashboard .dash-content,
+  .admin-shell .admin-main,
+  .admin-shell .admin-layout,
+  .account-dashboard .dash-layout,
+  .product-detail-layout {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  img,
+  picture,
+  video,
+  canvas,
+  iframe {
+    max-width: 100%;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    max-width: 100%;
+  }
+}
+
+@media screen and (max-width: 760px) {
+  body.storefront .market-category-section,
+  body.storefront .market-catalog,
+  body.storefront .market-creator,
+  body.storefront .market-faq {
+    width: calc(100% - 28px);
+    max-width: 1260px;
+    min-width: 0;
+    margin-inline: auto;
+  }
+
+  body.storefront .market-section-heading > div,
+  body.storefront .catalog-toolbar,
+  body.storefront .market-product-grid {
+    min-width: 0;
+  }
+
+  body.storefront .market-footer-main {
+    width: calc(100% - 28px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px 18px;
+  }
+}
+
+@media screen and (max-width: 520px) {
+  body.storefront .market-footer-main {
+    width: calc(100% - 28px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 14px;
+    padding-block: 26px;
+  }
+
+  body.storefront .market-footer-bottom {
+    width: calc(100% - 28px);
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px 14px;
+    padding-block: 14px;
+    line-height: 1.45;
+  }
+
+  body.storefront .market-footer-bottom > * {
+    min-width: 0;
+  }
+
+  body.storefront .market-footer-bottom a {
+    margin-left: auto;
+  }
+
+  .marketplace-dialog {
+    width: calc(100vw - 20px);
+    max-width: calc(100vw - 20px);
+    height: min(760px, calc(100dvh - 112px));
+    max-height: calc(100dvh - 112px);
+    border-radius: 18px;
+  }
+
+  .marketplace-dialog-header {
+    gap: 10px;
+    padding: 16px 16px 13px;
+  }
+
+  .marketplace-dialog-body {
+    min-width: 0;
+    overflow: auto;
+  }
+}
+
+
+/* App-like mobile navigation: persistent in portrait and landscape, not only on portrait devices. */
+.gicomm-bottom-nav[hidden],
+.gicomm-drawer-backdrop[hidden],
+.gicomm-navigation-drawer[hidden] {
+  display: none !important;
+}
+
+.gicomm-drawer-backdrop {
+  position: fixed;
+  z-index: 1290;
+  inset: 0;
+  background: rgba(18, 13, 36, .38);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+.gicomm-navigation-drawer {
+  position: fixed;
+  z-index: 1291;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  width: min(88vw, 370px);
+  max-width: 100vw;
+  flex-direction: column;
+  gap: 0;
+  padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  border-left: 1px solid var(--gicomm-line, rgba(91,72,151,.15));
+  background: var(--gicomm-glass-strong, rgba(255,255,255,.96));
+  box-shadow: -20px 0 60px rgba(23, 16, 54, .18);
+  color: var(--gicomm-ink, #1d1830);
+  transform: translateX(0);
+  animation: gicomm-drawer-enter .2s cubic-bezier(.2,.72,.25,1) both;
+}
+
+body.dark .gicomm-navigation-drawer {
+  background: rgba(23, 18, 36, .98);
+  color: #f4f0ff;
+  border-left-color: rgba(190,174,255,.16);
+}
+
+@keyframes gicomm-drawer-enter {
+  from { opacity: .7; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.gicomm-drawer-header,
+.gicomm-drawer-brand,
+.gicomm-drawer-profile,
+.gicomm-drawer-links a,
+.gicomm-drawer-footer button,
+.gicomm-drawer-footer a {
+  display: flex;
+  align-items: center;
+}
+
+.gicomm-drawer-header {
+  justify-content: space-between;
+  min-height: 48px;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--gicomm-line, rgba(91,72,151,.15));
+}
+
+.gicomm-drawer-brand {
+  gap: 9px;
+  color: inherit;
+  text-decoration: none;
+  font: 800 20px/1 "Plus Jakarta Sans", Inter, sans-serif;
+  letter-spacing: -.05em;
+}
+
+.gicomm-drawer-brand img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+
+.gicomm-drawer-close {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid var(--gicomm-line, rgba(91,72,151,.15));
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.gicomm-drawer-profile {
+  gap: 12px;
+  min-width: 0;
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid var(--gicomm-line, rgba(91,72,151,.15));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--gicomm-accent, #7554f6) 7%, transparent);
+}
+
+.gicomm-drawer-avatar {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #866aff, #5d3de0);
+  color: #fff;
+  font: 800 15px "Plus Jakarta Sans", sans-serif;
+}
+
+.gicomm-drawer-profile > span:last-child {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.gicomm-drawer-profile strong {
+  overflow: hidden;
+  color: inherit;
+  font: 750 13px/1.3 "Plus Jakarta Sans", Inter, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gicomm-drawer-profile small {
+  color: var(--gicomm-muted, #706985);
+  font: 500 10px/1.35 Inter, sans-serif;
+}
+
+.gicomm-drawer-links {
+  display: grid;
+  gap: 5px;
+}
+
+.gicomm-drawer-links a,
+.gicomm-drawer-footer button,
+.gicomm-drawer-footer a {
+  min-height: 48px;
+  gap: 12px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: 650 12px/1.25 Inter, sans-serif;
+  text-decoration: none;
+  text-align: left;
+}
+
+.gicomm-drawer-links a > span:first-child,
+.gicomm-drawer-footer button > span {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--gicomm-accent, #7554f6) 9%, transparent);
+  color: var(--gicomm-accent-strong, #5d3de0);
+  font-size: 16px;
+}
+
+.gicomm-drawer-links a:hover,
+.gicomm-drawer-links a:focus-visible,
+.gicomm-drawer-footer button:hover,
+.gicomm-drawer-footer a:hover {
+  border-color: var(--gicomm-line, rgba(91,72,151,.15));
+  background: color-mix(in srgb, var(--gicomm-accent, #7554f6) 7%, transparent);
+}
+
+.gicomm-drawer-footer {
+  display: grid;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--gicomm-line, rgba(91,72,151,.15));
+}
+
+.gicomm-drawer-footer button {
+  width: 100%;
+  cursor: pointer;
+}
+
+.gicomm-drawer-footer button[hidden],
+.gicomm-drawer-footer a[hidden],
+.gicomm-drawer-links a[hidden] {
+  display: none !important;
+}
+
+.gicomm-drawer-toggle {
+  display: none;
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  min-height: 38px;
+  place-items: center;
+  border: 1px solid var(--gicomm-line, rgba(91,72,151,.15));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-solid, #fff) 82%, transparent);
+  color: var(--gicomm-ink, #1d1830);
+  cursor: pointer;
+}
+
+.gicomm-drawer-toggle svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+@media screen and (max-width: 900px) {
+  html {
+    scroll-padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  }
+
+  body,
+  body.storefront,
+  body.wishlist-page,
+  body.messages-page {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .gicomm-bottom-nav {
+    position: fixed !important;
+    z-index: 1200;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 3px;
+    min-height: calc(76px + env(safe-area-inset-bottom));
+    padding: 7px max(10px, env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    border-top: 1px solid color-mix(in srgb, var(--gicomm-accent, #7554f6) 14%, var(--gicomm-line, #e8e5ef));
+    background: color-mix(in srgb, var(--surface-solid, #fff) 91%, transparent);
+    box-shadow: 0 -10px 32px rgba(35, 24, 80, .09);
+    -webkit-backdrop-filter: blur(22px) saturate(155%);
+    backdrop-filter: blur(22px) saturate(155%);
+    isolation: isolate;
+  }
+
+  body.dark .gicomm-bottom-nav {
+    border-top-color: rgba(185, 165, 255, .18);
+    background: rgba(19, 15, 31, .94);
+    box-shadow: 0 -12px 32px rgba(0, 0, 0, .28);
+  }
+
+  .gicomm-bottom-nav-item {
+    display: flex;
+    min-width: 0;
+    min-height: 58px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border: 0;
+    border-radius: 13px;
+    color: var(--muted, #706985);
+    background: transparent;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  .gicomm-bottom-nav-item svg {
+    display: block;
+    width: 21px;
+    height: 21px;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .gicomm-bottom-nav-item span {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    color: inherit;
+    font: 650 10px/1.15 Inter, system-ui, sans-serif;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .gicomm-bottom-nav-item[aria-current="page"] {
+    color: var(--gicomm-accent-strong, #5d3de0);
+    background: color-mix(in srgb, var(--gicomm-accent, #7554f6) 10%, transparent);
+  }
+
+  body.dark .gicomm-bottom-nav-item[aria-current="page"] {
+    color: #c6b8ff;
+    background: rgba(169, 148, 255, .14);
+  }
+
+  .gicomm-drawer-toggle {
+    display: grid !important;
+  }
+
+  .market-footer,
+  .wishlist-footer {
+    display: none !important;
+  }
+
+  body.gicomm-drawer-open {
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  .market-toast,
+  .gicomm-toast,
+  .wishlist-toast {
+    bottom: calc(92px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gicomm-navigation-drawer,
+  .gicomm-bottom-nav-item {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media screen and (orientation: portrait) and (max-width: 420px) {
+  .gicomm-bottom-nav { gap: 1px; padding-inline: max(5px, env(safe-area-inset-left)) max(5px, env(safe-area-inset-right)); }
+  .gicomm-bottom-nav-item span { font-size: 9px; }
+  .gicomm-bottom-nav-item svg { width: 20px; height: 20px; }
+}

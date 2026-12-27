@@ -1,0 +1,12 @@
+/* Disabled Buyer-to-Seller call to action until Seller Studio is released. */
+.creator-action a[aria-disabled="true"] {
+  opacity: .58;
+  filter: saturate(.48);
+  cursor: not-allowed;
+  transform: none;
+}
+.creator-action a[aria-disabled="true"]:hover,
+.creator-action a[aria-disabled="true"]:focus-visible {
+  transform: none;
+  box-shadow: none;
+}

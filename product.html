@@ -1,45 +1,210 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#7138D5">
-  <link rel="icon" type="image/svg+xml" href="/assets/gicomm-butterfly.svg">
-  <meta name="description" content="Detail produk digital di Gicomm.">
-  <title>Detail Produk — Gicomm</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f6ff">
+  <meta name="description" content="Explore digital products, previews, specifications, files, and creator information on Gicomm.">
+  <link rel="icon" type="image/png" href="/assets/gicomm-butterfly.png">
+  <title>Product details — Gicomm</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link href="css/style.css" rel="stylesheet">
   <link href="css/brand-system.css" rel="stylesheet">
+  <link href="css/gicomm-experience.css?v=7" rel="stylesheet">
+  <link href="css/product-catalog.css?v=3" rel="stylesheet">
+  <link href="css/secondary-surfaces.css?v=1" rel="stylesheet">
+  <link href="css/responsive-platform.css?v=6" rel="stylesheet">
 </head>
 <body class="product-detail-page">
-  <div class="market-topline">GICOMM · DIGITAL MARKETPLACE <span>Temukan karya digital dari para kreator.</span></div>
-  <header class="market-header">
-    <a class="market-brand" href="index.html"><img class="market-brand-icon" src="/assets/gicomm-butterfly.svg" alt="" aria-hidden="true"><span>gicomm</span></a>
-    <div class="product-header-links"><a href="index.html">Jelajahi produk</a><a id="productSignIn" href="login.html">Masuk</a><a id="productAccount" href="dashboard.html" hidden>Akun</a></div>
+  <div class="market-topline product-market-topline" id="top">
+    <img class="market-topline-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true">
+    <span>Discover digital work.</span><span class="market-topline-separator">·</span>
+    <span>Support independent creators.</span><span class="market-topline-tail">Welcome to Gicomm.</span>
+  </div>
+  <header class="market-header market-header-marketplace product-market-header">
+    <a class="market-brand" href="index.html" aria-label="Gicomm home">
+      <img class="market-brand-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true"><span>gicomm</span>
+    </a>
+    <nav class="product-header-links" aria-label="Product navigation">
+      <a href="index.html#catalog">Explore products</a>
+      <a href="index.html?panel=wishlist">Wishlist</a>
+      <a id="productSignIn" href="login.html">Sign in / Sign up</a>
+      <a id="productAccount" href="dashboard.html" hidden>Account</a>
+    </nav>
   </header>
+
   <main class="product-detail-wrap">
-    <nav class="product-breadcrumb" aria-label="Breadcrumb"><a href="index.html">Marketplace</a><span>›</span><span>Detail produk</span></nav>
-    <div id="productStatus" class="product-state" role="status" aria-live="polite">Memuat detail produk...</div>
-    <article id="productDetail" class="product-detail-layout" data-reveal hidden>
-      <div class="product-detail-visual"><div id="productCover" class="product-detail-cover"><span>G</span></div><div class="product-safe-note"><span>✓</span> Produk digital terkurasi di Gicomm</div></div>
-      <section class="product-detail-info">
-        <div class="product-detail-tags"><span id="productType"></span><span id="productCategory"></span></div>
-        <h1 id="productTitle"></h1>
-        <p id="productSeller" class="product-detail-seller"></p>
-        <p id="productDescription" class="product-detail-description"></p>
-        <div class="product-detail-purchase">
-          <div><small>Harga</small><strong id="productPrice"></strong></div>
-          <button id="saveProduct" type="button" class="product-save-button">♡ Simpan ke wishlist</button>
-          <button type="button" class="product-buy-button" disabled>Beli sekarang</button>
-          <p class="product-checkout-note">Checkout dan pembayaran belum diaktifkan. Gicomm belum memiliki order, payment, dan entitlement/download workflow di backend.</p>
+    <nav class="product-breadcrumb" aria-label="Breadcrumb">
+      <a href="index.html">Marketplace</a><span aria-hidden="true">›</span>
+      <a href="index.html#catalog">Digital products</a><span aria-hidden="true">›</span>
+      <span id="productBreadcrumbCurrent">Product details</span>
+    </nav>
+    <div id="productStatus" class="product-state" role="status" aria-live="polite">Loading product details...</div>
+
+    <article id="productDetail" class="product-catalog-shell" data-reveal hidden>
+      <section class="product-hero-grid" aria-labelledby="productTitle">
+        <div class="product-gallery-column">
+          <div class="product-media-stage" id="productMediaStage" aria-live="polite">
+            <div class="product-media-loading">Preparing product media…</div>
+          </div>
+          <div class="product-media-thumbnails" id="productMediaThumbs" aria-label="Choose product media"></div>
+          <p class="product-media-caption" id="productMediaCaption"></p>
         </div>
-        <a class="product-back-link" href="index.html">← Kembali ke etalase</a>
+
+        <section class="product-summary-column">
+          <div class="product-summary-topline">
+            <div class="product-detail-tags"><span id="productType"></span><span id="productCategory"></span></div>
+            <span id="productDemoBadge" class="product-demo-badge" hidden>DEMO LISTING</span>
+          </div>
+          <h1 id="productTitle"></h1>
+          <p id="productTagline" class="product-tagline" hidden></p>
+          <div class="product-seller-line">
+            <span class="product-seller-avatar" id="productSellerAvatar">G</span>
+            <span><small>Created by</small><strong id="productSeller"></strong></span>
+          </div>
+          <div id="productRatingSummary" class="product-rating-summary" hidden></div>
+          <p id="productDescription" class="product-detail-description product-summary-description"></p>
+          <div class="product-hero-price">
+            <small>Price</small><strong id="productPrice"></strong>
+            <span id="productPriceNote">One-time digital product listing</span>
+          </div>
+          <div class="product-purchase-actions">
+            <button id="saveProduct" type="button" class="product-save-button" aria-pressed="false">♡ Save to wishlist</button>
+            <button id="productBuyNow" type="button" class="product-buy-button">Continue to checkout <span aria-hidden="true">→</span></button>
+          </div>
+          <p class="product-checkout-note" id="productCheckoutNote">Preview only. Real payments, order creation, and file delivery are not active yet.</p>
+          <div class="product-trust-points">
+            <div><span aria-hidden="true">◇</span><span><strong>Digital delivery</strong><small>No physical shipping</small></span></div>
+            <div><span aria-hidden="true">✓</span><span><strong>Clear product details</strong><small>Files, formats, and license</small></span></div>
+            <div><span aria-hidden="true">♡</span><span><strong>Save for later</strong><small>Keep it in your wishlist</small></span></div>
+          </div>
+        </section>
+      </section>
+
+      <nav class="product-tab-list" role="tablist" aria-label="Product information sections">
+        <button type="button" role="tab" id="productTabOverview" data-product-tab="overview" aria-controls="productPanelOverview" aria-selected="true">Overview</button>
+        <button type="button" role="tab" id="productTabGallery" data-product-tab="gallery" aria-controls="productPanelGallery" aria-selected="false">Gallery</button>
+        <button type="button" role="tab" id="productTabFiles" data-product-tab="files" aria-controls="productPanelFiles" aria-selected="false">What's included</button>
+        <button type="button" role="tab" id="productTabSpecs" data-product-tab="specs" aria-controls="productPanelSpecs" aria-selected="false">Specifications</button>
+        <button type="button" role="tab" id="productTabReviews" data-product-tab="reviews" aria-controls="productPanelReviews" aria-selected="false">Reviews</button>
+      </nav>
+
+      <section class="product-tab-panel" id="productPanelOverview" role="tabpanel" aria-labelledby="productTabOverview" data-product-panel="overview">
+        <div class="product-content-grid">
+          <div class="product-content-main">
+            <div class="product-section-heading"><span class="product-section-kicker">PRODUCT INFORMATION</span><h2>About this product</h2></div>
+            <div id="productFullDescription" class="product-full-description product-detail-description"></div>
+            <div class="product-subsection" id="productHighlightsSection">
+              <h3>Key highlights</h3><ul id="productHighlights" class="product-highlight-list"></ul>
+            </div>
+          </div>
+          <aside class="product-content-aside">
+            <div class="product-aside-card"><span class="product-section-kicker">AT A GLANCE</span><div id="productQuickFacts"></div></div>
+            <div class="product-aside-card product-license-card"><span class="product-section-kicker">LICENSE</span><strong id="productLicense">Personal use</strong><p>Review the license information before using or redistributing any included content.</p></div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="product-tab-panel" id="productPanelGallery" role="tabpanel" aria-labelledby="productTabGallery" data-product-panel="gallery" hidden>
+        <div class="product-section-heading"><span class="product-section-kicker">MEDIA GALLERY</span><h2>Product gallery</h2><p>Review the cover, interface images, and supported preview media.</p></div>
+        <div id="productGalleryGrid" class="product-gallery-grid"></div>
+      </section>
+
+      <section class="product-tab-panel" id="productPanelFiles" role="tabpanel" aria-labelledby="productTabFiles" data-product-panel="files" hidden>
+        <div class="product-section-heading"><span class="product-section-kicker">DELIVERABLES</span><h2>What's included</h2><p>Check the file list, formats, and included documentation.</p></div>
+        <div class="product-files-layout">
+          <div class="product-files-main"><div id="productFilesList" class="product-files-list"></div></div>
+          <aside class="product-files-note"><span class="product-section-kicker">BUYER GUIDANCE</span><h3>Before you continue</h3><p id="productDownloadNote">Digital download delivery is not enabled yet. This page is a product information and checkout preview.</p><div><strong>License</strong><span id="productFilesLicense"></span></div></aside>
+        </div>
+      </section>
+
+      <section class="product-tab-panel" id="productPanelSpecs" role="tabpanel" aria-labelledby="productTabSpecs" data-product-panel="specs" hidden>
+        <div class="product-section-heading"><span class="product-section-kicker">PRODUCT DETAILS</span><h2>Specifications</h2><p>Technical information and creator support details.</p></div>
+        <div id="productSpecsGrid" class="product-specs-grid"></div>
+      </section>
+
+      <section class="product-tab-panel" id="productPanelReviews" role="tabpanel" aria-labelledby="productTabReviews" data-product-panel="reviews" hidden>
+        <div class="product-section-heading"><span class="product-section-kicker">CUSTOMER FEEDBACK</span><h2>Reviews and ratings</h2><p>Read feedback and see how ratings are distributed.</p></div>
+        <div id="productReviewSummary" class="product-review-summary"></div>
+        <div id="productReviewNotice" class="product-review-notice" role="status"></div>
+        <div class="product-review-write">
+          <div id="productReviewSignIn" class="product-review-auth"><strong>Join the conversation</strong><p>Sign in to your Gicomm account to write a review.</p><a href="login.html">Sign in to review ↗</a></div>
+          <div id="productReviewReadOnly" class="product-review-auth" hidden><strong>Demo administrator is read-only</strong><p>Use a Buyer demo account to try the review form. Demo feedback stays in this browser.</p></div>
+          <form id="productReviewForm" class="product-review-form" hidden>
+            <div class="product-review-form-heading"><div><span class="product-section-kicker">YOUR EXPERIENCE</span><h3>Write a review</h3></div><small id="productReviewAccountNote"></small></div>
+            <label>Rating<select id="productReviewRating" required><option value="5" selected>★★★★★ · Excellent</option><option value="4">★★★★☆ · Very good</option><option value="3">★★★☆☆ · Good</option><option value="2">★★☆☆☆ · Fair</option><option value="1">★☆☆☆☆ · Poor</option></select></label>
+            <label>Review title (optional)<input id="productReviewTitle" maxlength="120" placeholder="Summarize your experience"></label>
+            <label>Your review<textarea id="productReviewBody" rows="4" minlength="12" maxlength="2000" required placeholder="Share clear, constructive feedback about the product."></textarea></label>
+            <p id="productReviewSafety" class="product-review-safety" role="status" aria-live="polite">Reviews are screened for direct threats and intimidation.</p>
+            <p id="productReviewMessage" class="product-review-message" role="status" aria-live="polite"></p>
+            <button type="submit" class="product-review-submit" id="productReviewSubmit">Publish review ↗</button>
+          </form>
+        </div>
+        <div id="productReviewsList" class="product-reviews-list"></div>
       </section>
     </article>
+
+    <a class="product-back-link" href="index.html#catalog">← Back to marketplace</a>
   </main>
-  <footer class="market-footer"><a class="market-brand" href="index.html"><img class="market-brand-icon" src="/assets/gicomm-butterfly.svg" alt="" aria-hidden="true"><span>gicomm</span></a><span>© 2026 Gicomm. Marketplace produk digital.</span><div><a href="index.html">Marketplace</a><a href="login.html">Akun</a></div></footer>
-  <script type="module" src="js/pages/product.js"></script>
+
+  <dialog id="productLightbox" class="product-lightbox" aria-label="Product media viewer">
+    <button type="button" id="productLightboxClose" class="product-lightbox-close" aria-label="Close image">×</button>
+    <img id="productLightboxImage" alt="">
+    <p id="productLightboxCaption"></p>
+  </dialog>
+
+  <footer class="market-footer product-market-footer" aria-label="Gicomm footer">
+    <div class="market-footer-main">
+      <div class="market-footer-brand">
+        <a class="market-brand" href="index.html" aria-label="Gicomm home">
+          <img class="market-brand-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true">
+          <span>gicomm</span>
+        </a>
+        <p>Discover apps, games, e-books, and creative digital work from independent creators.</p>
+        <span class="market-footer-tagline">Discover. Create. Grow.</span>
+      </div>
+
+      <nav class="market-footer-column" aria-label="Marketplace links">
+        <strong>Marketplace</strong>
+        <a href="index.html#catalog">Explore products</a>
+        <a href="index.html#categories">Browse categories</a>
+        <a href="index.html?panel=wishlist">Saved products</a>
+        <a href="index.html">Marketplace home</a>
+      </nav>
+
+      <nav class="market-footer-column" aria-label="Product information">
+        <strong>This product</strong>
+        <a href="#productTitle">Product overview</a>
+        <a href="#productPanelGallery" data-product-footer-tab="gallery">Product gallery</a>
+        <a href="#productPanelFiles" data-product-footer-tab="files">What's included</a>
+        <a href="#productPanelSpecs" data-product-footer-tab="specs">Specifications</a>
+        <a href="#productPanelReviews" data-product-footer-tab="reviews">Reviews</a>
+      </nav>
+
+      <nav class="market-footer-column" aria-label="Creators">
+        <strong>For creators</strong>
+        <a href="signup.html">Join Gicomm</a>
+        <a href="dashboard.html">Seller Studio</a>
+        <a href="policies.html#seller">Seller policies</a>
+      </nav>
+
+      <nav class="market-footer-column" aria-label="Help and account">
+        <strong>Help &amp; account</strong>
+        <a href="policies.html#terms">Terms of use</a>
+        <a href="policies.html#privacy">Privacy policy</a>
+        <a href="login.html">Sign in</a>
+        <a href="dashboard.html">My account</a>
+      </nav>
+    </div>
+    <div class="market-footer-bottom">
+      <span>© 2026 Gicomm. All rights reserved.</span>
+      <span>Made for digital creators and curious explorers.</span>
+      <a href="#top">Back to top ↑</a>
+    </div>
+  </footer>
+  <script type="module" src="js/pages/product.js?v=5"></script>
+  <script src="js/components/responsive-navigation.js?v=8"></script>
 </body>
 </html>

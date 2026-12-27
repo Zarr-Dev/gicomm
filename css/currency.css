@@ -1,0 +1,37 @@
+/* Shared currency selectors for the marketplace and account workspace. */
+.gicomm-currency-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--market-muted, #77727f);
+  font: 700 10px/1.2 Inter, sans-serif;
+}
+.gicomm-currency-control select {
+  min-height: 34px;
+  max-width: 142px;
+  padding: 0 9px;
+  border: 1px solid var(--market-line, #e8e5ef);
+  border-radius: 9px;
+  background: var(--market-card, #fff);
+  color: var(--market-text, #292536);
+  font: 700 10px Inter, sans-serif;
+}
+.gicomm-currency-control select:focus-visible {
+  outline: 2px solid var(--gicomm-accent, #7656df);
+  outline-offset: 2px;
+}
+.storefront .gicomm-currency-control { margin-inline: 2px; }
+.account-dashboard .gicomm-currency-control { margin: 8px 0 2px; }
+.account-dashboard .gicomm-currency-control select { width: 100%; min-height: 40px; }
+@media (max-width: 780px) {
+  .storefront .gicomm-currency-control > span { display: none; }
+  .storefront .gicomm-currency-control select { max-width: 106px; }
+}
+@media (max-width: 520px) {
+  .storefront .gicomm-currency-control select { max-width: 88px; min-height: 32px; padding-inline: 5px; }
+}
+body.dark .gicomm-currency-control select {
+  background: var(--market-card, #211e2d);
+  color: var(--market-text, #f3efff);
+}

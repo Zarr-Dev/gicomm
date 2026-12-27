@@ -28,3 +28,19 @@ services:
         sync: false
       - key: GICOMM_ADMIN_PASSWORD
         sync: false
+      - key: GICOMM_SELLER_ONBOARDING_ENABLED
+        value: "true"
+      - key: SUPABASE_URL
+        value: https://ozuvawktzvfhofsmqrkg.supabase.co
+      - key: SUPABASE_PUBLISHABLE_KEY
+        value: sb_publishable_r8msrWWXimKjnGAEoCmyiA_OnvPwsHT
+      - key: MIDTRANS_ENV
+        value: sandbox
+      - key: MIDTRANS_SERVER_KEY
+        sync: false
+      - key: MIDTRANS_CLIENT_KEY
+        sync: false
+      - key: MIDTRANS_SIGNATURE_SECRET
+        sync: false
+      - key: GICOMM_COMMERCE_SANDBOX_ENABLED
+        value: "false"

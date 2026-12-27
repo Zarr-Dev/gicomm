@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f6ff">
+  <meta name="description" content="Discover a Gicomm creator, their digital products, services, and public profile.">
+  <link rel="icon" type="image/png" href="/assets/gicomm-butterfly.png">
+  <title>Creator profile — Gicomm</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+  <link href="css/brand-system.css" rel="stylesheet">
+  <link href="css/gicomm-experience.css?v=6" rel="stylesheet">
+  <link href="css/responsive-platform.css?v=6" rel="stylesheet">
+  <link href="css/ui-consistency.css?v=6" rel="stylesheet">
+  <link href="css/profile.css?v=3" rel="stylesheet">
+</head>
+<body class="storefront public-profile-page">
+  <header class="public-profile-header">
+    <a class="market-brand" href="index.html#home" aria-label="Gicomm home">
+      <img class="market-brand-icon" src="/assets/gicomm-butterfly.png" alt="" aria-hidden="true"><span>gicomm</span>
+    </a>
+    <a href="explore.html" class="profile-back-link">Explore creators <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main class="public-profile-main">
+    <section class="public-profile-hero" aria-labelledby="publicProfileName">
+      <div class="public-profile-cover" aria-hidden="true"></div>
+      <div class="public-profile-identity">
+        <div class="public-profile-avatar" id="publicProfileAvatar"><span id="publicProfileInitials">G</span><img id="publicProfileAvatarImage" alt="" hidden></div>
+        <div class="public-profile-copy">
+          <span class="public-profile-kicker">GICOMM CREATOR</span>
+          <h1 id="publicProfileName">Creator profile</h1>
+          <p id="publicProfileUsername"></p>
+          <p class="public-profile-bio" id="publicProfileBio">A creator on Gicomm.</p>
+          <a class="public-profile-website" id="publicProfileWebsite" href="#" target="_blank" rel="noopener noreferrer" hidden></a>
+        </div>
+        <div class="public-profile-actions">
+          <button type="button" class="profile-follow-button" id="profileFollowButton" hidden>Follow</button>
+          <a class="profile-edit-button" id="profileEditButton" href="dashboard.html" hidden>Edit profile</a>
+          <button type="button" class="profile-share-button" id="profileShareButton">Share profile</button>
+        </div>
+      </div>
+      <div class="public-profile-stats" aria-label="Creator statistics">
+        <div><strong id="profileFollowers">—</strong><span>Followers</span></div>
+        <div><strong id="profileFollowing">—</strong><span>Following</span></div>
+        <div><strong id="profileProductCount">—</strong><span>Products &amp; services</span></div>
+      </div>
+    </section>
+
+    <section class="public-profile-content">
+      <div class="public-profile-section-heading">
+        <div><span class="profile-section-kicker">CREATOR SPACE</span><h2 id="profileContentHeading">A closer look</h2><p id="profileContentSubheading">The work and services shared by this creator.</p></div>
+      </div>
+      <nav class="public-profile-tabs" id="publicProfileTabs" role="tablist" aria-label="Creator profile sections">
+        <button type="button" role="tab" data-profile-tab="overview" aria-selected="true" tabindex="0">Overview</button>
+        <button type="button" role="tab" data-profile-tab="products" aria-selected="false" tabindex="-1">Products</button>
+        <button type="button" role="tab" data-profile-tab="services" aria-selected="false" tabindex="-1">Services</button>
+      </nav>
+      <div class="public-profile-overview" id="publicProfileOverview"></div>
+      <div class="public-profile-product-grid" id="publicProfileProducts" hidden></div>
+      <div class="public-profile-empty" id="publicProfileEmpty" hidden></div>
+    </section>
+  </main>
+
+  <div class="profile-toast" id="profileToast" role="status" aria-live="polite"></div>
+  <script type="module" src="js/pages/profile.js?v=4"></script>
+  <script src="js/components/responsive-navigation.js?v=8"></script>
+</body>
+</html>

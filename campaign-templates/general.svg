@@ -1,1 +1,55 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="480" viewBox="0 0 1680 480" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#241b48"/><stop offset=".56" stop-color="#49358f"/><stop offset="1" stop-color="#7661df"/></linearGradient></defs><rect width="1680" height="480" fill="url(#g)"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="480" viewBox="0 0 1680 480">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#19152f"/><stop offset=".48" stop-color="#392b78"/><stop offset="1" stop-color="#7565d9"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="#bcb0ff" stop-opacity=".48"/><stop offset="1" stop-color="#bcb0ff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity=".07"/></linearGradient>
+  <linearGradient id="tileA"><stop stop-color="#ffc6a6"/><stop offset="1" stop-color="#f17c9b"/></linearGradient>
+  <linearGradient id="tileB"><stop stop-color="#a8d7ff"/><stop offset="1" stop-color="#7c91ed"/></linearGradient>
+  <linearGradient id="tileC"><stop stop-color="#d8c5ff"/><stop offset="1" stop-color="#a38bea"/></linearGradient>
+  <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="18"/><feOffset dy="14"/><feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1680" height="480" fill="url(#bg)"/>
+<circle cx="1325" cy="100" r="360" fill="url(#glow)"/>
+<circle cx="230" cy="430" r="290" fill="url(#glow)" opacity=".45"/>
+<g fill="none" stroke="#fff" stroke-opacity=".12">
+  <path d="M860 500C1030 120 1270 18 1688 80"/><path d="M760 505C930 155 1200 -20 1688 22"/>
+  <circle cx="1450" cy="230" r="205"/><circle cx="1450" cy="230" r="250"/>
+</g>
+<g opacity=".8" fill="#fff">
+  <circle cx="180" cy="90" r="3"/><circle cx="256" cy="360" r="4"/><circle cx="670" cy="102" r="3"/><circle cx="850" cy="395" r="3"/><circle cx="1545" cy="80" r="4"/>
+</g>
+<g transform="translate(180 112)" filter="url(#shadow)">
+  <rect x="0" y="0" width="380" height="260" rx="28" fill="url(#glass)" stroke="#fff" stroke-opacity=".25"/>
+  <rect x="28" y="28" width="72" height="72" rx="20" fill="url(#tileA)"/>
+  <path d="M64 46v36M46 64h36" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".9"/>
+  <rect x="119" y="38" width="176" height="12" rx="6" fill="#fff" fill-opacity=".76"/>
+  <rect x="119" y="62" width="124" height="8" rx="4" fill="#fff" fill-opacity=".35"/>
+  <rect x="28" y="126" width="324" height="1" fill="#fff" fill-opacity=".2"/>
+  <rect x="28" y="151" width="96" height="78" rx="15" fill="url(#tileB)"/>
+  <rect x="143" y="151" width="96" height="78" rx="15" fill="url(#tileC)"/>
+  <rect x="258" y="151" width="94" height="78" rx="15" fill="url(#tileA)"/>
+  <g fill="#fff" fill-opacity=".8"><rect x="45" y="209" width="60" height="5" rx="2.5"/><rect x="160" y="209" width="60" height="5" rx="2.5"/><rect x="275" y="209" width="58" height="5" rx="2.5"/></g>
+</g>
+<g transform="translate(750 72)" filter="url(#shadow)">
+  <rect x="0" y="0" width="710" height="338" rx="30" fill="#18142f" fill-opacity=".52" stroke="#fff" stroke-opacity=".25"/>
+  <rect x="0" y="0" width="710" height="54" rx="30" fill="#fff" fill-opacity=".08"/>
+  <rect x="0" y="28" width="710" height="26" fill="#fff" fill-opacity=".08"/>
+  <g fill="#fff" fill-opacity=".42"><circle cx="30" cy="27" r="5"/><circle cx="50" cy="27" r="5"/><circle cx="70" cy="27" r="5"/></g>
+  <rect x="104" y="20" width="250" height="14" rx="7" fill="#fff" fill-opacity=".2"/>
+  <rect x="38" y="84" width="196" height="210" rx="20" fill="url(#tileA)"/>
+  <path d="M65 240l49-88 38 56 25-31 32 63z" fill="#fff" fill-opacity=".47"/>
+  <circle cx="169" cy="132" r="18" fill="#fff" fill-opacity=".72"/>
+  <rect x="256" y="84" width="196" height="98" rx="20" fill="url(#tileB)"/>
+  <rect x="256" y="196" width="196" height="98" rx="20" fill="url(#tileC)"/>
+  <rect x="474" y="84" width="198" height="210" rx="20" fill="#fff" fill-opacity=".09" stroke="#fff" stroke-opacity=".2"/>
+  <circle cx="573" cy="155" r="42" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="10"/>
+  <path d="M573 113a42 42 0 0 1 38 59" fill="none" stroke="#f4c6a9" stroke-width="10" stroke-linecap="round"/>
+  <rect x="515" y="220" width="116" height="8" rx="4" fill="#fff" fill-opacity=".5"/>
+  <rect x="536" y="240" width="74" height="6" rx="3" fill="#fff" fill-opacity=".25"/>
+</g>
+<g fill="#fff" fill-opacity=".84">
+  <path d="M625 90l7 19 19 7-19 7-7 19-7-19-19-7 19-7z"/>
+  <path d="M1510 355l5 13 13 5-13 5-5 13-5-13-13-5 13-5z"/>
+  <path d="M695 330l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" opacity=".65"/>
+</g>
+</svg>
