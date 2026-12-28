@@ -44,7 +44,7 @@ test("Buyer dashboard keeps horizontal tab scrolling inside the tab strip", () =
   assert.match(html, /id="sellerAccessPlaceholder"/);
   assert.match(script, /sellerNavButton\.querySelector\("span"\)\.textContent="Become a Seller"/);
   assert.doesNotMatch(script, /sellerNavButton\.disabled=true/);
-  assert.match(script, /tabList\.scrollTo\(/);
+  assert.match(script, /button\.scrollIntoView\(\{behavior,block:"nearest",inline:"nearest"\}\)/);
   assert.match(css, /overflow-x:\s*auto/);
   assert.match(css, /overflow-y:\s*hidden/);
   assert.match(css, /overscroll-behavior-x:\s*contain/);

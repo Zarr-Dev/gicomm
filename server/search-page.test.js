@@ -16,7 +16,7 @@ test("Search is focused on keywords and feed results with no category story rail
   assert.doesNotMatch(script, /buildStoryRail|activateCategory|data-search-category/);
   assert.match(html, /css\/mobile-search\.css\?v=5/);
   assert.match(html, /js\/pages\/search\.js\?v=5/);
-  assert.match(html, /responsive-navigation\.js\?v=6/);
+  assert.match(html, /responsive-navigation\.js\?v=8/);
   assert.match(css, /\.search-page-form\s*\{/);
   assert.match(css, /\.search-feed-tabs\s*\{/);
   assert.match(css, /\.search-product-feed\s*\{/);
@@ -51,12 +51,14 @@ test("Search reads published catalog items, protects search input, and progressi
   assert.match(script, /state\.visibleCount \+= 8/);
 });
 
-test("Search route and six-destination mobile navigation are configured", async () => {
+test("Search route is mapped to Explore in the five-destination mobile navigation", async () => {
   const config = JSON.parse(await read("vercel.json"));
   const navigation = await read("js/components/responsive-navigation.js");
   const html = await read("search.html");
   assert.ok(config.routes.some((route) => route.src === "/search" && route.dest === "/search.html"));
-  assert.match(navigation, /id: "search", label: "Search", href: "search\.html"/);
-  assert.match(navigation, /id: "explore", label: "Explore", href: "explore\.html"/);
-  assert.match(html, /responsive-navigation\.js\?v=6/);
+  assert.match(navigation, /path\.endsWith\("\/search\.html"\)[\s\S]*?return "explore"/);
+  assert.doesNotMatch(navigation, /id: "search", label: "Search"/);
+  const destinations = navigation.match(/\{ id: "(?:home|explore|messages|wishlist|account)"/g) || [];
+  assert.equal(destinations.length, 5);
+  assert.match(html, /responsive-navigation\.js\?v=8/);
 });

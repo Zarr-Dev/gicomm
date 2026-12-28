@@ -164,3 +164,38 @@ test("Cloudflare release pipeline gates deployment on focused checks and product
   assert.match(workflow, /CLOUDFLARE_API_TOKEN/);
   assert.match(workflow, /CLOUDFLARE_ACCOUNT_ID/);
 });
+
+
+test("seller approval and review metadata cannot be changed by the applicant", async () => {
+  const migration = await read("supabase/migrations/20261228170000_021_seller_approval_and_consent_hardening.sql");
+  assert.match(migration, /NEW\.status IS DISTINCT FROM OLD\.status/);
+  assert.match(migration, /NEW\.reviewed_by IS DISTINCT FROM OLD\.reviewed_by/);
+  assert.match(migration, /NEW\.reviewed_at IS DISTINCT FROM OLD\.reviewed_at/);
+  assert.match(migration, /NEW\.review_note IS DISTINCT FROM OLD\.review_note/);
+  assert.match(migration, /auth\.role\(\)[\s\S]*service_role/);
+  assert.match(migration, /private\.gicomm_app_role\(\)[\s\S]*admin/);
+  assert.match(migration, /marketplace_seller_applications_enabled/);
+  assert.match(migration, /marketplace_seller_policy_version/);
+  assert.match(migration, /marketplace_seller_policy_text/);
+  assert.match(migration, /BEFORE INSERT OR UPDATE ON public\.seller_profiles/);
+  assert.match(migration, /Applicants update own pending seller application details/);
+  assert.match(migration, /Applicants and admins read own seller application details/);
+  assert.match(migration, /user_id = \(SELECT auth\.uid\(\)\)[\s\S]*private\.gicomm_app_role\(\)/);
+  assert.match(migration, /message_attachment_controls_conversation_id_idx/);
+  assert.match(migration, /message_attachment_controls_sender_id_idx/);
+  assert.match(migration, /message_attachment_views_viewer_id_idx/);
+});
+
+test("creator-authored Explore and product detail text is excluded from automatic UI translation", async () => {
+  const explore = await read("js/pages/explore.js");
+  const productHtml = await read("product.html");
+  const i18n = await read("js/components/i18n.js");
+  assert.match(explore, /<h2 data-user-content>/);
+  assert.match(explore, /class="explore-card-description" data-user-content/);
+  assert.match(productHtml, /id="productTitle" data-user-content/);
+  assert.match(productHtml, /id="productTagline" class="product-tagline" data-user-content/);
+  assert.match(productHtml, /id="productSeller" data-user-content/);
+  assert.match(i18n, /\.product-detail-description/);
+  assert.match(i18n, /\[data-user-content\]/);
+  assert.match(i18n, /if \(isUserContent\(node\)\) return/);
+});

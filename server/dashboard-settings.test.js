@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const dashboard = await readFile(new URL("../js/pages/dashboard.js", import.meta.url), "utf8");
 const backend = await readFile(new URL("../server/index.js", import.meta.url), "utf8");
 const i18n = await readFile(new URL("../js/components/i18n.js", import.meta.url), "utf8");
+const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
 
 test("dashboard settings expose ten-language selection and persistent appearance preferences", () => {
   assert.match(dashboard, /SUPPORTED_LANGUAGES/);

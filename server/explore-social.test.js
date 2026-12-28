@@ -66,7 +66,8 @@ test("Admin exposes a moderation queue for pending Explore product comments", as
   assert.match(script, /\.eq\("status","pending"\)/);
   assert.match(script, /data-comment-moderation/);
   assert.match(script, /update\(\{status\}\)/);
-  assert.match(script, /\["data-comment-moderation"\]/);
+  assert.match(script, /"\[data-comment-moderation\]"/);
+  assert.match(script, /event\.target\.closest\(\[[\s\S]*?\]\.join\(","\)/);
 });
 
 
