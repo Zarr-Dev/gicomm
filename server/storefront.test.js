@@ -172,8 +172,8 @@ test("Wishlist uses a shared horizontal dialog and a dedicated portrait catalog 
   assert.match(html,/data-dialog-mode="wishlist"/);
   assert.match(html,/data-dialog-mode="messages"/);
   assert.match(wishlistHtml,/class="storefront wishlist-page"/);
-  assert.match(script,/marketplace-dialogs\.js\?v=7/);
-  assert.match(wishlistHtml,/css\/workspace-responsive\.css\?v=1/);
+  assert.match(script,/marketplace-dialogs\.js\?v=8/);
+  assert.match(wishlistHtml,/css\/workspace-responsive\.css\?v=3/);
   assert.match(wishlistHtml,/id="wishlistSearchInput"/);
   assert.match(wishlistHtml,/id="wishlistSortSelect"/);
   assert.match(wishlistScript,/querySupabasePublicCatalog\([\s\S]*?product_assets/);
@@ -334,7 +334,8 @@ test("main storefront header has no primary tab navigation and exposes marketpla
   assert.match(marketplaceDialogsScript, /headerMessagesToggle/);
   assert.match(html, /id="headerProductLibraryToggle"/);
   assert.doesNotMatch(script, /headerNotificationsToggle/);
-  assert.match(html, /Gicomm account/);
+  assert.match(html, /id="signInLink"/);
+  assert.match(html, /id="accountWrap"/);
 });
 
 test("all storefront regions share a wide liquid content frame", () => {

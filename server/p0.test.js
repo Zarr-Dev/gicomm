@@ -736,7 +736,7 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   });
   assert.equal(safeDetails.response.status,201);
   const storedDetails = await jsonRequest("/api/data/product_details", {
-    method:"POST",body:{action:"select",columns:"product_id,included_files_json",filters:[{column:"product_id",op:"eq",value:detailsProductId}]},
+    method:"POST",cookie:sellerCookie,body:{action:"select",columns:"product_id,included_files_json",filters:[{column:"product_id",op:"eq",value:detailsProductId}]},
   });
   assert.equal(storedDetails.response.status,200);
   const manifest=JSON.parse(storedDetails.payload.data[0].included_files_json);
