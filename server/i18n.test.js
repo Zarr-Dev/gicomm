@@ -101,8 +101,13 @@ test("automatic on-device translation is a fallback and preserves creator-author
   assert.match(source, /\[data-user-content\]/);
   assert.match(source, /\.product-detail-description/);
   const marketplace = await readFile(new URL("../js/pages/marketplace.js", import.meta.url), "utf8");
-  assert.match(marketplace, /data-user-content/);
-  assert.match(marketplace, /const description=product\.description/);
+  const explore = await readFile(new URL("../js/pages/explore.js", import.meta.url), "utf8");
+  const productHtml = await readFile(new URL("../product.html", import.meta.url), "utf8");
+  assert.match(marketplace, /<span data-user-content>/);
+  assert.match(explore, /<h2 data-user-content>/);
+  assert.match(explore, /class="explore-card-description" data-user-content/);
+  assert.match(productHtml, /id="productTitle" data-user-content/);
+  assert.match(productHtml, /id="productSeller" data-user-content/);
   assert.match(source, /setLanguage\(language\);\s*void prepareAutomaticTranslator\(language\)/);
 });
 

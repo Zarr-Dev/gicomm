@@ -146,8 +146,8 @@ function productCard(product) {
       '</div>'+
       (product.is_demo?'<span class="explore-card-demo">DEMO LISTING · SAMPLE DATA</span>':"")+
       '<span class="explore-card-category">'+escapeHTML(category?.name||product.category_name||"Digital")+'</span>'+
-      '<h2>'+escapeHTML(product.title)+'</h2>'+
-      '<p class="explore-card-description">'+escapeHTML(description)+'</p>'+
+      '<h2 data-user-content>'+escapeHTML(product.title)+'</h2>'+
+      '<p class="explore-card-description" data-user-content>'+escapeHTML(description)+'</p>'+
       '<div class="explore-card-meta">'+rating+'<span>'+commentCount+' '+t("comments","komentar")+'</span></div>'+
       '<div class="explore-card-price">'+escapeHTML(formatPrice(product.price,product.currency||"IDR"))+' <small>'+escapeHTML(t("one-time listing price","harga produk"))+'</small></div>'+
       '<div class="explore-card-actions">'+

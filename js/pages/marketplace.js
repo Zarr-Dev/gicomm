@@ -1,7 +1,7 @@
 import { platform } from "../core/platform.js?v=2";
 import "../components/marketplace-dialogs.js?v=8";
 import { querySupabasePublicCatalog } from "../adapters/supabase-public.js";
-import { initMotion } from "../components/interactions.js?v=2";
+import { initMotion, initMarketplaceHeaderScroll } from "../components/interactions.js?v=2";
 import { sortMarketplaceProducts } from "../core/marketplace-ranking.js";
 import { FALLBACK_CATEGORIES, canonicalCategorySlug, completeCategoryTaxonomy, isServiceCategory, normalizeCategorySlug } from "../core/category-taxonomy.js";
 import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
@@ -15,6 +15,7 @@ const commercePreview = initCommercePreview();
 
 initSitePreferences();
 initMotion();
+initMarketplaceHeaderScroll();
 
 
 const CATEGORY_VISUALS = {

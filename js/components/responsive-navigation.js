@@ -207,6 +207,8 @@
     }).join("");
   }
 
+  window.addEventListener("popstate", renderNavigation);
+
   if (redirectLegacyPanel()) return;
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", renderNavigation, { once: true });

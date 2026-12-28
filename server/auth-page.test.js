@@ -118,7 +118,7 @@ test("storefront generates five-destination mobile navigation with safe-area sup
   assert.match(navigation, /id = "gicommBottomNav"/);
   assert.match(navigation, /nav\.className = "gicomm-bottom-nav"/);
   assert.match(navigation, /const destinations = \[/);
-  for (const destination of ['index.html#home', 'index.html#catalog', 'wishlist.html', 'messages.html', 'dashboard.html']) {
+  for (const destination of ['index.html#home', 'explore.html', 'wishlist.html', 'messages.html', 'dashboard.html']) {
     assert.ok(navigation.includes(destination), "Missing mobile navigation destination: " + destination);
   }
   assert.match(platformCss, /@media screen and \(orientation: portrait\) and \(max-width: 900px\)[\s\S]*?\.gicomm-bottom-nav\s*\{[^}]*position:\s*fixed/s);

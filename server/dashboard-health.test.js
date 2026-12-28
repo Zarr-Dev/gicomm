@@ -121,9 +121,9 @@ test("Dashboard demo content protects creator/admin-authored text and keeps acco
 test("Dashboard tabs ignore stale asynchronous results after the selected tab changes", async () => {
   const js = await read("js/pages/dashboard.js");
   assert.match(js, /let panelRenderGeneration = 0/);
-  assert.match(js, /function isPanelCurrent\\(generation, tabName\\)/);
-  assert.match(js, /isPanelCurrent\\(generation,"Saved"\\)/);
-  assert.match(js, /isPanelCurrent\\(generation,"Settings"\\)/);
-  assert.match(js, /isPanelCurrent\\(generation,"Selling"\\)/);
+  assert.match(js, /function isPanelCurrent\(generation, tabName\)/);
+  assert.match(js, /isPanelCurrent\(generation,"Saved"\)/);
+  assert.match(js, /isPanelCurrent\(generation,"Settings"\)/);
+  assert.match(js, /isPanelCurrent\(generation,"Selling"\)/);
   assert.match(js, /data-active-tab/);
 });
