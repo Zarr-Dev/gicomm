@@ -607,7 +607,7 @@ function parseIncludedFiles(value){
   return entries.slice(0,20).map((entry)=>{
     const rawPath=String(typeof entry==="string"?entry:(entry?.path||entry?.name||"")).trim().replace(/\\/g,"/");
     const parts=rawPath.split("/").map(part=>part.trim()).filter(Boolean);
-    const safePath=parts.length>0&&parts.length<=8&&parts.every(part=>part!=="."&&part!==".."&&part.length<=100&&!/[<>:"|?*\\x00-\\x1f]/.test(part));
+    const safePath=parts.length>0&&parts.length<=8&&parts.every(part=>part!=="."&&part!==".."&&part.length<=100&&!/[<>:"|?*\x00-\x1f]/.test(part));
     if(!safePath) return null;
     const path=parts.join("/");
     return {path:path.slice(0,400),name:String(entry?.name||parts.at(-1)||"").trim().slice(0,140),detail:String(entry?.detail||"").trim().slice(0,280)};
