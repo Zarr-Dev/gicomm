@@ -709,20 +709,34 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
   assert.equal(threateningProduct.response.status,422);
   assert.equal(threateningProduct.payload.error.code,"CONTENT_REVIEW_REQUIRED");
 
+  const detailsDraft = await jsonRequest("/api/data/products", {
+    method:"POST",cookie:sellerCookie,
+    body:{action:"insert",returning:true,payload:{
+      product_type_id:types.payload.data[0].id,
+      category_id:categories.payload.data[0].id,
+      title:"Product Details Test Draft",
+      slug:"product-details-test-draft",
+      description:"A separate draft used to validate seller product details.",
+      price:1000,
+    }},
+  });
+  assert.equal(detailsDraft.response.status,201);
+  const detailsProductId=detailsDraft.payload.data.id;
+
   const threateningDetails = await jsonRequest("/api/data/product_details", {
     method:"POST",cookie:sellerCookie,
-    body:{action:"insert",payload:{product_id:productId,tagline:"Saya akan membunuh kamu",highlights:[],included_files:[{path:"Source/Root/Leaf.fig",name:"Leaf.fig",detail:"Figma"}]}},
+    body:{action:"insert",payload:{product_id:detailsProductId,tagline:"Saya akan membunuh kamu",highlights:[],included_files:[{path:"Source/Root/Leaf.fig",name:"Leaf.fig",detail:"Figma"}]}},
   });
   assert.equal(threateningDetails.response.status,422);
   assert.equal(threateningDetails.payload.error.code,"CONTENT_REVIEW_REQUIRED");
 
   const safeDetails = await jsonRequest("/api/data/product_details", {
     method:"POST",cookie:sellerCookie,
-    body:{action:"insert",payload:{product_id:productId,tagline:"A clear digital product listing",highlights:["Simple structure"],included_files:[{path:"Source/Components/Button.fig",name:"Button.fig",detail:"Figma, 18 MB"}]}},
+    body:{action:"insert",payload:{product_id:detailsProductId,tagline:"A clear digital product listing",highlights:["Simple structure"],included_files:[{path:"Source/Components/Button.fig",name:"Button.fig",detail:"Figma, 18 MB"}]}},
   });
   assert.equal(safeDetails.response.status,201);
   const storedDetails = await jsonRequest("/api/data/product_details", {
-    method:"POST",body:{action:"select",columns:"product_id,included_files_json",filters:[{column:"product_id",op:"eq",value:productId}]},
+    method:"POST",body:{action:"select",columns:"product_id,included_files_json",filters:[{column:"product_id",op:"eq",value:detailsProductId}]},
   });
   assert.equal(storedDetails.response.status,200);
   const manifest=JSON.parse(storedDetails.payload.data[0].included_files_json);

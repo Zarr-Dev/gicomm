@@ -121,7 +121,7 @@ test("Seller Studio provides a complete reusable digital listing template and se
   assert.match(dashboardScript,/platform\.from\(\"product_assets\"\)\.insert/);
 });
 
-test("marketplace retains the required discovery and creator sections", () => {
+test("marketplace retains the required discovery and creator sections", async () => {
   for (const id of ["home", "categories", "catalog", "creator", "faq"]) {
     assert.match(html, new RegExp(`id="${id}"`), `Missing section: ${id}`);
   }
@@ -131,8 +131,9 @@ test("marketplace retains the required discovery and creator sections", () => {
   assert.match(html, /data-feed-mode="products"/);
   assert.match(html, /data-feed-mode="services"/);
   assert.match(script, /const shortLabels = \{/);
+  const taxonomy = await read("js/core/category-taxonomy.js");
   for (const category of ["applications","ebooks","design-assets","games","music-audio","films-media","design-branding","web-development","writing-translation","marketing-social","consulting-coaching","other-digital-services"]) {
-    assert.match(script, new RegExp(`slug:"${category}"`), `Missing digital category: ${category}`);
+    assert.ok(taxonomy.includes(`slug:"${category}"`), `Missing digital category: ${category}`);
   }
 });
 
@@ -170,7 +171,7 @@ test("Wishlist uses a shared horizontal dialog and a dedicated portrait catalog 
   assert.match(html,/id="marketplaceDialog"/);
   assert.match(html,/data-dialog-mode="wishlist"/);
   assert.match(html,/data-dialog-mode="messages"/);
-  assert.match(wishlistHtml,/class="wishlist-page"/);
+  assert.match(wishlistHtml,/class="storefront wishlist-page"/);
   assert.match(script,/marketplace-dialogs\.js\?v=7/);
   assert.match(wishlistHtml,/css\/workspace-responsive\.css\?v=1/);
   assert.match(wishlistHtml,/id="wishlistSearchInput"/);
@@ -328,7 +329,7 @@ test("main storefront header has no primary tab navigation and exposes marketpla
     assert.match(html, new RegExp('id="'+id+'"'));
   }
   assert.match(html, /id="headerWishlistToggle"/);
-  assert.match(html, /class="market-header-icon" id="headerWishlistToggle"/);
+  assert.match(html, /class="market-header-icon market-header-route" id="headerWishlistToggle"/);
   assert.doesNotMatch(html, /market-store-link|<small>Marketplace/);
   assert.match(marketplaceDialogsScript, /headerMessagesToggle/);
   assert.match(html, /id="headerProductLibraryToggle"/);
@@ -582,14 +583,14 @@ test("administrator platform controls are persistent, validated and applied to t
 });
 
 
-test("Home presents the twelve circular category shortcuts and Search remains category-free", () => {
+test("Home presents the twelve circular category shortcuts and Search remains category-free", async () => {
   assert.ok(html.includes('id="categoryList"'));
   assert.ok(html.includes("home-category-discovery.css?v=3"));
   assert.match(homeCategoryCss, /market-category-icon/);
   assert.match(homeCategoryCss, /border-radius: 50%/);
   assert.match(homeCategoryCss, /grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
-  assert.doesNotMatch(readFileSync(new URL("../search.html", import.meta.url), "utf8"), /searchStoryRail|search-story-section/);
-  assert.doesNotMatch(readFileSync(new URL("../js/pages/search.js", import.meta.url), "utf8"), /buildStoryRail|activateCategory/);
+  assert.doesNotMatch(await read("search.html"), /searchStoryRail|search-story-section/);
+  assert.doesNotMatch(await read("js/pages/search.js"), /buildStoryRail|activateCategory/);
 });
 
 test("Explore discovery cards open product details and expose creator actions", () => {

@@ -68,6 +68,7 @@ test("category quick links render exactly the twelve canonical categories withou
   assert.match(renderer, /Object\.keys\(CATEGORY_VISUALS\)/);
   assert.match(renderer, /const categoryButtons = orderedCategories\.map/);
   assert.match(renderer, /canonicalCategorySlug\(category\.slug \|\| category\.name\)/);
-  assert.doesNotMatch(renderer, /allVisual|allButton|All categories/);
+  const quickLinks = renderer.slice(renderer.indexOf("const categoryButtons"), renderer.indexOf('el("categoryList").innerHTML'));
+  assert.doesNotMatch(quickLinks, /allVisual|allButton|All categories/);
   assert.match(renderer, /categoryFilter\.innerHTML = '<option value="all">All categories<\/option>'/);
 });
