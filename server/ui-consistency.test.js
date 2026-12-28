@@ -155,7 +155,8 @@ test("category icons have unique shapes, distinct filled accents, and contrast-s
   assert.equal(new Set(colors).size, colors.length);
   assert.equal(new Set(icons).size, icons.length);
   assert.ok(script.includes("--category-accent: ' + visual.accent"));
-  assert.match(categoryCss, /background: var\(--category-accent, #8064f1\) !important/);
+  assert.match(categoryCss, /radial-gradient\(circle at 30% 22%/);
+  assert.match(categoryCss, /border-radius: 50%/);
   assert.match(categoryCss, /color: #fff !important/);
   assert.doesNotMatch(categoryCss, /border: 1\.5px solid color-mix/);
 });

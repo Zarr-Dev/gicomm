@@ -20,7 +20,8 @@ test("category shortcuts are driven by active backend categories and use solid s
   assert.match(marketplace, /const orderedCategories = \[\.\.\.state\.categories\]/);
   assert.match(marketplace, /category\.is_active !== false/);
   assert.match(marketplace, /const categoryButtons = orderedCategories\.map/);
-  assert.match(categoryCss, /background: var\(--category-accent, #8064f1\) !important/);
+  assert.match(categoryCss, /radial-gradient\(circle at 30% 22%/);
+  assert.match(categoryCss, /border-radius: 50%/);
   assert.match(categoryCss, /color: #fff !important/);
   assert.doesNotMatch(categoryCss, /border: 1\.5px solid color-mix/);
 });
@@ -34,8 +35,8 @@ test("product overview can add and remove the current product from the account o
   assert.match(marketplace, /saveGuestProduct/);
 });
 
-test("Your Product is available in the header and shared workspace tabs", () => {
-  assert.match(indexHtml, /id=\"headerProductLibraryToggle\"/);
+test("Your Product remains in the shared workspace without a separate header shortcut", () => {
+  assert.doesNotMatch(indexHtml, /headerProductLibraryToggle/);
   assert.match(indexHtml, /data-dialog-mode=\"library\"/);
   assert.match(dialogs, /mode === \"library\"/);
   assert.match(dialogs, /platform\.commerce\.getLibrary\(\)/);

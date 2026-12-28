@@ -1483,7 +1483,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
 
     if (selection.type === "demo") {
       inbox.current = { type: "demo", id: contact.id, contact, demoMessages: contact.messages };
-      document.getElementById("messageThreadActions").innerHTML = messageKebabMenu(inbox.current);
+      document.getElementById("messageThreadActions").innerHTML = '<span class="message-demo-pill">DEMO CHAT</span>' + messageKebabMenu(inbox.current);
       document.getElementById("messagePeerRole").textContent = contact.role + " · Demo account";
       document.getElementById("messageComposerWrap").hidden = false;
       inbox.messages = [];

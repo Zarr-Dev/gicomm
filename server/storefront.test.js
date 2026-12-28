@@ -586,10 +586,11 @@ test("administrator platform controls are persistent, validated and applied to t
 
 test("Home presents the twelve circular category shortcuts and Search remains category-free", async () => {
   assert.ok(html.includes('id="categoryList"'));
-  assert.ok(html.includes("home-category-discovery.css?v=3"));
+  assert.ok(html.includes("home-category-discovery.css?v=4"));
   assert.match(homeCategoryCss, /market-category-icon/);
   assert.match(homeCategoryCss, /border-radius: 50%/);
-  assert.match(homeCategoryCss, /grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
+  assert.match(homeCategoryCss, /display: flex/);
+  assert.match(homeCategoryCss, /overflow-x: auto/);
   assert.doesNotMatch(await read("search.html"), /searchStoryRail|search-story-section/);
   assert.doesNotMatch(await read("js/pages/search.js"), /buildStoryRail|activateCategory/);
 });
@@ -626,7 +627,8 @@ test("Home category browser has exactly twelve unique canonical visual entries",
   assert.ok(home.includes('id="categoryList"'));
   assert.match(marketplace, /Object\.keys\(CATEGORY_VISUALS\)\.map/);
   assert.match(categoryCss, /border-radius: 50%/);
-  assert.match(categoryCss, /grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
+  assert.match(categoryCss, /overflow-x: auto/);
+  assert.match(categoryCss, /flex: 0 0 clamp\(84px/);
 });
 
 test("Search no longer renders a category browser", async () => {
