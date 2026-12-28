@@ -128,6 +128,19 @@ BEFORE INSERT OR UPDATE ON public.seller_profiles
 FOR EACH ROW
 EXECUTE FUNCTION private.gicomm_protect_seller_profile_review_fields();
 
+-- Keep applicant/admin detail reads owner-scoped and evaluate JWT helpers once per statement.
+DROP POLICY IF EXISTS "Applicants and admins read own seller application details"
+ON public.seller_application_details;
+
+CREATE POLICY "Applicants and admins read own seller application details"
+ON public.seller_application_details
+FOR SELECT
+TO authenticated
+USING (
+  user_id = (SELECT auth.uid())
+  OR (SELECT private.gicomm_app_role()) = 'admin'
+);
+
 DROP POLICY IF EXISTS "Applicants update own pending seller application details"
 ON public.seller_application_details;
 

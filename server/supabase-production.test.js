@@ -179,6 +179,8 @@ test("seller approval and review metadata cannot be changed by the applicant", a
   assert.match(migration, /marketplace_seller_policy_text/);
   assert.match(migration, /BEFORE INSERT OR UPDATE ON public\.seller_profiles/);
   assert.match(migration, /Applicants update own pending seller application details/);
+  assert.match(migration, /Applicants and admins read own seller application details/);
+  assert.match(migration, /user_id = \(SELECT auth\.uid\(\)\)[\s\S]*private\.gicomm_app_role\(\)/);
   assert.match(migration, /message_attachment_controls_conversation_id_idx/);
   assert.match(migration, /message_attachment_controls_sender_id_idx/);
   assert.match(migration, /message_attachment_views_viewer_id_idx/);
