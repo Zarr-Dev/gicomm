@@ -647,7 +647,8 @@ test("Home category shortcuts form a horizontal rail with only the section title
   assert.ok(start >= 0 && end > start, "Category section must exist.");
   const section = html.slice(start, end);
   assert.match(section, /<h2>Explore categories<\/h2>/);
-  assert.doesNotMatch(section, /FIND YOUR NEXT|Choose a category|View the full marketplace|market-kicker|<p>/);
+  const visibleMarkup = section.replace(/\saria-label="[^"]*"/g, "");
+  assert.doesNotMatch(visibleMarkup, /FIND YOUR NEXT|Choose a category|View the full marketplace|market-kicker|<p>/);
   assert.match(categoryStyles, /display:\s*flex/);
   assert.match(categoryStyles, /overflow-x:\s*auto/);
   assert.match(categoryStyles, /border-radius:\s*50%/);

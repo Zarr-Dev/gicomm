@@ -98,7 +98,8 @@ test("Feed category quick links contain twelve canonical categories and no dupli
   assert.ok(css.includes(".market-category-quick-grid"));
   assert.ok(css.includes("grid-template-columns: repeat(auto-fit"));
   assert.ok(css.includes("overflow: visible"));
-  assert.ok(categoryCss.includes("background: var(--category-accent, #8064f1) !important"));
+  assert.ok(categoryCss.includes("radial-gradient(circle at 30% 22%"));
+  assert.ok(categoryCss.includes("border-radius: 50%"));
   assert.ok(categoryCss.includes("color: #fff !important"));
 });
 
