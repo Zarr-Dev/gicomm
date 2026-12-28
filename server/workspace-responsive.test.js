@@ -26,6 +26,9 @@ test("Wishlist and Chat pages use the responsive standalone workspace stylesheet
   ]);
   assert.match(wishlist, /css\/mobile-workspace\.css\?v=3/);
   assert.match(messages, /css\/mobile-workspace\.css\?v=3/);
+  assert.ok(messages.includes("workspace-responsive.css?v=4"));
+  assert.ok(messages.includes("marketplace-window-refinement.css?v=1"));
+  assert.ok(wishlist.includes("marketplace-window-refinement.css?v=1"));
   assert.match(css, /\.wishlist-page \.wishlist-grid[\s\S]*?grid-template-columns: repeat\(auto-fill/);
   assert.match(css, /body\.messages-page\.messages-workspace[\s\S]*?height: 100dvh/);
   assert.match(css, /\.messages-page \.messages-main[\s\S]*?min-height: 0/);

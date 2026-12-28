@@ -325,14 +325,14 @@ test("campaign carousel controls and motion remain accessible", () => {
 
 test("main storefront header has no primary tab navigation and exposes marketplace tools", () => {
   assert.doesNotMatch(html, /<nav class="market-nav"/);
-  for (const id of ["searchForm","headerWishlistToggle","headerProductLibraryToggle","headerMessagesToggle","mobileDrawerToggle"]) {
+  for (const id of ["searchForm","headerWishlistToggle","headerMessagesToggle","mobileDrawerToggle"]) {
     assert.match(html, new RegExp('id="'+id+'"'));
   }
   assert.match(html, /id="headerWishlistToggle"/);
   assert.match(html, /class="market-header-icon market-header-route" id="headerWishlistToggle"/);
   assert.doesNotMatch(html, /market-store-link|<small>Marketplace/);
   assert.match(marketplaceDialogsScript, /headerMessagesToggle/);
-  assert.match(html, /id="headerProductLibraryToggle"/);
+  assert.doesNotMatch(html, /headerProductLibraryToggle|market-header-library-label/);
   assert.doesNotMatch(script, /headerNotificationsToggle/);
   assert.match(html, /id="signInLink"/);
   assert.match(html, /id="accountWrap"/);
@@ -635,4 +635,48 @@ test("Search no longer renders a category browser", async () => {
   assert.doesNotMatch(script, /buildStoryRail|activateCategory|data-search-category/);
   assert.match(html, /mobile-search\.css\?v=5/);
   assert.match(html, /pages\/search\.js\?v=5/);
+});
+
+
+test("Home category shortcuts form a horizontal rail with only the section title and category labels", async () => {
+  const categoryStyles = await read("css/home-category-discovery.css");
+  const start = html.indexOf('<section class="market-category-section"');
+  const end = html.indexOf("</section>", start);
+  assert.ok(start >= 0 && end > start, "Category section must exist.");
+  const section = html.slice(start, end);
+  assert.match(section, /<h2>Explore categories<\/h2>/);
+  assert.doesNotMatch(section, /FIND YOUR NEXT|Choose a category|View the full marketplace|market-kicker|<p>/);
+  assert.match(categoryStyles, /display:\s*flex/);
+  assert.match(categoryStyles, /overflow-x:\s*auto/);
+  assert.match(categoryStyles, /border-radius:\s*50%/);
+  assert.match(categoryStyles, /flex:\s*0 0 clamp\(84px/);
+  assert.match(script, /class="market-category-quick-grid"/);
+  assert.match(script, /data-category=/);
+});
+
+test("Chat contact kebab menu exposes real actions and keyboard/outside-close behavior", () => {
+  assert.match(marketplaceDialogsScript, /function messageKebabMenu\(selection\)/);
+  assert.match(marketplaceDialogsScript, /aria-haspopup="menu"/);
+  for (const action of ["pin","search","copy-contact","export","clear-draft","report","archive","block"]) {
+    assert.match(marketplaceDialogsScript, new RegExp('data-message-menu-action="' + action + '"'), "Missing Chat menu action: " + action);
+  }
+  assert.match(marketplaceDialogsScript, /function closeMessageMenu\(/);
+  assert.match(marketplaceDialogsScript, /function setMessageMenuOpen\(/);
+  assert.match(marketplaceDialogsScript, /navigator\.clipboard\?\.writeText/);
+  assert.match(marketplaceDialogsScript, /download = "gicomm-chat-"/);
+  assert.match(marketplaceDialogsScript, /event\.key === "Escape"/);
+  assert.match(marketplaceDialogsScript, /!event\.target\.closest\("\.message-menu-wrap"\)/);
+  assert.doesNotMatch(marketplaceDialogsScript, /data-message-pin/);
+  assert.doesNotMatch(marketplaceDialogsScript, /headerProductLibraryToggle/);
+});
+
+test("Workspace windows use one bounded box model in normal and expanded modes", async () => {
+  const windowStyles = await read("css/marketplace-window-refinement.css");
+  assert.match(windowStyles, /width: min\(820px, calc\(100vw - 36px\)\)/);
+  assert.match(windowStyles, /width: min\(1080px, calc\(100vw - 36px\)\)/);
+  assert.match(windowStyles, /\.gicomm-workspace-dialog\.is-expanded/);
+  assert.match(windowStyles, /max-width: min\(1480px, calc\(100vw - 24px\)\)/);
+  assert.match(windowStyles, /\.gicomm-workspace-dialog\[data-mode="wishlist"\] \.wishlist-dialog-list/);
+  assert.match(windowStyles, /\.message-menu-dropdown:not\(\[hidden\]\)/);
+  assert.match(windowStyles, /@media \(max-width: 640px\)/);
 });

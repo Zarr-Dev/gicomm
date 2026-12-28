@@ -196,6 +196,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   }
 
   function openDialog(mode) {
+    closeMessageMenu(false);
     if (standaloneMessages) mode = "messages";
     if (mode !== "wishlist" && mode !== "messages" && mode !== "library") return;
     if (dialog.open && dialog.dataset.mode === mode) {
@@ -223,13 +224,12 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   function syncHeaderButtons(mode, open) {
     const wishlistButton = document.getElementById("headerWishlistToggle");
     const messageButton = document.getElementById("headerMessagesToggle");
-    const libraryButton = document.getElementById("headerProductLibraryToggle");
     if (wishlistButton) wishlistButton.setAttribute("aria-expanded", String(open && mode === "wishlist"));
     if (messageButton) messageButton.setAttribute("aria-expanded", String(open && mode === "messages"));
-    if (libraryButton) libraryButton.setAttribute("aria-expanded", String(open && mode === "library"));
   }
 
   function closeDialog() {
+    closeMessageMenu(false);
     if (standaloneMessages) {
       if (dialog.dataset.mode === "messages") saveCurrentDraft();
       stopInboxPolling();
@@ -1227,20 +1227,181 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       setStatus("Pin preference could not be saved in this browser.", "warning");
     }
     renderConversationList();
-    const button = document.querySelector("[data-message-pin]");
+    const button = document.querySelector('[data-message-menu-action="pin"]');
     if (button) {
       const pinned = inbox.pinnedIds.has(key);
-      button.setAttribute("aria-pressed", String(pinned));
-      button.title = pinned ? "Unpin conversation" : "Pin conversation";
-      button.textContent = pinned ? "Pinned" : "Pin";
+      button.setAttribute("aria-checked", String(pinned));
+      const label = button.querySelector("span:last-child");
+      if (label) label.textContent = pinned ? "Lepas sematan" : "Sematkan percakapan";
     }
     setStatus(wasPinned ? "Conversation unpinned." : "Conversation pinned to the top.");
   }
 
-  function messagePinButton(selection) {
+  function messageKebabMenu(selection) {
     const pinned = inbox.pinnedIds.has(selection.type + ":" + selection.id);
-    return '<button type="button" class="message-pin-button" data-message-pin aria-pressed="' + String(pinned) +
-      '" title="' + (pinned ? "Unpin conversation" : "Pin conversation") + '">' + (pinned ? "Pinned" : "Pin") + '</button>';
+    const isReal = selection.type === "real";
+    const items = [
+      '<button type="button" role="menuitemcheckbox" aria-checked="' + String(pinned) + '" data-message-menu-action="pin"><span class="message-menu-item-icon" aria-hidden="true">⌖</span><span>' + (pinned ? "Lepas sematan" : "Sematkan percakapan") + '</span></button>',
+      '<button type="button" role="menuitem" data-message-menu-action="search"><span class="message-menu-item-icon" aria-hidden="true">⌕</span><span>Cari dalam percakapan</span></button>',
+      '<button type="button" role="menuitem" data-message-menu-action="copy-contact"><span class="message-menu-item-icon" aria-hidden="true">⧉</span><span>Salin informasi kontak</span></button>',
+      '<button type="button" role="menuitem" data-message-menu-action="export"><span class="message-menu-item-icon" aria-hidden="true">⇩</span><span>Ekspor riwayat chat (.txt)</span></button>',
+      '<button type="button" role="menuitem" data-message-menu-action="clear-draft"><span class="message-menu-item-icon" aria-hidden="true">⌫</span><span>Hapus draft pesan</span></button>',
+    ];
+    if (isReal) {
+      items.push(
+        '<button type="button" role="menuitem" data-message-menu-action="report"><span class="message-menu-item-icon" aria-hidden="true">⚑</span><span>Laporkan pesan terbaru</span></button>',
+        '<button type="button" role="menuitem" data-message-menu-action="archive"><span class="message-menu-item-icon" aria-hidden="true">▣</span><span>Arsipkan percakapan</span></button>',
+        '<button type="button" role="menuitem" data-message-menu-action="block"><span class="message-menu-item-icon" aria-hidden="true">⊘</span><span>Blokir kontak</span></button>',
+      );
+    }
+    return '<div class="message-menu-wrap">' +
+      '<button type="button" class="message-kebab-button" data-message-menu-toggle aria-label="Buka menu percakapan" title="Menu percakapan" aria-haspopup="menu" aria-expanded="false" aria-controls="messageConversationMenu">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>' +
+      '</button>' +
+      '<div class="message-menu-dropdown" id="messageConversationMenu" role="menu" aria-label="Menu percakapan" hidden>' +
+        items.join("") +
+      '</div></div>';
+  }
+
+  function closeMessageMenu(restoreFocus = false) {
+    const wrap = document.querySelector(".message-menu-wrap");
+    if (!wrap) return false;
+    const toggle = wrap.querySelector("[data-message-menu-toggle]");
+    const menu = wrap.querySelector(".message-menu-dropdown");
+    const wasOpen = Boolean(menu && !menu.hidden);
+    if (menu) menu.hidden = true;
+    if (toggle) toggle.setAttribute("aria-expanded", "false");
+    if (restoreFocus && wasOpen) toggle?.focus({ preventScroll: true });
+    return wasOpen;
+  }
+
+  function setMessageMenuOpen(open, focusFirst = false) {
+    const wrap = document.querySelector(".message-menu-wrap");
+    if (!wrap) return;
+    const toggle = wrap.querySelector("[data-message-menu-toggle]");
+    const menu = wrap.querySelector(".message-menu-dropdown");
+    if (!toggle || !menu) return;
+    menu.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    if (open && focusFirst) menu.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
+    if (!open) toggle.focus({ preventScroll: true });
+  }
+
+  async function copyMessageContactDetails() {
+    const current = inbox.current;
+    if (!current) return;
+    const contact = current.contact || {};
+    const name = String(contact.name || contact.contact_name || current.name || "Gicomm contact");
+    const username = String(contact.username || contact.contact_username || "");
+    const role = String(contact.role || (contact.contact_role === "seller" ? "Seller" : contact.contact_role === "buyer" ? "Buyer" : contact.role) || "Gicomm member");
+    const lines = ["Gicomm contact", "Name: " + name];
+    if (username) lines.push("Username: @" + username.replace(/^@/, ""));
+    lines.push("Role: " + role, "Conversation ID: " + current.id);
+    const value = lines.join("\n");
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+      } else {
+        const field = document.createElement("textarea");
+        field.value = value;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.append(field);
+        field.select();
+        const copied = document.execCommand("copy");
+        field.remove();
+        if (!copied) throw new Error("Clipboard tidak tersedia di browser ini.");
+      }
+      setStatus("Informasi kontak berhasil disalin.");
+    } catch (error) {
+      setStatus(error.message || "Informasi kontak tidak dapat disalin.", "error");
+    }
+  }
+
+  function exportConversationHistory() {
+    const current = inbox.current;
+    if (!current) return;
+    const messages = current.type === "demo" ? (current.demoMessages || []) : inbox.messages;
+    const contact = current.contact || {};
+    const name = String(contact.name || contact.contact_name || "Gicomm contact");
+    const rows = (messages || []).map((message) => {
+      const sender = current.type === "demo"
+        ? (message.sender === "me" ? "You" : name)
+        : (message.sender_id === inbox.user?.id ? "You" : name);
+      const time = new Date(message.created_at || Date.now()).toLocaleString("id-ID");
+      const attachments = message.attachments || (message.attachment ? [message.attachment] : []);
+      const attachmentText = attachments.length ? " [Lampiran gambar: " + attachments.length + "]" : "";
+      return "[" + time + "] " + sender + ": " + String(message.body || "") + attachmentText;
+    });
+    const contents = ["Gicomm chat export", "Contact: " + name, "Conversation ID: " + current.id, "", ...rows].join("\n");
+    const blob = new Blob([contents], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const safeName = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "contact";
+    link.href = url;
+    link.download = "gicomm-chat-" + safeName + ".txt";
+    link.style.display = "none";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setStatus("Ekspor riwayat chat berhasil dibuat.");
+  }
+
+  function clearCurrentDraft() {
+    const key = conversationDraftKey(inbox.current);
+    if (!key) return;
+    inbox.drafts.delete(key);
+    const input = document.getElementById("messageInput");
+    if (input) {
+      input.value = "";
+      input.style.height = "auto";
+    }
+    clearPendingImage();
+    updateComposerControls();
+    setStatus("Draft pesan dihapus. Riwayat chat tetap tersimpan.");
+  }
+
+  function handleMessageMenuAction(action) {
+    const current = inbox.current;
+    if (!current) return;
+    closeMessageMenu(false);
+    if (action === "pin") {
+      togglePinnedConversation();
+      return;
+    }
+    if (action === "search") {
+      const input = document.getElementById("messageThreadSearch");
+      input?.focus({ preventScroll: true });
+      input?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      return;
+    }
+    if (action === "copy-contact") {
+      void copyMessageContactDetails();
+      return;
+    }
+    if (action === "export") {
+      exportConversationHistory();
+      return;
+    }
+    if (action === "clear-draft") {
+      clearCurrentDraft();
+      return;
+    }
+    if (action === "archive" && current.type === "real") {
+      void archiveCurrentConversation();
+      return;
+    }
+    if (action === "block" && current.type === "real") {
+      void blockCurrentConversation();
+      return;
+    }
+    if (action === "report" && current.type === "real") {
+      const latestReceived = [...inbox.messages].reverse().find((message) => message.sender_id !== inbox.user?.id);
+      if (latestReceived) void reportMessage(latestReceived.id);
+      else setStatus("Belum ada pesan masuk yang dapat dilaporkan.", "warning");
+    }
   }
 
   function conversationDraftKey(selection) {
@@ -1285,6 +1446,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   }
 
   async function selectConversation(selection) {
+    closeMessageMenu(false);
     if (!selection?.id || !["demo","real"].includes(selection.type)) {
       setStatus("Pilih percakapan Gicomm yang valid.", "error");
       return;
@@ -1320,8 +1482,8 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     thread.hidden = false;
 
     if (selection.type === "demo") {
-      inbox.current = { type: "demo", id: contact.id, demoMessages: contact.messages };
-      document.getElementById("messageThreadActions").innerHTML = '<span class="message-demo-pill">DEMO CHAT</span>' + messagePinButton(inbox.current);
+      inbox.current = { type: "demo", id: contact.id, contact, demoMessages: contact.messages };
+      document.getElementById("messageThreadActions").innerHTML = messageKebabMenu(inbox.current);
       document.getElementById("messagePeerRole").textContent = contact.role + " · Demo account";
       document.getElementById("messageComposerWrap").hidden = false;
       inbox.messages = [];
@@ -1330,10 +1492,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       document.getElementById("messagePeerRole").textContent =
         (contact.contact_role === "seller" ? "Seller" : "Buyer") +
         (contact.contact_username ? " · @" + contact.contact_username : "");
-      document.getElementById("messageThreadActions").innerHTML =
-        messagePinButton(inbox.current) +
-        '<button type="button" data-message-archive aria-label="Arsipkan percakapan" title="Arsipkan percakapan">⌑</button>' +
-        '<button type="button" data-message-block aria-label="Blokir kontak" title="Blokir kontak">⊘</button>';
+      document.getElementById("messageThreadActions").innerHTML = messageKebabMenu(inbox.current);
       document.getElementById("messageComposerWrap").hidden = Boolean(contact.blocked_by_me);
     }
 
@@ -1686,6 +1845,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   }
 
   function returnToConversationList() {
+    closeMessageMenu(false);
     document.body.classList.remove("message-thread-active");
     saveCurrentDraft();
     stopInboxPolling();
@@ -1802,6 +1962,15 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     const target = event.target.closest("button, a");
     if (!target) return;
     if (target.id === "messageFindContacts" || target.id === "messageSendButton") return;
+    if (target.hasAttribute("data-message-menu-toggle")) {
+      const menu = target.parentElement?.querySelector(".message-menu-dropdown");
+      setMessageMenuOpen(Boolean(menu?.hidden), Boolean(menu?.hidden));
+      return;
+    }
+    if (target.hasAttribute("data-message-menu-action")) {
+      handleMessageMenuAction(target.dataset.messageMenuAction);
+      return;
+    }
     if (target.hasAttribute("data-wishlist-filter")) {
       wishlist.filter = target.dataset.wishlistFilter;
       renderWishlist();
@@ -1873,10 +2042,6 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       toggleTranslation(target.dataset.toggleTranslation);
       return;
     }
-    if (target.hasAttribute("data-message-pin")) {
-      togglePinnedConversation();
-      return;
-    }
     if (target.hasAttribute("data-image-remove")) {
       clearPendingImage();
       return;
@@ -1919,7 +2084,6 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
 
   document.getElementById("headerWishlistToggle")?.addEventListener("click", () => openDialog("wishlist"));
   document.getElementById("headerMessagesToggle")?.addEventListener("click", () => openDialog("messages"));
-  document.getElementById("headerProductLibraryToggle")?.addEventListener("click", () => openDialog("library"));
   dialog.querySelectorAll("[data-dialog-mode]").forEach((tab) => {
     tab.addEventListener("click", () => openDialog(tab.dataset.dialogMode));
   });
@@ -1933,11 +2097,42 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
   closeButton.addEventListener("click", closeDialog);
   expandButton?.addEventListener("click", () => setDialogExpanded(!inbox.expanded));
   dialog.addEventListener("click", (event) => {
+    if (!event.target.closest(".message-menu-wrap")) closeMessageMenu(false);
     if (event.target === dialog) closeDialog();
     else handleDialogClick(event);
   });
+  dialog.addEventListener("keydown", (event) => {
+    const menu = document.querySelector(".message-menu-dropdown:not([hidden])");
+    if (!menu) {
+      if (event.key === "ArrowDown" && event.target.closest("[data-message-menu-toggle]")) {
+        event.preventDefault();
+        setMessageMenuOpen(true, true);
+      }
+      return;
+    }
+    const items = [...menu.querySelectorAll('button:not(:disabled)')];
+    const currentIndex = items.indexOf(document.activeElement);
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeMessageMenu(true);
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const next = event.key === "ArrowDown"
+        ? (currentIndex + 1) % items.length
+        : (currentIndex - 1 + items.length) % items.length;
+      items[next]?.focus();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      items[0]?.focus();
+    } else if (event.key === "End") {
+      event.preventDefault();
+      items.at(-1)?.focus();
+    }
+  });
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
+    if (closeMessageMenu(true)) return;
     closeDialog();
   });
   dialog.addEventListener("close", () => {
