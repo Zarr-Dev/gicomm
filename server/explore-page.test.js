@@ -48,7 +48,7 @@ test("Home owns compact category shortcuts while Search stays free of category r
   const search = await read("search.html");
   const searchScript = await read("js/pages/search.js");
   assert.ok(home.includes('id="categoryList"'));
-  assert.ok(home.includes("home-category-discovery.css?v=2"));
+  assert.ok(home.includes("home-category-discovery.css?v=3"));
   assert.ok(categoryCss.includes("grid-template-columns: repeat(6, minmax(0, 1fr))"));
   assert.ok(categoryCss.includes("width: 46px;"));
   assert.ok(categoryCss.includes("width: 42px;"));
@@ -62,5 +62,11 @@ test("Explore route is part of the five-destination app navigation", async () =>
   assert.ok(route.routes.some(item => item.src === "/explore" && item.dest === "/explore.html"));
   assert.ok(nav.includes('id: "explore", label: "Explore", href: "explore.html"'));
   assert.ok(nav.includes("id: \"messages\""));
-  assert.ok(nav.includes("repeat(5, minmax(0, 1fr))"));
+  for (const destination of [
+    'id: "home", label: "Home", href: "index.html#home"',
+    'id: "explore", label: "Explore", href: "explore.html"',
+    'id: "messages", label: "Chat", href: "messages.html"',
+    'id: "wishlist", label: "Wishlist", href: "wishlist.html"',
+    'id: "account", label: "Account", href: "dashboard.html"',
+  ]) assert.ok(nav.includes(destination), "Missing five-destination navigation item: " + destination);
 });

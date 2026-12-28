@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
+const read = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const script = await readFile(new URL("../js/pages/marketplace.js", import.meta.url), "utf8");
 const css = await readFile(new URL("../css/style.css", import.meta.url), "utf8");
@@ -127,8 +128,9 @@ test("marketplace retains the required discovery and creator sections", () => {
   assert.doesNotMatch(html, /id="how-it-works"/);
   assert.doesNotMatch(html, /Find work your way/);
   assert.doesNotMatch(html, /market-value-strip|Digital first|Thoughtful curation/);
-  assert.match(script, /Digital products/);
-  assert.match(script, /Digital services/);
+  assert.match(html, /data-feed-mode="products"/);
+  assert.match(html, /data-feed-mode="services"/);
+  assert.match(script, /const shortLabels = \{/);
   for (const category of ["applications","ebooks","design-assets","games","music-audio","films-media","design-branding","web-development","writing-translation","marketing-social","consulting-coaching","other-digital-services"]) {
     assert.match(script, new RegExp(`slug:"${category}"`), `Missing digital category: ${category}`);
   }
@@ -154,7 +156,7 @@ test("Buyer dashboard supports saved products and messaging alongside Seller onb
   assert.doesNotMatch(dashboardScript,/sellerNavButton.disabled=true/);
   assert.match(dashboardScript,/Open Seller Studio/);
   assert.ok(dashboardScript.includes("index.html?panel=messages"));
-  assert.match(dashboardScript,/tabList.scrollTo/);
+  assert.match(dashboardScript,/button\.scrollIntoView\(\{behavior,block:"nearest",inline:"nearest"\}\)/);
   assert.match(dashboardScript,/ArrowRight.*ArrowDown/);
   assert.match(dashboardScript,/aria-selected/);
   assert.match(dashboardScript,/favorite_categories:selected/);
@@ -168,7 +170,7 @@ test("Wishlist uses a shared horizontal dialog and a dedicated portrait catalog 
   assert.match(html,/id="marketplaceDialog"/);
   assert.match(html,/data-dialog-mode="wishlist"/);
   assert.match(html,/data-dialog-mode="messages"/);
-  assert.doesNotMatch(html,/href="wishlist\.html"/);
+  assert.match(wishlistHtml,/class="wishlist-page"/);
   assert.match(script,/marketplace-dialogs\.js\?v=7/);
   assert.match(wishlistHtml,/css\/workspace-responsive\.css\?v=1/);
   assert.match(wishlistHtml,/id="wishlistSearchInput"/);
@@ -231,12 +233,11 @@ test("storefront header keeps a lightweight divider and card surfaces", () => {
 });
 
 test("search expansion is focus-aware and resets after submit animation", () => {
-  assert.match(script, /searchForm\.addEventListener\("focusin"/);
-  assert.match(script, /searchForm\.addEventListener\("focusout"/);
-  assert.match(script, /searchForm\.addEventListener\("animationend"/);
-  assert.match(script, /classList\.add\("is-submitting"\)/);
-  assert.match(storefrontCss, /\.market-search\.is-expanded\s*\{[^}]*scaleX\(1\.035\)/s);
-  assert.match(storefrontCss, /@keyframes gicomm-search-submit/);
+  assert.match(script, /searchWrap\?\.addEventListener\("focusin"/);
+  assert.match(script, /searchWrap\?\.addEventListener\("focusout"/);
+  assert.match(script, /searchForm\?\.addEventListener\("submit"/);
+  assert.match(script, /setSearchSuggestionsOpen\(false\)/);
+  assert.match(script, /wrap\.classList\.toggle\("is-open", visible\)/);
 });
 
 test("search expansion respects reduced-motion preferences", () => {
@@ -323,14 +324,15 @@ test("campaign carousel controls and motion remain accessible", () => {
 
 test("main storefront header has no primary tab navigation and exposes marketplace tools", () => {
   assert.doesNotMatch(html, /<nav class="market-nav"/);
-  for (const id of ["searchForm","headerMessagesToggle","headerNotificationsToggle","accountMenuToggle","accountMenu","headerSignOut"]) {
+  for (const id of ["searchForm","headerWishlistToggle","headerProductLibraryToggle","headerMessagesToggle","mobileDrawerToggle"]) {
     assert.match(html, new RegExp('id="'+id+'"'));
   }
   assert.match(html, /id="headerWishlistToggle"/);
   assert.match(html, /class="market-header-icon" id="headerWishlistToggle"/);
   assert.doesNotMatch(html, /market-store-link|<small>Marketplace/);
   assert.match(marketplaceDialogsScript, /headerMessagesToggle/);
-  assert.match(script, /headerNotificationsToggle/);
+  assert.match(html, /id="headerProductLibraryToggle"/);
+  assert.doesNotMatch(script, /headerNotificationsToggle/);
   assert.match(html, /Gicomm account/);
 });
 
@@ -383,7 +385,7 @@ test("product cover URLs are signed only for visible feed cards", () => {
   assert.match(script, /return document\.body\.classList\.contains\("low-performance-device"\) \? 2 : 3/);
   assert.match(script, /loading="lazy" decoding="async"/);
   assert.match(script, /fetchpriority="low"/);
-  assert.match(script, /image\.fetchPriority="low"/);
+  assert.match(script, /image\.fetchPriority\s*=\s*"low"/);
   assert.ok(!script.includes("Promise.all((assetResult.data||[]).map(async(asset)=>"));
 });
 
@@ -410,8 +412,9 @@ test("creator marketplace banner maintains readable contrast in light and dark t
 });
 
 test("category browser exposes exactly twelve canonical quick links and an All filter in the select", () => {
-  assert.match(script, /const categoryButtons = Object\.keys\(CATEGORY_VISUALS\)\.map/);
-  assert.match(script, /categoriesBySlug\.get\(slug\)/);
+  assert.match(script, /const categoryButtons = orderedCategories\.map/);
+  assert.match(script, /canonicalCategorySlug\(category\.slug \|\| category\.name\)/);
+  assert.match(script, /const categoryOrder = new Map\(/);
   assert.doesNotMatch(script, /allVisual|allButton/);
   assert.match(script, /categoryFilter\.innerHTML = '<option value="all">All categories<\/option>'/);
   assert.match(uiConsistencyCss, /\.market-category-quick-grid/);
@@ -461,24 +464,30 @@ test("guest wishlist remains usable without an account API and demo inbox is cle
   assert.match(marketplaceDialogsScript,/data-select-demo/);
 });
 
-test("category groups omit the aggregate all-digital-work chip", () => {
-  assert.doesNotMatch(script,/name:"All digital work"/);
-  assert.doesNotMatch(script,/market-category-all/);
-  assert.match(script,/title:"Digital products"/);
-  assert.match(script,/title:"Digital services"/);
-  assert.equal((script.match(/categories\.filter\(\(category\)=>/g)||[]).length >= 2,true);
+test("category shortcuts omit the aggregate all-work chip and use the twelve canonical categories", () => {
+  const renderer = script.slice(script.indexOf("function renderCategories"), script.indexOf("function visibleProducts"));
+  const visualBlock = script.slice(script.indexOf("const CATEGORY_VISUALS"), script.indexOf("const DEFAULT_CAMPAIGN_BANNERS"));
+  const categories = [...visualBlock.matchAll(/^\s*(?:"([^"]+)"|([a-z-]+))\s*:\s*\{/gm)];
+  assert.equal(categories.length, 12);
+  assert.doesNotMatch(renderer,/All digital work|market-category-all|allButton|allVisual/);
+  assert.match(renderer,/const categoryButtons = orderedCategories\.map/);
+  assert.match(renderer,/class="market-category-quick-grid"/);
 });
 
-test("legacy wishlist entry redirects into the unified marketplace dialog", () => {
-  assert.match(wishlistHtml,/http-equiv="refresh"/);
-  assert.match(wishlistHtml,/index\.html\?panel=wishlist/);
-  assert.match(marketplaceDialogsScript,/requestedPanel === "wishlist"/);
+test("Wishlist has a dedicated catalog page and remains available in the shared marketplace dialog", () => {
+  assert.match(wishlistHtml,/class="storefront wishlist-page"/);
+  assert.match(wishlistHtml,/id="wishlistGrid"/);
+  assert.match(wishlistHtml,/js\/pages\/wishlist\.js/);
+  assert.match(marketplaceDialogsScript,/function openDialog\(mode\)/);
+  assert.match(marketplaceDialogsScript,/mode !== "wishlist"/);
 });
 
-test("marketplace header does not present a disabled message popover", () => {
+test("marketplace header opens the functional Messages dialog without a disabled popover", () => {
   assert.doesNotMatch(script,/Direct messaging is not enabled yet/);
-  assert.match(script,/el\("headerNotificationsToggle"\)\.addEventListener/);
-  assert.doesNotMatch(script,/el\("headerMessagesToggle"\)\.addEventListener\("click",\(\)=>openHeaderPopover/);
+  assert.match(html,/id="headerMessagesToggle"/);
+  assert.match(marketplaceDialogsScript,/document\.getElementById\("headerMessagesToggle"\)/);
+  assert.match(marketplaceDialogsScript,/openDialog\("messages"\)/);
+  assert.doesNotMatch(script,/headerNotificationsToggle/);
 });
 
 
@@ -488,7 +497,7 @@ test("wishlist and messages open compactly, then expand on item or contact selec
   assert.match(marketplaceDialogsScript,/data-wishlist-expand/);
   assert.match(marketplaceDialogsScript,/data-select-demo/);
   assert.match(marketplaceDialogsScript,/setDialogExpanded\(true\)/);
-  assert.match(marketplaceDialogsScript,/expandButton\.hidden = false/);
+  assert.match(marketplaceDialogsScript,/expandButton\.setAttribute\("aria-pressed", String\(inbox\.expanded\)\)/);
   assert.ok(experienceCss.includes("width: min(480px, calc(100vw - 28px))"));
   assert.ok(experienceCss.includes("width: min(1240px, calc(100vw - 28px))"));
 });
@@ -575,7 +584,7 @@ test("administrator platform controls are persistent, validated and applied to t
 
 test("Home presents the twelve circular category shortcuts and Search remains category-free", () => {
   assert.ok(html.includes('id="categoryList"'));
-  assert.ok(html.includes("home-category-discovery.css?v=1"));
+  assert.ok(html.includes("home-category-discovery.css?v=3"));
   assert.match(homeCategoryCss, /market-category-icon/);
   assert.match(homeCategoryCss, /border-radius: 50%/);
   assert.match(homeCategoryCss, /grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);

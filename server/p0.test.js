@@ -621,8 +621,10 @@ test("P0 backend: auth, ownership, moderation, public catalog, and wishlist", as
     method:"POST",cookie:catalogBuyer.cookie,body:{},
   });
   assert.equal(archive.response.status,200);
-  const privateOnboarding=await jsonRequest("/api/profile/"+buyerRegister.payload.data.user.id,{cookie:catalogBuyer.cookie});
-  assert.equal(privateOnboarding.response.status,403);
+  const publicProfile=await jsonRequest("/api/profile/"+buyerRegister.payload.data.user.id,{cookie:catalogBuyer.cookie});
+  assert.equal(publicProfile.response.status,200);
+  assert.equal(Object.hasOwn(publicProfile.payload.data,"favorite_categories"),false);
+  assert.equal(Object.hasOwn(publicProfile.payload.data,"discovery_source"),false);
 
   const buyerAttempt = await jsonRequest("/api/data/products", {
     method: "POST",

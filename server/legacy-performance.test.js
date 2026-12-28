@@ -66,7 +66,8 @@ test("category quick links render exactly the twelve canonical categories withou
   const iconCount = [...visuals.matchAll(/accent:"#[0-9a-f]{6}",icon:/gi)].length;
   assert.equal(iconCount, 12);
   assert.match(renderer, /Object\.keys\(CATEGORY_VISUALS\)/);
-  assert.match(renderer, /categoriesBySlug\.get\(slug\)/);
+  assert.match(renderer, /const categoryButtons = orderedCategories\.map/);
+  assert.match(renderer, /canonicalCategorySlug\(category\.slug \|\| category\.name\)/);
   assert.doesNotMatch(renderer, /allVisual|allButton|All categories/);
   assert.match(renderer, /categoryFilter\.innerHTML = '<option value="all">All categories<\/option>'/);
 });

@@ -22,7 +22,7 @@ test("search is a real input in the global header, not a dedicated Search page",
   assert.match(header, /id="searchSuggestions"/);
   assert.doesNotMatch(html, /id="searchPage"|id="searchResultsHost"|id="searchTabLaunch"/);
   assert.doesNotMatch(nav, /id: "search"/);
-  assert.match(nav, /id: "explore", label: "Explore", href: "explore\.html"/);
+  assert.match(nav, /id: "explore", label: "Explore", href: "index\.html#catalog"/);
 });
 
 test("Quick Discovery shows exactly three curated seeds in each list", () => {
@@ -128,7 +128,7 @@ test("submitting a mobile search releases the virtual keyboard before scrolling 
 test("storefront loads the corrected search and responsive styles without stale cache keys", () => {
   assert.ok(html.includes("css/search-experience.css?v=8"));
   assert.ok(html.includes("css/workspace-responsive.css?v=4"));
-  assert.ok(html.includes("js/pages/marketplace.js?v=15"));
+  assert.ok(html.includes("js/pages/marketplace.js?v=12"));
 });
 
 

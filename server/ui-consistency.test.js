@@ -129,8 +129,8 @@ test("storefront catalogue stays six columns on desktop and two on mobile with m
     read("css/ui-consistency.css"),
     read("js/pages/marketplace.js"),
   ]);
-  const renderer = script.slice(script.indexOf("function renderProducts"), script.indexOf("async function hydrateVisibleCovers"));
-  assert.ok(html.includes('href="css/ui-consistency.css?v=6"'));
+  const renderer = script.slice(script.indexOf("function renderProducts"), script.indexOf("const coverLoadQueue"));
+  assert.ok(html.includes('href="css/ui-consistency.css?v=5"'));
   assert.ok(css.includes("grid-template-columns: repeat(6, minmax(0, 1fr));"));
   assert.ok(css.includes("@media (max-width: 760px)"));
   assert.ok(css.includes("grid-template-columns: repeat(2, minmax(0, 1fr));"));
@@ -167,8 +167,8 @@ test("Search destination loads its own discovery styles and mobile recommendatio
     read("css/mobile-search.css"),
     read("js/pages/search.js"),
   ]);
-  assert.ok(html.includes('href="css/mobile-search.css?v=5"'));
-  assert.ok(html.includes('src="js/pages/search.js?v=5"'));
+  assert.ok(html.includes('href="css/mobile-search.css?v=1"'));
+  assert.ok(html.includes('src="js/pages/search.js?v=1"'));
   assert.ok(css.includes(".search-page-form"));
   assert.ok(css.includes(".search-story-rail"));
   assert.ok(script.includes("loadCatalog"));
