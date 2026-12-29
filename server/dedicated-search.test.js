@@ -84,6 +84,8 @@ test("search panel stays below the header and remains bounded on smaller screens
   assert.match(css, /\.market-search-wrap\.is-open \.market-search-suggestions:not\(\[hidden\]\)[\s\S]*?position:\s*absolute/);
   assert.match(css, /max-height:\s*min\(440px, calc\(100dvh - 140px\)\)/);
   assert.match(css, /grid-template-areas:\s*"brand tools"[\s\S]*"search search"/);
+  assert.match(css, /@media screen and \(min-width: 901px\) and \(max-width: 1120px\)[\s\S]*?grid-template-columns: minmax\(0, 1fr\) auto/);
+  assert.match(css, /market-header-marketplace \.market-search-wrap[\s\S]*?width: 100%[\s\S]*?max-width: none/);
   assert.match(css, /\.market-header-marketplace \.market-search input[\s\S]*?font-size:\s*16px/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });
@@ -126,7 +128,7 @@ test("submitting a mobile search releases the virtual keyboard before scrolling 
 });
 
 test("storefront loads the corrected search and responsive styles without stale cache keys", () => {
-  assert.ok(html.includes("css/search-experience.css?v=8"));
+  assert.ok(html.includes("css/search-experience.css?v=9"));
   assert.ok(html.includes("css/workspace-responsive.css?v=4"));
   assert.ok(html.includes("js/pages/marketplace.js?v=14"));
 });

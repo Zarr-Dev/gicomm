@@ -323,14 +323,17 @@ test("signup separates public username autofill from private email autofill", ()
   assert.match(script, /username: usernameInput\.value\.trim\(\)\.toLowerCase\(\)/);
 });
 
-test("signup conversation and form are separate responsive siblings", () => {
+test("signup uses valid nested markup and a centred responsive chat-first form", () => {
   const layoutStart = signupHtml.indexOf('<div class="signup-chat-layout">');
   const stepStart = signupHtml.indexOf('<div class="signup-step-card"', layoutStart);
   const panelClose = signupHtml.indexOf('</section>', signupHtml.indexOf('id="signupChatTranscript"', layoutStart));
   assert.ok(layoutStart >= 0 && stepStart > layoutStart && panelClose > layoutStart && panelClose < stepStart,
     "The conversation panel must close before the form step card begins.");
-  assert.match(finalCss, /signup-chat-layout\s*\{[\s\S]*?grid-template-columns:\s*minmax\(225px,\s*\.72fr\)\s+minmax\(0,\s*1\.28fr\) !important/);
-  assert.match(finalCss, /@media \(max-width: 760px\)[\s\S]*?signup-step-card[\s\S]*?order: 1/);
+  assert.doesNotMatch(signupHtml, /^\s*\/aside>\s*$/m, "Signup must not contain an orphan closing aside tag.");
+  assert.match(signupHtml, /<section class="signup-workspace-grid"[^>]*>\s*<section class="signup-workspace-form"/);
+  assert.match(signupRefinementCss, /signup-workspace-form \.signup-chat\s*\{/);
+  assert.match(signupRefinementCss, /grid-template-columns: minmax\(0, 1fr\) !important/);
+  assert.match(signupRefinementCss, /@media \(max-width: 480px\)/);
 });
 
 test("login visual panel contains a clear discovery preview and fluid editorial layout", () => {
@@ -348,7 +351,7 @@ test("sign-in removes the redundant account access explanation and signup retain
   assert.match(html, /New to Gicomm/);
   assert.match(signupHtml, /Starting out as a Buyer is easy/);
   assert.doesNotMatch(signupHtml, /signup-workspace-visual|signup-visual-art|signup-visual-copy/);
-  assert.match(signupHtml, /css\/signup-chat-refinement\.css\?v=1/);
+  assert.match(signupHtml, /css\/signup-chat-refinement\.css\?v=2/);
   assert.match(signupHtml, /signup-auth-heading/);
 });
 

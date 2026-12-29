@@ -661,3 +661,94 @@ body.search-results-active .market-empty.market-search-empty {
     animation: none;
   }
 }
+
+
+/* Header alignment guardrails across desktop, tablet, and mobile. */
+@media screen and (min-width: 1121px) {
+  .market-header-marketplace {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-areas: "brand search tools";
+  }
+  .market-header-marketplace .market-search-wrap {
+    width: clamp(300px, 36vw, 470px);
+    max-width: min(520px, calc(100vw - 680px));
+  }
+  .market-header-marketplace .market-search-wrap.is-open,
+  .market-header-marketplace .market-search-wrap:focus-within {
+    width: clamp(360px, 42vw, 520px);
+    max-width: min(520px, calc(100vw - 680px));
+  }
+}
+
+@media screen and (min-width: 901px) and (max-width: 1120px) {
+  .market-header-marketplace {
+    display: grid;
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand tools"
+      "search search";
+    align-items: center;
+    gap: 10px 16px;
+    margin: 0;
+    padding: 12px clamp(18px, 3vw, 32px);
+  }
+  .market-header-marketplace .market-brand {
+    grid-area: brand;
+    min-width: 0;
+  }
+  .market-header-marketplace .market-header-tools {
+    grid-area: tools;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    gap: clamp(5px, .8vw, 9px);
+  }
+  .market-header-marketplace .market-search-wrap,
+  .market-header-marketplace .market-search-wrap.is-open,
+  .market-header-marketplace .market-search-wrap:focus-within {
+    grid-area: search;
+    justify-self: stretch;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+  .market-header-marketplace .market-search {
+    width: 100%;
+    height: 46px;
+    min-height: 46px;
+  }
+  .market-header-marketplace .market-search input {
+    min-width: 0;
+    font-size: 16px;
+  }
+}
+
+@media screen and (max-width: 900px) {
+  .market-header-marketplace .market-search-wrap,
+  .market-header-marketplace .market-search-wrap.is-open,
+  .market-header-marketplace .market-search-wrap:focus-within {
+    grid-area: search;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+  .market-header-marketplace .market-search {
+    width: 100%;
+    min-width: 0;
+  }
+  .market-header-marketplace .market-search input {
+    min-width: 0;
+    flex: 1 1 0%;
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .market-header-marketplace .market-search-wrap,
+  .market-header-marketplace .market-search {
+    transition: none !important;
+  }
+}

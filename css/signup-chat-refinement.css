@@ -125,3 +125,227 @@ body.auth-signup-workspace .signup-workspace-footer {
     transition: none !important;
   }
 }
+
+
+/* Final layout guardrails: the form is nested inside the workspace-form section. */
+body.auth-signup-workspace .signup-workspace-shell {
+  box-sizing: border-box;
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  padding-block: clamp(14px, 2.5vw, 26px);
+}
+body.auth-signup-workspace .signup-workspace-header {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  margin: 0 auto clamp(22px, 3.5vw, 38px);
+}
+body.auth-signup-workspace .signup-workspace-header nav {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: clamp(8px, 1.5vw, 16px);
+}
+body.auth-signup-workspace .signup-workspace-main {
+  width: 100%;
+  min-width: 0;
+  flex: 1 0 auto;
+}
+body.auth-signup-workspace .signup-workspace-form {
+  box-sizing: border-box;
+  width: min(100%, 760px);
+  max-width: 760px;
+  min-width: 0;
+  margin-inline: auto;
+}
+body.auth-signup-workspace .signup-workspace-form .signup-chat {
+  box-sizing: border-box;
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  gap: clamp(12px, 1.8vw, 18px);
+  margin: 0;
+  padding: clamp(14px, 2.2vw, 24px);
+  border: 1px solid color-mix(in srgb, var(--gicomm-line, #e7e2f1) 82%, transparent);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--surface-solid, #fff) 96%, transparent);
+  box-shadow: 0 18px 48px rgba(49, 35, 105, .075);
+}
+body.auth-signup-workspace .signup-workspace-form .signup-progress {
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 2px;
+}
+body.auth-signup-workspace .signup-workspace-form .signup-chat-layout {
+  display: grid !important;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) !important;
+  align-items: stretch;
+  gap: clamp(11px, 1.7vw, 15px);
+}
+body.auth-signup-workspace .signup-workspace-form .signup-chat-panel,
+body.auth-signup-workspace .signup-workspace-form .signup-step-card {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+}
+body.auth-signup-workspace .signup-workspace-form .signup-chat-panel {
+  display: flex;
+  min-height: 0;
+  max-height: none !important;
+  flex-direction: column;
+}
+body.auth-signup-workspace .signup-workspace-form .signup-chat-transcript {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 72px;
+  max-height: clamp(108px, 18vh, 176px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+body.auth-signup-workspace .signup-workspace-form .signup-step-card {
+  min-height: 0;
+  align-content: start;
+  padding: clamp(16px, 2.2vw, 26px);
+}
+body.auth-signup-workspace .signup-workspace-form .signup-step-panel,
+body.auth-signup-workspace .signup-workspace-form .auth-field,
+body.auth-signup-workspace .signup-workspace-form .auth-input-control {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+body.auth-signup-workspace .signup-workspace-form .auth-input-control input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+body.auth-signup-workspace .signup-workspace-form .signup-category-options,
+body.auth-signup-workspace .signup-workspace-form .signup-discovery-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+body.auth-signup-workspace .signup-workspace-form .signup-step-actions {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+body.auth-signup-workspace .signup-workspace-form .signup-step-actions button[hidden] {
+  display: none !important;
+}
+body.auth-signup-workspace .signup-workspace-form .signup-step-actions button {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  flex: 0 1 auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+body.auth-signup-workspace .signup-workspace-form .signup-next,
+body.auth-signup-workspace .signup-workspace-form .signup-submit {
+  margin-left: auto;
+}
+body.auth-signup-workspace .signup-workspace-footer {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 18px auto 0;
+  padding-inline: 4px;
+  line-height: 1.5;
+}
+body.dark.auth-signup-workspace .signup-workspace-form .signup-chat {
+  border-color: #403a59;
+  background: rgba(29, 26, 43, .94);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .2);
+}
+
+@media (max-width: 760px) {
+  body.auth-signup-workspace .signup-workspace-shell {
+    width: min(calc(100% - 24px), 620px);
+  }
+  body.auth-signup-workspace .signup-workspace-header {
+    margin-bottom: 22px;
+  }
+  body.auth-signup-workspace .signup-workspace-header nav {
+    gap: 8px 12px;
+  }
+  body.auth-signup-workspace .signup-workspace-form .signup-chat {
+    padding: 14px;
+    border-radius: 18px;
+  }
+  body.auth-signup-workspace .signup-workspace-form .signup-chat-transcript {
+    max-height: 150px;
+  }
+  body.auth-signup-workspace .signup-workspace-form .auth-input-control input {
+    min-height: 48px;
+    font-size: 16px;
+  }
+  body.auth-signup-workspace .signup-workspace-form .signup-step-actions button {
+    min-height: 42px;
+  }
+  body.auth-signup-workspace .signup-workspace-footer {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 5px 12px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  body.auth-signup-workspace .signup-workspace-shell {
+    width: calc(100% - 20px);
+  }
+  body.auth-signup-workspace .signup-workspace-header {
+    align-items: flex-start;
+    gap: 8px;
+  }
+  body.auth-signup-workspace .signup-workspace-header nav {
+    gap: 6px 9px;
+  }
+  body.auth-signup-workspace .signup-workspace-header nav a {
+    font-size: 10px;
+  }
+  body.auth-signup-workspace .signup-auth-heading {
+    margin-bottom: 13px;
+  }
+  body.auth-signup-workspace .signup-workspace-form .signup-chat {
+    padding: 11px;
+    border-radius: 16px;
+  }
+  body.auth-signup-workspace .signup-workspace-form .signup-step-card {
+    padding: 14px;
+    border-radius: 13px;
+  }
+  body.auth-signup-workspace .signup-workspace-form .signup-progress-steps button {
+    width: 28px;
+    height: 28px;
+  }
+  body.auth-signup-workspace .signup-workspace-form .signup-discovery-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 360px) {
+  body.auth-signup-workspace .signup-workspace-header {
+    gap: 8px 5px;
+  }
+  body.auth-signup-workspace .signup-workspace-header nav {
+    gap: 5px;
+  }
+  body.auth-signup-workspace .signup-workspace-header nav a {
+    font-size: 9px;
+  }
+}
