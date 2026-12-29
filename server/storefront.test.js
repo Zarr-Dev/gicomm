@@ -107,7 +107,7 @@ test("website language selector provides ten supported locales and complete prod
   for(const locale of ["id","es","fr","de","pt","ja","zh","ar","hi"]) {
     assert.equal(translations[locale].length,messages.length,"Incomplete product UI translations for "+locale);
   }
-  assert.match(i18nScript,/productUiMaps\[locale\]/);
+  assert.match(i18nScript,/productUiMaps\[language\]/);
 });
 
 test("Seller Studio provides a complete reusable digital listing template and secure media metadata flow", () => {

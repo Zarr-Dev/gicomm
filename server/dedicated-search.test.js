@@ -43,7 +43,7 @@ test("suggestions use the shared locale dictionary rather than a hard-coded two-
   assert.match(page, /node\.textContent = translate\(source\)/);
   assert.doesNotMatch(page, /const isIndonesian = \(document\.documentElement\.lang/);
   assert.match(i18n, /const searchUiMessages =/);
-  assert.match(i18n, /searchUiMaps\[locale\]/);
+  assert.match(i18n, /searchUiMaps\[language\]/);
 });
 
 test("restricted queries are rejected before the query is committed or placed in history", () => {
