@@ -336,3 +336,18 @@ body.storefront .market-header-icon > svg {
   stroke-linejoin: round;
 }
 body.storefront #headerMessagesToggle > svg { width: 17px; height: 17px; }
+
+
+/* Small feedback line for on-device language-pack preparation in the preferences panel. */
+.gicomm-preferences .gicomm-translation-status {
+  display: block;
+  max-width: 240px;
+  margin-top: 4px;
+  color: var(--market-muted, #77718a);
+  font: 500 9px/1.4 Inter, sans-serif;
+  overflow-wrap: anywhere;
+}
+.gicomm-preferences .gicomm-translation-status[data-kind="warning"] {
+  color: #a66a19;
+}
+.gicomm-preferences .gicomm-translation-status[hidden] { display: none !important; }

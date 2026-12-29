@@ -7,7 +7,7 @@ import {
   readGuestWishlist,
   removeGuestProduct,
 } from "../components/wishlist.js";
-import { initSitePreferences } from "../components/i18n.js";
+import { initSitePreferences } from "../components/i18n.js?v=2";
 import { initMarketplaceHeaderScroll } from "../components/interactions.js";
 
 initSitePreferences();

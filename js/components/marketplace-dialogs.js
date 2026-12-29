@@ -6,7 +6,7 @@ import {
   readGuestWishlist,
   removeGuestProduct,
 } from "./wishlist.js";
-import { getCurrentLanguage, translate } from "./i18n.js";
+import { getCurrentLanguage, translate } from "./i18n.js?v=2";
 import { browserTranslationAvailable, translateIncomingMessage } from "./chat-translation.js";
 import { renderDocxDocument } from "./docx-reader.js?v=1";
 import { renderEpubDocument, renderTextDocument } from "./epub-reader.js?v=1";

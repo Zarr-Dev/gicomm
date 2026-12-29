@@ -15,7 +15,7 @@ const pages = [
 test("all primary Gicomm surfaces load one shared brand and typography refinement last", async () => {
   for (const path of pages) {
     const html = await read(path);
-    assert.ok(html.includes('href="css/visual-consistency.css?v=2"'), path + " misses the shared visual layer");
+    assert.ok(html.includes('href="css/visual-consistency.css?v=3"'), path + " misses the shared visual layer");
     assert.ok(html.includes('src="/assets/gicomm-butterfly.png"'), path + " uses a different brand mark");
     assert.ok(html.includes('rel="icon" type="image/png" href="/assets/gicomm-butterfly.png"'), path + " misses the common favicon");
   }

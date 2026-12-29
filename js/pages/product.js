@@ -2,7 +2,7 @@ import { platform } from "../core/platform.js";
 import { querySupabasePublicCatalog } from "../adapters/supabase-public.js";
 import { initMotion } from "../components/interactions.js";
 import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
-import { initSitePreferences } from "../components/i18n.js";
+import { initSitePreferences } from "../components/i18n.js?v=2";
 import { initCommercePreview } from "../components/commerce-preview.js";
 import { getDemoProduct, demoProductReviews } from "../components/demo-products.js";
 import { formatPrice } from "../components/currency.js";

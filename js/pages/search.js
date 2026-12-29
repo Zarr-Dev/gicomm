@@ -11,7 +11,7 @@ import {
 } from "../core/category-taxonomy.js";
 import { isSensitiveSearchQuery, normalizeMarketplaceSearchQuery } from "../core/search-moderation.js";
 import { formatPrice } from "../components/currency.js";
-import { initSitePreferences } from "../components/i18n.js";
+import { initSitePreferences } from "../components/i18n.js?v=2";
 
 initSitePreferences();
 
