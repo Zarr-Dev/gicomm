@@ -15,7 +15,7 @@ const pages = [
 test("all primary Gicomm surfaces load one shared brand and typography refinement last", async () => {
   for (const path of pages) {
     const html = await read(path);
-    assert.ok(html.includes('href="css/visual-consistency.css?v=1"'), path + " misses the shared visual layer");
+    assert.ok(html.includes('href="css/visual-consistency.css?v=2"'), path + " misses the shared visual layer");
     assert.ok(html.includes('src="/assets/gicomm-butterfly.png"'), path + " uses a different brand mark");
     assert.ok(html.includes('rel="icon" type="image/png" href="/assets/gicomm-butterfly.png"'), path + " misses the common favicon");
   }
@@ -63,4 +63,31 @@ test("feed, Explore, public profile and account dashboard share a readable type 
   assert.match(css, /body\.public-profile-page \.public-profile-copy h1/);
   assert.match(css, /body\.account-dashboard \.dash-title h1/);
   assert.match(css, /body\.account-dashboard \.seller-listing-template input/);
+});
+
+
+test("centred category row removes the heading and keeps the Chat symbol within its header control", async () => {
+  const [home, categoryCss, brandCss] = await Promise.all([
+    read("index.html"), read("css/home-category-discovery.css"), read("css/visual-consistency.css"),
+  ]);
+  const start = home.indexOf('<section class="market-category-section"');
+  const end = home.indexOf("</section>", start);
+  assert.ok(start >= 0 && end > start);
+  const section = home.slice(start, end);
+  assert.doesNotMatch(section, /Explore categories|<h2>/);
+  assert.match(categoryCss, /justify-content: safe center/);
+  assert.match(categoryCss, /margin-inline: auto/);
+  assert.match(categoryCss, /border-radius: 50%/);
+  assert.match(brandCss, /#headerMessagesToggle > svg\s*\{[\s\S]*?width: 17px/);
+});
+
+test("conversation search stays hidden until the kebab search action opens it", async () => {
+  const [dialogs, windows] = await Promise.all([
+    read("js/components/marketplace-dialogs.js"),
+    read("css/marketplace-window-refinement.css"),
+  ]);
+  assert.match(dialogs, /id="messageThreadSearchBar" hidden/);
+  assert.match(dialogs, /if \(action === "search"\)\s*\{\s*setConversationSearchOpen\(true\)/);
+  assert.match(dialogs, /data-message-search-close/);
+  assert.match(windows, /\.message-thread-search\[hidden\]\s*\{\s*display: none !important/);
 });

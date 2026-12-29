@@ -2,6 +2,7 @@ import { platform } from "../core/platform.js";
 import { querySupabasePublicCatalog } from "../adapters/supabase-public.js";
 import {
   clearGuestWishlist,
+  isPersistentProductId,
   migrateGuestWishlist,
   readGuestWishlist,
   removeGuestProduct,
@@ -274,19 +275,24 @@ async function loadWishlist() {
     return;
   }
 
-  const assetIds = state.savedIds.slice(0, 100);
+  const persistentIds = state.savedIds.filter(isPersistentProductId);
+  const assetIds = persistentIds.slice(0, 100);
   const [products, categories, types, assets] = await Promise.all([
-    platform.from("products")
-      .select("id,product_type_id,category_id,title,slug,description,price,currency,created_at")
-      .in("id", state.savedIds).eq("status", "published"),
+    persistentIds.length
+      ? platform.from("products")
+          .select("id,product_type_id,category_id,title,slug,description,price,currency,created_at")
+          .in("id", persistentIds).eq("status", "published")
+      : Promise.resolve({ data: [], error: null }),
     querySupabasePublicCatalog({table:"categories",columns:"id,name,slug"}),
     querySupabasePublicCatalog({table:"product_types",columns:"id,name"}),
-    querySupabasePublicCatalog({
-      table:"product_assets",
-      columns:"product_id,asset_path,asset_kind,sort_order",
-      filters:[{column:"product_id",op:"in",value:assetIds}],
-      orders:[{column:"sort_order",ascending:true}],
-    }),
+    assetIds.length
+      ? querySupabasePublicCatalog({
+          table:"product_assets",
+          columns:"product_id,asset_path,asset_kind,sort_order",
+          filters:[{column:"product_id",op:"in",value:assetIds}],
+          orders:[{column:"sort_order",ascending:true}],
+        })
+      : Promise.resolve({ data: [], error: null }),
   ]);
   if (products.error) {
     if (state.user) throw products.error;

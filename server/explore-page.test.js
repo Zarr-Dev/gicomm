@@ -48,7 +48,7 @@ test("Home owns compact category shortcuts while Search stays free of category r
   const search = await read("search.html");
   const searchScript = await read("js/pages/search.js");
   assert.ok(home.includes('id="categoryList"'));
-  assert.ok(home.includes("home-category-discovery.css?v=4"));
+  assert.ok(home.includes("home-category-discovery.css?v=5"));
   assert.ok(categoryCss.includes("display: flex"));
   assert.ok(categoryCss.includes("overflow-x: auto"));
   assert.ok(categoryCss.includes("border-radius: 50%"));

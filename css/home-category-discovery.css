@@ -194,3 +194,26 @@ body.storefront .market-category-section .market-category-copy strong {
   body.storefront .market-category-section .market-category-quick-grid { gap: 8px !important; }
   body.storefront .market-category-section .market-category-copy strong { font-size: 9.5px !important; }
 }
+
+
+/* Center all category symbols and labels whenever the row fits; overflow remains swipeable. */
+body.storefront .market-category-section,
+body.storefront .market-category-section #categoryList {
+  width: 100%;
+  min-width: 0;
+}
+body.storefront .market-category-section #categoryList {
+  display: flex;
+  justify-content: safe center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+body.storefront .market-category-section .market-category-quick-grid {
+  width: max-content;
+  min-width: 100%;
+  margin-inline: auto;
+  justify-content: center;
+  flex: 0 0 auto;
+}

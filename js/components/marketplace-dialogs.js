@@ -1,6 +1,7 @@
 import { platform } from "../core/platform.js?v=2";
 import {
   clearGuestWishlist,
+  isPersistentProductId,
   migrateGuestWishlist,
   readGuestWishlist,
   removeGuestProduct,
@@ -112,6 +113,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     pinnedIds: new Set(),
     pinnedStorageKey: "gicomm.pinned-messages.v1:guest",
     threadQuery: "",
+    threadSearchOpen: false,
     translations: new Map(),
     hiddenTranslations: new Set(),
   };
@@ -301,10 +303,13 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       wishlist.categories = new Map();
       wishlist.types = new Map();
       if (wishlist.ids.length) {
+        const persistentIds = wishlist.ids.filter(isPersistentProductId);
         const [productsResult, categoriesResult, typesResult] = await Promise.all([
-          platform.from("products")
-            .select("id,product_type_id,category_id,title,slug,description,price,currency")
-            .in("id", wishlist.ids).eq("status", "published"),
+          persistentIds.length
+            ? platform.from("products")
+                .select("id,product_type_id,category_id,title,slug,description,price,currency")
+                .in("id", persistentIds).eq("status", "published")
+            : Promise.resolve({ data: [], error: null }),
           platform.from("categories").select("id,name,slug"),
           platform.from("product_types").select("id,name"),
         ]);
@@ -885,6 +890,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     inbox.conversations = [];
     inbox.pinnedIds = new Set();
     inbox.threadQuery = "";
+    inbox.threadSearchOpen = false;
     inbox.contactResults = [];
     inbox.current = null;
     document.body.classList.remove("message-thread-active");
@@ -990,7 +996,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
               '<div class="message-thread-person"><span class="message-thread-avatar" id="messagePeerAvatar">G</span><div><strong id="messagePeerName">Contact</strong><small id="messagePeerRole">Marketplace member</small></div></div>' +
               '<div class="message-thread-actions" id="messageThreadActions"></div>' +
             '</header>' +
-            '<div class="message-thread-search"><label class="dialog-search"><span aria-hidden="true">⌕</span><input id="messageThreadSearch" type="search" placeholder="' + escapeHTML(translate("Search in conversation", getCurrentLanguage())) + '"></label><small id="messageSearchCount" aria-live="polite"></small></div>' +
+            '<div class="message-thread-search" id="messageThreadSearchBar" hidden><label class="dialog-search"><span aria-hidden="true">⌕</span><input id="messageThreadSearch" type="search" placeholder="' + escapeHTML(translate("Search in conversation", getCurrentLanguage())) + '"></label><small id="messageSearchCount" aria-live="polite"></small><button type="button" class="message-search-close" data-message-search-close aria-label="Tutup pencarian percakapan" title="Tutup pencarian">×</button></div>' +
             '<div class="message-feed" id="messageFeed" role="log" aria-live="polite" aria-relevant="additions text"></div>' +
             '<div class="message-composer-wrap" id="messageComposerWrap">' +
               '<div class="message-image-preview" id="messageImagePreview" hidden></div>' +
@@ -1363,6 +1369,24 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     setStatus("Draft pesan dihapus. Riwayat chat tetap tersimpan.");
   }
 
+  function setConversationSearchOpen(open) {
+    inbox.threadSearchOpen = Boolean(open && inbox.current);
+    const bar = document.getElementById("messageThreadSearchBar");
+    const input = document.getElementById("messageThreadSearch");
+    if (bar) bar.hidden = !inbox.threadSearchOpen;
+    if (!inbox.threadSearchOpen) {
+      inbox.threadQuery = "";
+      if (input) input.value = "";
+      renderThreadMessages();
+      return;
+    }
+    requestAnimationFrame(() => {
+      if (!inbox.threadSearchOpen || !input?.isConnected) return;
+      input.focus({ preventScroll: true });
+      bar?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+  }
+
   function handleMessageMenuAction(action) {
     const current = inbox.current;
     if (!current) return;
@@ -1372,9 +1396,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
       return;
     }
     if (action === "search") {
-      const input = document.getElementById("messageThreadSearch");
-      input?.focus({ preventScroll: true });
-      input?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      setConversationSearchOpen(true);
       return;
     }
     if (action === "copy-contact") {
@@ -1472,8 +1494,11 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     document.body.classList.add("message-thread-active");
     inbox.messages = [];
     inbox.threadQuery = "";
+    inbox.threadSearchOpen = false;
     const threadSearch = document.getElementById("messageThreadSearch");
+    const threadSearchBar = document.getElementById("messageThreadSearchBar");
     if (threadSearch) threadSearch.value = "";
+    if (threadSearchBar) threadSearchBar.hidden = true;
     const thread = document.getElementById("messageThread");
     const empty = document.getElementById("messageChatEmpty");
     if (!thread || !empty) return;
@@ -1846,6 +1871,7 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
 
   function returnToConversationList() {
     closeMessageMenu(false);
+    setConversationSearchOpen(false);
     document.body.classList.remove("message-thread-active");
     saveCurrentDraft();
     stopInboxPolling();
@@ -1969,6 +1995,10 @@ if (!dialog || !body || !title || !subtitle || !kicker || !status || !closeButto
     }
     if (target.hasAttribute("data-message-menu-action")) {
       handleMessageMenuAction(target.dataset.messageMenuAction);
+      return;
+    }
+    if (target.hasAttribute("data-message-search-close")) {
+      setConversationSearchOpen(false);
       return;
     }
     if (target.hasAttribute("data-wishlist-filter")) {

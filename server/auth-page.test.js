@@ -8,6 +8,7 @@ const css = await readFile(new URL("../css/auth-refinement.css", import.meta.url
 const script = await readFile(new URL("../js/pages/auth.js", import.meta.url), "utf8");
 const finalCss = await readFile(new URL("../css/auth-final-overrides.css", import.meta.url), "utf8");
 const uiCss = await readFile(new URL("../css/ui-consistency.css", import.meta.url), "utf8");
+const signupRefinementCss = await readFile(new URL("../css/signup-chat-refinement.css", import.meta.url), "utf8");
 
 test("sign-in and signup live on separate pages with unique form controls", () => {
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
@@ -346,15 +347,17 @@ test("sign-in removes the redundant account access explanation and signup retain
   assert.doesNotMatch(html, /New accounts start as Buyers|an Admin must approve the application/);
   assert.match(html, /New to Gicomm/);
   assert.match(signupHtml, /Starting out as a Buyer is easy/);
-  assert.match(signupHtml, /signup-workspace-visual/);
+  assert.doesNotMatch(signupHtml, /signup-workspace-visual|signup-visual-art|signup-visual-copy/);
+  assert.match(signupHtml, /css\/signup-chat-refinement\.css\?v=1/);
   assert.match(signupHtml, /signup-auth-heading/);
 });
 
-test("authentication uses a horizontal desktop split and a single-column mobile form", () => {
+test("authentication keeps the login split while Signup stays a centred chat-first single column", () => {
   assert.match(uiCss, /body\.auth:not\(\.auth-signup-workspace\) \.auth-page[\s\S]*?grid-template-columns: minmax\(0, 1\.04fr\) minmax\(0, \.96fr\)/);
   assert.match(uiCss, /body\.auth:not\(\.auth-signup-workspace\) \.auth-visual[\s\S]*?height: 100%/);
-  assert.match(uiCss, /@media \(max-width: 900px\)[\s\S]*?body\.auth:not\(\.auth-signup-workspace\) \.auth-visual[\s\S]*?display: none !important/);
-  assert.match(uiCss, /body\.auth-signup-workspace \.signup-workspace-grid[\s\S]*?grid-template-columns: minmax\(0, 1\.04fr\) minmax\(420px, \.96fr\)/);
-  assert.match(uiCss, /body\.auth-signup-workspace \.signup-workspace-visual[\s\S]*?display: none !important/);
-  assert.match(uiCss, /body\.auth-signup-workspace \.signup-workspace-grid \.signup-chat-panel[\s\S]*?display: none !important/);
+  assert.match(signupRefinementCss, /grid-template-columns: minmax\(0, 1fr\) !important/);
+  assert.match(signupRefinementCss, /signup-chat-transcript/);
+  assert.doesNotMatch(signupRefinementCss, /signup-chat-panel\s*\{[^}]*display:\s*none/);
+  assert.match(signupHtml, /signup-chat-panel[\s\S]*signup-step-card/);
+  assert.doesNotMatch(signupHtml, /signup-workspace-visual/);
 });

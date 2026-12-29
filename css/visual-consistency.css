@@ -320,3 +320,19 @@ body.account-dashboard .seller-application-form > label > select {
   body .market-brand-icon,
   body .brand-icon { transition: none !important; }
 }
+
+
+/* Keep marketplace header SVG symbols optically matched to the neighbouring controls. */
+body.storefront .market-header-icon > svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+  max-width: 17px;
+  max-height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+body.storefront #headerMessagesToggle > svg { width: 17px; height: 17px; }

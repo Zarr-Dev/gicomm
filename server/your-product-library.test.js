@@ -82,3 +82,18 @@ test("PDF, audio, video, image, Word, EPUB and text readers are first-party brow
   assert.match(epubReader, /export async function renderTextDocument/);
   assert.match(epubReader, /sanitizeXHTMLNode/);
 });
+
+
+test("Wishlist and the standalone Wishlist page exclude local demo IDs from Supabase UUID filters", async () => {
+  const [wishlistHelper, dialog, standalone] = await Promise.all([
+    read("../js/components/wishlist.js"),
+    read("../js/components/marketplace-dialogs.js"),
+    read("../js/pages/wishlist.js"),
+  ]);
+  assert.match(wishlistHelper, /export function isPersistentProductId/);
+  assert.match(dialog, /wishlist\.ids\.filter\(isPersistentProductId\)/);
+  assert.match(dialog, /\.in\("id", persistentIds\)/);
+  assert.match(standalone, /state\.savedIds\.filter\(isPersistentProductId\)/);
+  assert.match(standalone, /\.in\("id", persistentIds\)/);
+  assert.match(standalone, /assetIds = persistentIds\.slice/);
+});

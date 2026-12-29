@@ -262,3 +262,37 @@ body.dark .message-menu-dropdown {
   .message-menu-dropdown:not([hidden]),
   .gicomm-workspace-dialog { animation: none !important; transition: none !important; }
 }
+
+
+/* Conversation search is an opt-in utility, never a permanent thread row. */
+.gicomm-workspace-dialog .message-thread-search[hidden] {
+  display: none !important;
+}
+.gicomm-workspace-dialog .message-thread-search:not([hidden]) {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+.gicomm-workspace-dialog .message-thread-search .dialog-search {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.gicomm-workspace-dialog .message-search-close {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  border: 1px solid var(--market-line);
+  border-radius: 9px;
+  color: var(--market-muted);
+  background: var(--market-card);
+  font: 500 18px/1 Inter, sans-serif;
+  cursor: pointer;
+}
+.gicomm-workspace-dialog .message-search-close:hover {
+  color: var(--gicomm-accent-strong);
+  border-color: color-mix(in srgb, var(--gicomm-accent) 36%, var(--market-line));
+  background: var(--gicomm-accent-soft);
+}

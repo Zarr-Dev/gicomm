@@ -586,7 +586,7 @@ test("administrator platform controls are persistent, validated and applied to t
 
 test("Home presents the twelve circular category shortcuts and Search remains category-free", async () => {
   assert.ok(html.includes('id="categoryList"'));
-  assert.ok(html.includes("home-category-discovery.css?v=4"));
+  assert.ok(html.includes("home-category-discovery.css?v=5"));
   assert.match(homeCategoryCss, /market-category-icon/);
   assert.match(homeCategoryCss, /border-radius: 50%/);
   assert.match(homeCategoryCss, /display: flex/);
@@ -640,19 +640,20 @@ test("Search no longer renders a category browser", async () => {
 });
 
 
-test("Home category shortcuts form a horizontal rail with only the section title and category labels", async () => {
+test("Home category shortcuts are centred and retain only circular icons with category names", async () => {
   const categoryStyles = await read("css/home-category-discovery.css");
   const start = html.indexOf('<section class="market-category-section"');
   const end = html.indexOf("</section>", start);
   assert.ok(start >= 0 && end > start, "Category section must exist.");
   const section = html.slice(start, end);
-  assert.match(section, /<h2>Explore categories<\/h2>/);
-  const visibleMarkup = section.replace(/\saria-label="[^"]*"/g, "");
-  assert.doesNotMatch(visibleMarkup, /FIND YOUR NEXT|Choose a category|View the full marketplace|market-kicker|<p>/);
+  assert.doesNotMatch(section, /<h2>|Explore categories|FIND YOUR NEXT|View the full marketplace|market-kicker|<p>/);
+  assert.match(section, /aria-label="Marketplace categories"/);
   assert.match(categoryStyles, /display:\s*flex/);
   assert.match(categoryStyles, /overflow-x:\s*auto/);
   assert.match(categoryStyles, /border-radius:\s*50%/);
-  assert.match(categoryStyles, /flex:\s*0 0 clamp\(84px/);
+  assert.match(categoryStyles, /justify-content:\s*safe center/);
+  assert.match(categoryStyles, /margin-inline:\s*auto/);
+  assert.match(categoryStyles, /flex: 0 0 clamp\(84px/);
   assert.match(script, /class="market-category-quick-grid"/);
   assert.match(script, /data-category=/);
 });
@@ -682,4 +683,30 @@ test("Workspace windows use one bounded box model in normal and expanded modes",
   assert.match(windowStyles, /\.gicomm-workspace-dialog\[data-mode="wishlist"\] \.wishlist-dialog-list/);
   assert.match(windowStyles, /\.message-menu-dropdown:not\(\[hidden\]\)/);
   assert.match(windowStyles, /@media \(max-width: 640px\)/);
+});
+
+
+test("conversation search is hidden until requested from the kebab menu", () => {
+  assert.match(marketplaceDialogsScript, /id="messageThreadSearchBar" hidden/);
+  assert.match(marketplaceDialogsScript, /function setConversationSearchOpen\(open\)/);
+  assert.match(marketplaceDialogsScript, /if \(action === "search"\) \{\s*setConversationSearchOpen\(true\)/);
+  assert.match(marketplaceDialogsScript, /data-message-search-close/);
+  assert.match(marketplaceDialogsScript, /inbox\.threadQuery = ""/);
+});
+
+test("signed-in wishlist filters local demo IDs before UUID database lookups", async () => {
+  const helper = await read("js/components/wishlist.js");
+  const standalone = await read("js/pages/wishlist.js");
+  assert.match(helper, /export function isPersistentProductId/);
+  assert.match(marketplaceDialogsScript, /wishlist\.ids\.filter\(isPersistentProductId\)/);
+  assert.match(marketplaceDialogsScript, /\.in\("id", persistentIds\)/);
+  assert.match(standalone, /state\.savedIds\.filter\(isPersistentProductId\)/);
+  assert.match(standalone, /\.in\("id", persistentIds\)/);
+  assert.match(standalone, /assetIds = persistentIds\.slice/);
+});
+
+test("Your Product tab remains functional and reads verified purchases only", () => {
+  assert.match(html, /data-dialog-mode="library"/);
+  assert.match(marketplaceDialogsScript, /platform\.commerce\.getLibrary\(\)/);
+  assert.match(marketplaceDialogsScript, /file\.open_enabled === true && library\.storageReady/);
 });
