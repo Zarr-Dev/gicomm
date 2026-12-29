@@ -163,23 +163,23 @@ test("the live translation audit is safe when no browser document exists", () =>
 
 test("automatic translation is prepared only from user activation and covers backend source languages", async () => {
   const source = await readFile(new URL("../js/components/i18n.js", import.meta.url), "utf8");
-  assert.match(source, /const pairPromises = \\["en", "id"\\]/);
-  assert.match(source, /document\\.addEventListener\\("pointerdown", prepareFromUserGesture/);
-  assert.match(source, /document\\.addEventListener\\("keydown", prepareFromUserGesture/);
-  assert.match(source, /prepareTranslation = false/);
-  assert.match(source, /setLanguage\\(selector\\.value, \\{ prepareTranslation: true \\}\\)/);
-  assert.match(source, /prepareFromUserGesture/);
+  assert.ok(source.includes('const pairPromises = ["en", "id"]'));
+  assert.ok(source.includes('document.addEventListener("pointerdown", prepareFromUserGesture'));
+  assert.ok(source.includes('document.addEventListener("keydown", prepareFromUserGesture'));
+  assert.ok(source.includes("prepareTranslation = false"));
+  assert.ok(source.includes('setLanguage(selector.value, { prepareTranslation: true })'));
+  assert.ok(source.includes("prepareFromUserGesture"));
 });
 
 test("automatic translation covers button values, metadata and status feedback", async () => {
   const source = await readFile(new URL("../js/components/i18n.js", import.meta.url), "utf8");
-  assert.match(source, /attributes\\.push\\("value"\\)/);
-  assert.match(source, /attributes\\.push\\("content"\\)/);
-  assert.match(source, /attributeFilter: \\["aria-label", "placeholder", "title", "value", "content"\\]/);
-  assert.match(source, /gicommTranslationStatus/);
-  assert.match(source, /window\\.GicommI18n =/);
-  assert.match(source, /coverage: getTranslationCoverage/);
-  assert.match(source, /audit: auditSiteTranslations/);
+  assert.ok(source.includes('attributes.push("value")'));
+  assert.ok(source.includes('attributes.push("content")'));
+  assert.ok(source.includes('attributeFilter: ["aria-label", "placeholder", "title", "value", "content"]'));
+  assert.ok(source.includes("gicommTranslationStatus"));
+  assert.ok(source.includes("window.GicommI18n ="));
+  assert.ok(source.includes("coverage: getTranslationCoverage"));
+  assert.ok(source.includes("audit: auditSiteTranslations"));
 });
 
 test("legal policy and creator-authored content remain protected from automatic rewriting", async () => {
