@@ -2,10 +2,10 @@
 body.storefront dialog.gicomm-workspace-dialog,
 body.messages-page dialog.gicomm-workspace-dialog {
   box-sizing: border-box !important;
-  width: min(820px, calc(100vw - 36px)) !important;
-  max-width: min(820px, calc(100vw - 36px)) !important;
-  height: min(650px, calc(100dvh - 44px)) !important;
-  max-height: calc(100dvh - 44px) !important;
+  width: min(760px, calc(100vw - 64px)) !important;
+  max-width: min(760px, calc(100vw - 64px)) !important;
+  height: min(590px, calc(100dvh - 76px)) !important;
+  max-height: calc(100dvh - 76px) !important;
   min-width: 0 !important;
   min-height: 0 !important;
   margin: auto !important;
@@ -13,17 +13,17 @@ body.messages-page dialog.gicomm-workspace-dialog {
 }
 body.storefront dialog.gicomm-workspace-dialog[data-mode="messages"],
 body.messages-page dialog.gicomm-workspace-dialog[data-mode="messages"] {
-  width: min(1080px, calc(100vw - 36px)) !important;
-  max-width: min(1080px, calc(100vw - 36px)) !important;
-  height: min(720px, calc(100dvh - 44px)) !important;
-  max-height: calc(100dvh - 44px) !important;
+  width: min(930px, calc(100vw - 64px)) !important;
+  max-width: min(930px, calc(100vw - 64px)) !important;
+  height: min(650px, calc(100dvh - 76px)) !important;
+  max-height: calc(100dvh - 76px) !important;
 }
 body.storefront dialog.gicomm-workspace-dialog.is-expanded,
 body.messages-page dialog.gicomm-workspace-dialog.is-expanded {
-  width: min(1480px, calc(100vw - 24px)) !important;
-  max-width: min(1480px, calc(100vw - 24px)) !important;
-  height: calc(100dvh - 24px) !important;
-  max-height: calc(100dvh - 24px) !important;
+  width: min(1280px, calc(100vw - 88px)) !important;
+  max-width: min(1280px, calc(100vw - 88px)) !important;
+  height: min(840px, calc(100dvh - 84px)) !important;
+  max-height: calc(100dvh - 84px) !important;
   border-radius: 18px !important;
 }
 .gicomm-workspace-dialog .marketplace-dialog-shell {
@@ -185,17 +185,17 @@ body.dark .message-menu-dropdown {
 @media (max-width: 900px) {
   body.storefront dialog.gicomm-workspace-dialog,
   body.messages-page dialog.gicomm-workspace-dialog {
-    width: calc(100vw - 20px) !important;
-    max-width: calc(100vw - 20px) !important;
-    height: min(720px, calc(100dvh - 20px)) !important;
-    max-height: calc(100dvh - 20px) !important;
+    width: calc(100vw - 36px) !important;
+    max-width: calc(100vw - 36px) !important;
+    height: min(700px, calc(100dvh - 56px)) !important;
+    max-height: calc(100dvh - 56px) !important;
   }
   body.storefront dialog.gicomm-workspace-dialog.is-expanded,
   body.messages-page dialog.gicomm-workspace-dialog.is-expanded {
-    width: calc(100vw - 12px) !important;
-    max-width: calc(100vw - 12px) !important;
-    height: calc(100dvh - 12px) !important;
-    max-height: calc(100dvh - 12px) !important;
+    width: calc(100vw - 28px) !important;
+    max-width: calc(100vw - 28px) !important;
+    height: calc(100dvh - 48px) !important;
+    max-height: calc(100dvh - 48px) !important;
     border-radius: 15px !important;
   }
   .gicomm-workspace-dialog[data-mode="messages"] .message-workspace {
@@ -207,19 +207,19 @@ body.dark .message-menu-dropdown {
   body.storefront dialog.gicomm-workspace-dialog[data-mode="messages"],
   body.messages-page dialog.gicomm-workspace-dialog,
   body.messages-page dialog.gicomm-workspace-dialog[data-mode="messages"] {
-    width: calc(100vw - 12px) !important;
-    max-width: calc(100vw - 12px) !important;
-    height: calc(100dvh - 12px) !important;
-    max-height: calc(100dvh - 12px) !important;
+    width: calc(100vw - 28px) !important;
+    max-width: calc(100vw - 28px) !important;
+    height: calc(100dvh - 48px) !important;
+    max-height: calc(100dvh - 48px) !important;
     min-height: 0 !important;
     border-radius: 15px !important;
   }
   body.storefront dialog.gicomm-workspace-dialog.is-expanded,
   body.messages-page dialog.gicomm-workspace-dialog.is-expanded {
-    width: calc(100vw - 8px) !important;
-    max-width: calc(100vw - 8px) !important;
-    height: calc(100dvh - 8px) !important;
-    max-height: calc(100dvh - 8px) !important;
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+    height: calc(100dvh - 28px) !important;
+    max-height: calc(100dvh - 28px) !important;
     border-radius: 13px !important;
   }
   .gicomm-workspace-dialog .marketplace-dialog-header { gap: 10px; padding: 12px 12px 10px !important; }

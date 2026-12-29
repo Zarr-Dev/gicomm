@@ -150,3 +150,47 @@ body.dark.storefront .market-category-section .market-category-icon { color: #ff
   body.storefront .market-category-section .market-category-card,
   body.storefront .market-category-section .market-category-icon { transition: none !important; }
 }
+
+
+/* Minimal category strip: no outer panel, linear band, tile fill, or card frame. */
+body.storefront .market-category-section {
+  padding: 8px 0 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.storefront .market-category-section .market-section-heading {
+  margin: 0 0 10px !important;
+}
+body.storefront .market-category-section .market-category-quick-grid {
+  gap: clamp(8px, 1.25vw, 16px) !important;
+  padding: 2px 0 8px !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+body.storefront .market-category-section .market-category-card,
+body.storefront .market-category-section .market-category-card:hover,
+body.storefront .market-category-section .market-category-card:focus-visible {
+  padding: 2px 3px 4px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body.storefront .market-category-section .market-category-card:hover .market-category-icon,
+body.storefront .market-category-section .market-category-card:focus-visible .market-category-icon {
+  transform: translateY(-2px);
+}
+body.storefront .market-category-section .market-category-copy strong {
+  font-size: 10px !important;
+  line-height: 1.25 !important;
+  font-weight: 700 !important;
+}
+@media (max-width: 560px) {
+  body.storefront .market-category-section { padding-top: 5px !important; }
+  body.storefront .market-category-section .market-category-quick-grid { gap: 8px !important; }
+  body.storefront .market-category-section .market-category-copy strong { font-size: 9.5px !important; }
+}

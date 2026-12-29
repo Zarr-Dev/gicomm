@@ -1,0 +1,322 @@
+/* Gicomm visual consistency layer — shared brand, type scale and surface rhythm. */
+:root {
+  --gicomm-display-font: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+  --gicomm-body-font: Inter, system-ui, sans-serif;
+  --gicomm-size-micro: 10px;
+  --gicomm-size-caption: 11px;
+  --gicomm-size-small: 12px;
+  --gicomm-size-body: 14px;
+  --gicomm-size-lead: 15px;
+  --gicomm-size-subheading: 18px;
+  --gicomm-size-heading: 22px;
+  --gicomm-size-page-title: clamp(26px, 3vw, 34px);
+  --gicomm-line-body: 1.58;
+  --gicomm-line-heading: 1.22;
+}
+body {
+  font-family: var(--gicomm-body-font);
+  font-size: var(--gicomm-size-body);
+  line-height: var(--gicomm-line-body);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--gicomm-display-font);
+  line-height: var(--gicomm-line-heading);
+  text-wrap: pretty;
+}
+button, input, select, textarea {
+  font-family: var(--gicomm-body-font);
+}
+button, [role="button"], a, input, select, textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* One butterfly asset, one optical size and one wordmark treatment on all pages. */
+.market-brand,
+.brand,
+body .market-brand,
+body .brand {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  color: inherit;
+  font-family: var(--gicomm-display-font);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.05em;
+  text-decoration: none;
+}
+body .market-brand-icon,
+body .brand-icon,
+body .auth-brand .market-brand-icon,
+body .signup-workspace-header .market-brand img,
+body.account-dashboard .dash-header .brand-icon,
+body.policy-page .brand-icon {
+  display: block;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  flex: 0 0 36px;
+  object-fit: contain;
+  object-position: center;
+  filter: drop-shadow(0 2px 7px rgba(117,84,246,.13));
+}
+body .market-brand > span,
+body .brand > span {
+  display: inline-block;
+  color: inherit;
+  font: 800 20px/1 var(--gicomm-display-font);
+  letter-spacing: -.05em;
+  white-space: nowrap;
+}
+body .auth-brand {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body .auth-brand span { font-size: 20px; }
+body .market-topline-icon {
+  width: 19px;
+  min-width: 19px;
+  height: 19px;
+  min-height: 19px;
+  object-fit: contain;
+}
+.account-dashboard > .dash-header .brand {
+  gap: 9px;
+  font-size: 20px;
+}
+.account-dashboard > .dash-header .brand > span {
+  font-size: 20px;
+}
+
+/* Shared heading and supporting-copy rhythm. */
+body.storefront .market-section-heading h2,
+body.storefront .market-faq-heading h2,
+body.storefront .market-creator-copy h2,
+body.explore-page .explore-section-heading h2,
+body.explore-page .explore-stream-heading h2,
+body.public-profile-page .public-profile-section-heading h2 {
+  font-size: var(--gicomm-size-heading);
+  line-height: 1.24;
+  letter-spacing: -.04em;
+}
+body.storefront .market-section-heading p,
+body.storefront .market-creator-copy p,
+body.explore-page .explore-intro p,
+body.explore-page .explore-card-description,
+body.public-profile-page .public-profile-copy .public-profile-bio,
+body.public-profile-page .public-profile-copy > p,
+body.public-profile-page .public-profile-section-heading p {
+  font-size: 12px;
+  line-height: 1.65;
+}
+body.storefront .market-kicker,
+body.explore-page .explore-eyebrow,
+body.explore-page .explore-card-category,
+body.public-profile-page .public-profile-kicker,
+body.public-profile-page .profile-section-kicker {
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: .12em;
+}
+
+/* Marketplace feed: legible product information without inflating cards. */
+body.storefront .market-product-info h3 {
+  font: 750 14px/1.4 var(--gicomm-display-font);
+  letter-spacing: -.02em;
+}
+body.storefront .market-product-info p {
+  font-size: 12px;
+  line-height: 1.55;
+}
+body.storefront .market-product-price {
+  font-size: 14px;
+  line-height: 1.35;
+}
+body.storefront .market-product-seller,
+body.storefront .market-footer-column a,
+body.storefront .market-footer-brand p {
+  font-size: 11px;
+  line-height: 1.55;
+}
+body.storefront .market-product-tags span,
+body.storefront .market-category-copy strong,
+body.storefront .catalog-sort-label,
+body.storefront .market-feed-more {
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+/* Explore cards and public profiles share the same compact, readable scale. */
+body.explore-page .explore-header-copy strong { font-size: 15px; }
+body.explore-page .explore-story strong,
+body.explore-page .explore-feed-tabs button,
+body.explore-page .explore-card-follow,
+body.explore-page .explore-card-action,
+body.explore-page .explore-card-meta { font-size: 10px; }
+body.explore-page .explore-story small,
+body.explore-page .explore-swipe-hint,
+body.explore-page .explore-feed-count,
+body.explore-page .explore-card-creator-copy small,
+body.explore-page .explore-card-category,
+body.explore-page .explore-card-price small,
+body.explore-page .explore-card-open-hint { font-size: 9.5px; }
+body.explore-page .explore-card-creator-copy a { font-size: 12px; }
+body.explore-page .explore-card-description { font-size: 12px; line-height: 1.6; }
+body.explore-page .explore-card-copy h2 { line-height: 1.15; }
+body.public-profile-page .public-profile-copy h1 {
+  font-size: clamp(23px, 2.5vw, 30px);
+  line-height: 1.2;
+}
+body.public-profile-page .public-profile-copy p { font-size: 12px; line-height: 1.55; }
+body.public-profile-page .public-profile-stats strong { font-size: 18px; }
+body.public-profile-page .public-profile-stats span,
+body.public-profile-page .public-profile-actions button,
+body.public-profile-page .public-profile-actions a,
+body.public-profile-page .public-profile-tabs button { font-size: 10px; }
+body.public-profile-page .profile-product-card-copy strong { font-size: 12px; line-height: 1.35; }
+body.public-profile-page .profile-product-card-copy small { font-size: 9.5px; }
+body.public-profile-page .profile-product-card-copy span { font-size: 12px; }
+
+/* Account dashboard: normalize labels, tabs, controls, and dense seller forms. */
+body.account-dashboard .dash-title h1 {
+  font-size: clamp(26px, 3vw, 34px);
+  line-height: 1.18;
+}
+body.account-dashboard .dash-title .eyebrow,
+body.account-dashboard .buyer-hub-welcome .eyebrow,
+body.account-dashboard .activities > .seller-application-intro .eyebrow {
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+body.account-dashboard .dash-title .muted,
+body.account-dashboard .buyer-hub-welcome p,
+body.account-dashboard .buyer-seller-teaser p,
+body.account-dashboard .buyer-message-panel p,
+body.account-dashboard .activities > .buyer-message-panel p,
+body.account-dashboard .activities > .seller-application-intro p {
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+body.account-dashboard .dash-tab-list [role="tab"],
+body.account-dashboard .dash-nav #logout,
+body.account-dashboard .dash-title > a.primary {
+  font-size: 12px;
+  line-height: 1.35;
+}
+body.account-dashboard .stats small,
+body.account-dashboard .panel-head .muted,
+body.account-dashboard .activities > div span,
+body.account-dashboard .activities > div time,
+body.account-dashboard .profile > div:last-child small,
+body.account-dashboard .progress > div:first-child,
+body.account-dashboard .account-display-settings-help,
+body.account-dashboard .account-status-card p,
+body.account-dashboard .seller-application-hint,
+body.account-dashboard .seller-application-form > label > small,
+body.account-dashboard .seller-policy-details small,
+body.account-dashboard .seller-workspace-summary small,
+body.account-dashboard .seller-listing-template label > small,
+body.account-dashboard .seller-listing-template-help,
+body.account-dashboard .seller-template-media > p {
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+body.account-dashboard .stats strong { font-size: clamp(21px, 2vw, 26px); }
+body.account-dashboard .panel-head h3,
+body.account-dashboard .buyer-message-panel h4,
+body.account-dashboard .buyer-hub-actions strong,
+body.account-dashboard .buyer-feature-status b,
+body.account-dashboard .buyer-seller-teaser strong {
+  font-size: 14px;
+  line-height: 1.4;
+}
+body.account-dashboard .activities > div b,
+body.account-dashboard .account-status-card b,
+body.account-dashboard .seller-application-review b {
+  font-size: 12px;
+}
+body.account-dashboard .profile-settings label,
+body.account-dashboard .account-display-settings label,
+body.account-dashboard .account-preferences-form > label,
+body.account-dashboard .seller-workspace-form .seller-category-choice,
+body.account-dashboard .seller-workspace-form .seller-policy-consent,
+body.account-dashboard .seller-application-form > label,
+body.account-dashboard .seller-policy-details summary {
+  font-size: 12px;
+  line-height: 1.5;
+}
+body.account-dashboard .profile-settings input,
+body.account-dashboard .profile-settings textarea,
+body.account-dashboard .account-display-settings select,
+body.account-dashboard .account-preferences-form select,
+body.account-dashboard .account-security-form input,
+body.account-dashboard .seller-listing-template input,
+body.account-dashboard .seller-listing-template textarea,
+body.account-dashboard .seller-application-form > label > input,
+body.account-dashboard .seller-application-form > label > textarea,
+body.account-dashboard .seller-application-form > label > select {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Shared modal content typography; preserve data/control sizing and scrolling. */
+.gicomm-workspace-dialog .marketplace-dialog-heading h2 { font-size: 20px; }
+.gicomm-workspace-dialog .marketplace-dialog-heading p { font-size: 11px; line-height: 1.5; }
+.gicomm-workspace-dialog .wishlist-dialog-item h3 { font-size: 13px; line-height: 1.4; }
+.gicomm-workspace-dialog .wishlist-dialog-item p { font-size: 11px; line-height: 1.55; }
+.gicomm-workspace-dialog .wishlist-dialog-item-meta { font-size: 9px; }
+.gicomm-workspace-dialog .message-contact-name { font-size: 11px; }
+.gicomm-workspace-dialog .message-contact-copy > small,
+.gicomm-workspace-dialog .message-thread-person small { font-size: 10px; }
+.gicomm-workspace-dialog .message-bubble p { font-size: 12px; line-height: 1.6; }
+.gicomm-workspace-dialog .message-bubble-meta,
+.gicomm-workspace-dialog .message-report-button,
+.gicomm-workspace-dialog .message-character-hint { font-size: 9px; }
+
+@media (max-width: 760px) {
+  body .market-brand,
+  body .brand,
+  body .market-brand > span,
+  body .brand > span,
+  .account-dashboard > .dash-header .brand,
+  .account-dashboard > .dash-header .brand > span { font-size: 18px; }
+  body .market-brand-icon,
+  body .brand-icon,
+  body .auth-brand .market-brand-icon,
+  body .signup-workspace-header .market-brand img,
+  body.account-dashboard .dash-header .brand-icon,
+  body.policy-page .brand-icon {
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    min-height: 34px;
+    flex-basis: 34px;
+  }
+  body.storefront .market-section-heading h2,
+  body.storefront .market-faq-heading h2,
+  body.explore-page .explore-section-heading h2,
+  body.explore-page .explore-stream-heading h2,
+  body.public-profile-page .public-profile-section-heading h2 { font-size: 19px; }
+  body.account-dashboard .dash-title h1 { font-size: clamp(24px, 6vw, 30px); }
+  body.account-dashboard .dash-tab-list [role="tab"] { font-size: 11px; }
+}
+@media (max-width: 390px) {
+  body .market-brand,
+  body .brand,
+  body .market-brand > span,
+  body .brand > span { font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body .market-brand-icon,
+  body .brand-icon { transition: none !important; }
+}

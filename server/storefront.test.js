@@ -675,10 +675,10 @@ test("Chat contact kebab menu exposes real actions and keyboard/outside-close be
 
 test("Workspace windows use one bounded box model in normal and expanded modes", async () => {
   const windowStyles = await read("css/marketplace-window-refinement.css");
-  assert.match(windowStyles, /width: min\(820px, calc\(100vw - 36px\)\)/);
-  assert.match(windowStyles, /width: min\(1080px, calc\(100vw - 36px\)\)/);
+  assert.match(windowStyles, /width: min\(760px, calc\(100vw - 64px\)\)/);
+  assert.match(windowStyles, /width: min\(930px, calc\(100vw - 64px\)\)/);
   assert.match(windowStyles, /\.gicomm-workspace-dialog\.is-expanded/);
-  assert.match(windowStyles, /max-width: min\(1480px, calc\(100vw - 24px\)\)/);
+  assert.match(windowStyles, /max-width: min\(1280px, calc\(100vw - 88px\)\)/);
   assert.match(windowStyles, /\.gicomm-workspace-dialog\[data-mode="wishlist"\] \.wishlist-dialog-list/);
   assert.match(windowStyles, /\.message-menu-dropdown:not\(\[hidden\]\)/);
   assert.match(windowStyles, /@media \(max-width: 640px\)/);
