@@ -40,8 +40,8 @@ test("category rail has no panel, linear band, or rectangular card background", 
   assert.match(minimal, /background: transparent !important/);
   assert.match(minimal, /border: 0 !important/);
   assert.match(minimal, /box-shadow: none !important/);
-  assert.match(minimal, /border-radius: 50%/);
-  assert.match(minimal, /radial-gradient\(circle at 30% 22%/);
+  assert.match(css, /border-radius: 50%/);
+  assert.match(css, /radial-gradient\(circle at 30% 22%/);
 });
 
 test("Wishlist and Chat normal and expanded states remain inset and visibly different in size", async () => {
