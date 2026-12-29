@@ -5,7 +5,7 @@ import { initMotion } from "../components/interactions.js?v=2";
 import { sortMarketplaceProducts } from "../core/marketplace-ranking.js";
 import { FALLBACK_CATEGORIES, canonicalCategorySlug, completeCategoryTaxonomy, isServiceCategory, normalizeCategorySlug } from "../core/category-taxonomy.js";
 import { migrateGuestWishlist, readGuestWishlist, removeGuestProduct, saveGuestProduct } from "../components/wishlist.js";
-import { initSitePreferences, translate } from "../components/i18n.js";
+import { initSitePreferences, translate } from "../components/i18n.js?v=2";
 import { isSensitiveSearchQuery, normalizeMarketplaceSearchQuery } from "../core/search-moderation.js";
 import { formatPrice } from "../components/currency.js";
 import { initCommercePreview } from "../components/commerce-preview.js?v=2";

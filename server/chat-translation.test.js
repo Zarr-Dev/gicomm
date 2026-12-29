@@ -32,3 +32,13 @@ test("on-device chat translator contains no external network transport", async (
     assert.match(source, new RegExp('"' + code + '"'));
   }
 });
+
+
+test("chat translations split oversized messages to respect the on-device model quota", async () => {
+  const source = await readFile(new URL("../js/components/chat-translation.js", import.meta.url), "utf8");
+  assert.match(source, /measureInputUsage\(content\)/);
+  assert.match(source, /while \(remaining\.length\)/);
+  assert.match(source, /translatedChunks\.join\(""\)/);
+  assert.match(source, /AI Translator tidak menghasilkan terjemahan lengkap/);
+  assert.match(source, /translator\.destroy\?\.\(\)/);
+});

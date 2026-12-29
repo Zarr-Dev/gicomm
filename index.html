@@ -21,11 +21,13 @@
   <link href="css/marketplace-actions.css?v=1" rel="stylesheet">
   <link href="css/currency.css?v=1" rel="stylesheet">
   <link href="css/responsive-platform.css?v=6" rel="stylesheet">
-  <link href="css/search-experience.css?v=8" rel="stylesheet">
+  <link href="css/search-experience.css?v=9" rel="stylesheet">
   <link href="css/mobile-workspace.css?v=2" rel="stylesheet">
   <link href="css/workspace-responsive.css?v=4" rel="stylesheet">
   <link href="css/ui-consistency.css?v=6" rel="stylesheet">
-  <link href="css/home-category-discovery.css?v=3" rel="stylesheet">
+  <link href="css/home-category-discovery.css?v=5" rel="stylesheet">
+  <link href="css/marketplace-window-refinement.css?v=1" rel="stylesheet">
+  <link href="css/visual-consistency.css?v=3" rel="stylesheet">
 </head>
 
 <body class="storefront">
@@ -73,8 +75,7 @@
 
     <div class="market-header-tools">
       <button class="market-header-icon market-header-route" id="headerWishlistToggle" type="button" aria-label="Open wishlist" aria-expanded="false" aria-controls="marketplaceDialog" title="Wishlist"><span aria-hidden="true">♡</span></button>
-      <button class="market-header-icon market-header-route market-header-library" id="headerProductLibraryToggle" type="button" aria-label="Open Your Product library" aria-expanded="false" aria-controls="marketplaceDialog" title="Your Product"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M8 7h8M8 11h8"/></svg><span class="market-header-library-label">Your Product</span></button>
-      <button class="market-header-icon market-header-route" id="headerMessagesToggle" type="button" aria-label="Open chat and messages" aria-expanded="false" aria-controls="marketplaceDialog" title="Chat and messages"><span aria-hidden="true">✉</span></button>
+      <button class="market-header-icon market-header-route" id="headerMessagesToggle" type="button" aria-label="Open chat and messages" aria-expanded="false" aria-controls="marketplaceDialog" title="Chat and messages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v12H9l-5 3z"/><path d="M8 10h8M8 13.5h5"/></svg></button>
       <button class="market-icon-button theme-toggle" data-theme-toggle="true" type="button" aria-label="Change theme" title="Change theme">◐</button>
       <div class="market-account-area">
         <a class="market-login" id="signInLink" href="login.html">Sign in / Sign up</a>
@@ -108,15 +109,7 @@
       </div>
     </section>
 
-    <section class="market-category-section" id="categories" data-reveal>
-      <div class="market-section-heading">
-        <div>
-          <span class="market-kicker">FIND YOUR NEXT DIGITAL DISCOVERY</span>
-          <h2>Explore categories</h2>
-          <p>Choose a category to narrow the marketplace feed.</p>
-        </div>
-        <a class="market-heading-link" href="#catalog">View the full marketplace <span>↗</span></a>
-      </div>
+    <section class="market-category-section" id="categories" data-reveal aria-label="Marketplace categories">
       <div id="categoryList" aria-label="Choose a category"></div>
     </section>
 

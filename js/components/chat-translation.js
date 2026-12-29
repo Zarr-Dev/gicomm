@@ -1,4 +1,4 @@
-import { getCurrentLanguage } from "./i18n.js";
+import { getCurrentLanguage } from "./i18n.js?v=2";
 
 const languageCodes = {
   en: "en",
@@ -78,15 +78,40 @@ export async function translateIncomingMessage(text, target = getCurrentLanguage
   });
 
   try {
-    if (typeof translator.measureInputUsage === "function" &&
-        Number.isFinite(translator.inputQuota)) {
-      const usage = await translator.measureInputUsage(content);
-      if (usage > translator.inputQuota) {
-        throw new Error("Pesan terlalu panjang untuk diterjemahkan sekaligus.");
+    let translatedText = "";
+    const quota = Number(translator.inputQuota || 0);
+    if (quota > 0 && typeof translator.measureInputUsage === "function") {
+      const usage = Number(await translator.measureInputUsage(content));
+      if (Number.isFinite(usage) && usage > quota) {
+        const chunks = [];
+        let remaining = content;
+        while (remaining.length) {
+          let size = Math.min(1200, remaining.length);
+          let chunk = remaining.slice(0, size);
+          while (chunk.length > 180) {
+            const chunkUsage = Number(await translator.measureInputUsage(chunk));
+            if (!Number.isFinite(chunkUsage) || chunkUsage <= quota * 0.9) break;
+            size = Math.max(180, Math.floor(size * (quota * 0.78 / chunkUsage)));
+            chunk = remaining.slice(0, size);
+          }
+          if (!chunk.trim()) throw new Error("Sebagian pesan tidak dapat diproses untuk terjemahan.");
+          chunks.push(chunk);
+          remaining = remaining.slice(chunk.length);
+        }
+        const translatedChunks = [];
+        for (let index = 0; index < chunks.length; index += 1) {
+          const result = await translator.translate(chunks[index]);
+          if (typeof result !== "string" || !result.trim()) {
+            throw new Error("AI Translator tidak menghasilkan terjemahan lengkap.");
+          }
+          translatedChunks.push(result);
+          onProgress({ phase: "translate", progress: (index + 1) / chunks.length });
+        }
+        translatedText = translatedChunks.join("");
       }
     }
-    const result = await translator.translate(content);
-    if (!result || typeof result !== "string") {
+    if (!translatedText) translatedText = await translator.translate(content);
+    if (!translatedText || typeof translatedText !== "string") {
       throw new Error("AI Translator tidak menghasilkan terjemahan.");
     }
     return {
@@ -94,7 +119,7 @@ export async function translateIncomingMessage(text, target = getCurrentLanguage
       alreadyInTarget: false,
       sourceLanguage,
       targetLanguage,
-      text: result,
+      text: translatedText,
     };
   } finally {
     translator.destroy?.();

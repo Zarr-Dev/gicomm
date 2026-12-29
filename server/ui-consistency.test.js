@@ -98,7 +98,8 @@ test("Feed category quick links contain twelve canonical categories and no dupli
   assert.ok(css.includes(".market-category-quick-grid"));
   assert.ok(css.includes("grid-template-columns: repeat(auto-fit"));
   assert.ok(css.includes("overflow: visible"));
-  assert.ok(categoryCss.includes("background: var(--category-accent, #8064f1) !important"));
+  assert.ok(categoryCss.includes("radial-gradient(circle at 30% 22%"));
+  assert.ok(categoryCss.includes("border-radius: 50%"));
   assert.ok(categoryCss.includes("color: #fff !important"));
 });
 
@@ -155,7 +156,8 @@ test("category icons have unique shapes, distinct filled accents, and contrast-s
   assert.equal(new Set(colors).size, colors.length);
   assert.equal(new Set(icons).size, icons.length);
   assert.ok(script.includes("--category-accent: ' + visual.accent"));
-  assert.match(categoryCss, /background: var\(--category-accent, #8064f1\) !important/);
+  assert.match(categoryCss, /radial-gradient\(circle at 30% 22%/);
+  assert.match(categoryCss, /border-radius: 50%/);
   assert.match(categoryCss, /color: #fff !important/);
   assert.doesNotMatch(categoryCss, /border: 1\.5px solid color-mix/);
 });

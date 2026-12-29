@@ -107,7 +107,7 @@ test("website language selector provides ten supported locales and complete prod
   for(const locale of ["id","es","fr","de","pt","ja","zh","ar","hi"]) {
     assert.equal(translations[locale].length,messages.length,"Incomplete product UI translations for "+locale);
   }
-  assert.match(i18nScript,/productUiMaps\[locale\]/);
+  assert.match(i18nScript,/productUiMaps\[language\]/);
 });
 
 test("Seller Studio provides a complete reusable digital listing template and secure media metadata flow", () => {
@@ -325,14 +325,14 @@ test("campaign carousel controls and motion remain accessible", () => {
 
 test("main storefront header has no primary tab navigation and exposes marketplace tools", () => {
   assert.doesNotMatch(html, /<nav class="market-nav"/);
-  for (const id of ["searchForm","headerWishlistToggle","headerProductLibraryToggle","headerMessagesToggle","mobileDrawerToggle"]) {
+  for (const id of ["searchForm","headerWishlistToggle","headerMessagesToggle","mobileDrawerToggle"]) {
     assert.match(html, new RegExp('id="'+id+'"'));
   }
   assert.match(html, /id="headerWishlistToggle"/);
   assert.match(html, /class="market-header-icon market-header-route" id="headerWishlistToggle"/);
   assert.doesNotMatch(html, /market-store-link|<small>Marketplace/);
   assert.match(marketplaceDialogsScript, /headerMessagesToggle/);
-  assert.match(html, /id="headerProductLibraryToggle"/);
+  assert.doesNotMatch(html, /headerProductLibraryToggle|market-header-library-label/);
   assert.doesNotMatch(script, /headerNotificationsToggle/);
   assert.match(html, /id="signInLink"/);
   assert.match(html, /id="accountWrap"/);
@@ -586,10 +586,11 @@ test("administrator platform controls are persistent, validated and applied to t
 
 test("Home presents the twelve circular category shortcuts and Search remains category-free", async () => {
   assert.ok(html.includes('id="categoryList"'));
-  assert.ok(html.includes("home-category-discovery.css?v=3"));
+  assert.ok(html.includes("home-category-discovery.css?v=5"));
   assert.match(homeCategoryCss, /market-category-icon/);
   assert.match(homeCategoryCss, /border-radius: 50%/);
-  assert.match(homeCategoryCss, /grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
+  assert.match(homeCategoryCss, /display: flex/);
+  assert.match(homeCategoryCss, /overflow-x: auto/);
   assert.doesNotMatch(await read("search.html"), /searchStoryRail|search-story-section/);
   assert.doesNotMatch(await read("js/pages/search.js"), /buildStoryRail|activateCategory/);
 });
@@ -626,7 +627,8 @@ test("Home category browser has exactly twelve unique canonical visual entries",
   assert.ok(home.includes('id="categoryList"'));
   assert.match(marketplace, /Object\.keys\(CATEGORY_VISUALS\)\.map/);
   assert.match(categoryCss, /border-radius: 50%/);
-  assert.match(categoryCss, /grid-template-columns: repeat\(6, minmax\(0, 1fr\)\)/);
+  assert.match(categoryCss, /overflow-x: auto/);
+  assert.match(categoryCss, /flex: 0 0 clamp\(84px/);
 });
 
 test("Search no longer renders a category browser", async () => {
@@ -635,4 +637,76 @@ test("Search no longer renders a category browser", async () => {
   assert.doesNotMatch(script, /buildStoryRail|activateCategory|data-search-category/);
   assert.match(html, /mobile-search\.css\?v=5/);
   assert.match(html, /pages\/search\.js\?v=5/);
+});
+
+
+test("Home category shortcuts are centred and retain only circular icons with category names", async () => {
+  const categoryStyles = await read("css/home-category-discovery.css");
+  const start = html.indexOf('<section class="market-category-section"');
+  const end = html.indexOf("</section>", start);
+  assert.ok(start >= 0 && end > start, "Category section must exist.");
+  const section = html.slice(start, end);
+  assert.doesNotMatch(section, /<h2>|Explore categories|FIND YOUR NEXT|View the full marketplace|market-kicker|<p>/);
+  assert.match(section, /aria-label="Marketplace categories"/);
+  assert.match(categoryStyles, /display:\s*flex/);
+  assert.match(categoryStyles, /overflow-x:\s*auto/);
+  assert.match(categoryStyles, /border-radius:\s*50%/);
+  assert.match(categoryStyles, /justify-content:\s*safe center/);
+  assert.match(categoryStyles, /margin-inline:\s*auto/);
+  assert.match(categoryStyles, /flex: 0 0 clamp\(84px/);
+  assert.match(script, /class="market-category-quick-grid"/);
+  assert.match(script, /data-category=/);
+});
+
+test("Chat contact kebab menu exposes real actions and keyboard/outside-close behavior", () => {
+  assert.match(marketplaceDialogsScript, /function messageKebabMenu\(selection\)/);
+  assert.match(marketplaceDialogsScript, /aria-haspopup="menu"/);
+  for (const action of ["pin","search","copy-contact","export","clear-draft","report","archive","block"]) {
+    assert.match(marketplaceDialogsScript, new RegExp('data-message-menu-action="' + action + '"'), "Missing Chat menu action: " + action);
+  }
+  assert.match(marketplaceDialogsScript, /function closeMessageMenu\(/);
+  assert.match(marketplaceDialogsScript, /function setMessageMenuOpen\(/);
+  assert.match(marketplaceDialogsScript, /navigator\.clipboard\?\.writeText/);
+  assert.match(marketplaceDialogsScript, /download = "gicomm-chat-"/);
+  assert.match(marketplaceDialogsScript, /event\.key === "Escape"/);
+  assert.match(marketplaceDialogsScript, /!event\.target\.closest\("\.message-menu-wrap"\)/);
+  assert.doesNotMatch(marketplaceDialogsScript, /data-message-pin/);
+  assert.doesNotMatch(marketplaceDialogsScript, /headerProductLibraryToggle/);
+});
+
+test("Workspace windows use one bounded box model in normal and expanded modes", async () => {
+  const windowStyles = await read("css/marketplace-window-refinement.css");
+  assert.match(windowStyles, /width: min\(760px, calc\(100vw - 64px\)\)/);
+  assert.match(windowStyles, /width: min\(930px, calc\(100vw - 64px\)\)/);
+  assert.match(windowStyles, /\.gicomm-workspace-dialog\.is-expanded/);
+  assert.match(windowStyles, /max-width: min\(1280px, calc\(100vw - 88px\)\)/);
+  assert.match(windowStyles, /\.gicomm-workspace-dialog\[data-mode="wishlist"\] \.wishlist-dialog-list/);
+  assert.match(windowStyles, /\.message-menu-dropdown:not\(\[hidden\]\)/);
+  assert.match(windowStyles, /@media \(max-width: 640px\)/);
+});
+
+
+test("conversation search is hidden until requested from the kebab menu", () => {
+  assert.match(marketplaceDialogsScript, /id="messageThreadSearchBar" hidden/);
+  assert.match(marketplaceDialogsScript, /function setConversationSearchOpen\(open\)/);
+  assert.match(marketplaceDialogsScript, /if \(action === "search"\) \{\s*setConversationSearchOpen\(true\)/);
+  assert.match(marketplaceDialogsScript, /data-message-search-close/);
+  assert.match(marketplaceDialogsScript, /inbox\.threadQuery = ""/);
+});
+
+test("signed-in wishlist filters local demo IDs before UUID database lookups", async () => {
+  const helper = await read("js/components/wishlist.js");
+  const standalone = await read("js/pages/wishlist.js");
+  assert.match(helper, /export function isPersistentProductId/);
+  assert.match(marketplaceDialogsScript, /wishlist\.ids\.filter\(isPersistentProductId\)/);
+  assert.match(marketplaceDialogsScript, /\.in\("id", persistentIds\)/);
+  assert.match(standalone, /state\.savedIds\.filter\(isPersistentProductId\)/);
+  assert.match(standalone, /\.in\("id", persistentIds\)/);
+  assert.match(standalone, /assetIds = persistentIds\.slice/);
+});
+
+test("Your Product tab remains functional and reads verified purchases only", () => {
+  assert.match(html, /data-dialog-mode="library"/);
+  assert.match(marketplaceDialogsScript, /platform\.commerce\.getLibrary\(\)/);
+  assert.match(marketplaceDialogsScript, /file\.open_enabled === true && library\.storageReady/);
 });

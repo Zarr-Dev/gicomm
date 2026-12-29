@@ -3249,14 +3249,45 @@ const dashboardUiMaps = Object.fromEntries(Object.entries(dashboardUiTranslation
 }));
 
 export function translate(message, locale = "en") {
-  return dashboardUiMaps[locale]?.get(message) ||
-    searchUiMaps[locale]?.get(message) ||
-    productUiMaps[locale]?.get(message) ||
-    extraMessageMaps[locale]?.get(message) ||
-    messageMaps[locale]?.get(message) ||
-    globalUiMaps[locale]?.get(message) ||
-    extendedUiMaps[locale]?.get(message) ||
+  const language = normalizeLanguageCode(locale) || "en";
+  const source = String(message == null ? "" : message);
+  return dashboardUiMaps[language]?.get(source) ||
+    searchUiMaps[language]?.get(source) ||
+    productUiMaps[language]?.get(source) ||
+    extraMessageMaps[language]?.get(source) ||
+    messageMaps[language]?.get(source) ||
+    globalUiMaps[language]?.get(source) ||
+    extendedUiMaps[language]?.get(source) ||
     message;
+}
+
+const DICTIONARY_MAP_GROUPS = [
+  messageMaps, extraMessageMaps, globalUiMaps, extendedUiMaps,
+  productUiMaps, searchUiMaps, dashboardUiMaps,
+];
+
+export function getTranslationCoverage() {
+  const sourceKeys = new Set();
+  for (const group of DICTIONARY_MAP_GROUPS) {
+    for (const map of Object.values(group)) {
+      for (const key of map.keys()) sourceKeys.add(key);
+    }
+  }
+  const keys = [...sourceKeys];
+  return Object.fromEntries(SUPPORTED_LANGUAGES.map(({ code }) => {
+    const missing = code === "en"
+      ? []
+      : keys.filter((key) => !DICTIONARY_MAP_GROUPS.some((group) => {
+          const value = group[code]?.get(key);
+          return typeof value === "string" && value.trim().length > 0;
+        }));
+    return [code, {
+      total: keys.length,
+      translated: keys.length - missing.length,
+      missing: missing.length,
+      missingExamples: missing.slice(0, 20),
+    }];
+  }));
 }
 
 const LANGUAGE_KEY = "gicomm-language";
@@ -3317,41 +3348,200 @@ function isUserContent(node) {
   ));
 }
 
+function normalizeLanguageCode(code) {
+  const value = String(code || "").trim().toLowerCase();
+  const aliases = {
+    "zh-cn": "zh", "zh-hans": "zh", "zh-hans-cn": "zh",
+    "pt-br": "pt", "en-us": "en", "id-id": "id",
+    "es-es": "es", "fr-fr": "fr", "de-de": "de", "ja-jp": "ja",
+    "ar-sa": "ar", "hi-in": "hi",
+  };
+  const normalized = aliases[value] || value;
+  return SUPPORTED_LANGUAGES.some((item) => item.code === normalized) ? normalized : normalized;
+}
+
 function translationTargetLanguage(code) {
   const language = SUPPORTED_LANGUAGES.find((item) => item.code === code);
-  return language?.code || "en";
+  return normalizeLanguageCode(language?.locale || code);
+}
+
+function setTranslationStatus(message, kind = "info") {
+  if (typeof document === "undefined") return;
+  const status = document.getElementById("gicommTranslationStatus");
+  if (!status) return;
+  status.textContent = message || "";
+  status.dataset.kind = message ? kind : "";
+  status.hidden = !message;
 }
 
 function canAutoTranslate(source) {
   const value = String(source || "").trim();
-  if (value.length < 3 || value.length > 220) return false;
-  if (!/[A-Za-z]{2}/.test(value)) return false;
-  if (/https?:\/\/|www\.|@[\w.-]+\.[a-z]{2,}/i.test(value)) return false;
+  if (value.length < 10 || value.length > 4000) return false;
+  if (!/\s/u.test(value)) return false;
+  if ((value.match(/\p{L}{2,}/gu) || []).length < 2) return false;
+  if (/https?:\/\/|www\.|[\w.+-]+@[\w.-]+\.[a-z]{2,}/i.test(value)) return false;
+  if (/^[\d\s.,:%$€£¥₹₩₽₺₫₦₱₲₴₸₡₵₭₮₼₾+\-_/()[\]{}#@]+$/u.test(value)) return false;
   return true;
+}
+
+function guessSourceLanguage(value) {
+  const source = String(value || "");
+  if (/[\u0600-\u06ff]/u.test(source)) return "ar";
+  if (/[\u0900-\u097f]/u.test(source)) return "hi";
+  if (/[\u3040-\u30ff]/u.test(source)) return "ja";
+  if (/[\uac00-\ud7af]/u.test(source)) return "ko";
+  if (/[\u4e00-\u9fff]/u.test(source)) return "zh";
+  if (/\b(?:yang|dan|untuk|dengan|silakan|akun|produk|belum|sudah|tidak|pencarian|tersimpan|pengaturan|berhasil|gagal|masuk|keluar|daftar|kategori|pesanan|layanan|karya|simpan|coba|ulang)\b/i.test(source)) return "id";
+  return "en";
+}
+
+let languageDetectorPromise = null;
+
+async function getLanguageDetector() {
+  if (languageDetectorPromise) return languageDetectorPromise;
+  if (!globalThis.LanguageDetector || typeof globalThis.LanguageDetector.create !== "function") return null;
+  languageDetectorPromise = Promise.resolve()
+    .then(() => globalThis.LanguageDetector.create())
+    .catch(() => null);
+  const detector = await languageDetectorPromise;
+  if (!detector) languageDetectorPromise = null;
+  return detector;
+}
+
+async function detectSourceLanguage(source) {
+  const fallback = guessSourceLanguage(source);
+  try {
+    const detector = await getLanguageDetector();
+    if (!detector || typeof detector.detect !== "function") return fallback;
+    const results = await detector.detect(source);
+    const best = Array.isArray(results)
+      ? results.find((item) => Number(item?.confidence || 0) >= 0.35) || results[0]
+      : null;
+    const detected = normalizeLanguageCode(best?.detectedLanguage || "");
+    return detected || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function splitTextForTranslation(value, maximum = 1200) {
+  const source = String(value || "");
+  if (source.length <= maximum) return [source];
+  const chunks = [];
+  let remaining = source;
+  while (remaining.length > maximum) {
+    const window = remaining.slice(0, maximum + 1);
+    const boundaries = [
+      window.lastIndexOf("\n"),
+      window.lastIndexOf(". "),
+      window.lastIndexOf("! "),
+      window.lastIndexOf("? "),
+      window.lastIndexOf("; "),
+      window.lastIndexOf(" "),
+    ];
+    let cut = Math.max(...boundaries);
+    if (cut < Math.floor(maximum * 0.55)) cut = maximum;
+    else if (remaining[cut] === " " || remaining[cut] === "\n") cut += 1;
+    chunks.push(remaining.slice(0, cut));
+    remaining = remaining.slice(cut);
+  }
+  if (remaining) chunks.push(remaining);
+  return chunks;
+}
+
+
+async function getTranslatorForPair(sourceLanguage, targetLanguage) {
+  const source = normalizeLanguageCode(sourceLanguage);
+  const target = translationTargetLanguage(targetLanguage);
+  if (!source || !target || source === target) return null;
+  if (!globalThis.Translator || typeof globalThis.Translator.create !== "function") return null;
+  const key = source + ">" + target;
+  if (translatorPromises.has(key)) return translatorPromises.get(key);
+
+  const creation = Promise.resolve().then(async () => {
+    const options = { sourceLanguage: source, targetLanguage: target };
+    if (typeof globalThis.Translator.availability === "function") {
+      const availability = await globalThis.Translator.availability(options);
+      if (availability === "unavailable") return null;
+    }
+    return globalThis.Translator.create({
+      ...options,
+      monitor(monitor) {
+        monitor?.addEventListener?.("downloadprogress", (event) => {
+          const percent = Math.max(0, Math.min(100, Math.round(Number(event.loaded || 0) * 100)));
+          if (activeLanguage === target) {
+            setTranslationStatus(translate("Loading...", activeLanguage) + " " + percent + "%", "loading");
+          }
+        });
+      },
+    });
+  }).catch(() => null);
+
+  translatorPromises.set(key, creation);
+  const translator = await creation;
+  if (!translator) translatorPromises.delete(key);
+  return translator;
+}
+
+async function translateWithQuota(translator, source) {
+  if (typeof translator?.translate !== "function") return "";
+  const text = String(source || "");
+  let inputQuota = Number(translator.inputQuota || 0);
+  if (typeof translator.measureInputUsage === "function" && inputQuota > 0) {
+    try {
+      const usage = Number(await translator.measureInputUsage(text));
+      if (Number.isFinite(usage) && usage > inputQuota) {
+        const estimatedLimit = Math.max(180, Math.floor(text.length * (inputQuota / usage) * 0.82));
+        const chunks = splitTextForTranslation(text, Math.min(1200, estimatedLimit));
+        const results = [];
+        for (const chunk of chunks) {
+          const translated = await translator.translate(chunk);
+          if (typeof translated !== "string" || !translated.trim()) return "";
+          results.push(translated);
+        }
+        return results.join("");
+      }
+    } catch {
+      // A regular translation attempt below can still succeed on implementations
+      // that expose measureInputUsage but do not enforce an input quota.
+    }
+  }
+  try {
+    const translated = await translator.translate(text);
+    return typeof translated === "string" ? translated.trim() : "";
+  } catch {
+    return "";
+  }
+}
+
+async function translateUnknownText(source, targetLanguage) {
+  const detectedLanguage = await detectSourceLanguage(source);
+  if (!detectedLanguage || detectedLanguage === targetLanguage) return "";
+  const translator = await getTranslatorForPair(detectedLanguage, targetLanguage);
+  if (!translator) return "";
+  return translateWithQuota(translator, source);
 }
 
 function queueAutomaticTranslation(source, language, apply) {
   if (language === "en" || !canAutoTranslate(source)) return;
-  const key = language + "\u0000" + source;
-  if (automaticTranslationCache.has(key)) {
-    apply(automaticTranslationCache.get(key));
+  const targetLanguage = translationTargetLanguage(language);
+  const cacheKey = targetLanguage + "\u0000" + source;
+  if (automaticTranslationCache.has(cacheKey)) {
+    apply(automaticTranslationCache.get(cacheKey));
     return;
   }
-  let task = pendingAutomaticTranslations.get(key);
+  let task = pendingAutomaticTranslations.get(cacheKey);
   if (!task) {
-    const translatorPromise = translatorPromises.get(language);
-    if (!translatorPromise) return;
-    task = Promise.resolve(translatorPromise)
-      .then((translator) => translator?.translate(source))
+    task = translateUnknownText(source, targetLanguage)
       .then((value) => {
         const translated = typeof value === "string" ? value.trim() : "";
         if (!translated || translated === source) return "";
-        automaticTranslationCache.set(key, translated);
+        automaticTranslationCache.set(cacheKey, translated);
         return translated;
       })
       .catch(() => "")
-      .finally(() => pendingAutomaticTranslations.delete(key));
-    pendingAutomaticTranslations.set(key, task);
+      .finally(() => pendingAutomaticTranslations.delete(cacheKey));
+    pendingAutomaticTranslations.set(cacheKey, task);
   }
   void task.then((translated) => {
     if (translated && activeLanguage === language) apply(translated);
@@ -3359,30 +3549,42 @@ function queueAutomaticTranslation(source, language, apply) {
 }
 
 /**
- * Start the browser's on-device translator directly from an explicit language
- * selection gesture. Curated translations remain preferred; this is a fallback.
+ * Prepare Chrome's on-device translator when a language is selected or restored.
+ * Curated translations always take priority; automatic translation fills unknown
+ * first-party UI strings in browsers that implement the Translator API.
  */
-function prepareAutomaticTranslator(language) {
-  if (language === "en" || !globalThis.Translator ||
-      typeof globalThis.Translator.create !== "function") return Promise.resolve(null);
-  if (translatorPromises.has(language)) return translatorPromises.get(language);
-
-  let creation;
-  try {
-    // Keep creation synchronous with the user's language-selector gesture.
-    creation = globalThis.Translator.create({
-      sourceLanguage: "en",
-      targetLanguage: translationTargetLanguage(language),
-    });
-  } catch {
-    return Promise.resolve(null);
+async function prepareAutomaticTranslator(language) {
+  const target = translationTargetLanguage(language);
+  if (!target || target === "en") {
+    setTranslationStatus("");
+    return null;
   }
-  const promise = Promise.resolve(creation).catch(() => null);
-  translatorPromises.set(language, promise);
-  return promise.then((translator) => {
-    if (translator && activeLanguage === language) localizeTree(document.body);
-    return translator;
-  });
+  if (!globalThis.Translator || typeof globalThis.Translator.create !== "function") {
+    setTranslationStatus(translate("Translation unavailable in this browser.", language), "warning");
+    return null;
+  }
+
+  setTranslationStatus(translate("Loading...", language), "loading");
+  try {
+    // Start both first-party source pairs from the language-control user gesture.
+    // Gicomm UI copy is English; legacy backend notices may still be Indonesian.
+    const pairPromises = ["en", "id"].map((source) => getTranslatorForPair(source, target));
+    const detectorPromise = getLanguageDetector();
+    const [detector, ...translators] = await Promise.all([detectorPromise, ...pairPromises]);
+    if (!translators.some(Boolean)) {
+      setTranslationStatus(translate("Translation unavailable in this browser.", language), "warning");
+      return null;
+    }
+    if (activeLanguage === language) {
+      setTranslationStatus("");
+      localizeTree(document.head);
+      localizeTree(document.body);
+    }
+    return { detector, translators };
+  } catch {
+    setTranslationStatus(translate("Translation unavailable in this browser.", language), "warning");
+    return null;
+  }
 }
 
 function localizeText(node) {
@@ -3438,6 +3640,15 @@ function localizeAttributes(element) {
   )) return;
 
   const attributes = ["aria-label", "placeholder", "title"];
+  if (element.tagName === "INPUT" && ["button", "submit", "reset"].includes(String(element.type || "").toLowerCase())) {
+    attributes.push("value");
+  }
+  if (element.tagName === "META") {
+    const metadataKey = String(element.getAttribute("name") || element.getAttribute("property") || "").toLowerCase();
+    if (["description", "og:title", "og:description", "twitter:title", "twitter:description"].includes(metadataKey)) {
+      attributes.push("content");
+    }
+  }
   let sources = attributeSources.get(element);
   let applied = appliedAttributes.get(element);
   let automatic = autoAppliedAttributes.get(element);
@@ -3496,6 +3707,68 @@ function localizeTree(root = document.body) {
   if (root.querySelectorAll) root.querySelectorAll("*").forEach(localizeAttributes);
 }
 
+export function auditSiteTranslations() {
+  if (typeof document === "undefined" || !document.body) {
+    return { language: activeLanguage, scannedTextNodes: 0, untranslated: [], untranslatedAttributes: [], skippedUserContent: 0 };
+  }
+  const untranslated = [];
+  const untranslatedAttributes = [];
+  let scannedTextNodes = 0;
+  let skippedUserContent = 0;
+  const seenText = new Set();
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    if (isUserContent(node)) {
+      skippedUserContent += 1;
+      continue;
+    }
+    const current = String(node.nodeValue || "");
+    const value = current.trim();
+    if (!value || !canAutoTranslate(value)) continue;
+    scannedTextNodes += 1;
+    const source = textSources.get(node) || value;
+    const automatic = autoAppliedTexts.get(node);
+    const isAutoTranslated = automatic?.language === activeLanguage && current === automatic.value;
+    if (activeLanguage !== "en" && translate(source, activeLanguage) === source && !isAutoTranslated) {
+      if (!seenText.has(source)) {
+        seenText.add(source);
+        untranslated.push(source);
+      }
+    }
+  }
+
+  const attributes = ["aria-label", "placeholder", "title", "value", "content"];
+  document.querySelectorAll("body *").forEach((element) => {
+    if (element.closest(".gicomm-preferences") || element.closest(
+      "[data-i18n-skip],.policy-text,.product-detail-description,.market-campaign-slide,.message-body,.message-bubble,[data-user-content]"
+    )) return;
+    for (const attribute of attributes) {
+      if (!element.hasAttribute(attribute)) continue;
+      const source = attributeSources.get(element)?.get(attribute) || element.getAttribute(attribute) || "";
+      if (!canAutoTranslate(source) || activeLanguage === "en" || translate(source, activeLanguage) !== source) continue;
+      const automatic = autoAppliedAttributes.get(element)?.get(attribute);
+      if (automatic?.language === activeLanguage && element.getAttribute(attribute) === automatic.value) continue;
+      untranslatedAttributes.push({ tag: element.tagName.toLowerCase(), attribute, text: source });
+    }
+  });
+
+  const coverage = getTranslationCoverage()[activeLanguage] || null;
+  return {
+    language: activeLanguage,
+    scannedTextNodes,
+    untranslated,
+    untranslatedCount: untranslated.length,
+    untranslatedAttributes,
+    untranslatedAttributeCount: untranslatedAttributes.length,
+    skippedUserContent,
+    curatedDictionary: coverage,
+    automaticTranslatorAvailable: Boolean(globalThis.Translator && typeof globalThis.Translator.create === "function"),
+    detectedLanguageAvailable: Boolean(globalThis.LanguageDetector && typeof globalThis.LanguageDetector.create === "function"),
+    pendingAutomaticTranslations: pendingAutomaticTranslations.size,
+  };
+}
+
 function setTheme(theme, { persist = true } = {}) {
   const isDark = theme === "dark";
   document.body.classList.toggle("dark", isDark);
@@ -3532,6 +3805,14 @@ function createPreferencesPanel() {
   });
   languageLabel.append(languageSelect);
   panel.append(languageLabel);
+  const translationStatus = document.createElement("small");
+  translationStatus.id = "gicommTranslationStatus";
+  translationStatus.className = "gicomm-translation-status";
+  translationStatus.setAttribute("role", "status");
+  translationStatus.setAttribute("aria-live", "polite");
+  translationStatus.dataset.i18nSkip = "true";
+  translationStatus.hidden = true;
+  panel.append(translationStatus);
   if (!document.querySelector("[data-theme-toggle]")) {
     const themeButton = document.createElement("button");
     themeButton.type = "button";
@@ -3551,7 +3832,7 @@ export function initSitePreferences() {
   activeLanguage = storedLanguage();
   selector.value = activeLanguage;
 
-  const setLanguage = (language) => {
+  const setLanguage = (language, { prepareTranslation = false } = {}) => {
     activeLanguage = language;
     document.documentElement.lang = languageLocale(language);
     document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
@@ -3567,13 +3848,20 @@ export function initSitePreferences() {
     localizeTree();
     setTheme(document.body.classList.contains("dark") ? "dark" : "light");
     window.dispatchEvent(new CustomEvent("gicomm:languagechange", { detail: { language } }));
+    if (prepareTranslation) void prepareAutomaticTranslator(language);
   };
   languageSetter = setLanguage;
 
   selector.addEventListener("change", () => {
-    const language = selector.value;
-    setLanguage(language);
-    void prepareAutomaticTranslator(language);
+    setLanguage(selector.value, { prepareTranslation: true });
+  });
+  selector.addEventListener("pointerdown", () => {
+    if (activeLanguage !== "en") void prepareAutomaticTranslator(activeLanguage);
+  }, { passive: true });
+  selector.addEventListener("keydown", (event) => {
+    if (["Enter", " ", "ArrowDown", "ArrowUp"].includes(event.key) && activeLanguage !== "en") {
+      void prepareAutomaticTranslator(activeLanguage);
+    }
   });
   document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -3590,6 +3878,17 @@ export function initSitePreferences() {
   document.body.classList.toggle("dark", savedTheme === "dark");
   setLanguage(activeLanguage);
 
+  // A restored locale still gets automatic translation after the first real
+  // user interaction, without attempting a model download during page load.
+  let automaticTranslationStarted = false;
+  const prepareFromUserGesture = () => {
+    if (automaticTranslationStarted || activeLanguage === "en") return;
+    automaticTranslationStarted = true;
+    void prepareAutomaticTranslator(activeLanguage);
+  };
+  document.addEventListener("pointerdown", prepareFromUserGesture, { once: true, capture: true });
+  document.addEventListener("keydown", prepareFromUserGesture, { once: true, capture: true });
+
   const observer = new MutationObserver((records) => {
     for (const record of records) {
       if (record.type === "characterData") localizeText(record.target);
@@ -3604,7 +3903,7 @@ export function initSitePreferences() {
     childList: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ["aria-label", "placeholder", "title"],
+    attributeFilter: ["aria-label", "placeholder", "title", "value", "content"],
   });
 
   // Keep open Gicomm tabs aligned when the user changes display preferences elsewhere.
@@ -3619,4 +3918,13 @@ export function initSitePreferences() {
       setTheme(event.newValue === "dark" ? "dark" : "light", { persist: false });
     }
   });
+
+  window.GicommI18n = {
+    languages: SUPPORTED_LANGUAGES.map(({ code, label, locale }) => ({ code, label, locale })),
+    getLanguage: getCurrentLanguage,
+    setLanguage: setSiteLanguage,
+    translate,
+    coverage: getTranslationCoverage,
+    audit: auditSiteTranslations,
+  };
 }

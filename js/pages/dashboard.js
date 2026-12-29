@@ -11,7 +11,7 @@ import {
   getSiteTheme,
   setSiteLanguage,
   setSiteTheme,
-} from "../components/i18n.js";
+} from "../components/i18n.js?v=2";
 import { isDemoUser, demoModeDescription } from "../components/demo-mode.js";
 import { formatPrice, bindCurrencyControl } from "../components/currency.js";
 initSitePreferences();

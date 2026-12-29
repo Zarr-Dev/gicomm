@@ -20,7 +20,8 @@ test("category shortcuts are driven by active backend categories and use solid s
   assert.match(marketplace, /const orderedCategories = \[\.\.\.state\.categories\]/);
   assert.match(marketplace, /category\.is_active !== false/);
   assert.match(marketplace, /const categoryButtons = orderedCategories\.map/);
-  assert.match(categoryCss, /background: var\(--category-accent, #8064f1\) !important/);
+  assert.match(categoryCss, /radial-gradient\(circle at 30% 22%/);
+  assert.match(categoryCss, /border-radius: 50%/);
   assert.match(categoryCss, /color: #fff !important/);
   assert.doesNotMatch(categoryCss, /border: 1\.5px solid color-mix/);
 });
@@ -34,8 +35,8 @@ test("product overview can add and remove the current product from the account o
   assert.match(marketplace, /saveGuestProduct/);
 });
 
-test("Your Product is available in the header and shared workspace tabs", () => {
-  assert.match(indexHtml, /id=\"headerProductLibraryToggle\"/);
+test("Your Product remains in the shared workspace without a separate header shortcut", () => {
+  assert.doesNotMatch(indexHtml, /headerProductLibraryToggle/);
   assert.match(indexHtml, /data-dialog-mode=\"library\"/);
   assert.match(dialogs, /mode === \"library\"/);
   assert.match(dialogs, /platform\.commerce\.getLibrary\(\)/);
@@ -80,4 +81,19 @@ test("PDF, audio, video, image, Word, EPUB and text readers are first-party brow
   assert.match(epubReader, /export async function renderEpubDocument/);
   assert.match(epubReader, /export async function renderTextDocument/);
   assert.match(epubReader, /sanitizeXHTMLNode/);
+});
+
+
+test("Wishlist and the standalone Wishlist page exclude local demo IDs from Supabase UUID filters", async () => {
+  const [wishlistHelper, dialog, standalone] = await Promise.all([
+    read("../js/components/wishlist.js"),
+    read("../js/components/marketplace-dialogs.js"),
+    read("../js/pages/wishlist.js"),
+  ]);
+  assert.match(wishlistHelper, /export function isPersistentProductId/);
+  assert.match(dialog, /wishlist\.ids\.filter\(isPersistentProductId\)/);
+  assert.match(dialog, /\.in\("id", persistentIds\)/);
+  assert.match(standalone, /state\.savedIds\.filter\(isPersistentProductId\)/);
+  assert.match(standalone, /\.in\("id", persistentIds\)/);
+  assert.match(standalone, /assetIds = persistentIds\.slice/);
 });

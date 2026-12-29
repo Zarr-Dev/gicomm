@@ -1,0 +1,298 @@
+/* Stable workspace dialog geometry and responsive conversation menu. */
+body.storefront dialog.gicomm-workspace-dialog,
+body.messages-page dialog.gicomm-workspace-dialog {
+  box-sizing: border-box !important;
+  width: min(760px, calc(100vw - 64px)) !important;
+  max-width: min(760px, calc(100vw - 64px)) !important;
+  height: min(590px, calc(100dvh - 76px)) !important;
+  max-height: calc(100dvh - 76px) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: auto !important;
+  overflow: hidden !important;
+}
+body.storefront dialog.gicomm-workspace-dialog[data-mode="messages"],
+body.messages-page dialog.gicomm-workspace-dialog[data-mode="messages"] {
+  width: min(930px, calc(100vw - 64px)) !important;
+  max-width: min(930px, calc(100vw - 64px)) !important;
+  height: min(650px, calc(100dvh - 76px)) !important;
+  max-height: calc(100dvh - 76px) !important;
+}
+body.storefront dialog.gicomm-workspace-dialog.is-expanded,
+body.messages-page dialog.gicomm-workspace-dialog.is-expanded {
+  width: min(1280px, calc(100vw - 88px)) !important;
+  max-width: min(1280px, calc(100vw - 88px)) !important;
+  height: min(840px, calc(100dvh - 84px)) !important;
+  max-height: calc(100dvh - 84px) !important;
+  border-radius: 18px !important;
+}
+.gicomm-workspace-dialog .marketplace-dialog-shell {
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.gicomm-workspace-dialog .marketplace-dialog-header { flex: 0 0 auto; min-width: 0; }
+.gicomm-workspace-dialog .marketplace-dialog-body { min-width: 0; min-height: 0; flex: 1 1 auto; }
+.gicomm-workspace-dialog[data-mode="wishlist"] .marketplace-dialog-body {
+  display: block;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.gicomm-workspace-dialog[data-mode="wishlist"] .wishlist-dialog-list {
+  max-height: none !important;
+  overflow: visible !important;
+}
+.gicomm-workspace-dialog[data-mode="wishlist"] .wishlist-dialog-tools {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 13px 16px;
+}
+.gicomm-workspace-dialog[data-mode="wishlist"] .wishlist-dialog-toolbar-row {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px 12px;
+}
+.gicomm-workspace-dialog[data-mode="wishlist"] .wishlist-dialog-toolbar-actions {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.gicomm-workspace-dialog[data-mode="messages"] .marketplace-dialog-body {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.gicomm-workspace-dialog[data-mode="messages"] .message-workspace {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0 !important;
+  grid-template-columns: minmax(220px, 29%) minmax(0, 1fr);
+  overflow: hidden;
+}
+.gicomm-workspace-dialog[data-mode="messages"] .message-sidebar,
+.gicomm-workspace-dialog[data-mode="messages"] .message-chat-panel,
+.gicomm-workspace-dialog[data-mode="messages"] .message-thread { min-width: 0; min-height: 0; }
+.gicomm-workspace-dialog[data-mode="messages"] .message-thread-head {
+  position: relative;
+  z-index: 6;
+  overflow: visible;
+}
+.gicomm-workspace-dialog .message-thread-actions {
+  position: relative;
+  z-index: 12;
+  display: flex;
+  min-width: 36px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+.message-menu-wrap { position: relative; display: inline-flex; flex: 0 0 auto; }
+.message-kebab-button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--market-line);
+  border-radius: 11px;
+  color: var(--market-text);
+  background: var(--market-card);
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+.message-kebab-button:hover,
+.message-kebab-button[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--gicomm-accent) 45%, var(--market-line));
+  background: var(--gicomm-accent-soft);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gicomm-accent) 8%, transparent);
+}
+.message-kebab-button svg { display: block; width: 19px; height: 19px; fill: currentColor; }
+.message-kebab-button:focus-visible,
+.message-menu-dropdown button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--gicomm-accent) 72%, transparent);
+  outline-offset: 2px;
+}
+.message-menu-dropdown,
+.message-menu-dropdown[hidden] { display: none; }
+.message-menu-dropdown:not([hidden]) {
+  position: absolute;
+  z-index: 260;
+  top: calc(100% + 8px);
+  right: 0;
+  display: grid;
+  width: 228px;
+  max-width: min(252px, calc(100vw - 36px));
+  gap: 3px;
+  padding: 7px;
+  border: 1px solid color-mix(in srgb, var(--gicomm-accent) 16%, var(--market-line));
+  border-radius: 14px;
+  background: var(--market-card);
+  box-shadow: 0 16px 42px rgba(19, 14, 45, .2);
+  transform-origin: top right;
+  animation: gicomm-menu-enter .14s ease-out both;
+}
+@keyframes gicomm-menu-enter {
+  from { opacity: 0; transform: translateY(-4px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.message-menu-dropdown button {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 9px;
+  color: var(--market-text);
+  background: transparent;
+  font: 600 10px/1.3 Inter, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+.message-menu-dropdown button:hover { color: var(--gicomm-accent-strong); background: var(--gicomm-accent-soft); }
+.message-menu-dropdown button:disabled { opacity: .45; cursor: not-allowed; }
+.message-menu-item-icon {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  place-items: center;
+  border-radius: 7px;
+  color: var(--gicomm-accent-strong);
+  background: var(--gicomm-accent-soft);
+  font: 800 12px/1 Inter, sans-serif;
+}
+body.dark .message-menu-dropdown {
+  border-color: rgba(190,174,255,.2);
+  background: #211c31;
+  box-shadow: 0 18px 44px rgba(0,0,0,.45);
+}
+@media (max-width: 900px) {
+  body.storefront dialog.gicomm-workspace-dialog,
+  body.messages-page dialog.gicomm-workspace-dialog {
+    width: calc(100vw - 36px) !important;
+    max-width: calc(100vw - 36px) !important;
+    height: min(700px, calc(100dvh - 56px)) !important;
+    max-height: calc(100dvh - 56px) !important;
+  }
+  body.storefront dialog.gicomm-workspace-dialog.is-expanded,
+  body.messages-page dialog.gicomm-workspace-dialog.is-expanded {
+    width: calc(100vw - 28px) !important;
+    max-width: calc(100vw - 28px) !important;
+    height: calc(100dvh - 48px) !important;
+    max-height: calc(100dvh - 48px) !important;
+    border-radius: 15px !important;
+  }
+  .gicomm-workspace-dialog[data-mode="messages"] .message-workspace {
+    grid-template-columns: minmax(185px, 34%) minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  body.storefront dialog.gicomm-workspace-dialog,
+  body.storefront dialog.gicomm-workspace-dialog[data-mode="messages"],
+  body.messages-page dialog.gicomm-workspace-dialog,
+  body.messages-page dialog.gicomm-workspace-dialog[data-mode="messages"] {
+    width: calc(100vw - 28px) !important;
+    max-width: calc(100vw - 28px) !important;
+    height: calc(100dvh - 48px) !important;
+    max-height: calc(100dvh - 48px) !important;
+    min-height: 0 !important;
+    border-radius: 15px !important;
+  }
+  body.storefront dialog.gicomm-workspace-dialog.is-expanded,
+  body.messages-page dialog.gicomm-workspace-dialog.is-expanded {
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+    height: calc(100dvh - 28px) !important;
+    max-height: calc(100dvh - 28px) !important;
+    border-radius: 13px !important;
+  }
+  .gicomm-workspace-dialog .marketplace-dialog-header { gap: 10px; padding: 12px 12px 10px !important; }
+  .gicomm-workspace-dialog .marketplace-dialog-heading h2 { font-size: 18px; }
+  .gicomm-workspace-dialog .marketplace-dialog-heading p { font-size: 9px; }
+  .gicomm-workspace-dialog .marketplace-dialog-tabs { gap: 4px; padding: 7px 9px; }
+  .gicomm-workspace-dialog .marketplace-dialog-tabs button {
+    flex: 1 1 0; min-width: 0; min-height: 35px; padding-inline: 7px; font-size: 9px;
+  }
+  .gicomm-workspace-dialog[data-mode="messages"] .message-workspace { grid-template-columns: minmax(0, 1fr); }
+  .gicomm-workspace-dialog[data-mode="messages"] .message-sidebar { display: flex; }
+  .gicomm-workspace-dialog[data-mode="messages"] .message-chat-panel { display: none; }
+  body.message-thread-active .gicomm-workspace-dialog[data-mode="messages"] .message-sidebar { display: none; }
+  body.message-thread-active .gicomm-workspace-dialog[data-mode="messages"] .message-chat-panel { display: flex; }
+  .gicomm-workspace-dialog[data-mode="messages"] .message-thread-head { gap: 6px; padding: 8px 9px; }
+  .gicomm-workspace-dialog[data-mode="messages"] .message-thread-person { flex: 1 1 auto; }
+  .gicomm-workspace-dialog[data-mode="messages"] .message-thread-person strong { max-width: min(42vw, 180px); }
+  .gicomm-workspace-dialog[data-mode="messages"] .message-thread-actions { flex: 0 0 auto; }
+  .message-menu-dropdown:not([hidden]) { right: 0; width: min(228px, calc(100vw - 40px)); max-width: calc(100vw - 40px); }
+  .gicomm-workspace-dialog[data-mode="wishlist"] .wishlist-dialog-tools { padding: 10px; }
+  .gicomm-workspace-dialog[data-mode="wishlist"] .wishlist-dialog-toolbar-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .gicomm-workspace-dialog[data-mode="wishlist"] .wishlist-dialog-toolbar-actions { width: 100%; }
+  .gicomm-workspace-dialog[data-mode="wishlist"] .wishlist-dialog-toolbar-actions button { flex: 1 1 auto; }
+  .gicomm-workspace-dialog[data-mode="wishlist"] .wishlist-dialog-list { padding: 10px; }
+  .gicomm-workspace-dialog[data-mode="wishlist"] .wishlist-dialog-item {
+    grid-template-columns: 36px minmax(0,1fr) auto; gap: 8px; padding: 9px;
+  }
+}
+@media (max-width: 390px) {
+  .gicomm-workspace-dialog .marketplace-dialog-close,
+  .gicomm-workspace-dialog .marketplace-dialog-expand { width: 32px; height: 32px; flex-basis: 32px; }
+  .message-kebab-button { width: 33px; height: 33px; flex-basis: 33px; }
+  .gicomm-workspace-dialog .marketplace-dialog-heading p { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .message-kebab-button,
+  .message-menu-dropdown:not([hidden]),
+  .gicomm-workspace-dialog { animation: none !important; transition: none !important; }
+}
+
+
+/* Conversation search is an opt-in utility, never a permanent thread row. */
+.gicomm-workspace-dialog .message-thread-search[hidden] {
+  display: none !important;
+}
+.gicomm-workspace-dialog .message-thread-search:not([hidden]) {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+.gicomm-workspace-dialog .message-thread-search .dialog-search {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.gicomm-workspace-dialog .message-search-close {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  border: 1px solid var(--market-line);
+  border-radius: 9px;
+  color: var(--market-muted);
+  background: var(--market-card);
+  font: 500 18px/1 Inter, sans-serif;
+  cursor: pointer;
+}
+.gicomm-workspace-dialog .message-search-close:hover {
+  color: var(--gicomm-accent-strong);
+  border-color: color-mix(in srgb, var(--gicomm-accent) 36%, var(--market-line));
+  background: var(--gicomm-accent-soft);
+}

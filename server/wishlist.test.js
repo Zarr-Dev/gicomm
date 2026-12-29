@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   GUEST_WISHLIST_RETENTION_MS,
+  isPersistentProductId,
   migrateGuestWishlist,
   readGuestWishlist,
   saveGuestProduct,
@@ -155,4 +156,12 @@ test("demo-looking IDs without the explicit demo marker remain invalid", () => {
   } finally {
     storage.restore();
   }
+});
+
+
+test("persistent product IDs are UUIDs; browser-only demo IDs stay local", () => {
+  assert.equal(isPersistentProductId(firstProductId), true);
+  assert.equal(isPersistentProductId(secondProductId), true);
+  assert.equal(isPersistentProductId("demo-focusflow-ui-kit"), false);
+  assert.equal(isPersistentProductId("not-a-uuid"), false);
 });

@@ -6,7 +6,7 @@ import { isDemoUser } from "../components/demo-mode.js";
 import { formatPrice } from "../components/currency.js";
 import { readGuestWishlist, saveGuestProduct, removeGuestProduct } from "../components/wishlist.js";
 import { inspectMarketplaceContent } from "../core/content-safety.js";
-import { initSitePreferences } from "../components/i18n.js";
+import { initSitePreferences } from "../components/i18n.js?v=2";
 
 initSitePreferences();
 

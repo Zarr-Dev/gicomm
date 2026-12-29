@@ -4,7 +4,7 @@ import { DEMO_PRODUCTS } from "../components/demo-products.js";
 import { FALLBACK_CATEGORIES, canonicalCategorySlug, isServiceCategory } from "../core/category-taxonomy.js";
 import { formatPrice } from "../components/currency.js";
 import { isDemoUser } from "../components/demo-mode.js";
-import { initSitePreferences } from "../components/i18n.js";
+import { initSitePreferences } from "../components/i18n.js?v=2";
 
 initSitePreferences();
 const $=(selector)=>document.querySelector(selector);

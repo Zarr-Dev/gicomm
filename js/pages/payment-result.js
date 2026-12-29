@@ -1,5 +1,5 @@
 import { platform } from "../core/platform.js";
-import { initSitePreferences } from "../components/i18n.js";
+import { initSitePreferences } from "../components/i18n.js?v=2";
 import { formatPrice } from "../components/currency.js";
 
 initSitePreferences();

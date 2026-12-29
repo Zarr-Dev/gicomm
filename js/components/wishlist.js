@@ -4,6 +4,10 @@ export const GUEST_WISHLIST_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const productIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const demoProductIdPattern = /^demo-[a-z0-9]+(?:-[a-z0-9]+)*$/i;
 
+export function isPersistentProductId(value) {
+  return productIdPattern.test(String(value || ""));
+}
+
 function normalizeSnapshot(snapshot) {
   if (!snapshot || typeof snapshot !== "object" || typeof snapshot.title !== "string") return null;
   const title = snapshot.title.trim().slice(0, 200);

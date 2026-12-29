@@ -1,6 +1,6 @@
 import { platform } from "../core/platform.js";
 import { initMotion, initMarketplaceHeaderScroll } from "../components/interactions.js";
-import { initSitePreferences, getCurrentLanguage, translate } from "../components/i18n.js";
+import { initSitePreferences, getCurrentLanguage, translate } from "../components/i18n.js?v=2";
 initSitePreferences();
 initMarketplaceHeaderScroll();
 const dedicatedSignupPage = document.body.dataset.authPage === "signup";

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { GLOBAL_UI_TRANSLATION_KEYS, SUPPORTED_LANGUAGES, translate } from "../js/components/i18n.js";
+import { GLOBAL_UI_TRANSLATION_KEYS, SUPPORTED_LANGUAGES, getTranslationCoverage, auditSiteTranslations, translate } from "../js/components/i18n.js";
+import { SUPPORTED_LANGUAGES as CORE_LANGUAGES, translateText as coreTranslate, setLanguage as setCoreLanguage, getLocaleTag as coreLocaleTag } from "../js/core/i18n.js";
 import { readFile } from "node:fs/promises";
 
 test("language preferences offer English by default and the requested language set", () => {
@@ -15,7 +16,7 @@ test("language preferences offer English by default and the requested language s
 });
 
 test("every page entry point initializes shared language and theme preferences", async () => {
-  const pages = ["admin", "auth", "dashboard", "marketplace", "policies", "product", "wishlist"];
+  const pages = ["admin", "auth", "dashboard", "explore", "marketplace", "messages", "payment-result", "policies", "product", "profile", "search", "wishlist"];
   for (const page of pages) {
     const source = await readFile(new URL(`../js/pages/${page}.js`, import.meta.url), "utf8");
     assert.match(source, /initSitePreferences\(\)/, `${page} does not initialize shared preferences`);
@@ -96,7 +97,14 @@ test("automatic on-device translation is a fallback and preserves creator-author
   const source = await readFile(new URL("../js/components/i18n.js", import.meta.url), "utf8");
   assert.match(source, /function prepareAutomaticTranslator\(language\)/);
   assert.match(source, /globalThis\.Translator\.create/);
-  assert.match(source, /sourceLanguage:\s*"en"/);
+  assert.match(source, /function detectSourceLanguage\(source\)/);
+  assert.match(source, /function getTranslatorForPair\(sourceLanguage, targetLanguage\)/);
+  assert.match(source, /LanguageDetector\.create/);
+  assert.match(source, /Translator\.availability\(options\)/);
+  assert.match(source, /measureInputUsage/);
+  assert.match(source, /splitTextForTranslation/);
+  assert.match(source, /value\.length > 4000/);
+  assert.match(source, /function normalizeLanguageCode\(code\)/);
   assert.match(source, /queueAutomaticTranslation\(source, requestedLanguage/);
   assert.match(source, /\[data-user-content\]/);
   assert.match(source, /\.product-detail-description/);
@@ -108,7 +116,9 @@ test("automatic on-device translation is a fallback and preserves creator-author
   assert.match(explore, /class="explore-card-description" data-user-content/);
   assert.match(productHtml, /id="productTitle" data-user-content/);
   assert.match(productHtml, /id="productSeller" data-user-content/);
-  assert.match(source, /setLanguage\(language\);\s*void prepareAutomaticTranslator\(language\)/);
+  assert.match(source, /void prepareAutomaticTranslator\(language\)/);
+  assert.match(source, /window\.GicommI18n =/);
+  assert.match(source, /export function auditSiteTranslations\(\)/);
 });
 
 test("language metadata and cross-tab display preference updates are applied by the shared i18n module", async () => {
@@ -116,4 +126,68 @@ test("language metadata and cross-tab display preference updates are applied by 
   assert.match(source, /document\.documentElement\.lang = languageLocale\(language\)/);
   assert.match(source, /window\.addEventListener\("storage"/);
   assert.match(source, /setTheme\(event\.newValue === "dark" \? "dark" : "light", \{ persist: false \}\)/);
+});
+
+
+test("the ten canonical language codes are shared by the legacy compatibility API", () => {
+  const expected = ["en", "id", "es", "fr", "de", "pt", "ja", "zh", "ar", "hi"];
+  assert.deepEqual(CORE_LANGUAGES.map((item) => item.code), expected);
+  assert.equal(coreTranslate("Wishlist", "pt-BR"), translate("Wishlist", "pt"));
+  assert.equal(coreTranslate("Dashboard", "zh-CN"), translate("Dashboard", "zh"));
+  assert.equal(coreLocaleTag("pt-BR"), "pt-BR");
+  assert.equal(coreLocaleTag("zh-CN"), "zh-Hans");
+  assert.equal(coreTranslate("Dashboard", "ko"), translate("Dashboard", "id"));
+  assert.equal(setCoreLanguage("zh-CN"), true);
+  assert.equal(setCoreLanguage("ko"), true);
+  assert.equal(setCoreLanguage("en"), true);
+});
+
+test("all curated phrase dictionaries have complete entries for the nine non-English locales", () => {
+  const coverage = getTranslationCoverage();
+  assert.deepEqual(Object.keys(coverage).sort(), SUPPORTED_LANGUAGES.map((item) => item.code).sort());
+  for (const language of SUPPORTED_LANGUAGES) {
+    const report = coverage[language.code];
+    assert.ok(report.total > 100, "Dictionary is unexpectedly small for " + language.code);
+    assert.equal(report.missing, 0, language.code + " has missing curated translations: " + report.missingExamples.join(" | "));
+    assert.equal(report.translated, report.total);
+  }
+});
+
+test("the live translation audit is safe when no browser document exists", () => {
+  const report = auditSiteTranslations();
+  assert.equal(report.language, "en");
+  assert.equal(report.scannedTextNodes, 0);
+  assert.deepEqual(report.untranslated, []);
+  assert.deepEqual(report.untranslatedAttributes, []);
+});
+
+test("automatic translation is prepared only from user activation and covers backend source languages", async () => {
+  const source = await readFile(new URL("../js/components/i18n.js", import.meta.url), "utf8");
+  assert.ok(source.includes('const pairPromises = ["en", "id"]'));
+  assert.ok(source.includes('document.addEventListener("pointerdown", prepareFromUserGesture'));
+  assert.ok(source.includes('document.addEventListener("keydown", prepareFromUserGesture'));
+  assert.ok(source.includes("prepareTranslation = false"));
+  assert.ok(source.includes('setLanguage(selector.value, { prepareTranslation: true })'));
+  assert.ok(source.includes("prepareFromUserGesture"));
+});
+
+test("automatic translation covers button values, metadata and status feedback", async () => {
+  const source = await readFile(new URL("../js/components/i18n.js", import.meta.url), "utf8");
+  assert.ok(source.includes('attributes.push("value")'));
+  assert.ok(source.includes('attributes.push("content")'));
+  assert.ok(source.includes('attributeFilter: ["aria-label", "placeholder", "title", "value", "content"]'));
+  assert.ok(source.includes("gicommTranslationStatus"));
+  assert.ok(source.includes("window.GicommI18n ="));
+  assert.ok(source.includes("coverage: getTranslationCoverage"));
+  assert.ok(source.includes("audit: auditSiteTranslations"));
+});
+
+test("legal policy and creator-authored content remain protected from automatic rewriting", async () => {
+  const source = await readFile(new URL("../js/components/i18n.js", import.meta.url), "utf8");
+  for (const protectedSelector of [
+    "[data-i18n-skip]", ".policy-text", ".product-detail-description",
+    ".market-campaign-slide", ".message-body", ".message-bubble", "[data-user-content]",
+  ]) {
+    assert.ok(source.includes(protectedSelector), "Missing protected content selector: " + protectedSelector);
+  }
 });
